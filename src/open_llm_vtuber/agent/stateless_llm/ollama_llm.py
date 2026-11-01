@@ -1,4 +1,6 @@
 """AC1 native streaming adapter; settings come only from controlled runtime."""
+import asyncio
+from contextlib import nullcontext
 import json
 import re
 import time
@@ -9,6 +11,8 @@ from .openai_compatible_llm import AsyncLLM
 from ...ac1_model_config import load_runtime
 from ...ac1_tool_policy import latest_user_text, turn_policy, tool_allowed
 from ...mcpp.types import ToolCallObject
+from ...ac1_generation import current_turn, GenerationError
+from ...ac1_budget import fit_messages, BudgetError
 
 
 def relevant_tools(tools, messages):
@@ -33,7 +37,13 @@ def relevant_tools(tools, messages):
     if policy['reminder_intent']:
         permitted_reminder = 'reminder_cancel' if policy.get('reminder_action') == 'cancel' else 'reminder_create'
         selected = [t for t in selected if not t.get('function', {}).get('name', '').startswith('reminder_') or t['function']['name'] == permitted_reminder]
-    return [t for t in selected if tool_allowed(t.get('function', {}).get('name', ''), {}, {**policy, 'reminder_intent': False})[0]][:8]
+    selected = [t for t in selected if tool_allowed(t.get('function', {}).get('name', ''), {}, {**policy, 'reminder_intent': False})[0]][:8]
+    if current_turn():
+        selected = deepcopy(selected)
+        for item in selected:
+            if item.get('function', {}).get('name') == 'system_snapshot':
+                item['function']['description'] = 'CPU/RAM/GPU bounded summary; full Core result in UI.'
+    return selected
 
 
 def bounded_messages(messages, system, tools, runtime=None):
@@ -136,17 +146,31 @@ class OllamaLLM(AsyncLLM):
     async def chat_completion(self, messages, system=None, tools=None):
         selected = relevant_tools(tools, messages)
         cfg = self.runtime
+        turn = current_turn()
         policy = turn_policy(messages)
-        if policy['clarification']:
+        if policy['clarification'] and not (turn and turn.mode == 'summary'):
             yield policy['clarification']
             return
-        if policy['context']:
+        if policy['context'] and not (turn and turn.mode == 'summary'):
             system = (system or '') + '\n' + policy['context']
-        data = {'model': cfg['model'], 'messages': bounded_messages(messages, system, selected, cfg),
-                'stream': True, 'think': cfg['think'], 'keep_alive': cfg['keep_alive'],
-                'options': {key: cfg[key] for key in ('num_ctx', 'num_predict', 'temperature', 'top_k', 'top_p')}}
-        # These optional Ollama fields are validated by the trusted root loader.
-        # Legacy profiles omit them and retain their original request defaults.
+        allocation = None
+        if turn:
+            output_limit = await turn.next_call()
+            profile = {**turn.profile, 'num_predict': output_limit}
+            if turn.mode == 'summary':
+                selected = []
+            native_input, allocation = fit_messages(messages, system, selected, profile)
+            think = profile['think']
+            num_ctx = profile['num_ctx']
+        else:
+            output_limit, think, num_ctx = cfg['num_predict'], cfg['think'], cfg['num_ctx']
+            native_input = bounded_messages(messages, system, selected, cfg)
+        data = {'model': cfg['model'], 'messages': native_input,
+                'stream': True, 'think': think, 'keep_alive': cfg['keep_alive'],
+                'options': {key: cfg[key] for key in ('temperature', 'top_k', 'top_p')}}
+        data['options'].update(num_ctx=num_ctx, num_predict=output_limit)
+        if turn:
+            data.update(truncate=False, shift=False)
         for key in ('min_p', 'presence_penalty', 'repeat_penalty'):
             if key in cfg:
                 data['options'][key] = cfg[key]
@@ -155,47 +179,112 @@ class OllamaLLM(AsyncLLM):
         buffer = ToolCallBuffer()
         done = False
         thinking_seen = False
+        content_seen = False
         started = time.monotonic()
         first_content = None
         first_thinking = None
-        async with httpx.AsyncClient(trust_env=False, timeout=httpx.Timeout(600, connect=5)) as client:
-            async with client.stream('POST', cfg['chat_url'], json=data) as response:
-                response.raise_for_status()
-                async for line in response.aiter_lines():
-                    if not line:
-                        continue
-                    item = json.loads(line)
-                    if 'error' in item:
-                        raise RuntimeError('LOCAL_MODEL_ERROR')
-                    if item.get('model') and item['model'] != cfg['model']:
-                        raise RuntimeError('MODEL_RESPONSE_MISMATCH')
-                    msg = item.get('message', {})
-                    thinking_seen = thinking_seen or bool(msg.get('thinking'))
-                    if msg.get('thinking') and first_thinking is None:
-                        first_thinking = time.monotonic() - started
-                    if msg.get('content'):
-                        if first_content is None:
-                            first_content = time.monotonic() - started
-                        yield msg['content']
-                    if msg.get('tool_calls'):
-                        buffer.add(msg['tool_calls'])
-                    if item.get('done') is True:
-                        done = True
-                        self.last_generation = {'type': 'model_generation_stats', 'model': cfg['model'], 'digest': cfg['digest'],
-                            'done_reason': item.get('done_reason'), 'thinking_seen': thinking_seen,
-                            'tool_calls_buffered': len(buffer.calls),
-                            'tool_calls_discarded': bool(buffer.calls and item.get('done_reason') == 'length'),
-                            'first_content_seconds': first_content, 'first_thinking_seconds': first_thinking,
-                            'duration_seconds': time.monotonic() - started,
-                            'request': {'model': data['model'], 'digest': cfg['digest'], 'options': data['options'],
-                                'think': data['think'], 'keep_alive': data['keep_alive'],
-                                'tools': [tool['function']['name'] for tool in selected]},
-                            **{key: item.get(key) for key in ('total_duration', 'load_duration', 'prompt_eval_count', 'prompt_eval_duration', 'eval_count', 'eval_duration')}}
-                        yield self.last_generation
-                        if item.get('done_reason') == 'length':
-                            yield '\n\n（本次回答达到输出上限，尚未完整；可以让我继续。）'
-                        elif buffer.calls:
-                            yield buffer.finish()
-                        break
-        if not done:
-            raise RuntimeError('LOCAL_STREAM_INCOMPLETE')
+        remaining = max(0.001, turn.profile['deadline_seconds'] - (started - turn.started)) if turn else None
+        try:
+            async with asyncio.timeout(remaining) if turn else nullcontext():
+                async with httpx.AsyncClient(trust_env=False, timeout=httpx.Timeout(600, connect=5)) as client:
+                    async with client.stream('POST', cfg['chat_url'], json=data) as response:
+                        response.raise_for_status()
+                        async for line in response.aiter_lines():
+                            if not line:
+                                continue
+                            if len(line) > 1024 * 1024:
+                                raise GenerationError('LOCAL_STREAM_LIMIT')
+                            if turn:
+                                await turn.ensure_current()
+                            item = json.loads(line)
+                            if 'error' in item:
+                                raise GenerationError('LOCAL_MODEL_ERROR')
+                            if item.get('model') and item['model'] != cfg['model']:
+                                raise GenerationError('MODEL_RESPONSE_MISMATCH')
+                            msg = item.get('message') or {}
+                            thought = msg.get('thinking') or ''
+                            content = msg.get('content') or ''
+                            if not isinstance(thought, str) or not isinstance(content, str):
+                                raise GenerationError('LOCAL_PROTOCOL_INVALID')
+                            if thought:
+                                thinking_seen = True
+                                if first_thinking is None:
+                                    first_thinking = time.monotonic() - started
+                                if turn:
+                                    if not think:
+                                        raise GenerationError('UNEXPECTED_THINKING_CHANNEL')
+                                    turn.round_thinking += thought
+                                    if len(turn.round_thinking.encode('utf-8')) > 131072:
+                                        raise GenerationError('THINKING_MEMORY_LIMIT')
+                                    await turn.stage('thinking')
+                            # Independent fields: content and calls can share a
+                            # chunk with thinking, including the terminal chunk.
+                            if content:
+                                content_seen = True
+                                if first_content is None:
+                                    first_content = time.monotonic() - started
+                                if turn:
+                                    await turn.stage('answering')
+                                yield content
+                            if msg.get('tool_calls'):
+                                buffer.add(msg['tool_calls'])
+                            if item.get('done') is True:
+                                done = True
+                                count = item.get('eval_count')
+                                if turn:
+                                    turn.output_used += count if isinstance(count, int) and count >= 0 else output_limit
+                                    turn.final_content_seen = turn.final_content_seen or bool(content_seen and not buffer.calls)
+                                self.last_generation = {'type': 'model_generation_stats', 'model': cfg['model'], 'digest': cfg['digest'],
+                                    'done_reason': item.get('done_reason'), 'thinking_seen': thinking_seen,
+                                    'tool_calls_buffered': len(buffer.calls),
+                                    'tool_calls_discarded': bool(buffer.calls and item.get('done_reason') == 'length'),
+                                    'first_content_seconds': first_content, 'first_thinking_seconds': first_thinking,
+                                    'duration_seconds': time.monotonic() - started,
+                                    'request': {'model': data['model'], 'digest': cfg['digest'], 'options': data['options'],
+                                        'think': data['think'], 'keep_alive': data['keep_alive'],
+                                        'tools': [tool['function']['name'] for tool in selected]},
+                                    **{key: item.get(key) for key in ('total_duration', 'load_duration', 'prompt_eval_count', 'prompt_eval_duration', 'eval_count', 'eval_duration')}}
+                                if turn:
+                                    self.last_generation['request'].update(truncate=False, shift=False)
+                                    self.last_generation.update(**turn.identity(), allocation=allocation,
+                                        round=turn.rounds, total_output_used=turn.output_used,
+                                        final_content_seen=bool(content_seen and not buffer.calls))
+                                    actual = item.get('prompt_eval_count')
+                                    if isinstance(actual, int) and actual > turn.profile['input_tokens']:
+                                        raise GenerationError('ACTUAL_INPUT_BUDGET_EXCEEDED')
+                                yield self.last_generation
+                                if item.get('done_reason') == 'length':
+                                    if turn:
+                                        turn.completion_state = 'budget_exceeded'
+                                    if not content_seen and thinking_seen:
+                                        yield '本次思考达到预算，尚未形成最终答案。'
+                                    else:
+                                        yield '\n\n（本次回答达到输出上限，尚未完整；可以让我继续。）'
+                                    if turn:
+                                        turn.round_thinking = ''
+                                elif buffer.calls:
+                                    if turn:
+                                        await turn.stage('waiting_tool')
+                                    yield buffer.finish()
+                                elif turn and not content_seen:
+                                    raise GenerationError('LOCAL_EMPTY_FINAL')
+                                break
+            if not done:
+                raise GenerationError('LOCAL_STREAM_INCOMPLETE')
+        except asyncio.CancelledError:
+            if turn:
+                turn.round_thinking = ''
+            raise
+        except TimeoutError:
+            if turn:
+                turn.round_thinking = ''
+            raise GenerationError('GENERATION_TIMEOUT') from None
+        except (GenerationError, BudgetError):
+            if turn:
+                turn.round_thinking = ''
+            raise
+        except Exception:
+            if turn:
+                turn.round_thinking = ''
+            # Never propagate raw NDJSON/response/exception text to WS or logs.
+            raise GenerationError('LOCAL_PROTOCOL_OR_TRANSPORT_ERROR') from None

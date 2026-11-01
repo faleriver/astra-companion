@@ -441,9 +441,10 @@ class ServiceContext:
             prompt_content = prompt_loader.load_util(prompt_file)
 
             if prompt_name == "live2d_expression_prompt":
-                prompt_content = prompt_content.replace(
-                    "[<insert_emomap_keys>]", self.live2d_model.emo_str
-                )
+                from .ac1_presentation_prompt import expression_prompt
+                from .ac1_generation import feature_status
+                prompt_content = expression_prompt(prompt_content, self.live2d_model.emo_str,
+                    feature_status()["enabled"])
 
             if prompt_name == "mcp_prompt":
                 continue

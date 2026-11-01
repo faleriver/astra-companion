@@ -294,6 +294,10 @@ class ToolExecutor:
             yield status_update
 
             # Format result for LLM and add to list
+            from ..ac1_generation import current_turn
+            if current_turn() and tool_name == "system_snapshot":
+                from ..ac1_snapshot_projection import snapshot_projection
+                llm_formatted_content = snapshot_projection(llm_formatted_content, is_error)
             formatted_result = self.format_tool_result(
                 caller_mode, tool_id, llm_formatted_content, is_error
             )
@@ -313,6 +317,8 @@ class ToolExecutor:
         Returns:
             tuple: (is_error, text_content, metadata, content_items)
         """
+        from ..ac1_generation import ensure_current
+        await ensure_current()
         allowed = getattr(self, "_turn_allowed", None)
         permit, error = tool_allowed(tool_name, tool_input or {}, getattr(self, "_turn_policy", {}))
         if (allowed is not None and tool_name not in allowed) or not permit:

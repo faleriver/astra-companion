@@ -182,7 +182,14 @@ class TTSTaskManager:
             except asyncio.CancelledError:
                 # A native worker cannot be force-cancelled. Reap its temporary
                 # output rather than leaving a transcript-bearing WAV on disk.
-                path = await task
+                while True:
+                    try:
+                        path = await asyncio.shield(task)
+                        break
+                    except asyncio.CancelledError:
+                        if task.done() and task.cancelled():
+                            raise
+                        continue
                 if path:
                     tts_engine.remove_file(path)
                 raise

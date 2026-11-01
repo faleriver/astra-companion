@@ -17,12 +17,14 @@ from .types import WebSocketSend
 from .tts_manager import TTSTaskManager
 from ..chat_history_manager import store_message
 from ..service_context import ServiceContext
+from ..ac1_generation import current_turn, turn_scope, GenerationError
+from ..ac1_transcript import add_entry, summarize
 
 # Import necessary types from agent outputs
 from ..agent.output_types import SentenceOutput, AudioOutput
 
 
-async def process_single_conversation(
+async def _process_single_conversation(
     context: ServiceContext,
     websocket_send: WebSocketSend,
     client_uid: str,
@@ -58,6 +60,11 @@ async def process_single_conversation(
         input_text = await process_user_input(
             user_input, context.asr_engine, websocket_send
         )
+
+        turn = current_turn()
+        if turn:
+            await turn.ensure_current()
+            await add_entry(context, turn, "user", input_text)
 
         # Create batch input
         batch_input = create_batch_input(
@@ -122,19 +129,10 @@ async def process_single_conversation(
                     )
                     logger.debug(f"Unexpected item content: {output_item}")
 
-        except Exception as e:
-            logger.exception(
-                f"Error processing agent response stream: {e}"
-            )  # Log with stack trace
-            await websocket_send(
-                json.dumps(
-                    {
-                        "type": "error",
-                        "message": f"Error processing agent response: {str(e)}",
-                    }
-                )
-            )
-            # full_response will contain partial response before error
+        except GenerationError:
+            raise
+        except Exception:
+            raise GenerationError("AGENT_STREAM_ERROR") from None
         # --- End processing agent response ---
 
         # Wait for any pending TTS tasks
@@ -159,16 +157,91 @@ async def process_single_conversation(
             )
             logger.info(f"AI response: {full_response}")
 
+        if turn:
+            await turn.ensure_current()
+            await add_entry(context, turn, "assistant", full_response)
         return full_response  # Return accumulated full_response
 
     except asyncio.CancelledError:
         logger.info(f"🤡👍 Conversation {session_emoji} cancelled because interrupted.")
         raise
-    except Exception as e:
-        logger.error(f"Error in conversation chain: {e}")
-        await websocket_send(
-            json.dumps({"type": "error", "message": f"Conversation error: {str(e)}"})
-        )
+    except GenerationError:
         raise
+    except Exception:
+        raise GenerationError("CONVERSATION_ERROR") from None
     finally:
+        pending = list(tts_manager.task_list)
+        if tts_manager._sender_task:
+            pending.append(tts_manager._sender_task)
         cleanup_conversation(tts_manager, session_emoji)
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)
+
+
+async def process_single_conversation(context, websocket_send, client_uid, user_input,
+                                      images=None, session_emoji="", metadata=None):
+    turn = (metadata or {}).get("_mt1_turn")
+    if turn is None:
+        return await _process_single_conversation(context, websocket_send, client_uid,
+            user_input, images, session_emoji, metadata)
+    original_send = websocket_send
+    async def guarded_send(serial):
+        await turn.ensure_current()
+        payload = json.loads(serial)
+        payload.update(turn.identity())
+        await original_send(json.dumps(payload, ensure_ascii=False))
+    turn.sender = original_send
+    parent = asyncio.current_task()
+    async def watch_revision():
+        try:
+            while True:
+                await asyncio.sleep(0.25)
+                await turn.ensure_current()
+        except GenerationError as error:
+            turn.cancel_reason = error.code
+            if not parent.cancelling():
+                parent.cancel()
+    watcher = None
+    result = ""
+    terminal = "completed"
+    error_code = None
+    with turn_scope(turn):
+        try:
+            await turn.stage("preparing")
+            watcher = asyncio.create_task(watch_revision())
+            async with asyncio.timeout(turn.profile["deadline_seconds"]):
+                if turn.mode == "summary":
+                    await guarded_send(json.dumps({"type":"control","text":"conversation-chain-start"}))
+                    result = await summarize(context, turn, metadata["_mt1_summary_ids"])
+                    await guarded_send(json.dumps({"type":"control","text":"conversation-chain-end"}))
+                else:
+                    result = await _process_single_conversation(context, guarded_send, client_uid,
+                        user_input, images, session_emoji, metadata)
+            await turn.ensure_current()
+            terminal = turn.completion_state
+        except (asyncio.CancelledError, TimeoutError, GenerationError) as error:
+            error_code = turn.cancel_reason or (error.code if isinstance(error, GenerationError) else
+                "GENERATION_TIMEOUT" if isinstance(error, TimeoutError) else "USER_CANCELLED")
+            context.agent_engine._memory = []
+            terminal = "cancelled" if error_code in {"USER_CANCELLED","MEMORY_REVISION_CHANGED","CLIENT_DISCONNECTED"} else "timeout" if error_code == "GENERATION_TIMEOUT" else "budget_exceeded" if "BUDGET" in error_code or "ROUND_LIMIT" in error_code else "error"
+        except Exception:
+            context.agent_engine._memory = []
+            error_code, terminal = "CONVERSATION_ERROR", "error"
+        finally:
+            if watcher:
+                watcher.cancel()
+                await asyncio.gather(watcher, return_exceptions=True)
+            # The native HTTP stream, tool iterator and reaped TTS workers have
+            # ended before publishing a terminal state that permits a new send.
+            turn.close()
+        try:
+            if error_code:
+                if error_code == "MEMORY_REVISION_CHANGED":
+                    await turn.emit({"type":"memory-invalidated","reason_code":error_code})
+                await turn.emit({"type":"interrupt-signal","text":"conversation-interrupted"})
+                await turn.emit({"type":"error","message":error_code})
+                await turn.emit({"type":"control","text":"conversation-chain-end"})
+            await turn.stage(terminal)
+        except GenerationError:
+            pass  # Disconnected clients cannot receive cleanup diagnostics.
+    return result

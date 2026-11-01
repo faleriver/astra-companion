@@ -404,8 +404,20 @@ class BasicMemoryAgent(AgentInterface):
                 return
 
     async def _openai_tool_interaction_loop(self, initial_messages, tools):
+        from ...ac1_generation import current_turn
+        turn = current_turn()
+        try:
+            async for item in self._openai_tool_interaction_loop_impl(initial_messages, tools):
+                yield item
+        finally:
+            if turn:
+                turn.round_thinking = ""
+
+    async def _openai_tool_interaction_loop_impl(self, initial_messages, tools):
         """Only complete structured tool_calls can enter the Core executor."""
         from ...ac1_tool_policy import turn_policy
+        from ...ac1_generation import current_turn
+        turn = current_turn()
 
         policy = turn_policy(initial_messages)
         requires_reminder_proposal = (
@@ -417,7 +429,7 @@ class BasicMemoryAgent(AgentInterface):
             and any(tool.get("function", {}).get("name") == "reminder_create" for tool in tools)
         )
         messages = initial_messages.copy()
-        for _ in range(5):
+        for _ in range(turn.max_rounds if turn else 5):
             text, calls = "", []
             discarded_calls = False
             async for event in self._llm.chat_completion(messages, self._system, tools=tools):
@@ -434,7 +446,7 @@ class BasicMemoryAgent(AgentInterface):
                     discarded_calls = discarded_calls or bool(event.get("tool_calls_discarded"))
                     yield event
             if discarded_calls:
-                yield "工具请求未完整生成，操作尚未执行；可以重新说明后重试。"
+                yield "本次思考或工具请求达到预算，尚未形成完整答案；操作尚未执行。" if turn and turn.completion_state == "budget_exceeded" else "工具请求未完整生成，操作尚未执行；可以重新说明后重试。"
                 return
             if not calls:
                 if requires_reminder_proposal:
@@ -452,23 +464,68 @@ class BasicMemoryAgent(AgentInterface):
             messages.append({"role": "assistant", "content": text or None, "tool_calls": [
                 {"id": call.id, "type": "function", "function": {"name": call.function.name, "arguments": call.function.arguments}}
                 for call in calls]})
+            if turn and turn.round_thinking:
+                messages[-1]["thinking"] = turn.round_thinking
+                turn.round_thinking = ""
             if self._tool_executor is None:
                 yield "工具服务尚未准备，操作未执行。"
                 return
             results = []
+            if turn:
+                await turn.ensure_current()
             async for update in self._tool_executor.execute_tools(calls, caller_mode="OpenAI"):
                 if update.get("type") == "final_tool_results":
                     results = update.get("results", [])
                 else:
                     yield update
             if any("动作尚未执行，不能报告成功" in str(result.get("content", "")) for result in results):
+                if turn:
+                    await turn.stage("waiting_approval")
                 yield "这项操作尚未执行。请在 Astra 助手面板预览请求并由你单次确认。"
                 return
             messages.extend(results)
         yield "工具调用达到本轮上限，请缩小问题后重试。"
 
-    async def _accepted_memory_context(self):
+    async def _accepted_memory_context(self, input_data=None):
         """Retrieve only Core-accepted, enabled memory; never cache it on disk."""
+        from ...ac1_generation import current_turn
+        turn = current_turn()
+        if turn:
+            from ...ac1_memory_client import MemoryClient
+            from ...ac1_budget import estimate_tokens, memory_prompt
+            client = MemoryClient()
+            try:
+                bundle = await client.bundle(self._to_text_prompt(input_data), turn.session_id,
+                    turn.profile["memory_tokens"], getattr(self, "_mt1_project_ids", []))
+                revision = bundle["memory_revision"]
+                if type(revision) is not int or not isinstance(bundle.get("items"), list):
+                    raise ValueError()
+                if getattr(self, "_mt1_memory_revision", revision) != revision:
+                    self._memory = []
+                self._mt1_memory_revision = revision
+                items = bundle["items"] if bundle.get("enabled") and turn.profile["memory_tokens"] else []
+                while items and estimate_tokens(memory_prompt(items)) > turn.profile["memory_tokens"]:
+                    items.pop()
+                fingerprint = hashlib.sha256(json.dumps([(x["id"], x["version"]) for x in items]).encode()).hexdigest()
+                if getattr(self, "_mt1_bundle_fingerprint", fingerprint) != fingerprint:
+                    self._memory = []
+                self._mt1_bundle_fingerprint = fingerprint
+                turn.memory_revision = revision
+                turn.revision_checker = client.revision
+                turn.memory_bundle = {**bundle, "items": items,
+                    "budget": {"limit": turn.profile["memory_tokens"], "estimated_tokens": estimate_tokens(memory_prompt(items)) if items else 0, "estimated": True, "method":"estimated-conservative-injection-v1"}}
+                await turn.emit({"type": "memory-bundle", **turn.memory_bundle})
+                await turn.ensure_current()
+                if not items:
+                    return ""
+                return memory_prompt(items)
+            except Exception:
+                # No fallback to the whole memory table, and no stale injected
+                # preference survives an unavailable revision authority.
+                self._memory = []
+                turn.memory_bundle = {}
+                await turn.emit({"type": "memory-bundle", "items": [], "enabled": False, "error_code": "MEMORY_UNAVAILABLE"})
+                return ""
         memories = []
         try:
             if self._use_mcpp and self._tool_executor:
@@ -504,6 +561,7 @@ class BasicMemoryAgent(AgentInterface):
         roots or read source contents; the model still requests project_read.
         """
         text = self._to_text_prompt(input_data)
+        self._mt1_project_ids = []
         if not self._use_mcpp or not self._tool_executor or not any(word in text.lower() for word in ("项目", "代码", "文件", "java", "spring", "project", "source")):
             return "", []
         events = []
@@ -521,6 +579,7 @@ class BasicMemoryAgent(AgentInterface):
             data = await read_tool("project_roots", {})
             roots = [{"root_id": item["root_id"], "label": item.get("label", "")[:80]} for item in data.get("roots", [])[:10]]
             selected = next((item for item in roots if item["label"] and item["label"] in text), roots[0] if len(roots) == 1 else None)
+            self._mt1_project_ids = [selected["root_id"]] if selected else []
             context = {"roots": roots}
             if selected:
                 listing = await read_tool("project_list", {"root_id": selected["root_id"], "rel_path": "", "limit": 30})
@@ -556,8 +615,8 @@ class BasicMemoryAgent(AgentInterface):
             self.reset_interrupt()
             self.prompt_mode_flag = False
 
-            memory_context = await self._accepted_memory_context()
             project_context, project_events = await self._project_context(input_data)
+            memory_context = await self._accepted_memory_context(input_data)
             for event in project_events:
                 yield event
             messages = self._to_messages(input_data)

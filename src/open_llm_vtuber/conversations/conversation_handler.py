@@ -30,7 +30,7 @@ async def handle_conversation_trigger(
     broadcast_to_group: Callable,
 ) -> None:
     """Handle triggers that start a conversation"""
-    metadata = None
+    metadata = {"_mt1_turn": data["_mt1_turn"]} if data.get("_mt1_turn") else None
 
     if msg_type == "ai-speak-signal":
         try:
@@ -62,8 +62,10 @@ async def handle_conversation_trigger(
                 }
             )
         )
-    elif msg_type == "text-input":
+    elif msg_type in {"text-input", "summary-input"}:
         user_input = data.get("text", "")
+        if msg_type == "summary-input":
+            metadata["_mt1_summary_ids"] = data["selected_message_ids"]
     else:  # mic-audio-end
         user_input = received_data_buffers[client_uid]
         received_data_buffers[client_uid] = np.array([])
@@ -118,7 +120,12 @@ async def handle_individual_interrupt(
     if client_uid in current_conversation_tasks:
         task = current_conversation_tasks[client_uid]
         if task and not task.done():
-            task.cancel()
+            if not task.cancelling():
+                task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
             logger.info("🛑 Conversation task was successfully interrupted")
 
         try:

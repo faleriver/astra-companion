@@ -101,11 +101,13 @@ class WebSocketServer:
             context = self.default_context_cache
             model = self.config.character_config.agent_config.llm_configs.ollama_llm.model
             diagnostic = await asyncio.to_thread(model_diagnostics, model)
+            from .ac1_generation import feature_status
             return {"ok": True, "provider": "ollama", "model": model, **diagnostic, "cloud_enabled": False,
                     "chat_persistence": False, "audio_persistence": False, "content_logging": False,
                     "asr_available": context.asr_engine is not None,
                     "tts_available": not getattr(context.tts_engine, "disabled", False),
-                    "voice": "offline_cpu", "microphone_auto_start": False, "web_ready": self.web_ready}
+                    "voice": "offline_cpu", "microphone_auto_start": False, "web_ready": self.web_ready,
+                    "mt1": feature_status()}
         # Include routes, passing the context instance
         # The context will be populated during the initialize step
         self.app.include_router(

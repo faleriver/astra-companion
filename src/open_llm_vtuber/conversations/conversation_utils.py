@@ -92,6 +92,8 @@ async def handle_sentence_output(
     """Handle sentence output type with optional translation support"""
     full_response = ""
     async for display_text, tts_text, actions in output:
+        from ..ac1_generation import ensure_current
+        await ensure_current()
         logger.debug(f"🏃 Processing output: '''{tts_text}'''...")
 
         if translate_engine:
@@ -140,7 +142,8 @@ async def send_conversation_start_signals(websocket_send: WebSocketSend) -> None
             }
         )
     )
-    await websocket_send(json.dumps({"type": "full-text", "text": "Thinking..."}))
+    from ..ac1_generation import current_turn
+    await websocket_send(json.dumps({"type": "full-text", "text": "正在准备回答…" if current_turn() else "Thinking..."}))
 
 
 async def process_user_input(

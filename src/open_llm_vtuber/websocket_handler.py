@@ -2,6 +2,8 @@ from typing import Dict, List, Optional, Callable, TypedDict
 from fastapi import WebSocket, WebSocketDisconnect
 import asyncio
 import json
+import re
+from uuid import uuid4
 from enum import Enum
 import numpy as np
 from loguru import logger
@@ -14,6 +16,7 @@ from .chat_group import (
     broadcast_to_group,
 )
 from .message_handler import message_handler
+from .ac1_generation import request_identity, GenerationError
 from .utils.stream_audio import prepare_audio_payload
 from .chat_history_manager import (
     create_new_history,
@@ -69,6 +72,10 @@ class WebSocketHandler:
         self.current_conversation_tasks: Dict[str, Optional[asyncio.Task]] = {}
         self.default_context_cache = default_context_cache
         self.received_data_buffers: Dict[str, np.ndarray] = {}
+        self.current_turns = {}
+        self.seen_request_ids = {}
+        self._revision_task = None
+        self._last_memory_revision = None
 
         # Message handlers mapping
         self._message_handlers = self._init_message_handlers()
@@ -88,6 +95,8 @@ class WebSocketHandler:
             "mic-audio-end": self._handle_conversation_trigger,
             "raw-audio-data": self._handle_raw_audio_data,
             "text-input": self._handle_conversation_trigger,
+            "summary-input": self._handle_conversation_trigger,
+            "remember-input": self._handle_remember_input,
             "ai-speak-signal": self._handle_conversation_trigger,
             "fetch-configs": self._handle_fetch_configs,
             "switch-config": self._handle_config_switch,
@@ -122,6 +131,8 @@ class WebSocketHandler:
             await self._send_initial_messages(
                 websocket, client_uid, session_service_context
             )
+            if self._revision_task is None or self._revision_task.done():
+                self._revision_task = asyncio.create_task(self._monitor_memory_revision())
 
             logger.info(f"Connection established for client {client_uid}")
 
@@ -173,8 +184,10 @@ class WebSocketHandler:
         await self.send_group_update(websocket, client_uid)
 
         # AC1 never starts the microphone on connect or reconnect.
+        from .ac1_generation import feature_status
         await websocket.send_text(json.dumps({"type": "ac1-status", "asr_available": session_service_context.asr_engine is not None,
-            "tts_available": not getattr(session_service_context.tts_engine, "disabled", False), "chat_persistence": False}))
+            "tts_available": not getattr(session_service_context.tts_engine, "disabled", False), "chat_persistence": False,
+            "mt1":feature_status()}))
 
     async def _init_service_context(
         self, send_text: Callable, client_uid: str
@@ -319,6 +332,14 @@ class WebSocketHandler:
                 except asyncio.CancelledError:
                     pass
             self.current_conversation_tasks.pop(client_uid, None)
+        turn = self.current_turns.pop(client_uid, None)
+        if turn:
+            turn.close()
+        self.seen_request_ids.pop(client_uid, None)
+        if not self.client_connections and self._revision_task:
+            self._revision_task.cancel()
+            await asyncio.gather(self._revision_task, return_exceptions=True)
+            self._revision_task = None
 
         # Call context close to clean up resources (e.g., MCPClient)
         if context:
@@ -326,6 +347,25 @@ class WebSocketHandler:
 
         logger.info(f"Client {client_uid} disconnected")
         message_handler.cleanup_client(client_uid)
+
+    async def _monitor_memory_revision(self):
+        """Metadata-only fan-out also invalidates completed Web citations."""
+        from .ac1_memory_client import MemoryClient
+        client = MemoryClient()
+        while self.client_connections:
+            try:
+                revision = await client.revision()
+                previous = self._last_memory_revision
+                self._last_memory_revision = revision
+                if previous is not None and previous != revision:
+                    for connection in list(self.client_connections.values()):
+                        try:
+                            await connection.send_json({"type":"memory-revision", "memory_revision":revision})
+                        except Exception:
+                            pass
+            except GenerationError:
+                pass
+            await asyncio.sleep(2)
 
     async def _cleanup_failed_connection(self, client_uid: str) -> None:
         """Clean up failed connection data"""
@@ -382,7 +422,14 @@ class WebSocketHandler:
         self, websocket: WebSocket, client_uid: str, data: WSMessage
     ) -> None:
         """Handle conversation interruption"""
-        heard_response = data.get("text", "")
+        turn = self.current_turns.get(client_uid)
+        if turn and data.get("request_id") not in (None, turn.request_id):
+            return
+        if turn and (not turn.active or turn.cancel_reason):
+            return
+        if turn:
+            turn.cancel_reason = "USER_CANCELLED"
+        heard_response = "" if turn else data.get("text", "")
         context = self.client_contexts[client_uid]
         group = self.chat_group_manager.get_client_group(client_uid)
 
@@ -422,12 +469,14 @@ class WebSocketHandler:
             return
 
         context = self.client_contexts[client_uid]
+        await self._reset_current_transcript(websocket, client_uid)
         # Update history_uid in service context
         context.history_uid = history_uid
         context.agent_engine.set_memory_from_history(
             conf_uid=context.character_config.conf_uid,
             history_uid=history_uid,
         )
+        context.agent_engine._memory = []
 
         messages = [
             msg
@@ -446,6 +495,7 @@ class WebSocketHandler:
     ) -> None:
         """Handle creation of new chat history"""
         context = self.client_contexts[client_uid]
+        await self._reset_current_transcript(websocket, client_uid)
         history_uid = create_new_history(context.character_config.conf_uid)
         if history_uid:
             context.history_uid = history_uid
@@ -461,6 +511,24 @@ class WebSocketHandler:
                     }
                 )
             )
+
+    async def _reset_current_transcript(self, websocket, client_uid):
+        context = self.client_contexts[client_uid]
+        task = self.current_conversation_tasks.get(client_uid)
+        if task and not task.done():
+            turn = self.current_turns.get(client_uid)
+            if turn:
+                turn.cancel_reason = turn.cancel_reason or "USER_CANCELLED"
+            if not task.cancelling():
+                task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
+        context._ac1_transcript = []
+        context.agent_engine._memory = []
+        context._ac1_session_id = uuid4().hex
+        await websocket.send_json({"type":"transcript-reset", "session_id":context._ac1_session_id})
 
     async def _handle_delete_history(
         self, websocket: WebSocket, client_uid: str, data: dict
@@ -533,19 +601,43 @@ class WebSocketHandler:
     ) -> None:
         """Handle triggers that start a conversation"""
         if data.get("images") or data.get("type") == "ai-speak-signal":
-            await websocket.send_json({"type": "error", "message": "Images and proactive speech are disabled"})
+            await self._reject_generation(websocket, data, "IMAGES_AND_PROACTIVE_DISABLED")
             return
         text = data.get("text", "")
         if not isinstance(text, str) or len(text) > 12000:
-            await websocket.send_json({"type": "error", "message": "INPUT_LIMIT"})
+            await self._reject_generation(websocket, data, "INPUT_LIMIT")
             return
-        active = any(task is not None and not task.done() for task in self.current_conversation_tasks.values())
+        turns = getattr(self, "current_turns", {})
+        active = any(task is not None and not task.done() and (uid not in turns or turns[uid].active)
+                     for uid, task in self.current_conversation_tasks.items()) or any(turn.active for turn in turns.values())
         if active:
-            await websocket.send_json({"type": "error", "message": "GENERATION_BUSY"})
+            await self._reject_generation(websocket, data, "GENERATION_BUSY")
             return
         if data.get("type") == "mic-audio-end" and self.client_contexts[client_uid].asr_engine is None:
-            await websocket.send_json({"type": "error", "message": "ASR_UNAVAILABLE"})
+            await self._reject_generation(websocket, data, "ASR_UNAVAILABLE")
             return
+        turn = None
+        try:
+            is_summary = data.get("type") == "summary-input"
+            if is_summary:
+                from .ac1_transcript import selection
+                selection(self.client_contexts[client_uid], data.get("selected_message_ids"))
+            turn = request_identity(data, getattr(getattr(self, "client_contexts", {}).get(client_uid), "_ac1_session_id", client_uid), summary=is_summary)
+            seen = self.seen_request_ids.setdefault(client_uid, set())
+            if turn.request_id in seen or len(seen) >= 200:
+                raise GenerationError("REQUEST_ID_REUSED_OR_LIMIT")
+            seen.add(turn.request_id)
+            # Reserve before any await so two WS handlers cannot race the
+            # existing one-generation task gate.
+            self.current_turns[client_uid] = turn
+            turn.sender = websocket.send_text
+            await turn.emit({"type": "generation-state", "state": "queued", "elapsed_seconds": 0})
+        except GenerationError as error:
+            if turn:
+                turn.close()
+            await self._reject_generation(websocket, data, error.code)
+            return
+        data = {**data, "_mt1_turn": turn}
         await handle_conversation_trigger(
             msg_type=data.get("type", ""),
             data=data,
@@ -559,6 +651,48 @@ class WebSocketHandler:
             current_conversation_tasks=self.current_conversation_tasks,
             broadcast_to_group=self.broadcast_to_group,
         )
+
+    async def _reject_generation(self, websocket, data, code):
+        request_id = data.get("request_id")
+        valid = isinstance(request_id, str) and re.fullmatch(r"[A-Za-z0-9_-]{8,80}", request_id)
+        error = {"type":"error", "message":code}
+        if valid:
+            error["request_id"] = request_id
+        await websocket.send_json(error)
+        if valid:
+            mode = "summary" if data.get("type") == "summary-input" else data.get("mode", "normal")
+            if mode not in {"normal", "deep", "summary"}:
+                mode = "normal"
+            await websocket.send_json({"type":"generation-state", "request_id":request_id,
+                "mode":mode, "final_content_seen":False,
+                "state":"budget_exceeded" if "BUDGET" in code else "error", "elapsed_seconds":0,
+                "reason_code":code})
+
+    async def _handle_remember_input(self, websocket, client_uid, data):
+        from .ac1_generation import feature_status
+        from .ac1_transcript import remember
+        if set(data) - {"type", "request_id", "selected_message_id"} or not feature_status()["memory_enabled"]:
+            await self._reject_generation(websocket, data, "MT1_MEMORY_DISABLED_OR_INVALID_FIELDS")
+            return
+        turn = None
+        error_code = None
+        try:
+            turn = request_identity({"type":"text-input", "request_id":data.get("request_id")}, getattr(self.client_contexts[client_uid], "_ac1_session_id", client_uid))
+            seen = self.seen_request_ids.setdefault(client_uid, set())
+            if turn.request_id in seen or len(seen) >= 200:
+                raise GenerationError("REQUEST_ID_REUSED_OR_LIMIT")
+            seen.add(turn.request_id)
+            turn.sender = websocket.send_text
+            await remember(self.client_contexts[client_uid], turn, data.get("selected_message_id"))
+        except GenerationError as error:
+            error_code = error.code
+        finally:
+            if turn:
+                turn.close()
+        if error_code:
+            await self._reject_generation(websocket, data, error_code)
+        elif turn:
+            await turn.stage("completed")
 
     async def _handle_fetch_configs(
         self, websocket: WebSocket, client_uid: str, data: WSMessage
