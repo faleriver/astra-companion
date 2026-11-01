@@ -25,9 +25,11 @@ def host_request(messages):
     requested = set()
     if not discussion:
         if (local and files and operational):
-            if any(word in text for word in ('列出', '目录', '文件夹', 'list', 'folder', 'directory')):
+            directory_query = any(word in text for word in ('列出', '目录', '文件夹', 'list', 'folder', 'directory'))
+            if directory_query:
                 requested.add('host_list')
-            if any(word in text for word in ('读取', '查看', '显示', '检查', 'read', 'show')):
+            file_contents = bool(re.search(r'文件.{0,6}(?:内容|正文)|(?:读取|查看|read).{0,12}文件', text))
+            if any(word in text for word in ('读取', '查看', '显示', '检查', 'read', 'show')) and (not directory_query or file_contents):
                 requested.add('host_read')
             if any(word in text for word in ('写入', '修改', '保存', '创建', '新建', '覆盖', '追加', 'write', 'create')):
                 requested.update(('host_list', 'host_read', 'host_write'))
