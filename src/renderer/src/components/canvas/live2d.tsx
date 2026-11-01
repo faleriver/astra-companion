@@ -45,13 +45,20 @@ export const Live2D = memo(
     useInterrupt();
     useAudioTask();
 
-    // Reset expression to default when AI state becomes idle
+    // Let a sentence-final expression remain visible after silent replies.
+    // A stop still resets immediately; subsequent activity cancels this timer.
     useEffect(() => {
-      if (aiState === AiStateEnum.IDLE) {
+      const reset = () => {
         const lappAdapter = (window as any).getLAppAdapter?.();
         if (lappAdapter) {
           resetExpression(lappAdapter, modelInfo);
         }
+      };
+      if (aiState === AiStateEnum.INTERRUPTED) {
+        reset();
+      } else if (aiState === AiStateEnum.IDLE) {
+        const timer = setTimeout(reset, 2500);
+        return () => clearTimeout(timer);
       }
     }, [aiState, modelInfo, resetExpression]);
 

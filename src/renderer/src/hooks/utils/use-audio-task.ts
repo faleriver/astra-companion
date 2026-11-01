@@ -28,14 +28,17 @@ export const useAudioTask = () => {
     if(options.requestId && !generationSession.accepts(options.requestId)) return;
     if (state.current.aiState === 'interrupted') return;
     const { audioBase64, displayText, expressions, forwarded } = options;
-    if (displayText) {
+    if (displayText?.text) {
       state.current.appendResponse(displayText.text); state.current.appendAIMessage(displayText.text, displayText.name, displayText.avatar); state.current.setSubtitleText(displayText.text);
       if (!forwarded) sendMessage({ type: 'audio-play-start', display_text: displayText, forwarded: true });
     }
+    const adapter = (window as any).getLAppAdapter?.();
+    const expression = expressions?.[expressions.length - 1];
+    if (adapter && expression !== undefined) setExpression(expression, adapter);
+    // Expressions are independent of speech, including a trailing action-only
+    // frame. Keep empty action frames out of chat and leave the last subtitle.
     if (!audioBase64) return;
     const model = (window as any).getLive2DManager?.()?.getModel(0);
-    const adapter = (window as any).getLAppAdapter?.();
-    if (adapter && expressions?.[0] !== undefined) setExpression(expressions[0], adapter);
     await localAudioPlayback.play(audioBase64, {
       enabled: () => voiceOutputEnabled() && (!options.requestId || generationSession.accepts(options.requestId)),
       report: reportAudioDiagnostic,

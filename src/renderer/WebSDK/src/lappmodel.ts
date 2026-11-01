@@ -800,6 +800,18 @@ export class LAppModel extends CubismUserModel {
         false,
         LAppDefine.PriorityForce
       );
+      // Passive local diagnostics from the real expression manager path.
+      if (typeof document !== 'undefined') {
+        const target = document.documentElement;
+        const previous = target.getAttribute('data-astra-expression-name');
+        if (previous && previous !== expressionId) {
+          target.setAttribute('data-astra-expression-previous-name', previous);
+        }
+        target.setAttribute('data-astra-expression-name', expressionId);
+        target.setAttribute('data-astra-expression-count', String(
+          (Number(target.getAttribute('data-astra-expression-count')) || 0) + 1
+        ));
+      }
     } else {
       if (this._debugMode) {
         LAppPal.printMessage(`[APP]expression[${expressionId}] is null`);
