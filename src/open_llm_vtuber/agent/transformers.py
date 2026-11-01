@@ -6,6 +6,7 @@ from ..live2d_model import Live2dModel
 from ..config_manager import TTSPreprocessorConfig
 from ..utils.sentence_divider import SentenceDivider
 from ..utils.sentence_divider import SentenceWithTags, TagState
+from ..utils.emotion_tags import EmotionTagProcessor
 from loguru import logger
 
 
@@ -74,6 +75,7 @@ def actions_extractor(live2d_model: Live2dModel):
             Union[Tuple[SentenceWithTags, Actions], Dict[str, Any]]
         ]:  # Yield type hint
             stream = func(*args, **kwargs)
+            emotion_tags = EmotionTagProcessor(live2d_model.emo_map)
             async for item in stream:
                 if isinstance(item, SentenceWithTags):
                     sentence = item
@@ -83,7 +85,8 @@ def actions_extractor(live2d_model: Live2dModel):
                         tag.state in [TagState.START, TagState.END]
                         for tag in sentence.tags
                     ):
-                        expressions = live2d_model.extract_emotion(sentence.text)
+                        clean_text, expressions = emotion_tags.process(sentence.text)
+                        sentence = SentenceWithTags(text=clean_text, tags=sentence.tags)
                         if expressions:
                             actions.expressions = expressions
                     yield sentence, actions  # Yield the tuple
