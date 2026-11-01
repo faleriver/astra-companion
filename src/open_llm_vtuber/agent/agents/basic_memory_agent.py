@@ -405,6 +405,17 @@ class BasicMemoryAgent(AgentInterface):
 
     async def _openai_tool_interaction_loop(self, initial_messages, tools):
         """Only complete structured tool_calls can enter the Core executor."""
+        from ...ac1_tool_policy import turn_policy
+
+        policy = turn_policy(initial_messages)
+        requires_reminder_proposal = (
+            policy.get("reminder_intent")
+            and policy.get("reminder_action") == "create"
+            and not policy.get("deny_side_effects")
+            and not policy.get("clarification")
+            and bool(policy.get("reminder_at"))
+            and any(tool.get("function", {}).get("name") == "reminder_create" for tool in tools)
+        )
         messages = initial_messages.copy()
         for _ in range(5):
             text, calls = "", []
@@ -426,6 +437,13 @@ class BasicMemoryAgent(AgentInterface):
                 yield "工具请求未完整生成，操作尚未执行；可以重新说明后重试。"
                 return
             if not calls:
+                if requires_reminder_proposal:
+                    # Text is not evidence that Core received a proposal. Do not
+                    # parse it into a call or retry the model to manufacture one.
+                    notice = "这项提醒尚未提交，也尚未执行；需要结构化提醒提案才能进入待审批流程。"
+                    self._add_message(notice, "assistant")
+                    yield notice
+                    return
                 if text:
                     self._add_message(text, "assistant")
                     if tools:
