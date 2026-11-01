@@ -68,8 +68,10 @@ trusted UI heartbeat is online, and does not create a reminder until separate UI
 approval. Tools cannot approve, grant paths, export data or change permissions.
 
 `notify_at` must resolve to a future ISO8601 time with explicit UTC offset. The
-current execute-time semantic validator rejects naive/invalid/past times rather
-than silently choosing tomorrow. For “晚上八点”, the model adapter must supply the
+semantic validator now rejects naive/invalid/past times before an approval is
+created, normalizes valid future times to UTC, and repeats validation at execution
+because approval may arrive after the target time. It never silently chooses
+tomorrow. For “晚上八点”, the model adapter must supply the
 current local time/timezone, ask if the time has passed or the date is ambiguous,
 and produce a real structured tool call. A supplied schema does not authorize it.
 Core cannot determine the user's intent to negate an action from natural text;
@@ -90,3 +92,63 @@ uv run --no-sync --project services/core pytest -q tests/g12_resources_test.py
 
 Tests use counter fixtures, synthetic processes/state or a temporary Core database;
 they do not load models, change actual settings or grant a real project.
+
+## Rollback ownership handoff
+
+`python3 scripts/g12-rollback.py --dry-run` checks the checkpoint baseline commits,
+all three git bundles, the unchanged user-local runner hash and the exact current
+hash of every owned file, then prepares a plan only. It does not stop services or
+write source files. The actual `--apply` path is implemented and fixture-tested;
+it refuses before any stop unless the final ownership manifest is complete and
+all hashes match. Root will only dry-run the successful new deployment, not force
+an unnecessary live rollback to claim verification.
+
+Root must supply `.runtime/g12/checkpoint/rollback-manifest.json` containing:
+
+- `version:1`, `checkpoint_sha256` bound to exact checkpoint.json bytes, and
+  `handoff_complete:true` after all file owners report their final changed paths.
+- `files`: each entry has `repo` (`root`, `backend`, `desktop`), repository-relative
+  `path`, `source`, and explicit `expected_current_sha256` (or null for absent).
+- `source:git` restores that path from the repository's checkpoint head with
+  `git restore --source BASELINE --worktree -- PATH`; never reset/clean.
+- `source:snapshot` refers to checkpoint/files plus the full checkout-relative
+  path, for ignored original files such as backend conf.yaml.
+- `source:absent` identifies a known new file; the future executor must archive
+  its exact owned content rather than deleting unknown files.
+- `runtime` is `{changed:false,binary,sha256}` for the unchanged v0.40.13 user-local
+  runner. Changed/unverified runner versions are refused; this upgrade does not
+  require modifying any system runtime or restoring an unverified binary.
+
+Any changed current hash blocks the plan and preserves that file. Unknown dirty
+paths outside the manifest are listed and preserved. Credentials, SQLite files,
+runtime state and generated asset/dependency directories cannot be targeted by
+the source manifest. Source rollback never restores the old SQLite backup over
+the current database: new user todos, grants, memory and voice settings survive.
+If desktop source is restored, its old assets must be rebuilt before startup.
+The executor rechecks all hashes after read-only ownership/model preflight and
+again before each file operation. It normally stops only owned desktop/backend/
+Core, rechecks Ollama ownership, unloads resident Gemma with an empty native chat
+request and `keep_alive:0`, and stops only owned Ollama. An external ready service
+is preserved and blocks the operation. The retained old tag/digest must already
+exist (online tags or verified local manifest/blob presence); no model download
+or old-model benchmark is performed.
+
+Owned upgraded source is saved privately before restoring explicit Git paths or
+checkpoint snapshots; only manifest-known new files are moved into a recoverable
+archive. Unknown files remain. The old desktop assets are rebuilt with `npm run
+build`, then the restored launcher starts the old services. Final checks require
+ownership/readiness, the old locked tag and digest, only that model resident or
+no resident model, and the old backend identity with cloud disabled. Failure never
+reports success or starts mixed/unbuilt source. Neither the executor nor its
+post-restore sequence imports the new model_runtime module; it continues if its
+own script was archived as a known new file. It never restores the checkpoint
+database over current user data.
+
+Validation of this change: `tests/g12_resources_test.py` has **30 passing fixture
+tests**, including actual Git restoration inside temporary repositories with
+mocked service/network operations. Combined with the existing Core security,
+function and UDS/MCP integration suites: **72 passed, 0 failed, 0 skipped** in
+2.28 seconds, exit 0. The only warning is the existing upstream TestClient adapter
+deprecation. No actual model was loaded/unloaded, no live rollback was applied,
+and no user's SQLite database or settings were modified by these tests. These
+results are code/fixture evidence, not G12 hardware or model-quality acceptance.

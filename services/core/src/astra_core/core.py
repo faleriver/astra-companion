@@ -127,9 +127,17 @@ class Core:
         if schema is None:
             raise CoreError("FORBIDDEN")
         try:
-            return schema.model_validate(params).model_dump(exclude_none=True)
+            validated = schema.model_validate(params).model_dump(exclude_none=True)
         except ValidationError:
             raise CoreError("INVALID_PARAMS") from None
+        if action in ("reminder.create", "reminder_create"):
+            # Reject ambiguous/expired times before creating an approval proposal.
+            # perform() repeats this check because approval may arrive later.
+            normalized = timestamp(validated["notify_at"])
+            if datetime.fromisoformat(normalized).timestamp() <= self.clock():
+                raise CoreError("INVALID_PARAMS")
+            validated["notify_at"] = normalized
+        return validated
 
     def heartbeat(self):
         self.ui_seen = self.clock()
