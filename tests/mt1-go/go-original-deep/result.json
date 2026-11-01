@@ -1,0 +1,50 @@
+{
+  "timestamp": "2026-11-01T13:28:00.494624+00:00",
+  "exit_code": 0,
+  "timed_out": false,
+  "seconds": 26.34198343600292,
+  "limits": {
+    "wall_seconds": 90,
+    "test_timeout_seconds": 5,
+    "cpu_seconds_per_process": 25,
+    "address_space_bytes_per_process": 2147483648,
+    "file_size_bytes": 134217728,
+    "open_files": 128,
+    "go_max_procs": 2,
+    "go_memory_target": "256MiB",
+    "network": "new isolated network namespace"
+  },
+  "network_isolation": "--unshare-all (includes net)",
+  "host_home_or_project_mounted": false,
+  "source_sha256": "a8712ae7d6a20842ba740545a1ce3a43ead3c0adf1002fb10928eaf10330e02c",
+  "candidate_code_sha256": "e6477b8e840be58b6af91aca0fb94bf3a112befe3200b1ef0de06406e02be127",
+  "boundaries": {
+    "empty": true,
+    "head": true,
+    "middle": true,
+    "tail": true,
+    "missing": true,
+    "consecutive_head_and_tail": true,
+    "all_match": true,
+    "repeated_middle": true
+  },
+  "compile_failed": false,
+  "boundary_tests_run": 8,
+  "boundary_outcomes": {
+    "empty": "passed",
+    "head": "passed",
+    "middle": "passed",
+    "tail": "passed",
+    "missing": "passed",
+    "consecutive_head_and_tail": "passed",
+    "all_match": "passed",
+    "repeated_middle": "passed"
+  },
+  "log": "Q9_AST_GATE_OK\n{\"Time\":\"2026-11-01T13:28:00.465104134Z\",\"Action\":\"start\",\"Package\":\"_/work\"}\n{\"Time\":\"2026-11-01T13:28:00.468122136Z\",\"Action\":\"run\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll\"}\n{\"Time\":\"2026-11-01T13:28:00.468185898Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll\",\"Output\":\"=== RUN   TestQ9DeleteAll\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T13:28:00.468220108Z\",\"Action\":\"run\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/empty\"}\n{\"Time\":\"2026-11-01T13:28:00.468225103Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/empty\",\"Output\":\"=== RUN   TestQ9DeleteAll/empty\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T13:28:00.468236875Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/empty\",\"Output\":\"--- PASS: TestQ9DeleteAll/empty (0.00s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T13:28:00.468244227Z\",\"Action\":\"pass\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/empty\",\"Elapsed\":0}\n{\"Time\":\"2026-11-01T13:28:00.468263667Z\",\"Action\":\"run\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/head\"}\n{\"Time\":\"2026-11-01T13:28:00.46826848Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/head\",\"Output\":\"=== RUN   TestQ9DeleteAll/head\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T13:28:00.468275762Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/head\",\"Output\":\"--- PASS: TestQ9DeleteAll/head (0.00s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T13:28:00.468281203Z\",\"Action\":\"pass\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/head\",\"Elapsed\":0}\n{\"Time\":\"2026-11-01T13:28:00.468286425Z\",\"Action\":\"run\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/middle\"}\n{\"Time\":\"2026-11-01T13:28:00.468290775Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/middle\",\"Output\":\"=== RUN   TestQ9DeleteAll/middle\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T13:28:00.468297738Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/middle\",\"Output\":\"--- PASS: TestQ9DeleteAll/middle (0.00s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T13:28:00.468303307Z\",\"Action\":\"pass\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/middle\",\"Elapsed\":0}\n{\"Time\":\"2026-11-01T13:28:00.468307942Z\",\"Action\":\"run\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/tail\"}\n{\"Time\":\"2026-11-01T13:28:00.468311927Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/tail\",\"Output\":\"=== RUN   TestQ9DeleteAll/tail\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T13:28:00.468317773Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/tail\",\"Output\":\"--- PASS: TestQ9DeleteAll/tail (0.00s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T13:28:00.468323188Z\",\"Action\":\"pass\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/tail\",\"Elapsed\":0}\n{\"Time\":\"2026-11-01T13:28:00.468327782Z\",\"Action\":\"run\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/missing\"}\n{\"Time\":\"2026-11-01T13:28:00.468331932Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/missing\",\"Output\":\"=== RUN   TestQ9DeleteAll/missing\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T13:28:00.468344909Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/missing\",\"Output\":\"--- PASS: TestQ9DeleteAll/missing (0.00s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T13:28:00.468350703Z\",\"Action\":\"pass\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/missing\",\"Elapsed\":0}\n{\"Time\":\"2026-11-01T13:28:00.468355649Z\",\"Action\":\"run\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/consecutive_head_and_tail\"}\n{\"Time\":\"2026-11-01T13:28:00.468360194Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/consecutive_head_and_tail\",\"Output\":\"=== RUN   TestQ9DeleteAll/consecutive_head_and_tail\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T13:28:00.468370976Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/consecutive_head_and_tail\",\"Output\":\"--- PASS: TestQ9DeleteAll/consecutive_head_and_tail (0.00s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T13:28:00.468375474Z\",\"Action\":\"pass\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/consecutive_head_and_tail\",\"Elapsed\":0}\n{\"Time\":\"2026-11-01T13:28:00.468379634Z\",\"Action\":\"run\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/all_match\"}\n{\"Time\":\"2026-11-01T13:28:00.468395023Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/all_match\",\"Output\":\"=== RUN   TestQ9DeleteAll/all_match\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T13:28:00.468401411Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/all_match\",\"Output\":\"--- PASS: TestQ9DeleteAll/all_match (0.00s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T13:28:00.468406082Z\",\"Action\":\"pass\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/all_match\",\"Elapsed\":0}\n{\"Time\":\"2026-11-01T13:28:00.468410285Z\",\"Action\":\"run\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/repeated_middle\"}\n{\"Time\":\"2026-11-01T13:28:00.4684145Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/repeated_middle\",\"Output\":\"=== RUN   TestQ9DeleteAll/repeated_middle\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T13:28:00.468421451Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/repeated_middle\",\"Output\":\"--- PASS: TestQ9DeleteAll/repeated_middle (0.00s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T13:28:00.468426302Z\",\"Action\":\"pass\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/repeated_middle\",\"Elapsed\":0}\n{\"Time\":\"2026-11-01T13:28:00.468431447Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll\",\"Output\":\"--- PASS: TestQ9DeleteAll (0.00s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T13:28:00.46843534Z\",\"Action\":\"pass\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll\",\"Elapsed\":0}\n{\"Time\":\"2026-11-01T13:28:00.468438534Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Output\":\"PASS\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T13:28:00.468822309Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Output\":\"ok  \\t_/work\\t0.003s\\n\"}\n{\"Time\":\"2026-11-01T13:28:00.468837016Z\",\"Action\":\"pass\",\"Package\":\"_/work\",\"Elapsed\":0.004}\n",
+  "log_truncated": false,
+  "passed": true,
+  "case_id": "go-original-deep",
+  "reply_sha256": "2cc0900d67f17f6c960de81f8fe2bc0a0d0cae58062a1afc0380bd30c7935fb4",
+  "review_sha256": "6931dc542c39a6a683d26e973ddbddce01a78146831bbdf5a1375c52393a0246",
+  "scope": "exact manually reviewed first-answer function; Q9 offline sandbox; no semantic code edits"
+}

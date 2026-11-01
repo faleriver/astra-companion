@@ -1,0 +1,5 @@
+{
+  "kernel": "7.0.0-38-generic",
+  "os": "\"Ubuntu 26.04.1 LTS\"",
+  "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU, 595.99.02, 8151"
+}

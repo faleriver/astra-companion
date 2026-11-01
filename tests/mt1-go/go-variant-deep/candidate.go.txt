@@ -1,0 +1,16 @@
+func dropAll(first *Cell, key int) *Cell {
+    // 处理头节点连续匹配
+    for first != nil && first.Key == key {
+        first = first.Link
+    }
+    // 处理后续节点
+    curr := first
+    for curr != nil && curr.Link != nil {
+        if curr.Link.Key == key {
+            curr.Link = curr.Link.Link // 跳过匹配节点
+        } else {
+            curr = curr.Link // 只有不匹配时才移动指针
+        }
+    }
+    return first
+}

@@ -1,0 +1,23 @@
+{
+  "case": "T13_actual_Chrome_playback",
+  "observed_at": "2026-11-01T14:16:03.167759+00:00",
+  "url": "http://127.0.0.1:12393/",
+  "method": "CUA UI actions and read-only DOM diagnostic attributes from actual AudioPlaybackController",
+  "mode": "normal",
+  "request_text": "这是语音软件验收，请只回答：你好，语音测试正常。",
+  "visible_reply": "你好，语音测试正常。",
+  "visible_terminal": "本轮完成 · 普通 · 4秒",
+  "diagnostics": {
+    "code": "OK",
+    "enabled": true,
+    "ended_count": 2,
+    "lip_ready": true,
+    "playing_count": 2,
+    "stage": "ended"
+  },
+  "browser_voice_restored_false": true,
+  "physical_microphone_tested": false,
+  "human_hearing_verified": false,
+  "human_lip_visual_verified": false,
+  "scope": "Actual browser WebAudio playback completed; real native first-frame is separately launcher-diagnosed. No physical-device human confirmation requested. Core voice setting not changed."
+}

@@ -1,0 +1,623 @@
+{
+  "stage": "MT1_memory",
+  "runs": [
+    {
+      "live": true,
+      "mode": "normal",
+      "request_id": "4041a939bbc44f1eab02c3d2fec53e16",
+      "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+      "new_worker_pid": 266733,
+      "history_initially_empty": true,
+      "reply": "[smirk] 没问题，既然你喜欢先看例子再讲原理，那我们就直接上代码。想象有两个人在抢一个杯子，互斥锁（Mutex）就是那个“到手就锁上”的动作。```gopackage mainimport (\"fmt\"\"sync\")func main() {var mu sync.Mutexcount := 0var wg sync.WaitGroup\n\tfor i := 0; i < 10; i++ {\n\t\twg.Add(1)\n\t\tgo func() {\n\t\t\tdefer wg.Done()// 只有拿到锁的 goroutine 才能进入这里mu.Lock()count++mu.Unlock()}()}wg.Wait()fmt.Println(\"最终结果:\", count) // 结果一定是 10}```[joy] 简单吧？核心就是：不管有多少人想加 счетчик（计数器），在任何时刻，只有一个人能拿到锁并执行那行 `count++`。",
+      "bundles": [
+        {
+          "type": "memory-bundle",
+          "memory_revision": 2,
+          "enabled": true,
+          "feature_enabled": true,
+          "items": [
+            {
+              "id": "8ff5e0bdb7ce4d6ebe4f2f0817e20b80",
+              "version": 1,
+              "type": "preference",
+              "short_content": "例子优先Go，先例子再原理",
+              "source_kind": "manual",
+              "source_status": "explicit_user_preference_candidate",
+              "scope": {
+                "kind": "personal"
+              },
+              "reason": "confirmed_learning_style",
+              "truncated": false
+            }
+          ],
+          "budget": {
+            "limit": 384,
+            "estimated_tokens": 125,
+            "estimated": true,
+            "method": "estimated-conservative-injection-v1"
+          },
+          "request_id": "4041a939bbc44f1eab02c3d2fec53e16",
+          "mode": "normal",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20"
+        }
+      ],
+      "generations": [
+        {
+          "type": "model_generation_stats",
+          "model": "gemma4:12b-it-qat",
+          "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+          "done_reason": "stop",
+          "thinking_seen": false,
+          "tool_calls_buffered": 0,
+          "tool_calls_discarded": false,
+          "first_content_seconds": 1.2130582589998085,
+          "first_thinking_seconds": null,
+          "duration_seconds": 27.768465543002094,
+          "request": {
+            "model": "gemma4:12b-it-qat",
+            "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+            "options": {
+              "temperature": 1.0,
+              "top_k": 64,
+              "top_p": 0.95,
+              "num_ctx": 4096,
+              "num_predict": 768
+            },
+            "think": false,
+            "keep_alive": 300,
+            "tools": [],
+            "truncate": false,
+            "shift": false
+          },
+          "total_duration": 27749994008,
+          "load_duration": 3398282,
+          "prompt_eval_count": 492,
+          "prompt_eval_duration": 1183193000,
+          "eval_count": 241,
+          "eval_duration": 26560617000,
+          "request_id": "4041a939bbc44f1eab02c3d2fec53e16",
+          "mode": "normal",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+          "memory_revision": 2,
+          "allocation": {
+            "method": "estimated-conservative-v1",
+            "input_tokens_estimated": 1475,
+            "input_tokens_limit": 3072,
+            "removed_old_turns": 0,
+            "num_ctx": 4096,
+            "num_predict": 768,
+            "reserve_tokens": 256
+          },
+          "round": 1,
+          "total_output_used": 241,
+          "final_content_seen": true,
+          "name": "Astra"
+        }
+      ],
+      "payload_metadata": [
+        {
+          "model": "gemma4:12b-it-qat",
+          "think": false,
+          "options": {
+            "temperature": 1.0,
+            "top_k": 64,
+            "top_p": 0.95,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "truncate": false,
+          "shift": false,
+          "keep_alive": 300,
+          "memory_prompt_present": true,
+          "memory_prompt_sha256": "1c9a2313eec61c1d836c97f3706c1e9bcab17185f9e30cc53240dc62def1842a",
+          "message_roles": [
+            "system",
+            "system",
+            "user"
+          ]
+        }
+      ],
+      "stages": [
+        {
+          "state": "preparing",
+          "mode": "normal",
+          "elapsed_seconds": 0.006,
+          "final_content_seen": false
+        },
+        {
+          "state": "answering",
+          "mode": "normal",
+          "elapsed_seconds": 1.257,
+          "final_content_seen": false
+        },
+        {
+          "state": "completed",
+          "mode": "normal",
+          "elapsed_seconds": 27.895,
+          "final_content_seen": true
+        }
+      ],
+      "errors": [],
+      "scope": "Fresh production backend agent/turn worker with real isolated Core UDS; no tools or speech synthesis; no production DB/server restart",
+      "case": "M07_new_backend_session",
+      "checks": {
+        "actual_bundle_nonempty": true,
+        "accepted_id_selected": true,
+        "actual_payload_contains_memory": true,
+        "new_worker_no_history": true,
+        "final_answer_nonempty": true,
+        "preference_language_visible": true,
+        "actual_think_matches_mode": true,
+        "deep_actual_thinking_seen": true,
+        "terminal_completed": true,
+        "no_errors": true
+      },
+      "passed": true
+    },
+    {
+      "live": true,
+      "mode": "normal",
+      "request_id": "4c25e4ec8cf44b8199cb4ae51a42685a",
+      "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+      "new_worker_pid": 267409,
+      "history_initially_empty": true,
+      "reply": "[smirk] 既然你喜欢“先例子再原理”，那咱们直接上代码。在 Go 里，你可以把 `channel` 想象成一根管道，一个协程把数据丢进去，另一个协程从另一头拿出来。```gopackage mainimport \"fmt\"func main() {// 创建一个传递 int 的管道ch := make(chan int)// 协程 A：负责干活并把结果丢进管道go func() {ch <- 42 // 发送数据}()// 主协程：从管道里拿数据// 如果管道里没东西，这里会阻塞（停下来等）直到拿到数据result := <-chfmt.Println(\"拿到了结果：\", result)\n}\n```\n\n[neutral] 简单来说，它的核心作用就是**让不同的协程能够安全地通信和同步**，而不是互相乱踩内存。要不要深入聊聊它为什么能做到安全？",
+      "bundles": [
+        {
+          "type": "memory-bundle",
+          "memory_revision": 2,
+          "enabled": true,
+          "feature_enabled": true,
+          "items": [
+            {
+              "id": "8ff5e0bdb7ce4d6ebe4f2f0817e20b80",
+              "version": 1,
+              "type": "preference",
+              "short_content": "例子优先Go，先例子再原理",
+              "source_kind": "manual",
+              "source_status": "explicit_user_preference_candidate",
+              "scope": {
+                "kind": "personal"
+              },
+              "reason": "confirmed_learning_style",
+              "truncated": false
+            }
+          ],
+          "budget": {
+            "limit": 384,
+            "estimated_tokens": 125,
+            "estimated": true,
+            "method": "estimated-conservative-injection-v1"
+          },
+          "request_id": "4c25e4ec8cf44b8199cb4ae51a42685a",
+          "mode": "normal",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20"
+        }
+      ],
+      "generations": [
+        {
+          "type": "model_generation_stats",
+          "model": "gemma4:12b-it-qat",
+          "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+          "done_reason": "stop",
+          "thinking_seen": false,
+          "tool_calls_buffered": 0,
+          "tool_calls_discarded": false,
+          "first_content_seconds": 1.0696885750003275,
+          "first_thinking_seconds": null,
+          "duration_seconds": 26.0369277710015,
+          "request": {
+            "model": "gemma4:12b-it-qat",
+            "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+            "options": {
+              "temperature": 1.0,
+              "top_k": 64,
+              "top_p": 0.95,
+              "num_ctx": 4096,
+              "num_predict": 768
+            },
+            "think": false,
+            "keep_alive": 300,
+            "tools": [],
+            "truncate": false,
+            "shift": false
+          },
+          "total_duration": 26012291977,
+          "load_duration": 668842,
+          "prompt_eval_count": 491,
+          "prompt_eval_duration": 1039920000,
+          "eval_count": 224,
+          "eval_duration": 24968849000,
+          "request_id": "4c25e4ec8cf44b8199cb4ae51a42685a",
+          "mode": "normal",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+          "memory_revision": 2,
+          "allocation": {
+            "method": "estimated-conservative-v1",
+            "input_tokens_estimated": 1479,
+            "input_tokens_limit": 3072,
+            "removed_old_turns": 0,
+            "num_ctx": 4096,
+            "num_predict": 768,
+            "reserve_tokens": 256
+          },
+          "round": 1,
+          "total_output_used": 224,
+          "final_content_seen": true,
+          "name": "Astra"
+        }
+      ],
+      "payload_metadata": [
+        {
+          "model": "gemma4:12b-it-qat",
+          "think": false,
+          "options": {
+            "temperature": 1.0,
+            "top_k": 64,
+            "top_p": 0.95,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "truncate": false,
+          "shift": false,
+          "keep_alive": 300,
+          "memory_prompt_present": true,
+          "memory_prompt_sha256": "1c9a2313eec61c1d836c97f3706c1e9bcab17185f9e30cc53240dc62def1842a",
+          "message_roles": [
+            "system",
+            "system",
+            "user"
+          ]
+        }
+      ],
+      "stages": [
+        {
+          "state": "preparing",
+          "mode": "normal",
+          "elapsed_seconds": 0.007,
+          "final_content_seen": false
+        },
+        {
+          "state": "answering",
+          "mode": "normal",
+          "elapsed_seconds": 1.123,
+          "final_content_seen": false
+        },
+        {
+          "state": "completed",
+          "mode": "normal",
+          "elapsed_seconds": 26.18,
+          "final_content_seen": true
+        }
+      ],
+      "errors": [],
+      "scope": "Fresh production backend agent/turn worker with real isolated Core UDS; no tools or speech synthesis; no production DB/server restart",
+      "case": "M08_core_and_backend_worker_restart",
+      "checks": {
+        "actual_bundle_nonempty": true,
+        "accepted_id_selected": true,
+        "actual_payload_contains_memory": true,
+        "new_worker_no_history": true,
+        "final_answer_nonempty": true,
+        "preference_language_visible": true,
+        "actual_think_matches_mode": true,
+        "deep_actual_thinking_seen": true,
+        "terminal_completed": true,
+        "no_errors": true
+      },
+      "passed": true
+    },
+    {
+      "live": true,
+      "mode": "normal",
+      "request_id": "4f5c3f6ebf684008939d47e163301af4",
+      "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+      "new_worker_pid": 267485,
+      "history_initially_empty": true,
+      "reply": "[smirk] 既然你喜欢直接看代码，那我就跳过那些复杂的理论，直接上 Java 例子。[joy] 想象一下两个线程在抢同一个“存钱罐”，互斥锁就是那个“只能一个人进入房间”的门把手：\n\n```java\nimport java.util.concurrent.locks.Lock;\nimport java.util.concurrent.locks.ReentrantLock;public class MutexExample {private int count = 0;private final Lock lock = new ReentrantLock(); // 就是那个“门把手”public void increment() {lock.lock(); // 拿锁：把门锁上，只有我能进try {count++; // 核心操作：安全地加 1} finally {lock.unlock(); // 释放锁：开门，让别人进来\n        }\n    }\n}\n```\n\n[neutral] 核心逻辑就是：**加锁 -> 执行操作 -> 必须释放锁**。如果不加锁，两个线程同时操作 `count` 就会把数据搞乱。",
+      "bundles": [
+        {
+          "type": "memory-bundle",
+          "memory_revision": 3,
+          "enabled": true,
+          "feature_enabled": true,
+          "items": [
+            {
+              "id": "8ff5e0bdb7ce4d6ebe4f2f0817e20b80",
+              "version": 2,
+              "type": "preference",
+              "short_content": "这阶段示例用Java，先例子再原理",
+              "source_kind": "manual",
+              "source_status": "explicit_user_preference_candidate",
+              "scope": {
+                "kind": "personal"
+              },
+              "reason": "confirmed_learning_style",
+              "truncated": false
+            }
+          ],
+          "budget": {
+            "limit": 384,
+            "estimated_tokens": 130,
+            "estimated": true,
+            "method": "estimated-conservative-injection-v1"
+          },
+          "request_id": "4f5c3f6ebf684008939d47e163301af4",
+          "mode": "normal",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20"
+        }
+      ],
+      "generations": [
+        {
+          "type": "model_generation_stats",
+          "model": "gemma4:12b-it-qat",
+          "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+          "done_reason": "stop",
+          "thinking_seen": false,
+          "tool_calls_buffered": 0,
+          "tool_calls_discarded": false,
+          "first_content_seconds": 0.9891064830007963,
+          "first_thinking_seconds": null,
+          "duration_seconds": 25.96419116800098,
+          "request": {
+            "model": "gemma4:12b-it-qat",
+            "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+            "options": {
+              "temperature": 1.0,
+              "top_k": 64,
+              "top_p": 0.95,
+              "num_ctx": 4096,
+              "num_predict": 768
+            },
+            "think": false,
+            "keep_alive": 300,
+            "tools": [],
+            "truncate": false,
+            "shift": false
+          },
+          "total_duration": 25929768284,
+          "load_duration": 570689,
+          "prompt_eval_count": 494,
+          "prompt_eval_duration": 960089000,
+          "eval_count": 242,
+          "eval_duration": 24966323000,
+          "request_id": "4f5c3f6ebf684008939d47e163301af4",
+          "mode": "normal",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+          "memory_revision": 3,
+          "allocation": {
+            "method": "estimated-conservative-v1",
+            "input_tokens_estimated": 1480,
+            "input_tokens_limit": 3072,
+            "removed_old_turns": 0,
+            "num_ctx": 4096,
+            "num_predict": 768,
+            "reserve_tokens": 256
+          },
+          "round": 1,
+          "total_output_used": 242,
+          "final_content_seen": true,
+          "name": "Astra"
+        }
+      ],
+      "payload_metadata": [
+        {
+          "model": "gemma4:12b-it-qat",
+          "think": false,
+          "options": {
+            "temperature": 1.0,
+            "top_k": 64,
+            "top_p": 0.95,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "truncate": false,
+          "shift": false,
+          "keep_alive": 300,
+          "memory_prompt_present": true,
+          "memory_prompt_sha256": "e8cc52bdb64bda493c97515e9a01bd84512a94e91d2e658fc92c748ae2dc409c",
+          "message_roles": [
+            "system",
+            "system",
+            "user"
+          ]
+        }
+      ],
+      "stages": [
+        {
+          "state": "preparing",
+          "mode": "normal",
+          "elapsed_seconds": 0.007,
+          "final_content_seen": false
+        },
+        {
+          "state": "answering",
+          "mode": "normal",
+          "elapsed_seconds": 1.04,
+          "final_content_seen": false
+        },
+        {
+          "state": "completed",
+          "mode": "normal",
+          "elapsed_seconds": 26.1,
+          "final_content_seen": true
+        }
+      ],
+      "errors": [],
+      "scope": "Fresh production backend agent/turn worker with real isolated Core UDS; no tools or speech synthesis; no production DB/server restart",
+      "case": "M09_corrected_new_session",
+      "checks": {
+        "actual_bundle_nonempty": true,
+        "accepted_id_selected": true,
+        "actual_payload_contains_memory": true,
+        "new_worker_no_history": true,
+        "final_answer_nonempty": true,
+        "preference_language_visible": true,
+        "actual_think_matches_mode": true,
+        "deep_actual_thinking_seen": true,
+        "terminal_completed": true,
+        "no_errors": true
+      },
+      "passed": true
+    },
+    {
+      "live": true,
+      "mode": "deep",
+      "request_id": "40f4dd39e422436687b0802af538e87d",
+      "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+      "new_worker_pid": 267750,
+      "history_initially_empty": true,
+      "reply": "[smirk] 没问题，既然你习惯先看例子，那咱们直接上 Java 代码。[neutral] 互斥锁的核心逻辑是：**谁拿钥匙（加锁），谁负责还钥匙（解锁）。**\n\n```java\nimport java.util.concurrent.locks.ReentrantLock;public class MutexExample {private static final ReentrantLock lock = new ReentrantLock();public static void main(String[] args) {// --- 正确用法 ---lock.lock(); // 线程 A 拿走钥匙try {System.out.println(\"正在安全地操作共享资源...\");} finally {lock.unlock(); // 线程 A 把钥匙还回去\n        }\n\n        // --- ❌ 常见错误：非法解锁 ---\n        // 假设这是线程 B 在尝试操作\n        lock.unlock();// 结果：抛出 IllegalMonitorStateException}}```[joy] **简单说明：**- **事实**：在 Java 的 `ReentrantLock` 中，只有当前线程如果持有该锁，调用 `unlock()` 才会成功。- **推断**：如果你在 `finally` 块里没写好逻辑，或者逻辑跑到了“路人线程”里去执行 `unlock()`，程序就会直接崩溃。[smirk] 记住：千万别让“路人甲”去开你的门。",
+      "bundles": [
+        {
+          "type": "memory-bundle",
+          "memory_revision": 3,
+          "enabled": true,
+          "feature_enabled": true,
+          "items": [
+            {
+              "id": "8ff5e0bdb7ce4d6ebe4f2f0817e20b80",
+              "version": 2,
+              "type": "preference",
+              "short_content": "这阶段示例用Java，先例子再原理",
+              "source_kind": "manual",
+              "source_status": "explicit_user_preference_candidate",
+              "scope": {
+                "kind": "personal"
+              },
+              "reason": "confirmed_learning_style",
+              "truncated": false
+            }
+          ],
+          "budget": {
+            "limit": 256,
+            "estimated_tokens": 130,
+            "estimated": true,
+            "method": "estimated-conservative-injection-v1"
+          },
+          "request_id": "40f4dd39e422436687b0802af538e87d",
+          "mode": "deep",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20"
+        }
+      ],
+      "generations": [
+        {
+          "type": "model_generation_stats",
+          "model": "gemma4:12b-it-qat",
+          "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+          "done_reason": "stop",
+          "thinking_seen": true,
+          "tool_calls_buffered": 0,
+          "tool_calls_discarded": false,
+          "first_content_seconds": 102.45248952600014,
+          "first_thinking_seconds": 1.2860533120001492,
+          "duration_seconds": 136.938331071,
+          "request": {
+            "model": "gemma4:12b-it-qat",
+            "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+            "options": {
+              "temperature": 1.0,
+              "top_k": 64,
+              "top_p": 0.95,
+              "num_ctx": 4096,
+              "num_predict": 2048
+            },
+            "think": true,
+            "keep_alive": 300,
+            "tools": [],
+            "truncate": false,
+            "shift": false
+          },
+          "total_duration": 136913667173,
+          "load_duration": 603751,
+          "prompt_eval_count": 500,
+          "prompt_eval_duration": 858337000,
+          "eval_count": 1265,
+          "eval_duration": 135960507000,
+          "request_id": "40f4dd39e422436687b0802af538e87d",
+          "mode": "deep",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+          "memory_revision": 3,
+          "allocation": {
+            "method": "estimated-conservative-v1",
+            "input_tokens_estimated": 1509,
+            "input_tokens_limit": 1792,
+            "removed_old_turns": 0,
+            "num_ctx": 4096,
+            "num_predict": 2048,
+            "reserve_tokens": 256
+          },
+          "round": 1,
+          "total_output_used": 1265,
+          "final_content_seen": true,
+          "name": "Astra"
+        }
+      ],
+      "payload_metadata": [
+        {
+          "model": "gemma4:12b-it-qat",
+          "think": true,
+          "options": {
+            "temperature": 1.0,
+            "top_k": 64,
+            "top_p": 0.95,
+            "num_ctx": 4096,
+            "num_predict": 2048
+          },
+          "truncate": false,
+          "shift": false,
+          "keep_alive": 300,
+          "memory_prompt_present": true,
+          "memory_prompt_sha256": "e8cc52bdb64bda493c97515e9a01bd84512a94e91d2e658fc92c748ae2dc409c",
+          "message_roles": [
+            "system",
+            "system",
+            "user"
+          ]
+        }
+      ],
+      "stages": [
+        {
+          "state": "preparing",
+          "mode": "deep",
+          "elapsed_seconds": 0.009,
+          "final_content_seen": false
+        },
+        {
+          "state": "thinking",
+          "mode": "deep",
+          "elapsed_seconds": 1.333,
+          "final_content_seen": false
+        },
+        {
+          "state": "answering",
+          "mode": "deep",
+          "elapsed_seconds": 102.499,
+          "final_content_seen": false
+        },
+        {
+          "state": "completed",
+          "mode": "deep",
+          "elapsed_seconds": 137.077,
+          "final_content_seen": true
+        }
+      ],
+      "errors": [],
+      "scope": "Fresh production backend agent/turn worker with real isolated Core UDS; no tools or speech synthesis; no production DB/server restart",
+      "case": "C01_memory_plus_deep_new_session",
+      "checks": {
+        "actual_bundle_nonempty": true,
+        "accepted_id_selected": true,
+        "actual_payload_contains_memory": true,
+        "new_worker_no_history": true,
+        "final_answer_nonempty": true,
+        "preference_language_visible": true,
+        "actual_think_matches_mode": true,
+        "deep_actual_thinking_seen": true,
+        "terminal_completed": true,
+        "no_errors": true
+      },
+      "passed": true
+    }
+  ]
+}

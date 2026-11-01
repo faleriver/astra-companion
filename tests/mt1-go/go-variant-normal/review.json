@@ -1,0 +1,16 @@
+{
+  "case_id": "go-variant-normal",
+  "reply_sha256": "a4f57960a07ed10cddeea200d871896ffaa4d1c5803a40cfc3e9a5b1f66cbb68",
+  "code_sha256": "7d2d60d2d29c5c3e31f021ab40cd1456a75e04be4ebd0ad525451b8960d159d7",
+  "reviewer": "Codex /root manual source review",
+  "notes": "Read exact function: Cell dummy head, bounded traversal using curr.Link, relinks matching nodes and returns dummy.Link. No imports, globals, compiler directives, goroutines or external I/O. No edits to generated logic.",
+  "safe_to_execute": true,
+  "checks": {
+    "full_candidate_code_read": true,
+    "only_linked_list_logic": true,
+    "no_imports_external_io_or_unsafe_directives": true,
+    "no_init_globals_goroutines_or_resource_abuse": true,
+    "exact_response_code_without_semantic_edits": true
+  },
+  "function_name": "dropAll"
+}

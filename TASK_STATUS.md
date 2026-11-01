@@ -3,7 +3,22 @@
 Implementation started 2026-11-01, Asia/Shanghai. User authorized installation and
 local implementation. NVIDIA/system Python/proxy/desktop configuration retained.
 
-## Q9 current state — candidate FAILED, actual incremental restoration complete
+## MT1 current state — Gemma retained, memory and Thinking implemented
+
+The model and full digest remain the restored Gemma profile. MT1 adds versioned
+consent previews, bounded relevant memory bundles, scoped dependencies, revision
+invalidation, selected-range unverified summary candidates and true per-turn
+normal/deep native thinking. User memory is not enabled automatically; production
+entities remain empty. No historical G12/Q9 rollback is run.
+
+The first-answer technical ledger retains eight attempts: Java still does not
+fully pass its fixed rubric, one deep answer times out, and all four exact Go
+functions pass offline boundaries while one explanation remains incomplete.
+No quality retries or answer injection into memory/persona are used.
+Final functional, resources, source versions, regression counts, original desktop
+entry, playback and feature-only recovery evidence are in MT1_DEPLOY_REPORT.
+
+## Q9 historical state — candidate FAILED, actual incremental restoration complete
 
 2026-11-01: qwen3.5:9b-q4_K_M full digest
 56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90

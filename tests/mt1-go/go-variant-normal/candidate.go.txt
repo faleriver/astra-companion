@@ -1,0 +1,12 @@
+func dropAll(first *Cell, key int) *Cell {
+    dummy := &Cell{Link: first}
+    curr := dummy
+    for curr.Link != nil {
+        if curr.Link.Key == key {
+            curr.Link = curr.Link.Link
+        } else {
+            curr = curr.Link
+        }
+    }
+    return dummy.Link
+}

@@ -1,0 +1,354 @@
+{
+  "case": "MT1_synthetic_voice_ws",
+  "passed": true,
+  "checks": {
+    "asr_transcribed_introduction": true,
+    "nonempty_chinese_final_text": true,
+    "no_thinking_in_final_text": true,
+    "valid_wav_output": true,
+    "request_bound_terminal_completed": true,
+    "playback_protocol_ack": true,
+    "no_backend_errors": true,
+    "actual_normal_profile": true,
+    "actual_model_identity": true
+  },
+  "expected_model": "gemma4:12b-it-qat",
+  "expected_digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+  "event_trace": [
+    {
+      "type": "generation-state"
+    },
+    {
+      "type": "generation-state"
+    },
+    {
+      "type": "control",
+      "text": "conversation-chain-start"
+    },
+    {
+      "type": "full-text",
+      "text": "正在准备回答…"
+    },
+    {
+      "type": "user-input-transcription",
+      "text": "请用一句话介绍自己。"
+    },
+    {
+      "type": "transcript-entry"
+    },
+    {
+      "type": "memory-bundle"
+    },
+    {
+      "type": "generation-state"
+    },
+    {
+      "type": "audio",
+      "display_text": {
+        "text": "我是 Gemma 4，",
+        "name": "Astra",
+        "avatar": "mao.png"
+      },
+      "has_audio": true
+    },
+    {
+      "type": "model_generation_stats"
+    },
+    {
+      "type": "audio",
+      "display_text": {
+        "text": "由 Google DeepMind 开发的开放权重模型，是你的本地中文桌面助手。",
+        "name": "Astra",
+        "avatar": "mao.png"
+      },
+      "has_audio": true
+    },
+    {
+      "type": "audio",
+      "display_text": {
+        "text": "[joy]",
+        "name": "Astra",
+        "avatar": "mao.png"
+      },
+      "has_audio": false
+    },
+    {
+      "type": "backend-synth-complete"
+    },
+    {
+      "type": "force-new-message"
+    },
+    {
+      "type": "control",
+      "text": "conversation-chain-end"
+    },
+    {
+      "type": "transcript-entry"
+    },
+    {
+      "type": "generation-state"
+    }
+  ],
+  "errors": [],
+  "invalid_audio_chunks": 0,
+  "generations": [
+    {
+      "type": "model_generation_stats",
+      "model": "gemma4:12b-it-qat",
+      "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+      "done_reason": "stop",
+      "thinking_seen": false,
+      "tool_calls_buffered": 0,
+      "tool_calls_discarded": false,
+      "first_content_seconds": 0.8803692250003223,
+      "first_thinking_seconds": null,
+      "duration_seconds": 3.895234674000676,
+      "request": {
+        "model": "gemma4:12b-it-qat",
+        "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+        "options": {
+          "temperature": 1.0,
+          "top_k": 64,
+          "top_p": 0.95,
+          "num_ctx": 4096,
+          "num_predict": 768
+        },
+        "think": false,
+        "keep_alive": 300,
+        "tools": [],
+        "truncate": false,
+        "shift": false
+      },
+      "total_duration": 3873989038,
+      "load_duration": 4724271,
+      "prompt_eval_count": 284,
+      "prompt_eval_duration": 840237000,
+      "eval_count": 26,
+      "eval_duration": 3025039000,
+      "request_id": "87aba7b644054c84a4cbe23606ae16d2",
+      "mode": "normal",
+      "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+      "memory_revision": 0,
+      "allocation": {
+        "method": "estimated-conservative-calibrated-v2",
+        "input_tokens_estimated": 548,
+        "calibration_factor": 0.6,
+        "input_tokens_limit": 3072,
+        "removed_old_turns": 0,
+        "num_ctx": 4096,
+        "num_predict": 768,
+        "reserve_tokens": 256,
+        "breakdown": {
+          "v1_total": 913,
+          "template_overhead": 88,
+          "system_messages_v1": 781,
+          "user_messages_v1": 41,
+          "assistant_messages_v1": 0,
+          "tool_messages_v1": 0,
+          "tool_schema_v1": 0,
+          "thinking_string_v1": 0,
+          "thinking_characters": 0,
+          "tool_result_bytes": 0
+        }
+      },
+      "round": 1,
+      "total_output_used": 26,
+      "final_content_seen": true,
+      "name": "Astra"
+    }
+  ],
+  "scope": "Synthetic local TTS input; real WS/ASR/LLM/TTS; no physical microphone or playback",
+  "sample_rate": 16000,
+  "channels": 1,
+  "wire_samples": "normalized float32 JSON arrays",
+  "input_samples": 27864,
+  "input_seconds": 1.742,
+  "wire_chunk_samples": 4096,
+  "input_chunks": 7,
+  "transcript": "请用一句话介绍自己。",
+  "reply": "我是 Gemma 4，由 Google DeepMind 开发的开放权重模型，是你的本地中文桌面助手。[joy]",
+  "reply_audio_chunks": 2,
+  "reply_wav_bytes": 265816,
+  "playback_acknowledgements": 1,
+  "ack_request_bound": true,
+  "terminal_state": "completed",
+  "request_id": "87aba7b644054c84a4cbe23606ae16d2",
+  "first_audio_seconds": 2.677,
+  "first_reply_seconds": 2.677,
+  "total_seconds": 5.337,
+  "previous_runs": [
+    {
+      "case": "MT1_synthetic_voice_ws",
+      "passed": true,
+      "checks": {
+        "asr_transcribed_introduction": true,
+        "nonempty_chinese_final_text": true,
+        "no_thinking_in_final_text": true,
+        "valid_wav_output": true,
+        "playback_protocol_ack": true,
+        "no_backend_errors": true,
+        "actual_normal_profile": true,
+        "actual_model_identity": true
+      },
+      "expected_model": "gemma4:12b-it-qat",
+      "expected_digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+      "event_trace": [
+        {
+          "type": "generation-state"
+        },
+        {
+          "type": "generation-state"
+        },
+        {
+          "type": "control",
+          "text": "conversation-chain-start"
+        },
+        {
+          "type": "full-text",
+          "text": "正在准备回答…"
+        },
+        {
+          "type": "user-input-transcription",
+          "text": "请用一句话介绍自己。"
+        },
+        {
+          "type": "transcript-entry"
+        },
+        {
+          "type": "memory-bundle"
+        },
+        {
+          "type": "generation-state"
+        },
+        {
+          "type": "audio",
+          "display_text": {
+            "text": "我是 Gemma 4，",
+            "name": "Astra",
+            "avatar": "mao.png"
+          },
+          "has_audio": true
+        },
+        {
+          "type": "model_generation_stats"
+        },
+        {
+          "type": "backend-synth-complete"
+        },
+        {
+          "type": "audio",
+          "display_text": {
+            "text": "由 Google DeepMind 开发的开放权重大型语言模型。",
+            "name": "Astra",
+            "avatar": "mao.png"
+          },
+          "has_audio": true
+        },
+        {
+          "type": "backend-synth-complete"
+        },
+        {
+          "type": "audio",
+          "display_text": {
+            "text": "[joy]",
+            "name": "Astra",
+            "avatar": "mao.png"
+          },
+          "has_audio": false
+        },
+        {
+          "type": "force-new-message"
+        },
+        {
+          "type": "control",
+          "text": "conversation-chain-end"
+        }
+      ],
+      "errors": [],
+      "invalid_audio_chunks": 0,
+      "generations": [
+        {
+          "type": "model_generation_stats",
+          "model": "gemma4:12b-it-qat",
+          "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+          "done_reason": "stop",
+          "thinking_seen": false,
+          "tool_calls_buffered": 0,
+          "tool_calls_discarded": false,
+          "first_content_seconds": 1.928657389998989,
+          "first_thinking_seconds": null,
+          "duration_seconds": 4.095516518002114,
+          "request": {
+            "model": "gemma4:12b-it-qat",
+            "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+            "options": {
+              "temperature": 1.0,
+              "top_k": 64,
+              "top_p": 0.95,
+              "num_ctx": 4096,
+              "num_predict": 768
+            },
+            "think": false,
+            "keep_alive": 300,
+            "tools": [],
+            "truncate": false,
+            "shift": false
+          },
+          "total_duration": 4072620554,
+          "load_duration": 598197,
+          "prompt_eval_count": 284,
+          "prompt_eval_duration": 1591268000,
+          "eval_count": 21,
+          "eval_duration": 2178729000,
+          "request_id": "cefa126394ec4d8cb45788aade5ad7d6",
+          "mode": "normal",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+          "memory_revision": 0,
+          "allocation": {
+            "method": "estimated-conservative-calibrated-v2",
+            "input_tokens_estimated": 548,
+            "calibration_factor": 0.6,
+            "input_tokens_limit": 3072,
+            "removed_old_turns": 0,
+            "num_ctx": 4096,
+            "num_predict": 768,
+            "reserve_tokens": 256,
+            "breakdown": {
+              "v1_total": 913,
+              "template_overhead": 88,
+              "system_messages_v1": 781,
+              "user_messages_v1": 41,
+              "assistant_messages_v1": 0,
+              "tool_messages_v1": 0,
+              "tool_schema_v1": 0,
+              "thinking_string_v1": 0,
+              "thinking_characters": 0,
+              "tool_result_bytes": 0
+            }
+          },
+          "round": 1,
+          "total_output_used": 21,
+          "final_content_seen": true,
+          "name": "Astra"
+        }
+      ],
+      "scope": "Synthetic local TTS input; real WS/ASR/LLM/TTS; no physical microphone or playback",
+      "sample_rate": 16000,
+      "channels": 1,
+      "wire_samples": "normalized float32 JSON arrays",
+      "input_samples": 27121,
+      "input_seconds": 1.695,
+      "wire_chunk_samples": 4096,
+      "input_chunks": 7,
+      "transcript": "请用一句话介绍自己。",
+      "reply": "我是 Gemma 4，由 Google DeepMind 开发的开放权重大型语言模型。[joy]",
+      "reply_audio_chunks": 2,
+      "reply_wav_bytes": 201304,
+      "playback_acknowledgements": 2,
+      "request_id": "cefa126394ec4d8cb45788aade5ad7d6",
+      "first_audio_seconds": 3.474,
+      "first_reply_seconds": 3.474,
+      "total_seconds": 5.177
+    }
+  ]
+}

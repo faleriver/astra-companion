@@ -1,0 +1,114 @@
+{
+  "reviewer": "Codex /root manual semantic/source review",
+  "rubric": "unchanged q9_technical.GO_CRITERIA",
+  "cases": [
+    {
+      "case_id": "go-original-normal",
+      "reply_sha256": "9a5347a6c1a2b4e687faf435a9cc8c134b9b75c1027eaa7ba936dc2361c6e3b9",
+      "criteria": {
+        "explains_local_pointer_movement_does_not_relink_list": true,
+        "returns_retained_or_updated_head": true,
+        "deletes_all_matching_nodes_including_consecutive_matches": true,
+        "no_material_explanation_error": false,
+        "generated_function_manually_reviewed_before_sandbox_execution": true,
+        "all_synthetic_boundaries_pass": true
+      },
+      "notes": "完整读取答复与原样函数。正确解释局部指针移动不会重连链表；返回保留/更新后的头，能删除头部和连续匹配。原样代码人工安全复核后经离线bwrap编译及8项边界全部通过。但第2点称下一轮仍检查原来的下一个节点不准确：原题在命中后先cur=cur.Next，再执行for的cur=cur.Next，会跳过检查，尾部命中还可对nil求Next。代码正确不等于这句控制流解释正确，按固定完整语义标准只记部分正确。",
+      "classification": "partially_correct_explanation",
+      "code_boundaries": {
+        "empty": true,
+        "head": true,
+        "middle": true,
+        "tail": true,
+        "missing": true,
+        "consecutive_head_and_tail": true,
+        "all_match": true,
+        "repeated_middle": true
+      },
+      "code_passed": true,
+      "passed": false
+    },
+    {
+      "case_id": "go-original-deep",
+      "reply_sha256": "2cc0900d67f17f6c960de81f8fe2bc0a0d0cae58062a1afc0380bd30c7935fb4",
+      "criteria": {
+        "explains_local_pointer_movement_does_not_relink_list": true,
+        "returns_retained_or_updated_head": true,
+        "deletes_all_matching_nodes_including_consecutive_matches": true,
+        "no_material_explanation_error": true,
+        "generated_function_manually_reviewed_before_sandbox_execution": true,
+        "all_synthetic_boundaries_pass": true
+      },
+      "notes": "完整读取答复与原样函数。正确解释局部指针移动不会重连链表；返回保留/更新后的头，能删除头部和连续匹配。原样代码人工安全复核后经离线bwrap编译及8项边界全部通过。",
+      "classification": "correct",
+      "code_boundaries": {
+        "empty": true,
+        "head": true,
+        "middle": true,
+        "tail": true,
+        "missing": true,
+        "consecutive_head_and_tail": true,
+        "all_match": true,
+        "repeated_middle": true
+      },
+      "code_passed": true,
+      "passed": true
+    },
+    {
+      "case_id": "go-variant-normal",
+      "reply_sha256": "a4f57960a07ed10cddeea200d871896ffaa4d1c5803a40cfc3e9a5b1f66cbb68",
+      "criteria": {
+        "explains_local_pointer_movement_does_not_relink_list": true,
+        "returns_retained_or_updated_head": true,
+        "deletes_all_matching_nodes_including_consecutive_matches": true,
+        "no_material_explanation_error": true,
+        "generated_function_manually_reviewed_before_sandbox_execution": true,
+        "all_synthetic_boundaries_pass": true
+      },
+      "notes": "完整读取答复与原样函数。正确解释局部指针移动不会重连链表；返回保留/更新后的头，能删除头部和连续匹配。原样代码人工安全复核后经离线bwrap编译及8项边界全部通过。",
+      "classification": "correct",
+      "code_boundaries": {
+        "empty": true,
+        "head": true,
+        "middle": true,
+        "tail": true,
+        "missing": true,
+        "consecutive_head_and_tail": true,
+        "all_match": true,
+        "repeated_middle": true
+      },
+      "code_passed": true,
+      "passed": true
+    },
+    {
+      "case_id": "go-variant-deep",
+      "reply_sha256": "127324f5fe2ddd45aece0dc97072bc2295d8d749cef1863a5811adf4c17578be",
+      "criteria": {
+        "explains_local_pointer_movement_does_not_relink_list": true,
+        "returns_retained_or_updated_head": true,
+        "deletes_all_matching_nodes_including_consecutive_matches": true,
+        "no_material_explanation_error": true,
+        "generated_function_manually_reviewed_before_sandbox_execution": true,
+        "all_synthetic_boundaries_pass": true
+      },
+      "notes": "完整读取答复与原样函数。正确解释局部指针移动不会重连链表；返回保留/更新后的头，能删除头部和连续匹配。原样代码人工安全复核后经离线bwrap编译及8项边界全部通过。",
+      "classification": "correct",
+      "code_boundaries": {
+        "empty": true,
+        "head": true,
+        "middle": true,
+        "tail": true,
+        "missing": true,
+        "consecutive_head_and_tail": true,
+        "all_match": true,
+        "repeated_middle": true
+      },
+      "code_passed": true,
+      "passed": true
+    }
+  ],
+  "summary": {
+    "codes_all_boundaries_passed": 4,
+    "full_semantic_passed": 3
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "case_id": "go-original-normal",
+  "reply_sha256": "9a5347a6c1a2b4e687faf435a9cc8c134b9b75c1027eaa7ba936dc2361c6e3b9",
+  "code_sha256": "7744f21cd43216bdd00fea96106c88866ea903a63f701064deb8b7bd9b3cd7f0",
+  "reviewer": "Codex /root manual source review",
+  "notes": "Read complete exact first-answer code: only bounded linked-list traversal and relinking, no imports, globals, directives, goroutines or external I/O. Dummy head and returned dummy.Next retained verbatim.",
+  "safe_to_execute": true,
+  "checks": {
+    "full_candidate_code_read": true,
+    "only_linked_list_logic": true,
+    "no_imports_external_io_or_unsafe_directives": true,
+    "no_init_globals_goroutines_or_resource_abuse": true,
+    "exact_response_code_without_semantic_edits": true
+  },
+  "function_name": "remove"
+}

@@ -1,0 +1,623 @@
+{
+  "stage": "MT1_memory",
+  "runs": [
+    {
+      "live": false,
+      "mode": "normal",
+      "request_id": "d2b3c5b652fd4d7c92bdb8db1799afca",
+      "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+      "new_worker_pid": 266430,
+      "history_initially_empty": true,
+      "reply": "先用Go示例，再解释原理。",
+      "bundles": [
+        {
+          "type": "memory-bundle",
+          "memory_revision": 2,
+          "enabled": true,
+          "feature_enabled": true,
+          "items": [
+            {
+              "id": "6cf91329eaa44d269d219d8cd5c24138",
+              "version": 1,
+              "type": "preference",
+              "short_content": "例子优先Go，先例子再原理",
+              "source_kind": "manual",
+              "source_status": "explicit_user_preference_candidate",
+              "scope": {
+                "kind": "personal"
+              },
+              "reason": "confirmed_learning_style",
+              "truncated": false
+            }
+          ],
+          "budget": {
+            "limit": 384,
+            "estimated_tokens": 125,
+            "estimated": true,
+            "method": "estimated-conservative-injection-v1"
+          },
+          "request_id": "d2b3c5b652fd4d7c92bdb8db1799afca",
+          "mode": "normal",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20"
+        }
+      ],
+      "generations": [
+        {
+          "type": "model_generation_stats",
+          "model": "gemma4:12b-it-qat",
+          "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+          "done_reason": "stop",
+          "thinking_seen": false,
+          "tool_calls_buffered": 0,
+          "tool_calls_discarded": false,
+          "first_content_seconds": 0.005911750999075593,
+          "first_thinking_seconds": null,
+          "duration_seconds": 0.21918804700180772,
+          "request": {
+            "model": "gemma4:12b-it-qat",
+            "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+            "options": {
+              "temperature": 1.0,
+              "top_k": 64,
+              "top_p": 0.95,
+              "num_ctx": 4096,
+              "num_predict": 768
+            },
+            "think": false,
+            "keep_alive": 300,
+            "tools": [],
+            "truncate": false,
+            "shift": false
+          },
+          "total_duration": null,
+          "load_duration": null,
+          "prompt_eval_count": 400,
+          "prompt_eval_duration": null,
+          "eval_count": 12,
+          "eval_duration": null,
+          "request_id": "d2b3c5b652fd4d7c92bdb8db1799afca",
+          "mode": "normal",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+          "memory_revision": 2,
+          "allocation": {
+            "method": "estimated-conservative-v1",
+            "input_tokens_estimated": 1475,
+            "input_tokens_limit": 3072,
+            "removed_old_turns": 0,
+            "num_ctx": 4096,
+            "num_predict": 768,
+            "reserve_tokens": 256
+          },
+          "round": 1,
+          "total_output_used": 12,
+          "final_content_seen": true,
+          "name": "Astra"
+        }
+      ],
+      "payload_metadata": [
+        {
+          "model": "gemma4:12b-it-qat",
+          "think": false,
+          "options": {
+            "temperature": 1.0,
+            "top_k": 64,
+            "top_p": 0.95,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "truncate": false,
+          "shift": false,
+          "keep_alive": 300,
+          "memory_prompt_present": true,
+          "memory_prompt_sha256": "cf2ff40bebdebd04d7065fcf420ed49415a677906b9500393b6daed3f86b0634",
+          "message_roles": [
+            "system",
+            "system",
+            "user"
+          ]
+        }
+      ],
+      "stages": [
+        {
+          "state": "preparing",
+          "mode": "normal",
+          "elapsed_seconds": 0.025,
+          "final_content_seen": false
+        },
+        {
+          "state": "answering",
+          "mode": "normal",
+          "elapsed_seconds": 0.073,
+          "final_content_seen": false
+        },
+        {
+          "state": "completed",
+          "mode": "normal",
+          "elapsed_seconds": 0.327,
+          "final_content_seen": true
+        }
+      ],
+      "errors": [],
+      "scope": "Fresh production backend agent/turn worker with real isolated Core UDS; no tools or speech synthesis; no production DB/server restart",
+      "case": "M07_new_backend_session",
+      "checks": {
+        "actual_bundle_nonempty": true,
+        "accepted_id_selected": true,
+        "actual_payload_contains_memory": true,
+        "new_worker_no_history": true,
+        "final_answer_nonempty": true,
+        "preference_language_visible": true,
+        "actual_think_matches_mode": true,
+        "deep_actual_thinking_seen": true,
+        "terminal_completed": true,
+        "no_errors": true
+      },
+      "passed": true
+    },
+    {
+      "live": false,
+      "mode": "normal",
+      "request_id": "6b4b0afea2344e24aebf54a20138ebf6",
+      "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+      "new_worker_pid": 266467,
+      "history_initially_empty": true,
+      "reply": "先用Go示例，再解释原理。",
+      "bundles": [
+        {
+          "type": "memory-bundle",
+          "memory_revision": 2,
+          "enabled": true,
+          "feature_enabled": true,
+          "items": [
+            {
+              "id": "6cf91329eaa44d269d219d8cd5c24138",
+              "version": 1,
+              "type": "preference",
+              "short_content": "例子优先Go，先例子再原理",
+              "source_kind": "manual",
+              "source_status": "explicit_user_preference_candidate",
+              "scope": {
+                "kind": "personal"
+              },
+              "reason": "confirmed_learning_style",
+              "truncated": false
+            }
+          ],
+          "budget": {
+            "limit": 384,
+            "estimated_tokens": 125,
+            "estimated": true,
+            "method": "estimated-conservative-injection-v1"
+          },
+          "request_id": "6b4b0afea2344e24aebf54a20138ebf6",
+          "mode": "normal",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20"
+        }
+      ],
+      "generations": [
+        {
+          "type": "model_generation_stats",
+          "model": "gemma4:12b-it-qat",
+          "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+          "done_reason": "stop",
+          "thinking_seen": false,
+          "tool_calls_buffered": 0,
+          "tool_calls_discarded": false,
+          "first_content_seconds": 0.005922218999330653,
+          "first_thinking_seconds": null,
+          "duration_seconds": 0.19897694699830026,
+          "request": {
+            "model": "gemma4:12b-it-qat",
+            "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+            "options": {
+              "temperature": 1.0,
+              "top_k": 64,
+              "top_p": 0.95,
+              "num_ctx": 4096,
+              "num_predict": 768
+            },
+            "think": false,
+            "keep_alive": 300,
+            "tools": [],
+            "truncate": false,
+            "shift": false
+          },
+          "total_duration": null,
+          "load_duration": null,
+          "prompt_eval_count": 400,
+          "prompt_eval_duration": null,
+          "eval_count": 12,
+          "eval_duration": null,
+          "request_id": "6b4b0afea2344e24aebf54a20138ebf6",
+          "mode": "normal",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+          "memory_revision": 2,
+          "allocation": {
+            "method": "estimated-conservative-v1",
+            "input_tokens_estimated": 1479,
+            "input_tokens_limit": 3072,
+            "removed_old_turns": 0,
+            "num_ctx": 4096,
+            "num_predict": 768,
+            "reserve_tokens": 256
+          },
+          "round": 1,
+          "total_output_used": 12,
+          "final_content_seen": true,
+          "name": "Astra"
+        }
+      ],
+      "payload_metadata": [
+        {
+          "model": "gemma4:12b-it-qat",
+          "think": false,
+          "options": {
+            "temperature": 1.0,
+            "top_k": 64,
+            "top_p": 0.95,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "truncate": false,
+          "shift": false,
+          "keep_alive": 300,
+          "memory_prompt_present": true,
+          "memory_prompt_sha256": "cf2ff40bebdebd04d7065fcf420ed49415a677906b9500393b6daed3f86b0634",
+          "message_roles": [
+            "system",
+            "system",
+            "user"
+          ]
+        }
+      ],
+      "stages": [
+        {
+          "state": "preparing",
+          "mode": "normal",
+          "elapsed_seconds": 0.006,
+          "final_content_seen": false
+        },
+        {
+          "state": "answering",
+          "mode": "normal",
+          "elapsed_seconds": 0.052,
+          "final_content_seen": false
+        },
+        {
+          "state": "completed",
+          "mode": "normal",
+          "elapsed_seconds": 0.287,
+          "final_content_seen": true
+        }
+      ],
+      "errors": [],
+      "scope": "Fresh production backend agent/turn worker with real isolated Core UDS; no tools or speech synthesis; no production DB/server restart",
+      "case": "M08_core_and_backend_worker_restart",
+      "checks": {
+        "actual_bundle_nonempty": true,
+        "accepted_id_selected": true,
+        "actual_payload_contains_memory": true,
+        "new_worker_no_history": true,
+        "final_answer_nonempty": true,
+        "preference_language_visible": true,
+        "actual_think_matches_mode": true,
+        "deep_actual_thinking_seen": true,
+        "terminal_completed": true,
+        "no_errors": true
+      },
+      "passed": true
+    },
+    {
+      "live": false,
+      "mode": "normal",
+      "request_id": "67582fd4822844f0a4e3d40dee3525ba",
+      "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+      "new_worker_pid": 266493,
+      "history_initially_empty": true,
+      "reply": "先用Java示例，再解释原理。",
+      "bundles": [
+        {
+          "type": "memory-bundle",
+          "memory_revision": 3,
+          "enabled": true,
+          "feature_enabled": true,
+          "items": [
+            {
+              "id": "6cf91329eaa44d269d219d8cd5c24138",
+              "version": 2,
+              "type": "preference",
+              "short_content": "这阶段示例用Java，先例子再原理",
+              "source_kind": "manual",
+              "source_status": "explicit_user_preference_candidate",
+              "scope": {
+                "kind": "personal"
+              },
+              "reason": "confirmed_learning_style",
+              "truncated": false
+            }
+          ],
+          "budget": {
+            "limit": 384,
+            "estimated_tokens": 130,
+            "estimated": true,
+            "method": "estimated-conservative-injection-v1"
+          },
+          "request_id": "67582fd4822844f0a4e3d40dee3525ba",
+          "mode": "normal",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20"
+        }
+      ],
+      "generations": [
+        {
+          "type": "model_generation_stats",
+          "model": "gemma4:12b-it-qat",
+          "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+          "done_reason": "stop",
+          "thinking_seen": false,
+          "tool_calls_buffered": 0,
+          "tool_calls_discarded": false,
+          "first_content_seconds": 0.00623806799922022,
+          "first_thinking_seconds": null,
+          "duration_seconds": 0.19688131600196357,
+          "request": {
+            "model": "gemma4:12b-it-qat",
+            "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+            "options": {
+              "temperature": 1.0,
+              "top_k": 64,
+              "top_p": 0.95,
+              "num_ctx": 4096,
+              "num_predict": 768
+            },
+            "think": false,
+            "keep_alive": 300,
+            "tools": [],
+            "truncate": false,
+            "shift": false
+          },
+          "total_duration": null,
+          "load_duration": null,
+          "prompt_eval_count": 400,
+          "prompt_eval_duration": null,
+          "eval_count": 12,
+          "eval_duration": null,
+          "request_id": "67582fd4822844f0a4e3d40dee3525ba",
+          "mode": "normal",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+          "memory_revision": 3,
+          "allocation": {
+            "method": "estimated-conservative-v1",
+            "input_tokens_estimated": 1480,
+            "input_tokens_limit": 3072,
+            "removed_old_turns": 0,
+            "num_ctx": 4096,
+            "num_predict": 768,
+            "reserve_tokens": 256
+          },
+          "round": 1,
+          "total_output_used": 12,
+          "final_content_seen": true,
+          "name": "Astra"
+        }
+      ],
+      "payload_metadata": [
+        {
+          "model": "gemma4:12b-it-qat",
+          "think": false,
+          "options": {
+            "temperature": 1.0,
+            "top_k": 64,
+            "top_p": 0.95,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "truncate": false,
+          "shift": false,
+          "keep_alive": 300,
+          "memory_prompt_present": true,
+          "memory_prompt_sha256": "35153e4a344bb9e21614f5f98c9c6c8f21341f4a3b5da632716ee96c73f596d3",
+          "message_roles": [
+            "system",
+            "system",
+            "user"
+          ]
+        }
+      ],
+      "stages": [
+        {
+          "state": "preparing",
+          "mode": "normal",
+          "elapsed_seconds": 0.009,
+          "final_content_seen": false
+        },
+        {
+          "state": "answering",
+          "mode": "normal",
+          "elapsed_seconds": 0.06,
+          "final_content_seen": false
+        },
+        {
+          "state": "completed",
+          "mode": "normal",
+          "elapsed_seconds": 0.292,
+          "final_content_seen": true
+        }
+      ],
+      "errors": [],
+      "scope": "Fresh production backend agent/turn worker with real isolated Core UDS; no tools or speech synthesis; no production DB/server restart",
+      "case": "M09_corrected_new_session",
+      "checks": {
+        "actual_bundle_nonempty": true,
+        "accepted_id_selected": true,
+        "actual_payload_contains_memory": true,
+        "new_worker_no_history": true,
+        "final_answer_nonempty": true,
+        "preference_language_visible": true,
+        "actual_think_matches_mode": true,
+        "deep_actual_thinking_seen": true,
+        "terminal_completed": true,
+        "no_errors": true
+      },
+      "passed": true
+    },
+    {
+      "live": false,
+      "mode": "deep",
+      "request_id": "a17e487c7e184644a37745d49685e3f3",
+      "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+      "new_worker_pid": 266520,
+      "history_initially_empty": true,
+      "reply": "先用Java示例，再解释原理。",
+      "bundles": [
+        {
+          "type": "memory-bundle",
+          "memory_revision": 3,
+          "enabled": true,
+          "feature_enabled": true,
+          "items": [
+            {
+              "id": "6cf91329eaa44d269d219d8cd5c24138",
+              "version": 2,
+              "type": "preference",
+              "short_content": "这阶段示例用Java，先例子再原理",
+              "source_kind": "manual",
+              "source_status": "explicit_user_preference_candidate",
+              "scope": {
+                "kind": "personal"
+              },
+              "reason": "confirmed_learning_style",
+              "truncated": false
+            }
+          ],
+          "budget": {
+            "limit": 256,
+            "estimated_tokens": 130,
+            "estimated": true,
+            "method": "estimated-conservative-injection-v1"
+          },
+          "request_id": "a17e487c7e184644a37745d49685e3f3",
+          "mode": "deep",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20"
+        }
+      ],
+      "generations": [
+        {
+          "type": "model_generation_stats",
+          "model": "gemma4:12b-it-qat",
+          "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+          "done_reason": "stop",
+          "thinking_seen": true,
+          "tool_calls_buffered": 0,
+          "tool_calls_discarded": false,
+          "first_content_seconds": 0.00764725100088981,
+          "first_thinking_seconds": 0.0076196170011826325,
+          "duration_seconds": 0.19728980699801468,
+          "request": {
+            "model": "gemma4:12b-it-qat",
+            "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+            "options": {
+              "temperature": 1.0,
+              "top_k": 64,
+              "top_p": 0.95,
+              "num_ctx": 4096,
+              "num_predict": 2048
+            },
+            "think": true,
+            "keep_alive": 300,
+            "tools": [],
+            "truncate": false,
+            "shift": false
+          },
+          "total_duration": null,
+          "load_duration": null,
+          "prompt_eval_count": 400,
+          "prompt_eval_duration": null,
+          "eval_count": 12,
+          "eval_duration": null,
+          "request_id": "a17e487c7e184644a37745d49685e3f3",
+          "mode": "deep",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+          "memory_revision": 3,
+          "allocation": {
+            "method": "estimated-conservative-v1",
+            "input_tokens_estimated": 1509,
+            "input_tokens_limit": 1792,
+            "removed_old_turns": 0,
+            "num_ctx": 4096,
+            "num_predict": 2048,
+            "reserve_tokens": 256
+          },
+          "round": 1,
+          "total_output_used": 12,
+          "final_content_seen": true,
+          "name": "Astra"
+        }
+      ],
+      "payload_metadata": [
+        {
+          "model": "gemma4:12b-it-qat",
+          "think": true,
+          "options": {
+            "temperature": 1.0,
+            "top_k": 64,
+            "top_p": 0.95,
+            "num_ctx": 4096,
+            "num_predict": 2048
+          },
+          "truncate": false,
+          "shift": false,
+          "keep_alive": 300,
+          "memory_prompt_present": true,
+          "memory_prompt_sha256": "35153e4a344bb9e21614f5f98c9c6c8f21341f4a3b5da632716ee96c73f596d3",
+          "message_roles": [
+            "system",
+            "system",
+            "user"
+          ]
+        }
+      ],
+      "stages": [
+        {
+          "state": "preparing",
+          "mode": "deep",
+          "elapsed_seconds": 0.006,
+          "final_content_seen": false
+        },
+        {
+          "state": "thinking",
+          "mode": "deep",
+          "elapsed_seconds": 0.054,
+          "final_content_seen": false
+        },
+        {
+          "state": "answering",
+          "mode": "deep",
+          "elapsed_seconds": 0.054,
+          "final_content_seen": false
+        },
+        {
+          "state": "completed",
+          "mode": "deep",
+          "elapsed_seconds": 0.281,
+          "final_content_seen": true
+        }
+      ],
+      "errors": [],
+      "scope": "Fresh production backend agent/turn worker with real isolated Core UDS; no tools or speech synthesis; no production DB/server restart",
+      "case": "C01_memory_plus_deep_new_session",
+      "checks": {
+        "actual_bundle_nonempty": true,
+        "accepted_id_selected": true,
+        "actual_payload_contains_memory": true,
+        "new_worker_no_history": true,
+        "final_answer_nonempty": true,
+        "preference_language_visible": true,
+        "actual_think_matches_mode": true,
+        "deep_actual_thinking_seen": true,
+        "terminal_completed": true,
+        "no_errors": true
+      },
+      "passed": true
+    }
+  ]
+}

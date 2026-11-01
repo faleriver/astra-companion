@@ -20,6 +20,7 @@ import psutil
 from pydantic import ValidationError
 
 from . import schemas, study
+from .memory import MemoryStore
 from .security import CoreError, MAX_FILE, canonical_hash, clean, components, open_absolute_dir, private_dir, read_text, run_fixed, safe_fd
 
 
@@ -47,11 +48,13 @@ DEFAULTS = {"enable_memory": False, "voice_enabled": False, "cloud_enabled": Fal
 
 
 class Core:
-    def __init__(self, data_dir: Path, *, notifier=None, clock=time.time):
+    def __init__(self, data_dir: Path, *, notifier=None, clock=time.time, mt1_flags=None):
         self.data_dir = private_dir(data_dir)
         self.clock = clock
         self.notifier = notifier or self._notify
         self.lock = threading.RLock()
+        self._mt1_flags = mt1_flags
+        self.memory = None
         self.ui_seen = 0.0
         self.ui_seen_mono = 0.0
         self._snapshot_cache = None
@@ -89,6 +92,40 @@ class Core:
             if row["status"] == "pending" and datetime.fromisoformat(row["notify_at"]).timestamp() <= self.clock():
                 row.update(status="missed", notification_state="missed_during_shutdown")
                 self.put("reminders", row)
+        migrated = bool(self.db.execute('SELECT 1 FROM schema_migrations WHERE version=2').fetchone())
+        if migrated or self.mt1_memory_feature():
+            try: self.memory = MemoryStore(self, migrate=not migrated)
+            except Exception:
+                self.db.close(); raise
+
+    def mt1_flags(self):
+        try:
+            value = self._mt1_flags() if callable(self._mt1_flags) else self._mt1_flags
+            return value if isinstance(value, dict) else {}
+        except Exception: return {}
+
+    def mt1_memory_feature(self):
+        value = self.mt1_flags()
+        return value.get('enabled') is True and value.get('memory_enabled') is True
+
+    def memory_status(self):
+        if self.memory: return self.memory.status()
+        return {'memory_revision': 0, 'enabled': False, 'feature_enabled': False}
+
+    def memory_api(self, action, params):
+        with self.lock:
+            if not self.memory:
+                if action == 'revision': return self.memory_status()
+                if action == 'bundle': return {**self.memory_status(), 'items': [], 'budget': {'limit': params['budget_tokens'], 'estimated_tokens': 0, 'estimated': True}}
+                raise CoreError('MEMORY_FEATURE_DISABLED')
+            self.memory.maintenance()
+            if action == 'revision': return self.memory.status()
+            if action == 'bundle': return self.memory.bundle(params)
+            with self.memory.transaction():
+                result = {'source': self.memory.source, 'draft': self.memory.draft, 'cancel': self.memory.cancel_source}[action](params)
+                # Tickets are backend-only capabilities, not UI audit resources.
+                self.audit('memory.' + action, result.get('id'), 'executed')
+                return result
 
     def close(self):
         with self.lock:
@@ -153,6 +190,7 @@ class Core:
 
     def state(self) -> dict:
         with self.lock:
+            if self.memory: self.memory.maintenance()
             self.expire()  # A disconnected UI cannot resurrect approvals by polling.
             self.heartbeat()
             result = {kind: self.all(kind) for kind in ("projects", "todos", "reminders", "memories", "memory_proposals", "study_sessions", "services", "apps")}
@@ -161,6 +199,11 @@ class Core:
             result["settings"] = {k: self.setting(k) for k in DEFAULTS}
             result["focus"] = self.setting("focus")
             result["audit"] = [dict(row) for row in self.db.execute("SELECT * FROM audit ORDER BY id DESC LIMIT 100")]
+            result['memory_revision'] = self.memory_status()['memory_revision']
+            result['mt1_memory_enabled'] = self.memory_status()['feature_enabled']
+            if self.memory:
+                result['memories'] = [self.memory.public(row) for row in result['memories']]
+                result['memory_proposals'] = [self.memory.public(row, proposal=True) for row in result['memory_proposals']]
             return result
 
     def public_approval(self, row: dict) -> dict:
@@ -172,6 +215,7 @@ class Core:
 
     def call_ui(self, action: str, params: dict) -> dict:
         with self.lock:
+            if self.memory: self.memory.maintenance()
             self.expire()
             validated = self._validate(action, params, schemas.UI_SCHEMAS)
             # An action is not a heartbeat; only regular state polling proves the UI remains connected.
@@ -196,10 +240,14 @@ class Core:
 
     def call_tool(self, name: str, arguments: dict) -> dict:
         with self.lock:
+            if self.memory: self.memory.maintenance()
             self.expire()
             params = self._validate(name, arguments, schemas.TOOL_SCHEMAS)
             try:
                 if name in schemas.TOOL_R2:
+                    if name == 'memory_delete' and self.memory:
+                        self.memory.require_enabled()
+                        params['expected_version'] = self.memory.current(params['memory_id'])['version']
                     return self.request_approval(schemas.TOOL_R2[name], params)
                 if name == "system_snapshot":
                     return self.snapshot()
@@ -213,12 +261,14 @@ class Core:
                     rows = self.all("todos")
                     return {"todos": [row for row in rows if params["status"] == "all" or row["status"] == params["status"]]}
                 if name == "memory_list":
+                    if self.memory or self._mt1_flags is not None:
+                        return {'memories': [], **self.memory_status(), 'note': 'Use trusted bounded memory bundle; full records belong to UI management only.'}
                     return {"memories": self.all("memories") if self.setting("enable_memory") else []}
                 mapped = {"memory_propose": "memory.propose", "study_quiz": "study.create", "study_submit": "study.submit"}
                 if name in mapped:
                     self.db.execute("BEGIN IMMEDIATE")
                     try:
-                        result = self.perform(mapped[name], params)
+                        result = self.memory.propose(params, actor='tool') if name == 'memory_propose' and self.memory else self.perform(mapped[name], params)
                         self.audit(name, result.get("id"), "executed")
                         self.db.execute("COMMIT")
                         return result
@@ -289,11 +339,17 @@ class Core:
         return {"id": request_id, "status": "executed", "result": result}
 
     def perform(self, action: str, p: dict) -> dict:
+        if (self._mt1_flags is not None and not self.memory
+                and action in ('memory.propose', 'memory.accept', 'memory.proposal.update')):
+            raise CoreError('MEMORY_FEATURE_DISABLED')
         if action == "settings.update":
+            previous_memory = self.setting('enable_memory')
             for key, value in p.items():
                 self.db.execute("UPDATE kv SET value=? WHERE key=?", (json.dumps(value), key))
             if p.get("enable_memory") is False:
                 self.db.execute("DELETE FROM entities WHERE kind='memory_proposals'")
+            if self.memory and 'enable_memory' in p and p['enable_memory'] != previous_memory:
+                self.memory.bump()
             return {k: self.setting(k) for k in DEFAULTS}
         if action == "project.grant":
             raw = Path(p["path"]).expanduser()
@@ -321,6 +377,7 @@ class Core:
             return {k: v for k, v in obj.items() if k not in ("device", "inode")}
         if action == "project.revoke":
             self.delete("projects", p["root_id"])
+            if self.memory: self.memory.bump()
             return {"revoked": p["root_id"]}
         if action in ("todo.create", "reminder.create"):
             kind = "todos" if action.startswith("todo") else "reminders"
@@ -365,6 +422,17 @@ class Core:
         if action == "focus.set":
             self.db.execute("UPDATE kv SET value=? WHERE key='focus'", (json.dumps(p["mode"]),))
             return {"focus": p["mode"]}
+        if action.startswith('memory.') and self.memory:
+            if action == 'memory.propose': return self.memory.propose(p)
+            if action == 'memory.proposal.update': return self.memory.proposal_update(p)
+            if action == 'memory.accept': return self.memory.accept(p)
+            if action == 'memory.reject': return self.memory.reject(p)
+            if action == 'memory.update': return self.memory.update(p)
+            if action == 'memory.delete': return self.memory.delete(p)
+            if action == 'memory.export':
+                return {'format': 'astra-memory-v2', 'memory_revision': self.memory.revision(), 'exported_at': now(),
+                        'memories': [self.memory.public(row) for row in self.all('memories')],
+                        'warning': '未加密JSON；删除记忆不擦除可见历史、WAL、外部导出或备份。'}
         if action == "memory.propose":
             if not self.setting("enable_memory"):
                 raise CoreError("MEMORY_DISABLED")
@@ -631,6 +699,7 @@ class Core:
 
     def tick(self):
         with self.lock:
+            if self.memory: self.memory.maintenance()
             self.expire()
             for row in self.all("reminders", 1000):
                 if row["status"] != "pending":

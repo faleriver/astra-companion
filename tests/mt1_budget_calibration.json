@@ -1,0 +1,93 @@
+{
+  "method": "empirical estimates, not exact tokenization",
+  "scope": "Synthetic fixed Chinese/code and real backend memory prompts; no prompt or thinking body in this artifact",
+  "samples": [
+    {
+      "sample": "java-original-normal",
+      "kind": "fixed_chinese_and_code",
+      "estimated_v1": 978,
+      "actual_prompt_eval_count": 321
+    },
+    {
+      "sample": "java-original-deep",
+      "kind": "fixed_chinese_and_code",
+      "estimated_v1": 978,
+      "actual_prompt_eval_count": 319
+    },
+    {
+      "sample": "go-original-normal",
+      "kind": "fixed_chinese_and_code",
+      "estimated_v1": 1010,
+      "actual_prompt_eval_count": 325
+    },
+    {
+      "sample": "go-original-deep",
+      "kind": "fixed_chinese_and_code",
+      "estimated_v1": 1010,
+      "actual_prompt_eval_count": 323
+    },
+    {
+      "sample": "java-variant-normal",
+      "kind": "fixed_chinese_and_code",
+      "estimated_v1": 1021,
+      "actual_prompt_eval_count": 336
+    },
+    {
+      "sample": "go-variant-normal",
+      "kind": "fixed_chinese_and_code",
+      "estimated_v1": 1026,
+      "actual_prompt_eval_count": 330
+    },
+    {
+      "sample": "go-variant-deep",
+      "kind": "fixed_chinese_and_code",
+      "estimated_v1": 1026,
+      "actual_prompt_eval_count": 328
+    },
+    {
+      "sample": "M07_new_backend_session",
+      "kind": "learning_preference_backend_prompt",
+      "estimated_v1": 1475,
+      "actual_prompt_eval_count": 492
+    },
+    {
+      "sample": "M08_core_and_backend_worker_restart",
+      "kind": "learning_preference_backend_prompt",
+      "estimated_v1": 1479,
+      "actual_prompt_eval_count": 491
+    },
+    {
+      "sample": "M09_corrected_new_session",
+      "kind": "learning_preference_backend_prompt",
+      "estimated_v1": 1480,
+      "actual_prompt_eval_count": 494
+    },
+    {
+      "sample": "C01_memory_plus_deep_new_session",
+      "kind": "learning_preference_backend_prompt",
+      "estimated_v1": 1509,
+      "actual_prompt_eval_count": 500
+    }
+  ],
+  "calibrated_scale": 0.6,
+  "min_observed_margin_after_scale": 1.7975708502024292,
+  "limitations": "Empirical synthetic samples only, not exact Gemma tokenization or a universal upper bound. Native truncate:false/shift:false and actual prompt_eval_count guards remain mandatory. Original first-answer records are not rewritten.",
+  "post_calibration_tool_validation": [
+    {
+      "round": 1,
+      "estimated_v1": 1094,
+      "estimated_v2": 657,
+      "actual_prompt_eval_count": 329,
+      "thinking_characters_count_only": 0,
+      "tool_result_bytes": 0
+    },
+    {
+      "round": 2,
+      "estimated_v1": 2526,
+      "estimated_v2": 1516,
+      "actual_prompt_eval_count": 913,
+      "thinking_characters_count_only": 1371,
+      "tool_result_bytes": 407
+    }
+  ]
+}

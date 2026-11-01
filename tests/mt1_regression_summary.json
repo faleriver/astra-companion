@@ -1,0 +1,30 @@
+{
+  "command": "bash scripts/test.sh",
+  "exit_code": 0,
+  "pytest_groups": [
+    57,
+    57,
+    30,
+    72
+  ],
+  "unittest_groups": [
+    18,
+    16,
+    8,
+    20,
+    16,
+    2,
+    5,
+    2,
+    10
+  ],
+  "desktop_tests": [
+    53
+  ],
+  "total_unique_per_full_run": 366,
+  "failures": 0,
+  "skips": 0,
+  "typecheck": "passed",
+  "baseline_229_preserved": true,
+  "scope": "Offline regressions plus real isolated Core UDS; live model/quality/playback/recovery are separately recorded"
+}

@@ -1,0 +1,16 @@
+{
+  "case_id": "go-variant-deep",
+  "reply_sha256": "127324f5fe2ddd45aece0dc97072bc2295d8d749cef1863a5811adf4c17578be",
+  "code_sha256": "01ee7e06bb2443553c8b6d0bdf203e95a17070ed44b58dbd37ba4bc4c3c77e83",
+  "reviewer": "Codex /root manual source review",
+  "notes": "Read exact code: skips all matching leading Cells, then relinks curr.Link while retaining the current predecessor on deletion. Returns the updated first. Only linked-list operations; no imports, globals, directives, goroutines or I/O. Kept comments and function unchanged.",
+  "safe_to_execute": true,
+  "checks": {
+    "full_candidate_code_read": true,
+    "only_linked_list_logic": true,
+    "no_imports_external_io_or_unsafe_directives": true,
+    "no_init_globals_goroutines_or_resource_abuse": true,
+    "exact_response_code_without_semantic_edits": true
+  },
+  "function_name": "dropAll"
+}

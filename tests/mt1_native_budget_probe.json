@@ -1,0 +1,16 @@
+{
+  "request": {
+    "model": "gemma4:12b-it-qat",
+    "think": false,
+    "truncate": false,
+    "shift": false,
+    "num_ctx": 4096,
+    "num_predict": 1
+  },
+  "synthetic_prompt_chars": 28800,
+  "status": 400,
+  "rejected": true,
+  "error_code": "INPUT_TOO_LONG",
+  "error": "request (17613 tokens) exceeds the available context size (4096 tokens), try increasing it",
+  "seconds": 16.679
+}

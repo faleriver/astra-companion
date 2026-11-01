@@ -5,9 +5,15 @@ cd "$task_root"
 uv run --no-sync --project services/core pytest -q tests/core_security.py tests/core_functions.py tests/core_integration.py tests/launcher_security.py
 uv run --no-sync --project services/core pytest -q tests/g12_model_config_test.py tests/g12_resources_test.py
 uv run --no-sync --project services/core pytest -q tests/q9_model_config_test.py tests/q9_rollback_test.py
+uv run --no-sync --project services/core pytest -q tests/mt1_runtime_test.py tests/mt1_recovery_test.py tests/mt1_memory_test.py tests/mt1_monitor_test.py
 upstream/Open-LLM-VTuber/.venv/bin/python tests/backend_test.py
 upstream/Open-LLM-VTuber/.venv/bin/python tests/g12_backend_unit.py
 upstream/Open-LLM-VTuber/.venv/bin/python tests/q9_backend_unit.py
+upstream/Open-LLM-VTuber/.venv/bin/python tests/mt1_backend_unit.py
+upstream/Open-LLM-VTuber/.venv/bin/python tests/mt1_backend_state.py
+upstream/Open-LLM-VTuber/.venv/bin/python tests/mt1_backend_core.py
+upstream/Open-LLM-VTuber/.venv/bin/python tests/mt1_backend_projection.py
+upstream/Open-LLM-VTuber/.venv/bin/python tests/mt1_memory_flags.py
 python3 tests/q9_technical_test.py
 (cd apps/desktop && npm run typecheck && npm test)
 if [[ "${1:-}" == '--live' ]]; then

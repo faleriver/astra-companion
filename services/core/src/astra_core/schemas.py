@@ -69,21 +69,88 @@ class Focus(Strict):
     mode: Literal["work", "rest", "off"]
 
 
+class MemoryScope(Strict):
+    kind: Literal["personal", "topic", "project"] = "personal"
+    id: ID | None = None
+
+
+class MemoryDependency(Strict):
+    id: ID
+    version: int = Field(ge=1)
+
+
 class MemoryProposal(Strict):
     type: Literal["preference", "summary"]
     content: Annotated[str, StringConstraints(min_length=1, max_length=4000)]
     source: Annotated[str, StringConstraints(min_length=1, max_length=100)] = "user"
+    scope: MemoryScope = Field(default_factory=MemoryScope)
+    topic_tags: list[Annotated[str, StringConstraints(min_length=1, max_length=40)]] = Field(default_factory=list, max_length=8)
+    expires_at: str | None = Field(default=None, max_length=64)
+    replacement_for: ID | None = None
+
+
+class ToolMemoryProposal(Strict):
+    type: Literal["preference", "summary"]
+    content: Annotated[str, StringConstraints(min_length=1, max_length=4000)]
+    source: Annotated[str, StringConstraints(min_length=1, max_length=100)] = "model_proposal"
 
 
 class ProposalID(Strict):
     proposal_id: ID
+    expected_version: int | None = Field(default=None, ge=1)
+    content_hash: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")] | None = None
+
+
+class ProposalUpdate(ProposalID):
+    content: Annotated[str, StringConstraints(min_length=1, max_length=4000)] | None = None
+    scope: MemoryScope | None = None
+    topic_tags: list[Annotated[str, StringConstraints(min_length=1, max_length=40)]] | None = Field(default=None, max_length=8)
+    expires_at: str | None = Field(default=None, max_length=64)
 
 
 class MemoryID(Strict):
     memory_id: ID
+    expected_version: int | None = Field(default=None, ge=1)
 
 
 class MemoryUpdate(MemoryID):
+    content: Annotated[str, StringConstraints(min_length=1, max_length=4000)]
+    scope: MemoryScope | None = None
+    topic_tags: list[Annotated[str, StringConstraints(min_length=1, max_length=40)]] | None = Field(default=None, max_length=8)
+    expires_at: str | None = Field(default=None, max_length=64)
+
+
+class MemoryBundleRequest(Strict):
+    query: Annotated[str, StringConstraints(max_length=6000)]
+    session_id: ID
+    topic_tags: list[Annotated[str, StringConstraints(min_length=1, max_length=40)]] = Field(default_factory=list, max_length=8)
+    project_ids: list[ID] = Field(default_factory=list, max_length=8)
+    budget_tokens: int = Field(default=384, ge=0, le=512)
+
+
+class MemorySourceMessage(Strict):
+    id: ID
+    kind: Literal["user_statement", "assistant_final_unverified", "verified_tool_result"]
+    receipt_id: ID | None = None
+
+
+class MemorySourceRequest(Strict):
+    source_kind: Literal["user_message", "chat_summary"]
+    session_id: ID
+    request_id: ID
+    message_refs: list[MemorySourceMessage] = Field(min_length=1, max_length=40)
+    selection_hash: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+    content_hash: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")] | None = None
+    scope: MemoryScope = Field(default_factory=MemoryScope)
+    topic_tags: list[Annotated[str, StringConstraints(min_length=1, max_length=40)]] = Field(default_factory=list, max_length=8)
+    dependency_ids: list[MemoryDependency] = Field(default_factory=list, max_length=16)
+
+
+class MemoryTicketID(Strict):
+    ticket_id: ID
+
+
+class MemoryDraft(MemoryTicketID):
     content: Annotated[str, StringConstraints(min_length=1, max_length=4000)]
 
 
@@ -153,6 +220,7 @@ UI_SCHEMAS = {
     "focus.set": Focus, "memory.propose": MemoryProposal, "memory.accept": ProposalID,
     "memory.update": MemoryUpdate, "memory.delete": MemoryID, "memory.export": Empty,
     "memory.reject": ProposalID,
+    "memory.proposal.update": ProposalUpdate,
     "approval.resolve": Approval, "service.allow": ServiceAllow, "app.allow": AppAllow,
     "study.create": Study, "study.submit": StudySubmit,
 }
@@ -163,7 +231,7 @@ TOOL_SCHEMAS = {
     "project_search": ProjectSearch, "service_status": ServiceID, "service_logs": ServiceLogs,
     "app_launch": AppID, "todo_list": TodoList, "todo_create": TodoCreate,
     "todo_complete": TodoID, "todo_delete": TodoID, "reminder_create": Reminder,
-    "reminder_cancel": ReminderID, "focus_set": Focus, "memory_propose": MemoryProposal,
+    "reminder_cancel": ReminderID, "focus_set": Focus, "memory_propose": ToolMemoryProposal,
     "memory_list": Empty, "memory_delete": MemoryID, "study_quiz": Study,
     "study_submit": StudySubmit,
 }

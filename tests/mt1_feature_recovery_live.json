@@ -1,0 +1,214 @@
+{
+  "case": "C06_live_feature_only_recovery",
+  "before": {
+    "settings_sha256_excluding_revision": "060b2c0853c5fa79aa2dc03ebf500b362671b7d24ce22aa4f5358547c6a1780d",
+    "entities_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "entity_count": 0,
+    "enable_memory": false,
+    "voice_enabled": false
+  },
+  "original_flags": {
+    "enabled": true,
+    "memory_enabled": true,
+    "thinking_enabled": true
+  },
+  "disable": {
+    "ready": true,
+    "mode": "applied",
+    "operation": "disable",
+    "feature": "all",
+    "root": "/home/s/Projects/astra-companion",
+    "path": "config/mt1.json",
+    "before_sha256": "82b29594ae998ae41b9a821728d97fe23a756fd287158bf4e685b4164f999810",
+    "before_flags": {
+      "enabled": true,
+      "memory_enabled": true,
+      "thinking_enabled": true
+    },
+    "after_flags": {
+      "enabled": false,
+      "memory_enabled": false,
+      "thinking_enabled": false
+    },
+    "repair_invalid_feature_config": false,
+    "model": "gemma4:12b-it-qat",
+    "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+    "normal_context": 4096,
+    "database_action": "untouched; user enable_memory and accepted records are preserved",
+    "source_action": "no rollback; compatible MT1 code stays installed",
+    "scope": "Only MT1 feature flags; enabling memory feature never enables the user memory setting",
+    "ok": true,
+    "saved_previous_feature_config": "/home/s/Projects/astra-companion/.runtime/mt1/feature-history/059d95be86284c47808d0e15b5d3bc49.json",
+    "restarted_owned_services": [
+      "ollama",
+      "core",
+      "backend",
+      "desktop"
+    ],
+    "after_profile_revision": "5ca3d5a9430d49a318ecba45fb73c9d7fe39007ba1d60f81a779a43f79639a95",
+    "note": "No database backup, model profile, source or permissions were restored. MT1 feature flags are separate from the user memory switch."
+  },
+  "normal_when_disabled": {
+    "reply": "[neutral] 恢复正常。",
+    "generations": [
+      {
+        "type": "model_generation_stats",
+        "model": "gemma4:12b-it-qat",
+        "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+        "done_reason": "stop",
+        "thinking_seen": false,
+        "tool_calls_buffered": 0,
+        "tool_calls_discarded": false,
+        "first_content_seconds": 16.17025726799693,
+        "first_thinking_seconds": null,
+        "duration_seconds": 17.103028883997467,
+        "request": {
+          "model": "gemma4:12b-it-qat",
+          "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+          "options": {
+            "temperature": 1.0,
+            "top_k": 64,
+            "top_p": 0.95,
+            "num_ctx": 4096,
+            "num_predict": 768
+          },
+          "think": false,
+          "keep_alive": 300,
+          "tools": [],
+          "truncate": false,
+          "shift": false
+        },
+        "total_duration": 17079673001,
+        "load_duration": 14778796419,
+        "prompt_eval_count": 394,
+        "prompt_eval_duration": 1352207000,
+        "eval_count": 8,
+        "eval_duration": 939950000,
+        "request_id": "f71478eb24034d3f99b03951b88436ac",
+        "mode": "normal",
+        "profile_revision": "5ca3d5a9430d49a318ecba45fb73c9d7fe39007ba1d60f81a779a43f79639a95",
+        "memory_revision": 0,
+        "allocation": {
+          "method": "estimated-conservative-calibrated-v2",
+          "input_tokens_estimated": 749,
+          "calibration_factor": 0.6,
+          "input_tokens_limit": 3072,
+          "removed_old_turns": 0,
+          "num_ctx": 4096,
+          "num_predict": 768,
+          "reserve_tokens": 256,
+          "breakdown": {
+            "v1_total": 1247,
+            "template_overhead": 88,
+            "system_messages_v1": 1095,
+            "user_messages_v1": 61,
+            "assistant_messages_v1": 0,
+            "tool_messages_v1": 0,
+            "tool_schema_v1": 0,
+            "thinking_string_v1": 0,
+            "thinking_characters": 0,
+            "tool_result_bytes": 0
+          }
+        },
+        "round": 1,
+        "total_output_used": 8,
+        "final_content_seen": true,
+        "name": "Astra"
+      }
+    ],
+    "stages": [
+      {
+        "type": "generation-state",
+        "state": "queued",
+        "elapsed_seconds": 0,
+        "request_id": "f71478eb24034d3f99b03951b88436ac",
+        "mode": "normal",
+        "profile_revision": "5ca3d5a9430d49a318ecba45fb73c9d7fe39007ba1d60f81a779a43f79639a95",
+        "memory_revision": null
+      },
+      {
+        "type": "generation-state",
+        "state": "preparing",
+        "final_content_seen": false,
+        "budget_failure": null,
+        "elapsed_seconds": 0.0,
+        "request_id": "f71478eb24034d3f99b03951b88436ac",
+        "mode": "normal",
+        "profile_revision": "5ca3d5a9430d49a318ecba45fb73c9d7fe39007ba1d60f81a779a43f79639a95",
+        "memory_revision": null
+      },
+      {
+        "type": "generation-state",
+        "state": "answering",
+        "final_content_seen": false,
+        "budget_failure": null,
+        "elapsed_seconds": 16.203,
+        "request_id": "f71478eb24034d3f99b03951b88436ac",
+        "mode": "normal",
+        "profile_revision": "5ca3d5a9430d49a318ecba45fb73c9d7fe39007ba1d60f81a779a43f79639a95",
+        "memory_revision": 0
+      },
+      {
+        "type": "generation-state",
+        "state": "completed",
+        "final_content_seen": true,
+        "budget_failure": null,
+        "elapsed_seconds": 17.415,
+        "request_id": "f71478eb24034d3f99b03951b88436ac",
+        "mode": "normal",
+        "profile_revision": "5ca3d5a9430d49a318ecba45fb73c9d7fe39007ba1d60f81a779a43f79639a95",
+        "memory_revision": 0
+      }
+    ],
+    "tools": [],
+    "errors": [],
+    "audio_chunks": 1,
+    "total_seconds": 17.41657919499994
+  },
+  "enable": {
+    "ready": true,
+    "mode": "applied",
+    "operation": "enable",
+    "feature": "all",
+    "root": "/home/s/Projects/astra-companion",
+    "path": "config/mt1.json",
+    "before_sha256": "dfe0b454fa2407f59005c5442b82d5a7cfd3ff00ba98bc7b4f49590ea947cad6",
+    "before_flags": {
+      "enabled": false,
+      "memory_enabled": false,
+      "thinking_enabled": false
+    },
+    "after_flags": {
+      "enabled": true,
+      "memory_enabled": true,
+      "thinking_enabled": true
+    },
+    "repair_invalid_feature_config": false,
+    "model": "gemma4:12b-it-qat",
+    "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+    "normal_context": 4096,
+    "database_action": "untouched; user enable_memory and accepted records are preserved",
+    "source_action": "no rollback; compatible MT1 code stays installed",
+    "scope": "Only MT1 feature flags; enabling memory feature never enables the user memory setting",
+    "ok": true,
+    "saved_previous_feature_config": "/home/s/Projects/astra-companion/.runtime/mt1/feature-history/6a6d0bcaee5c481c92eebe7a3e7a4d08.json",
+    "restarted_owned_services": [
+      "ollama",
+      "core",
+      "backend",
+      "desktop"
+    ],
+    "after_profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+    "note": "No database backup, model profile, source or permissions were restored. MT1 feature flags are separate from the user memory switch."
+  },
+  "after": {
+    "settings_sha256_excluding_revision": "060b2c0853c5fa79aa2dc03ebf500b362671b7d24ce22aa4f5358547c6a1780d",
+    "entities_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "entity_count": 0,
+    "enable_memory": false,
+    "voice_enabled": false
+  },
+  "data_preserved": true,
+  "model_profile_unchanged": true,
+  "passed": true
+}

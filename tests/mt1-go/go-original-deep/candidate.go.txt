@@ -1,0 +1,11 @@
+func remove(head *Node, v int) *Node {
+	dummy := &Node{Next: head}
+	for prev := dummy; prev.Next != nil; {
+		if prev.Next.Val == v {
+			prev.Next = prev.Next.Next
+		} else {
+			prev = prev.Next
+		}
+	}
+	return dummy.Next
+}

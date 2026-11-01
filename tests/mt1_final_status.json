@@ -1,0 +1,56 @@
+{
+  "ollama": {
+    "owned_process": true,
+    "ready": true,
+    "model_available": true,
+    "model": "gemma4:12b-it-qat",
+    "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+    "identity": {
+      "ok": true,
+      "error_code": null,
+      "model": "gemma4:12b-it-qat",
+      "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+      "runner_version": "0.40.13",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "gemma4",
+        "families": [
+          "gemma4"
+        ],
+        "parameter_size": "11.9B",
+        "quantization_level": "Q4_0"
+      },
+      "capabilities": [
+        "completion",
+        "vision",
+        "audio",
+        "tools",
+        "thinking"
+      ],
+      "thinking": {
+        "values": [
+          false,
+          true
+        ],
+        "default": true
+      }
+    },
+    "loaded_models": []
+  },
+  "core": {
+    "owned_process": true,
+    "ready": true
+  },
+  "backend": {
+    "owned_process": true,
+    "ready": true
+  },
+  "desktop": {
+    "owned_process": true,
+    "ready": true,
+    "renderer_ready": true,
+    "live2d_first_frame": true,
+    "visual_desktop_verified": false
+  }
+}

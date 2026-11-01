@@ -1,0 +1,66 @@
+{
+  "ready": true,
+  "mode": "dry-run",
+  "operation": "disable",
+  "feature": "all",
+  "root": "/home/s/Projects/astra-companion",
+  "path": "config/mt1.json",
+  "before_sha256": "82b29594ae998ae41b9a821728d97fe23a756fd287158bf4e685b4164f999810",
+  "before_flags": {
+    "enabled": true,
+    "memory_enabled": true,
+    "thinking_enabled": true
+  },
+  "after_flags": {
+    "enabled": false,
+    "memory_enabled": false,
+    "thinking_enabled": false
+  },
+  "repair_invalid_feature_config": false,
+  "after_config": {
+    "schema_version": 1,
+    "enabled": false,
+    "memory_enabled": false,
+    "thinking_enabled": false,
+    "deep_8k_qualified": false,
+    "max_rounds": 3,
+    "modes": {
+      "normal": {
+        "think": false,
+        "num_ctx": 4096,
+        "num_predict": 768,
+        "input_tokens": 3072,
+        "reserve_tokens": 256,
+        "memory_tokens": 384,
+        "total_output_tokens": 2304,
+        "deadline_seconds": 600
+      },
+      "deep": {
+        "think": true,
+        "num_ctx": 4096,
+        "num_predict": 2048,
+        "input_tokens": 1792,
+        "reserve_tokens": 256,
+        "memory_tokens": 256,
+        "total_output_tokens": 4096,
+        "deadline_seconds": 180
+      },
+      "summary": {
+        "think": false,
+        "num_ctx": 4096,
+        "num_predict": 512,
+        "input_tokens": 3328,
+        "reserve_tokens": 256,
+        "memory_tokens": 0,
+        "total_output_tokens": 512,
+        "deadline_seconds": 180
+      }
+    }
+  },
+  "model": "gemma4:12b-it-qat",
+  "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+  "normal_context": 4096,
+  "database_action": "untouched; user enable_memory and accepted records are preserved",
+  "source_action": "no rollback; compatible MT1 code stays installed",
+  "scope": "Only MT1 feature flags; enabling memory feature never enables the user memory setting"
+}

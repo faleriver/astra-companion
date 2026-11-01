@@ -3,11 +3,12 @@
 Ubuntu 上的本地 Live2D AI 伴侣。基于可追溯的 Open-LLM-VTuber v1.2.1，
 增加独立安全核心、中文助手面板、离线语音及本地数据管理。
 
-本轮 Q9 候选 `qwen3.5:9b-q4_K_M` 未通过固定技术题和提醒提案验收，
-已实际增量恢复 Gemma 4 12B QAT，保留工程与新增安全检查。
-Gemma 的既有技术准确性验收失败状态仍保留。
-详见 [Q9 实测与恢复报告](docs/Q9_DEPLOY_REPORT.md)；
-[G12 报告](docs/G12_DEPLOY_REPORT.md)为上一阶段记录。
+MT1 固定现有 Gemma，增加经采纳的相关记忆召回、跨会话使用、版本失效与真实
+普通／深入模式。用户记忆仍默认关闭，候选必须预览采纳。技术准确性仍未达标，
+不会因开启 Thinking 或工程测试通过就称为可靠编程助手。
+见 [MT1 实测报告](docs/MT1_DEPLOY_REPORT.md)、[操作说明](docs/MT1_USAGE.md)
+和[关闭新特性](docs/MT1_RECOVERY.md)。[Q9](docs/Q9_DEPLOY_REPORT.md)
+与 [G12](docs/G12_DEPLOY_REPORT.md)报告保留为历史记录。
 
 ## 启动和停止
 
@@ -44,6 +45,10 @@ python3 scripts/ac1.py status
   代码问答只读，不运行构建、修改文件或操作数据库。
 - 模型提出启动白名单应用、修改待办/记忆等操作时，确认前不会执行。
 - 记忆默认关闭。启用后仍须逐条预览和采纳；可以更正、删除、导出和关闭。
+- 输入旁选择“深入 · 仅本轮”会真正使用原生 Thinking，发送后回到普通。
+  思考正文不会显示、朗读或保存；可能等待较久，随时可以停止。
+- 记忆页支持本人消息或手输候选、选定聊天范围摘要，及本轮实际记忆来源。
+  更正、删除、禁用会使旧引用失效；可见聊天与备份独立存在。
 - 学习页提供 Java、Go、408、C 数据结构基础参考题库、确定性批改和错题记录。
   当前未实现自适应高级题或模型生成题，界面与结果会标注来源。
 - 提醒保存在本地数据库。休眠或退出期间错过的提醒标记为错过，不重复补发。
@@ -56,10 +61,11 @@ Web 版本只提供本机对话；完整助手中心在 Electron 桌面版。后
 
 - 默认模型：`gemma4:12b-it-qat`，Gemma 4 12B QAT（本地），官方 Q4_0。
 - 受控配置：`config/local-model.json`；启动时核验完整 digest，缺失或不符明确拒绝。
-- 旧 Qwen 4B 权重仅作完整故障回退，不参与对比、不同时驻留。
+- 历史 Qwen 权重保留在磁盘，MT1不选择、不加载；关闭新特性仍使用 Gemma。
 - 推理：4096 上下文、单模型、单次生成并发，允许 GPU/CPU 混合；驻留 300 秒。
-  无独立工作/学习生成入口，统一输出上限 768 token，达到上限会明确提示继续。
-  采样 temperature=1.0、top_k=64、top_p=0.95，原生 think=false。
+  普通 think=false/768，深入 think=true/2048；摘要 think=false/512、无工具/记忆。
+  模式和预算在 `config/mt1.json`，不由聊天文本或任意前端options控制。
+  采样 temperature=1.0、top_k=64、top_p=0.95；深入默认180秒总时限。
   模型身份和参数锁见 `docs/model-lock.json`；助手总览显示实际请求与驻留状态。
 - ASR：SenseVoiceSmall INT8，CPU；TTS：Piper 普通话 Huayan，CPU。
 - 云模型、在线 TTS、截图、摄像头、任意 Shell 与自动登录启动均关闭。
@@ -67,7 +73,7 @@ Web 版本只提供本机对话；完整助手中心在 Electron 桌面版。后
 
 ## 验收与边界
 
-本次换模结果记录在 `docs/Q9_DEPLOY_REPORT.md`；原阶段历史结果在
+本次记忆与Thinking结果记录在 `docs/MT1_DEPLOY_REPORT.md`；原阶段历史结果在
 `TASK_STATUS.md`、`docs/TEST_REPORT.md`、`docs/model-smoke.json`
 和 `docs/UPSTREAM_PATCHES_BACKEND.md`。运行中的进程或构建成功不等于全部功能
 通过；原生窗口可见性、音频设备与 Wayland 能力分别记录。

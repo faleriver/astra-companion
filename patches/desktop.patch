@@ -17445,7 +17445,7 @@ index 6bd2ca1..5d82049 100644
      }
    }
 diff --git a/package.json b/package.json
-index c77387a..4af696c 100644
+index c77387a..5e60806 100644
 --- a/package.json
 +++ b/package.json
 @@ -1,72 +1,71 @@
@@ -17485,7 +17485,7 @@ index c77387a..4af696c 100644
 +    "extract-translations": "i18next-scanner --config i18next-scanner.config.js",
 +    "typecheck:main": "tsc --noEmit -p tsconfig.main.json",
 +    "test:security": "node --test tests/security.test.mjs",
-+    "test": "node --test tests/security.test.mjs tests/websocket.test.mjs tests/pcm-worklet.test.mjs tests/audio-playback.test.mjs tests/backend-model-status.test.mjs tests/audio-diagnostics.test.mjs"
++    "test": "node --test tests/security.test.mjs tests/websocket.test.mjs tests/pcm-worklet.test.mjs tests/audio-playback.test.mjs tests/backend-model-status.test.mjs tests/audio-diagnostics.test.mjs tests/mt1-generation.test.mjs tests/mt1-memory-ipc.test.mjs"
    },
 -  "dependencies": {
 +  "dependencies": {},
@@ -17724,10 +17724,10 @@ index 0000000..c626b43
 +writeFileSync('tests/evidence/package-validation.json', `${JSON.stringify({ passed: true, package_name: manifest.name, license: manifest.license, packaged_assets_verified: needed, latest_playback_fix_verified: true, live2d_core_bytes: 222574, packages }, null, 2)}\n`);
 +console.log(JSON.stringify({ assets_verified: needed.length, latest_playback_fix_verified: true, packages }, null, 2));
 diff --git a/src/main/index.ts b/src/main/index.ts
-index 148da79..c8806d7 100644
+index 148da79..f370f57 100644
 --- a/src/main/index.ts
 +++ b/src/main/index.ts
-@@ -1,146 +1,190 @@
+@@ -1,146 +1,231 @@
 -/* eslint-disable no-shadow */
 -import { app, ipcMain, globalShortcut, desktopCapturer } from "electron";
 -import { electronApp, optimizer } from "@electron-toolkit/utils";
@@ -17787,6 +17787,18 @@ index 148da79..c8806d7 100644
 +  });
 +}
 +const action = (name: string, params: unknown = {}) => localRequest('/api/action', { action: name, params });
++const isId = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
++const isVersion = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 1;
++const isHash = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
++const exactKeys = (value: any, allowed: string[]): boolean => value !== null && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).every((key) => allowed.includes(key));
++function validMemoryFields(p: any, requireContent: boolean): boolean {
++  if ((requireContent || p.content !== undefined) && (typeof p.content !== 'string' || !p.content.trim() || p.content.length > 4000)) return false;
++  if (p.scope !== undefined && (!exactKeys(p.scope, ['kind','id']) || !['personal','topic','project'].includes(p.scope.kind) || (p.scope.kind !== 'personal' && (typeof p.scope.id !== 'string' || !p.scope.id.trim() || p.scope.id.length > 128)) || (p.scope.kind === 'personal' && p.scope.id !== undefined))) return false;
++  if (p.topic_tags !== undefined && (!Array.isArray(p.topic_tags) || p.topic_tags.length > 8 || p.topic_tags.some((tag: unknown) => typeof tag !== 'string' || !tag.trim() || tag.length > 40))) return false;
++  if (p.expires_at !== undefined && p.expires_at !== null && (typeof p.expires_at !== 'string' || p.expires_at.length > 40 || !/(Z|[+-]\d\d:\d\d)$/.test(p.expires_at) || !Number.isFinite(Date.parse(p.expires_at)))) return false;
++  return true;
++}
++const proposalBinding = (p: any): boolean => isId(p.proposal_id) && isVersion(p.expected_version) && isHash(p.content_hash);
 +function trusted(event: IpcMainInvokeEvent | Electron.IpcMainEvent): boolean {
 +  if (!mainWindow || event.sender !== mainWindow.webContents || event.senderFrame !== mainWindow.webContents.mainFrame) return false;
 +  try {
@@ -17871,11 +17883,40 @@ index 148da79..c8806d7 100644
 +    'project-revoke': 'project.revoke', 'settings': 'settings.update',
 +    'todo-create': 'todo.create', 'todo-update': 'todo.update', 'todo-complete': 'todo.complete', 'todo-delete': 'todo.delete',
 +    'reminder-create': 'reminder.create', 'reminder-cancel': 'reminder.cancel', 'focus': 'focus.set',
-+    'memory-propose': 'memory.propose', 'memory-accept': 'memory.accept', 'memory-reject': 'memory.reject', 'memory-update': 'memory.update', 'memory-delete': 'memory.delete',
 +    'service-allow': 'service.allow', 'service-status': 'service.status', 'service-logs': 'service.logs',
 +    'app-allow': 'app.allow', 'app-launch': 'app.launch', 'study-create': 'study.create', 'study-submit': 'study.submit',
 +  };
 +  for (const [channel, name] of Object.entries(actions)) handle(`astra:${channel}`, (params) => action(name, params));
++  handle('astra:memory-propose', (p) => {
++    if (!exactKeys(p, ['type','content','scope','topic_tags','expires_at','replacement_for']) || !['preference','summary'].includes(p.type) || !validMemoryFields(p, true) || (p.replacement_for !== undefined && !isId(p.replacement_for))) return { ok:false,error_code:'INVALID_PARAMS' };
++    return action('memory.propose', p);
++  });
++  handle('astra:memory-proposal-update', (p) => {
++    if (!exactKeys(p, ['proposal_id','expected_version','content_hash','content','scope','topic_tags','expires_at']) || !proposalBinding(p) || !validMemoryFields(p, false)) return { ok:false,error_code:'INVALID_PARAMS' };
++    return action('memory.proposal.update', p);
++  });
++  for (const name of ['accept','reject']) handle(`astra:memory-${name}`, async (p) => {
++    if (!exactKeys(p, ['proposal_id','expected_version','content_hash']) || !proposalBinding(p)) return { ok:false,error_code:'INVALID_PARAMS' };
++    const current = await localRequest('/api/state');
++    if (!current.ok) return current;
++    const proposal = current.data?.memory_proposals?.find((row: any) => row.id === p.proposal_id && row.status === 'pending');
++    if (!proposal || proposal.version !== p.expected_version || proposal.content_hash !== p.content_hash) return { ok:false,error_code:'STALE_PROPOSAL' };
++    return action(`memory.${name}`, p);
++  });
++  handle('astra:memory-update', async (p) => {
++    if (!exactKeys(p, ['memory_id','expected_version','content','scope','topic_tags','expires_at']) || !isId(p.memory_id) || !isVersion(p.expected_version) || !validMemoryFields(p, true)) return { ok:false,error_code:'INVALID_PARAMS' };
++    const current = await localRequest('/api/state');
++    if (!current.ok) return current;
++    const previous = current.data?.memories?.find((row: any) => row.id === p.memory_id && row.version === p.expected_version);
++    if (!previous) return { ok:false,error_code:'STALE_MEMORY' };
++    const answer = await dialog.showMessageBox(mainWindow!, {type:'question',title:'更正已采纳记忆',message:'用新版本替换这条记忆？',detail:`当前版本：${previous.version}\n原内容：${previous.content}\n\n新内容：${p.content}\n\n作用域：${JSON.stringify(p.scope || previous.scope)}\n标签：${JSON.stringify(p.topic_tags || previous.topic_tags || [])}\n旧版本及其派生摘要将失效；授权和审批规则不会改变。`,buttons:['取消','确认更正'],defaultId:0,cancelId:0,noLink:true});
++    if (answer.response !== 1) return { ok:false,error_code:'CANCELLED' };
++    return action('memory.update', p);
++  });
++  handle('astra:memory-delete', async (p) => {
++    if (!exactKeys(p, ['memory_id','expected_version']) || !isId(p.memory_id) || !isVersion(p.expected_version)) return { ok:false,error_code:'INVALID_PARAMS' };
++    return action('memory.delete', p);
++  });
 +  handle('astra:memory-export', async () => {
 +    const choice = await dialog.showSaveDialog(mainWindow!, { title: '导出长期记忆到本地文件', defaultPath: 'astra-memory.json', filters: [{ name: 'JSON', extensions: ['json'] }] });
 +    if (choice.canceled || !choice.filePath) return { ok: false, error_code: 'CANCELLED' };
@@ -18636,7 +18677,7 @@ index c227dbb..cb0ff5c 100644
 -}
 +export {};
 diff --git a/src/preload/index.ts b/src/preload/index.ts
-index f4c5dc8..48ba0f0 100644
+index f4c5dc8..f557391 100644
 --- a/src/preload/index.ts
 +++ b/src/preload/index.ts
 @@ -1,97 +1,35 @@
@@ -18749,7 +18790,7 @@ index f4c5dc8..48ba0f0 100644
 +  grantProject: () => call('project-grant'), revokeProject: (root_id) => call('project-revoke', { root_id }), updateSettings: (p) => call('settings', p),
 +  createTodo: (p) => call('todo-create', p), updateTodo: (p) => call('todo-update', p), completeTodo: (todo_id) => call('todo-complete', { todo_id }), deleteTodo: (todo_id) => call('todo-delete', { todo_id }),
 +  createReminder: (p) => call('reminder-create', p), cancelReminder: (reminder_id) => call('reminder-cancel', { reminder_id }), setFocus: (mode) => call('focus', { mode }),
-+  proposeMemory: (p) => call('memory-propose', p), acceptMemory: (proposal_id) => call('memory-accept', { proposal_id }), rejectMemory: (proposal_id) => call('memory-reject', { proposal_id }), updateMemory: (p) => call('memory-update', p), deleteMemory: (memory_id) => call('memory-delete', { memory_id }), exportMemory: () => call('memory-export'),
++  proposeMemory: (p) => call('memory-propose', p), updateMemoryProposal: (p) => call('memory-proposal-update', p), acceptMemory: (p) => call('memory-accept', p), rejectMemory: (p) => call('memory-reject', p), updateMemory: (p) => call('memory-update', p), deleteMemory: (p) => call('memory-delete', p), exportMemory: () => call('memory-export'),
 +  resolveApproval: (id, approve, hash) => ipcRenderer.invoke('astra:approval-resolve', id, approve, hash),
 +  allowService: (service_id, enabled) => call('service-allow', { service_id, enabled }), serviceStatus: (service_id) => call('service-status', { service_id }), serviceLogs: (service_id) => call('service-logs', { service_id, lines: 50 }),
 +  allowApp: (app_id, enabled) => call('app-allow', { app_id, enabled }), launchApp: (app_id) => call('app-launch', { app_id }), createStudy: (p) => call('study-create', p), submitStudy: (p) => call('study-submit', p),
@@ -19395,7 +19436,7 @@ index 0000000..400c536
 +}
 +registerProcessor('astra-pcm', AstraPCMProcessor);
 diff --git a/src/renderer/src/App.tsx b/src/renderer/src/App.tsx
-index 9fb874e..12a757f 100644
+index 9fb874e..9883a7f 100644
 --- a/src/renderer/src/App.tsx
 +++ b/src/renderer/src/App.tsx
 @@ -28,13 +28,15 @@ import "@chatscope/chat-ui-kit-styles/dist/default/styles.min.css";
@@ -19420,7 +19461,7 @@ index 9fb874e..12a757f 100644
                <Box
                  position="absolute"
 -                bottom={isFooterCollapsed ? "39px" : "135px"}
-+                bottom={isFooterCollapsed ? "39px" : "185px"}
++                bottom={isFooterCollapsed ? "39px" : "235px"}
                  left="50%"
                  transform="translateX(-50%)"
                  zIndex={10}
@@ -19444,10 +19485,10 @@ index 0000000..9f850a8
 +.cs-message__text-content{white-space:pre-wrap;overflow-wrap:anywhere}
 diff --git a/src/renderer/src/components/astra/astra-panel.tsx b/src/renderer/src/components/astra/astra-panel.tsx
 new file mode 100644
-index 0000000..8b461c6
+index 0000000..1a957f7
 --- /dev/null
 +++ b/src/renderer/src/components/astra/astra-panel.tsx
-@@ -0,0 +1,141 @@
+@@ -0,0 +1,149 @@
 +import { useCallback, useEffect, useState } from 'react';
 +import type { AstraState, Result, Row } from '../../../../shared/astra';
 +import { useVAD } from '@/context/vad-context';
@@ -19456,10 +19497,14 @@ index 0000000..8b461c6
 +import './astra-panel.css';
 +import ModelStatus from './model-status';
 +import { setVoiceOutputEnabled } from '@/utils/voice-output';
++import MemoryPanel from './memory-panel';
++import { generationSession } from '@/utils/generation-session';
++import { useGenerationSession } from '@/hooks/utils/use-generation-session';
 +
 +const emptyState: AstraState = { projects: [], todos: [], reminders: [], memories: [], memory_proposals: [], approvals: [], settings: {}, study_sessions: [], audit: [], services: [], apps: [], focus: 'off' };
 +const names = ['总览', '权限', '待办', '记忆', '学习', '审批'] as const;
 +const errors: Record<string, string> = { CORE_OFFLINE: '本地核心服务未连接，请启动 Core 后重试', BACKEND_OFFLINE: '对话服务未连接', MEMORY_DISABLED: '请先开启长期记忆', NO_UI: '审批界面离线', CANCELLED: '已取消', EXPIRED: '请求已过期', STALE_APPROVAL: '请求已变化或过期，请刷新', FORBIDDEN: '此操作未授权', INVALID_PARAMS: '参数格式有误', PATH_DENIED: '此目录不可授权', LIMIT_EXCEEDED: '内容超过限制' };
++Object.assign(errors,{MEMORY_FEATURE_DISABLED:'记忆增强特性已关闭；现有记录保留',VERSION_CONFLICT:'版本已改变，请重新读取并预览',PREVIEW_CHANGED:'候选已修改，请重新预览当前版本',STALE_PROPOSAL:'候选已变化或失效，请重新预览',STALE_MEMORY:'记忆已变化，请重新读取后更正',STALE_SOURCE:'来源范围已失效，请重新选择',SOURCE_SCOPE_BOUND:'来源绑定的作用域不可扩大',SCOPE_UNAUTHORIZED:'此项目范围未获授权',SENSITIVE_MEMORY_REJECTED:'检测到敏感内容，未创建记忆',PERMISSION_IS_NOT_MEMORY:'授权与审批规则不能保存为可执行记忆'});
 +const stamp = (text: any) => text ? new Date(text).toLocaleString('zh-CN') : '未设置';
 +const pretty = (data: unknown) => JSON.stringify(data, null, 2);
 +
@@ -19472,13 +19517,11 @@ index 0000000..8b461c6
 +  const [backend, setBackend] = useState<Row>({});
 +  const [snapshot, setSnapshot] = useState<Row>({});
 +  const [notice, setNotice] = useState('');
-+  const [editor, setEditor] = useState<{ kind: 'todo' | 'memory'; id: string; value: string } | null>(null);
++  const [editor, setEditor] = useState<{ kind: 'todo'; id: string; value: string } | null>(null);
 +  const [busy, setBusy] = useState(false);
 +  const [details, setDetails] = useState('');
 +  const [title, setTitle] = useState('');
 +  const [notifyAt, setNotifyAt] = useState('');
-+  const [memoryText, setMemoryText] = useState('');
-+  const [memoryType, setMemoryType] = useState('preference');
 +  const [serviceId, setServiceId] = useState('');
 +  const [appId, setAppId] = useState('');
 +  const [topic, setTopic] = useState('Java');
@@ -19487,32 +19530,44 @@ index 0000000..8b461c6
 +  const { mode, setMode } = useMode();
 +  const [wsState, setWsState] = useState(wsService.getCurrentState());
 +  const pending = state.approvals.filter((p) => p.status === 'pending');
++  const generation = useGenerationSession();
++  const applyCoreState = useCallback((data:AstraState,readStartedAt:number) => {
++    setState(data); setVoiceOutputEnabled(Boolean(data.settings.voice_enabled));
++    window.dispatchEvent(new CustomEvent('astra-focus', {detail:data.focus}));
++    if (generationSession.revisionChanged(data.memory_revision)) window.dispatchEvent(new Event('astra-memory-invalidated'));
++    const candidate=generationSession.getSnapshot().candidate;
++    if(candidate && candidate.received_at_ms < readStartedAt && !data.memory_proposals.some((row) => row.id === candidate.proposal_id && row.status === 'pending')) generationSession.clearCandidate();
++  }, []);
 +
 +  const refresh = useCallback(async () => {
 +    if (!api) return;
-+    const result = await api.state();
++    const readStartedAt=Date.now();const result = await api.state();
 +    setConnected(result.ok);
-+    if (result.ok && result.data) { setState(result.data); setVoiceOutputEnabled(Boolean(result.data.settings.voice_enabled)); window.dispatchEvent(new CustomEvent('astra-focus', { detail: result.data.focus })); }
-+  }, [api]);
++    if (result.ok && result.data) applyCoreState(result.data,readStartedAt);
++  }, [api,applyCoreState]);
 +  useEffect(() => {
 +    if (!api) return;
 +    let alive = true;
 +    const poll = async () => {
-+      const result = await api.state();
++      const readStartedAt=Date.now();const result = await api.state();
 +      if (!alive) return;
 +      setConnected(result.ok);
 +      if (result.ok && result.data) {
-+        setState(result.data);
-+        setVoiceOutputEnabled(Boolean(result.data.settings.voice_enabled));
-+        window.dispatchEvent(new CustomEvent('astra-focus', { detail: result.data.focus }));
++        applyCoreState(result.data,readStartedAt);
 +      }
 +      const status = await api.backendStatus();
-+      if (alive) setBackend(status.ok ? status.data : {});
++      if (alive) {setBackend(status.ok ? status.data : {});if(status.ok)generationSession.setFeatures(status.data?.mt1);}
 +    };
 +    void poll(); const timer = window.setInterval(() => void poll(), 3000);
 +    const ws = wsService.onStateChange(setWsState);
 +    return () => { alive = false; clearInterval(timer); ws.unsubscribe(); };
-+  }, [api]);
++  }, [api,applyCoreState]);
++  useEffect(() => {
++    const openMemory = () => {setOpen(true);setTab('记忆');};
++    window.addEventListener('astra-open-memory',openMemory);
++    return () => window.removeEventListener('astra-open-memory',openMemory);
++  }, []);
++  useEffect(() => {if(generation.candidate){setOpen(true);setTab('记忆');void refresh();}}, [generation.candidate?.proposal_id,generation.candidate?.version,refresh]);
 +  useEffect(() => { if (pending.length) { setOpen(true); setTab('审批'); } }, [pending.map((p) => p.id).join(',')]);
 +  const run = async (promise: Promise<Result>, showDetails = false) => {
 +    setBusy(true); setNotice('处理中…');
@@ -19534,7 +19589,7 @@ index 0000000..8b461c6
 +      <div role="status" className={`astra-status ${connected ? '' : 'offline'}`}>{connected ? '● 核心服务在线' : '○ 核心服务离线'} · 对话 {wsState === 'OPEN' ? '在线' : '离线'}<button onClick={() => { void refresh(); wsService.connect('ws://127.0.0.1:12393/client-ws'); }}>重连</button></div>
 +      {notice && <p className="astra-notice" role="alert">{notice}</p>}
 +      <div className="astra-body">
-+        {editor && <section aria-label="编辑内容"><h3>{editor.kind === 'todo' ? '修改待办' : '更正记忆'}</h3><textarea aria-label="编辑后的内容" value={editor.value} maxLength={editor.kind === 'todo' ? 300 : 4000} onChange={(e) => setEditor({ ...editor, value: e.target.value })} /><div className="astra-row"><button disabled={!editor.value.trim() || busy} onClick={(e) => click(e, () => { const item = editor; void run(item.kind === 'todo' ? api.updateTodo({ todo_id: item.id, title: item.value.trim() }) : api.updateMemory({ memory_id: item.id, content: item.value.trim() })); setEditor(null); })}>保存更改</button><button onClick={() => setEditor(null)}>取消</button></div></section>}
++        {editor && <section aria-label="编辑内容"><h3>修改待办</h3><textarea aria-label="编辑后的内容" value={editor.value} maxLength={300} onChange={(e) => setEditor({ ...editor, value: e.target.value })} /><div className="astra-row"><button disabled={!editor.value.trim() || busy} onClick={(e) => click(e, () => { const item = editor; void run(api.updateTodo({ todo_id: item.id, title: item.value.trim() })); setEditor(null); })}>保存更改</button><button onClick={() => setEditor(null)}>取消</button></div></section>}
 +
 +        {tab === '总览' && <>
 +          <section><h3>陪伴与专注</h3><p>我是本机 AI 角色。文字会话默认仅保留在当前会话中，关闭后不作为长期记忆。</p>
@@ -19568,13 +19623,7 @@ index 0000000..8b461c6
 +          <section><h3>待办列表</h3>{state.todos.length === 0 && <p>暂无待办。</p>}{state.todos.map((row) => <article key={row.id}><b>{row.status === 'completed' ? '✓ ' : '○ '}{row.title}</b><small>{row.status} · {stamp(row.due_at)}</small><div className="astra-row"><button disabled={busy || row.status === 'completed'} onClick={(e) => click(e, () => void run(api.completeTodo(row.id)))}>完成</button><button onClick={(e) => click(e, () => { setEditor({ kind: 'todo', id: row.id, value: row.title }); })}>修改</button><button className="danger" onClick={(e) => click(e, () => { if (window.confirm(`删除待办“${row.title}”？`)) void run(api.deleteTodo(row.id)); })}>删除</button></div></article>)}</section>
 +          <section><h3>提醒与补记</h3>{state.reminders.map((row) => <article key={row.id}><b>{row.title}</b><small>{stamp(row.notify_at)} · {row.status}</small>{row.status === 'pending' && <button onClick={(e) => click(e, () => void run(api.cancelReminder(row.id)))}>取消提醒</button>}</article>)}<small>休眠错过的提醒标为 missed，避免恢复后重复弹出；已触发记录保留在此处。</small></section>
 +        </>}
-+        {tab === '记忆' && <>
-+          <section><h3>长期记忆</h3><label><input type="checkbox" checked={Boolean(state.settings.enable_memory)} onChange={(e) => { if (e.nativeEvent.isTrusted) void run(api.updateSettings({ enable_memory: e.target.checked })); }} />允许保存经过我预览采纳的记忆</label><p>聊天内容不会自动成为长期记忆。所有记忆仅在本机使用。</p>
-+            <select value={memoryType} onChange={(e) => setMemoryType(e.target.value)}><option value="preference">偏好</option><option value="summary">会话摘要</option></select><textarea aria-label="新记忆候选" value={memoryText} maxLength={4000} onChange={(e) => setMemoryText(e.target.value)} placeholder="例如：我更喜欢 Go 代码示例" /><button disabled={!memoryText.trim() || busy} onClick={(e) => click(e, () => { void run(api.proposeMemory({ type: memoryType, content: memoryText.trim(), source: 'user' })); setMemoryText(''); })}>创建候选供预览</button>
-+          </section>
-+          <section><h3>等待采纳</h3>{state.memory_proposals.filter((row) => row.status === 'pending').map((row) => <article key={row.id}><p>{row.content}</p><small>来源：{row.source} · {row.type}</small><div className="astra-row"><button disabled={!state.settings.enable_memory || busy} onClick={(e) => click(e, () => void run(api.acceptMemory(row.id)))}>我已预览，采纳此记忆</button><button onClick={(e) => click(e, () => void run(api.rejectMemory(row.id)))}>拒绝并清除候选</button></div></article>)}</section>
-+          <section><h3>已保存</h3>{state.memories.map((row) => <article key={row.id}><p>{row.content}</p><small>{row.type} · 来源 {row.source} · {stamp(row.updated_at || row.created_at)}</small><div className="astra-row"><button onClick={(e) => click(e, () => { setEditor({ kind: 'memory', id: row.id, value: row.content }); })}>更正</button><button className="danger" onClick={(e) => click(e, () => { if (window.confirm('从当前记忆库删除？已有手动导出文件不受影响。')) void run(api.deleteMemory(row.id)); })}>删除</button></div></article>)}<button onClick={(e) => click(e, () => void run(api.exportMemory()))}>导出 JSON…</button><small>删除仅影响当前数据库，过去导出的文件需要单独清理。</small></section>
-+        </>}
++        {tab === '记忆' && <MemoryPanel state={state} busy={busy} run={run} />}
 +        {tab === '学习' && <>
 +          <section><h3>练习与错题复习</h3><select aria-label="学习主题" value={topic} onChange={(e) => setTopic(e.target.value)}>{['Java', 'Go', '408', 'C'].map((value) => <option key={value}>{value}</option>)}</select><button disabled={busy} onClick={(e) => click(e, () => void run(api.createStudy({ topic, difficulty: 'basic', count: 5 })))}>开始 5 题基础练习</button><small>本地参考题库，确定性批改；不冒充模型生成或权威考试答案。</small></section>
 +          {[...state.study_sessions].reverse().map((row) => <section key={row.id}><h3>{row.topic} · {stamp(row.created_at)}</h3><small>来源：{row.source}</small>{row.questions?.map((question: Row, index: number) => <article key={index}><b>{index + 1}. {question.question}</b>{question.options && <p>{pretty(question.options)}</p>}{!row.result ? <textarea aria-label={`第${index + 1}题答案`} value={answers[row.id]?.[index] || ''} maxLength={2000} onChange={(e) => setAnswers((old) => { const values = [...(old[row.id] || Array(row.questions.length).fill(''))]; values[index] = e.target.value; return { ...old, [row.id]: values }; })} /> : <><p>我的答案：{row.result.items?.[index]?.answer}</p><p>{row.result.items?.[index]?.correct ? '✓ 正确' : '待复习'} · 参考：{question.reference_answer}</p><p>解析：{question.explanation}</p><p>易错点：{question.pitfall}</p><p>加分点：{question.bonus}</p></>}</article>)}{row.result ? <b>得分：{row.result.score} / {row.result.total}</b> : <button disabled={busy} onClick={(e) => click(e, () => void run(api.submitStudy({ session_id: row.id, answers: answers[row.id] || Array(row.questions?.length || 5).fill('') })))}>提交并批改</button>}</section>)}
@@ -19588,6 +19637,134 @@ index 0000000..8b461c6
 +      <footer>本机数据 · 权限由代码校验 · AI 回答请结合证据核验</footer>
 +    </aside>}
 +  </div>;
++}
+diff --git a/src/renderer/src/components/astra/memory-panel.tsx b/src/renderer/src/components/astra/memory-panel.tsx
+new file mode 100644
+index 0000000..7e7b295
+--- /dev/null
++++ b/src/renderer/src/components/astra/memory-panel.tsx
+@@ -0,0 +1,122 @@
++import { useEffect, useState } from 'react';
++import type { AstraState, MemoryFields, MemoryScope, Result, Row } from '../../../../shared/astra';
++import { useGenerationSession } from '@/hooks/utils/use-generation-session';
++import { generationSession } from '@/utils/generation-session';
++import { wsService } from '@/services/websocket-service';
++import { useVAD } from '@/context/vad-context';
++
++interface Props { state: AstraState; busy: boolean; run(promise: Promise<Result>): Promise<void>; }
++type Draft = { content: string; kind: MemoryScope['kind']; scopeId: string; tags: string; expires: string };
++type ProposalEdit = {draft:Draft;version:number;hash:string};
++const blank: Draft = {content:'',kind:'personal',scopeId:'',tags:'',expires:''};
++const draftFrom = (row: Row): Draft => ({content:row.content || '',kind:row.scope?.kind || 'personal',scopeId:row.scope?.id || '',tags:(row.topic_tags || []).join(', '),expires:row.expires_at || ''});
++const stamp = (value: unknown) => typeof value === 'string' && value ? new Date(value).toLocaleString('zh-CN') : '无';
++function fields(draft: Draft): MemoryFields {
++  if (!draft.content.trim()) throw new Error('请输入要预览的内容');
++  if (draft.kind !== 'personal' && !draft.scopeId) throw new Error('请填写主题或选择已授权项目');
++  const tags = draft.tags.split(/[,，]/).map((tag) => tag.trim()).filter(Boolean);
++  if (tags.length > 8 || tags.some((tag) => tag.length > 40)) throw new Error('最多8个标签，每个不超过40字');
++  if (draft.expires && (!Number.isFinite(Date.parse(draft.expires)) || !/(Z|[+-]\d\d:\d\d)$/.test(draft.expires))) throw new Error('到期时间需要有效ISO格式及明确时区');
++  return {content:draft.content.trim(),scope:draft.kind === 'personal' ? {kind:'personal'} : {kind:draft.kind,id:draft.scopeId},topic_tags:tags,expires_at:draft.expires ? new Date(draft.expires).toISOString() : null};
++}
++function Metadata({row}:{row:Row}) {
++  return <small>{row.type} · 版本 {row.version ?? '旧版'} · 来源 {row.source_kind || row.source || '未报告'} · {row.source_status || ''}<br />来源标识：{typeof row.source_ref === 'string' ? row.source_ref : row.source_ref ? JSON.stringify(row.source_ref) : '无'}<br />范围：{row.scope?.kind || 'personal'} {row.scope?.id || ''} · 标签：{(row.topic_tags || []).join('、') || '无'}<br />到期：{stamp(row.expires_at)} · 仅本机 · 不允许云端<br />依赖：{(row.dependency_ids || []).map((item:Row) => `${item.id}@${item.version}`).join('、') || '无'}</small>;
++}
++function DraftFields({draft,onChange,projects,label}:{draft:Draft;onChange(value:Draft):void;projects:Row[];label:string}) {
++  return <>
++    <textarea aria-label={label} maxLength={4000} value={draft.content} onChange={(e) => onChange({...draft,content:e.target.value})} />
++    <details><summary>范围、标签与到期时间</summary>
++      <select aria-label="记忆作用域" value={draft.kind} onChange={(e) => onChange({...draft,kind:e.target.value as Draft['kind'],scopeId:''})}><option value="personal">个人通用</option><option value="topic">指定主题</option><option value="project">已授权项目</option></select>
++      {draft.kind === 'topic' && <input aria-label="记忆主题" maxLength={128} value={draft.scopeId} onChange={(e) => onChange({...draft,scopeId:e.target.value})} />}
++      {draft.kind === 'project' && <select aria-label="记忆项目" value={draft.scopeId} onChange={(e) => onChange({...draft,scopeId:e.target.value})}><option value="">请选择已授权项目</option>{projects.map((row) => <option key={row.id} value={row.id}>{row.label || row.id}</option>)}</select>}
++      <input aria-label="记忆标签" placeholder="标签，以逗号分隔，例如 Go, 学习风格" maxLength={320} value={draft.tags} onChange={(e) => onChange({...draft,tags:e.target.value})} />
++      <input aria-label="记忆到期时间" placeholder="可空；ISO时间，例如 2026-12-01T20:00:00+08:00" maxLength={40} value={draft.expires} onChange={(e) => onChange({...draft,expires:e.target.value})} />
++    </details>
++  </>;
++}
++
++export default function MemoryPanel({state,busy,run}:Props) {
++  const api = window.astra!; const session = useGenerationSession(); const { micOn } = useVAD();
++  const [draft,setDraft] = useState<Draft>(blank); const [type,setType] = useState<'preference'|'summary'>('preference');
++  const [query,setQuery] = useState(''); const [selectedUser,setSelectedUser] = useState('');
++  const [replacement,setReplacement] = useState('');
++  const [selected,setSelected] = useState<string[]>([]); const [error,setError] = useState('');
++  const [edits,setEdits] = useState<Record<string,ProposalEdit>>({});
++  const [correction,setCorrection] = useState<{id:string;version:number;draft:Draft}|null>(null);
++  const feature = state.mt1_memory_enabled === true && session.features.enabled && session.features.memory_enabled;
++  const writable = feature && state.settings.enable_memory === true;
++  const pending = state.memory_proposals.filter((row) => row.status === 'pending');
++  const users = session.transcript.filter((row) => row.role === 'user');
++  useEffect(() => {
++    const available=new Set(state.memory_proposals.filter((row) => row.status === 'pending').map((row) => row.id));
++    setEdits((old) => Object.fromEntries(Object.entries(old).filter(([key]) => available.has(key))));
++  }, [state.memory_proposals]);
++  useEffect(() => {
++    const available = new Set(session.transcript.map((row) => row.message_id));
++    setSelected((old) => old.filter((key) => available.has(key)));
++    setSelectedUser((old) => available.has(old) ? old : '');
++  }, [session.transcript]);
++  const click = (event:React.MouseEvent,task:()=>void) => { if (event.isTrusted && !busy) { setError(''); try { task(); } catch (problem) { setError(problem instanceof Error ? problem.message : '操作未完成'); } } };
++  const act = (promise:Promise<Result>,success?:()=>void) => void run(promise.then((result) => { if (result.ok) success?.(); return result; }));
++  const remember = () => {
++    if (!selectedUser || !writable || wsService.getCurrentState() !== 'OPEN') return;
++    const requestId = crypto.randomUUID(); generationSession.trackCandidateOperation(requestId);
++    wsService.sendMessage({type:'remember-input',request_id:requestId,selected_message_id:selectedUser});
++  };
++  const summarize = () => {
++    if (!selected.length || selected.length > 20 || !writable || micOn || wsService.getCurrentState() !== 'OPEN') return;
++    const request = generationSession.begin(crypto.randomUUID(),'summary');
++    window.dispatchEvent(new Event('astra-stop-audio'));
++    wsService.sendMessage({type:'summary-input',request_id:request.request_id,selected_message_ids:selected});
++  };
++  return <>
++    <section><h3>长期记忆与授权</h3>
++      <label><input type="checkbox" checked={Boolean(state.settings.enable_memory)} disabled={busy || (!feature && !state.settings.enable_memory)} onChange={(e) => { if (e.nativeEvent.isTrusted) act(api.updateSettings({enable_memory:e.target.checked})); }} />允许使用并逐条预览采纳长期记忆</label>
++      <p>{feature ? '记忆增强已启用' : 'MT1记忆特性未启用，现有记录保留'} · 修订 {state.memory_revision ?? '未报告'}</p>
++      <small>关闭会保留已采纳记录但不再使用。删除与可见聊天、导出、备份分别管理；不承诺清除所有历史副本或介质痕迹。权限和审批不能靠“记住”改写。</small>
++      {!writable && <p>创建或采纳前需由你明确开启记忆；应用不会自动开启。</p>}
++      {error && <p role="alert">{error}</p>}
++    </section>
++    <section><h3>记住这条 · 选择本人消息</h3>
++      <select aria-label="选择要记住的本人消息" value={selectedUser} onChange={(e) => setSelectedUser(e.target.value)}><option value="">请选择当前会话的本人消息</option>{users.map((row) => <option key={row.message_id} value={row.message_id}>{row.content.slice(0,80)}</option>)}</select>
++      {selectedUser && <p>{users.find((row) => row.message_id === selectedUser)?.content}</p>}
++      <button disabled={!writable || !selectedUser || busy} onClick={(e) => click(e,remember)}>将选中消息建立候选</button><small>无需模型选对工具；后端按本会话消息ID绑定真实来源，建立候选后仍需预览采纳。</small>
++    </section>
++    <section><h3>手工输入 · 建立候选预览</h3>
++      <select aria-label="记忆类型" value={type} onChange={(e) => {setType(e.target.value as typeof type);setReplacement('');}}><option value="preference">偏好</option><option value="summary">手写摘要</option></select>
++      <DraftFields draft={draft} onChange={setDraft} projects={state.projects} label="手工记忆候选内容" />
++      <select aria-label="明确选择要替代的旧记忆" value={replacement} onChange={(e) => setReplacement(e.target.value)}><option value="">不指定替代旧记录</option>{state.memories.filter((row) => row.type === type).map((row) => <option key={row.id} value={row.id}>替代 {row.id}@{row.version}：{row.content.slice(0,60)}</option>)}</select>
++      <button disabled={!writable || !draft.content.trim() || busy} onClick={(e) => click(e,() => act(api.proposeMemory({type,...fields(draft),...(replacement ? {replacement_for:replacement} : {})}),() => {setDraft(blank);setReplacement('');}))}>创建候选供预览</button>
++    </section>
++    <section><h3>总结并保存本次聊天</h3><p>请明确勾选本会话范围，最多20条。模型最终回复属于未验证内容，不能仅凭其自述认定任务完成。</p>
++      {session.transcript.length === 0 && <p>尚无可选择的后端权威会话条目。</p>}
++      <div style={{maxHeight:260,overflow:'auto'}}>{session.transcript.map((row) => <article key={row.message_id}><label><input type="checkbox" checked={selected.includes(row.message_id)} onChange={(e) => { const checked=e.target.checked; setSelected((old) => checked ? old.length < 20 ? [...old,row.message_id] : old : old.filter((key) => key !== row.message_id)); }} />{row.role === 'user' ? '本人陈述' : 'AI最终回复 · 未验证'}</label><details><summary>{row.content.slice(0,100)}</summary><p>{row.content}</p><small>{row.message_id}</small></details></article>)}</div>
++      <button disabled={!writable || !selected.length || busy || micOn || generationSession.isBusy()} onClick={(e) => click(e,summarize)}>生成已选 {selected.length} 条的摘要候选</button>
++      <small>同一Gemma，普通模式、无工具、无额外记忆；与聊天共用生成槽。只提交选择的server IDs，不扫描其他会话。返回后仍须编辑预览并采纳。</small>
++    </section>
++    <section><h3>等待预览采纳 · {pending.length}</h3>{pending.map((row) => {
++      const binding = {proposal_id:row.id,expected_version:row.version,content_hash:row.content_hash};
++      const edit = edits[row.id]; const stale = edit && (edit.version !== row.version || edit.hash !== row.content_hash);
++      const changed = edit && JSON.stringify(edit.draft) !== JSON.stringify(draftFrom(row));
++      return <article key={`${row.id}:${row.version}`}>
++        <Metadata row={row} /><small>预览到期：{stamp(row.preview_expires_at)}</small>
++        <DraftFields draft={edit?.draft || draftFrom(row)} onChange={(value) => setEdits((old) => ({...old,[row.id]:{draft:value,version:old[row.id]?.version ?? row.version,hash:old[row.id]?.hash ?? row.content_hash}}))} projects={state.projects} label={`候选 ${row.id} 编辑预览`} />
++        {stale && <p role="alert">候选已由其他操作更新；旧编辑不可沿用批准，请放弃旧编辑并重新预览当前版本。</p>}
++        {row.conflicts?.length > 0 && <details open><summary>同主题已有记忆，请对照</summary>{row.conflicts.map((old:Row) => <p key={old.id}>旧 {old.id}@{old.version}：{old.content}</p>)}</details>}
++        <div className="astra-row">
++          {changed && !stale && <button disabled={!writable || busy} onClick={(e) => click(e,() => act(api.updateMemoryProposal({proposal_id:row.id,expected_version:edit.version,content_hash:edit.hash,...fields(edit.draft)}),() => setEdits((old) => {const next={...old};delete next[row.id];return next;})))}>更新候选后重新预览</button>}
++          {edit && <button onClick={() => setEdits((old) => {const next={...old};delete next[row.id];return next;})}>放弃本地编辑，重新预览</button>}
++          <button disabled={!writable || busy || Boolean(changed) || Boolean(stale) || !row.content_hash || !row.version} onClick={(e) => click(e,() => {act(api.acceptMemory(binding),() => generationSession.clearCandidate());})}>我已预览，采纳此版本</button>
++          <button disabled={busy || !row.content_hash || !row.version} onClick={(e) => click(e,() => {act(api.rejectMemory(binding),() => generationSession.clearCandidate());})}>拒绝并清除候选正文</button>
++        </div><small>修改后不能沿用旧hash/版本批准，须先更新并重新确认；来源由Core绑定。</small>
++      </article>;
++    })}</section>
++    <section><h3>已采纳记忆</h3><input aria-label="搜索已采纳记忆" placeholder="搜索内容、标签或来源" value={query} onChange={(e) => setQuery(e.target.value)} />
++      {state.memories.filter((row) => `${row.content} ${(row.topic_tags || []).join(' ')} ${row.source_kind || ''}`.toLocaleLowerCase().includes(query.toLocaleLowerCase())).map((row) => <article key={row.id}><p>{row.content}</p><Metadata row={row} />
++        <div className="astra-row"><button disabled={!writable || busy} onClick={(e) => click(e,() => setCorrection({id:row.id,version:row.version,draft:draftFrom(row)}))}>更正为新版本…</button><button className="danger" disabled={busy} onClick={(e) => click(e,() => {if(window.confirm('删除当前库中此版本记忆？引用它的旧派生摘要将失效，聊天及手动导出/备份不会自动删除。')) act(api.deleteMemory({memory_id:row.id,expected_version:row.version}));})}>删除</button></div>
++      </article>)}
++      {correction && <article><h3>更正预览</h3><DraftFields draft={correction.draft} onChange={(value) => setCorrection({...correction,draft:value})} projects={state.projects} label="更正后的记忆内容" /><button disabled={!writable || busy} onClick={(e) => click(e,() => act(api.updateMemory({memory_id:correction.id,expected_version:correction.version,...fields(correction.draft)}),() => setCorrection(null)))}>查看原生新旧对照并确认</button><button onClick={() => setCorrection(null)}>保留原记录，取消编辑</button></article>}
++      <button disabled={busy} onClick={(e) => click(e,() => {act(api.exportMemory());})}>导出已采纳记录JSON…</button>
++    </section>
++  </>;
 +}
 diff --git a/src/renderer/src/components/astra/model-status.tsx b/src/renderer/src/components/astra/model-status.tsx
 new file mode 100644
@@ -19739,11 +19916,39 @@ index c79eded..4b4baf2 100644
  }
 -
 -export default TitleBar;
+diff --git a/src/renderer/src/components/footer/ai-state-indicator.tsx b/src/renderer/src/components/footer/ai-state-indicator.tsx
+index 6d4192c..81d6db3 100644
+--- a/src/renderer/src/components/footer/ai-state-indicator.tsx
++++ b/src/renderer/src/components/footer/ai-state-indicator.tsx
+@@ -2,15 +2,21 @@ import { Box, Text } from '@chakra-ui/react';
+ import { useTranslation } from 'react-i18next';
+ import { useAiState } from '@/context/ai-state-context';
+ import { footerStyles } from './footer-styles';
++import { useGenerationSession } from '@/hooks/utils/use-generation-session';
++import { phaseLabels } from '@/utils/generation-session';
+ 
+ function AIStateIndicator(): JSX.Element {
+   const { t } = useTranslation();
+   const { aiState } = useAiState();
+   const styles = footerStyles.aiIndicator;
++  const {active}=useGenerationSession();
++  let phase=active ? phaseLabels[active.state] : '';
++  if(active?.state === 'budget_exceeded') phase=active.final_content_seen === false ? active.mode === 'deep' ? '本次思考达到预算，尚未形成最终答案' : '本轮达到预算，尚未形成最终答案' : '最终回答不完整（达到预算）';
++  if(active?.state === 'completed' && active.mode === 'summary') phase='摘要候选已生成，仍待预览采纳';
+ 
+   return (
+-    <Box {...styles.container}>
+-      <Text {...styles.text}>{t(`aiState.${aiState}`)}</Text>
++    <Box {...styles.container} title={active ? `${phase} · ${active.mode} · ${Math.floor(active.elapsed_seconds)}秒` : ''} role="status" data-astra-generation-state={active?.state || 'idle'}>
++      <Text {...styles.text}>{active ? `${active.stopping ? '正在停止，等待后端释放' : active.invalidated ? '请求已结束，记忆引用失效' : phase} · ${active.mode === 'deep' ? '深入' : active.mode === 'summary' ? '摘要' : '普通'} · ${Math.floor(active.elapsed_seconds)}秒` : aiState === 'thinking-speaking' ? '正在处理' : t(`aiState.${aiState}`)}</Text>
+     </Box>
+   );
+ }
 diff --git a/src/renderer/src/components/footer/footer.tsx b/src/renderer/src/components/footer/footer.tsx
-index 7c05861..9b3df69 100644
+index 7c05861..21e6c9b 100644
 --- a/src/renderer/src/components/footer/footer.tsx
 +++ b/src/renderer/src/components/footer/footer.tsx
-@@ -2,10 +2,12 @@
+@@ -2,15 +2,20 @@
  import {
    Box, Textarea, IconButton, HStack,
  } from '@chakra-ui/react';
@@ -19758,7 +19963,15 @@ index 7c05861..9b3df69 100644
  import { useTranslation } from 'react-i18next';
  import { InputGroup } from '@/components/ui/input-group';
  import { footerStyles } from './footer-styles';
-@@ -56,6 +58,8 @@ ToggleButton.displayName = 'ToggleButton';
+ import AIStateIndicator from './ai-state-indicator';
+ import { useFooter } from '@/hooks/footer/use-footer';
++import { useGenerationSession } from '@/hooks/utils/use-generation-session';
++import { generationSession, type GenerationMode } from '@/utils/generation-session';
++import MemoryReferences from './memory-references';
+ 
+ // Type definitions
+ interface FooterProps {
+@@ -56,6 +61,8 @@ ToggleButton.displayName = 'ToggleButton';
  const ActionButtons = memo(({ micOn, onMicToggle, onInterrupt }: ActionButtonsProps) => (
    <HStack gap={2}>
      <IconButton
@@ -19767,7 +19980,7 @@ index 7c05861..9b3df69 100644
        bg={micOn ? 'green.500' : 'red.500'}
        {...footerStyles.footer.actionButton}
        onClick={onMicToggle}
-@@ -63,7 +67,7 @@ const ActionButtons = memo(({ micOn, onMicToggle, onInterrupt }: ActionButtonsPr
+@@ -63,7 +70,7 @@ const ActionButtons = memo(({ micOn, onMicToggle, onInterrupt }: ActionButtonsPr
        {micOn ? <BsMicFill /> : <BsMicMuteFill />}
      </IconButton>
      <IconButton
@@ -19776,7 +19989,7 @@ index 7c05861..9b3df69 100644
        bg="yellow.500"
        {...footerStyles.footer.actionButton}
        onClick={onInterrupt}
-@@ -87,13 +91,6 @@ const MessageInput = memo(({
+@@ -87,13 +94,6 @@ const MessageInput = memo(({
    return (
      <InputGroup flex={1}>
        <Box position="relative" width="100%">
@@ -19790,10 +20003,11 @@ index 7c05861..9b3df69 100644
          <Textarea
            value={value}
            onChange={onChange}
-@@ -112,6 +109,33 @@ MessageInput.displayName = 'MessageInput';
+@@ -112,6 +112,34 @@ MessageInput.displayName = 'MessageInput';
  
  // Main component
  function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
++  const generation=useGenerationSession();
 +  const [voiceEnabled, setVoiceEnabled] = useState(voiceOutputEnabled());
 +  useEffect(() => {
 +    const listener = (e: Event) => setVoiceEnabled((e as CustomEvent<boolean>).detail);
@@ -19824,15 +20038,45 @@ index 7c05861..9b3df69 100644
    const {
      inputValue,
      handleInputChange,
-@@ -128,6 +152,8 @@ function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
+@@ -128,6 +156,14 @@ function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
        <ToggleButton isCollapsed={isCollapsed} onToggle={onToggle} />
  
        <Box pt="0" px="4">
 +        <button role="switch" aria-label="本地语音回复" aria-checked={voiceEnabled} disabled={voiceBusy} style={{fontSize:14,fontWeight:650,minHeight:34,padding:'5px 12px',marginBottom:6,borderRadius:8,border:`1px solid ${voiceEnabled ? '#72d8b4' : '#7a8ca6'}`,background:voiceEnabled ? '#215548' : '#25344b',color:'#f3f6fc'}} onClick={() => void toggleVoice()}>{voiceBusy ? '正在确认核心设置…' : voiceEnabled ? '🔊 本地语音已开启 · 点击静音' : '🔇 本地语音已关闭 · 点击开启'}</button>
 +        {voiceError && <Box role="alert" fontSize="12px" color="#ffbdc5">{voiceError}</Box>}
++        <Box display="inline-flex" gap="8px" alignItems="center" ml="8px">
++          <label>本次发送 <select aria-label="本次生成模式" value={generation.selection} disabled={generationSession.isBusy()} onChange={(e) => {try{generationSession.select(e.target.value as GenerationMode);}catch{toaster.create({title:'此模式当前不可用',type:'error'});}}} style={{background:'#25344b',color:'#f3f6fc',padding:6,borderRadius:6}}><option value="normal">普通</option><option value="deep" disabled={!generation.features.enabled || !generation.features.thinking_enabled}>深入 · 仅本轮</option></select></label>
++          <button disabled={!window.astra} title={window.astra ? '打开可信记忆管理与摘要预览' : '完整记忆中心请使用Electron普通窗口'} onClick={() => window.dispatchEvent(new Event('astra-open-memory'))} style={{background:'#25344b',padding:6,borderRadius:6,opacity:window.astra ? 1 : .6}}>{window.astra ? '记住这条 / 摘要 / 管理' : '记忆管理请用桌面版'}</button>
++          <MemoryReferences />
++        </Box>
++        {generation.notice && <Box role="status" fontSize="12px">{generation.notice}</Box>}
          <HStack width="100%" gap={4}>
            <Box>
              <Box mb="1.5">
+diff --git a/src/renderer/src/components/footer/memory-references.tsx b/src/renderer/src/components/footer/memory-references.tsx
+new file mode 100644
+index 0000000..c8d419e
+--- /dev/null
++++ b/src/renderer/src/components/footer/memory-references.tsx
+@@ -0,0 +1,18 @@
++import { useEffect, useRef, useState } from 'react';
++import { createPortal } from 'react-dom';
++import { useGenerationSession } from '@/hooks/utils/use-generation-session';
++
++export default function MemoryReferences() {
++  const {bundle}=useGenerationSession();const [open,setOpen]=useState(false);const dialog=useRef<HTMLDialogElement>(null);
++  useEffect(()=>{const element=dialog.current;if(open && element){element.showModal();return()=>{if(element.open)element.close();};}return undefined;},[open]);
++  return <>
++    <button disabled={!bundle} onClick={()=>setOpen(true)} style={{background:'#25344b',color:'#f3f6fc',padding:6,borderRadius:6,fontSize:12}}>本轮参考记忆：{bundle?.items.length ?? 0}条{bundle?.invalidated ? ' · 已失效' : bundle?.error_code ? ' · 暂不可用' : ''}</button>
++    {open && createPortal(<dialog ref={dialog} aria-label="本轮实际参考记忆" onCancel={()=>setOpen(false)} onClose={()=>setOpen(false)} style={{margin:'auto',width:'min(560px,90vw)',maxHeight:'70vh',overflow:'auto',background:'#17202f',color:'#eef3fc',border:'1px solid #7087a6',borderRadius:12,padding:20,overflowWrap:'anywhere'}}>
++      <header style={{display:'flex',justifyContent:'space-between',gap:12}}><strong>本轮实际参考记忆</strong><button autoFocus onClick={()=>setOpen(false)}>关闭</button></header>
++      <p>{!bundle ? '当前会话没有可展示的引用。' : bundle.invalidated ? '引用已失效，旧正文已清除。' : bundle.error_code ? '记忆读取暂不可用，不把失败当作零条命中。' : !bundle.enabled ? '本轮未启用长期记忆。' : `实际使用 ${bundle.items.length} 条；修订 ${bundle.memory_revision}`}</p>
++      {bundle?.items.map((row)=><article key={`${row.id}:${row.version}`} style={{padding:12,margin:'10px 0',background:'#223149',borderRadius:8}}><b>{row.id}@{row.version}</b><p>{row.content}</p><small>{row.type} · {row.source_kind} · {row.source_status} · {row.scope}<br />检索理由：{row.reason}</small></article>)}
++      {bundle?.budget && <p>记忆输入预算保守估算：{bundle.budget.estimated_tokens}/{bundle.budget.limit} tokens，非精确分词结果。</p>}
++      <small>来源由Core的真实MemoryBundle提供，不依据模型自述；原始全文在桌面记忆管理页。</small>
++    </dialog>,document.body)}
++  </>;
++}
 diff --git a/src/renderer/src/components/sidebar/bottom-tab.tsx b/src/renderer/src/components/sidebar/bottom-tab.tsx
 index ae67d9e..c67589f 100644
 --- a/src/renderer/src/components/sidebar/bottom-tab.tsx
@@ -19891,7 +20135,7 @@ index ae67d9e..c67589f 100644
 -
 -export default BottomTab
 diff --git a/src/renderer/src/components/sidebar/chat-history-panel.tsx b/src/renderer/src/components/sidebar/chat-history-panel.tsx
-index 89e7035..171b7bc 100644
+index 89e7035..26c02a2 100644
 --- a/src/renderer/src/components/sidebar/chat-history-panel.tsx
 +++ b/src/renderer/src/components/sidebar/chat-history-panel.tsx
 @@ -5,7 +5,6 @@
@@ -19902,14 +20146,16 @@ index 89e7035..171b7bc 100644
  import { Box, Spinner, Flex, Text, Icon } from '@chakra-ui/react';
  import { sidebarStyles, chatPanelStyles } from './sidebar-styles';
  import { MainContainer, ChatContainer, MessageList as ChatMessageList, Message as ChatMessage, Avatar as ChatAvatar } from '@chatscope/chat-ui-kit-react';
-@@ -100,6 +99,7 @@ function ChatHistoryPanel(): JSX.Element {
+@@ -100,7 +99,8 @@ function ChatHistoryPanel(): JSX.Element {
                    <ChatMessage
                      key={msg.id}
                      model={{
+-                      message: msg.content,
 +                      type: 'text', // Untrusted chat/tool text must never be rendered as HTML.
-                       message: msg.content,
++                      message: msg.memory_invalidated ? `[记忆已变化；此旧回答仅作可见历史，不自动回灌]\n${msg.content}` : msg.content,
                        sentTime: msg.timestamp,
                        sender: msg.role === 'ai'
+                         ? (msg.name || confName || 'AI')
 @@ -121,7 +121,8 @@ function ChatHistoryPanel(): JSX.Element {
                              onError={(e) => {
                                const target = e.target as HTMLImageElement;
@@ -20126,6 +20372,28 @@ index 28c0f96..b228a50 100644
 +  return <CameraContext.Provider value={value}>{children}</CameraContext.Provider>;
  }
 +export function useCamera() { const value = useContext(CameraContext); if (!value) throw new Error('CameraProvider missing'); return value; }
+diff --git a/src/renderer/src/context/chat-history-context.tsx b/src/renderer/src/context/chat-history-context.tsx
+index 890806d..6f8be72 100644
+--- a/src/renderer/src/context/chat-history-context.tsx
++++ b/src/renderer/src/context/chat-history-context.tsx
+@@ -16,7 +16,7 @@ interface ChatHistoryState {
+   appendHumanMessage: (content: string) => void;
+   appendAIMessage: (content: string, name?: string, avatar?: string) => void;
+   appendOrUpdateToolCallMessage: (toolMessageData: Partial<Message>) => void; // Accept partial data
+-  setMessages: (messages: Message[]) => void; // Use the unified Message type
++  setMessages: (messages: Message[] | ((previous:Message[])=>Message[])) => void;
+   setHistoryList: (
+     value: HistoryInfo[] | ((prev: HistoryInfo[]) => HistoryInfo[])
+   ) => void;
+@@ -117,7 +117,7 @@ export function ChatHistoryProvider({ children }: { children: React.ReactNode })
+   const appendOrUpdateToolCallMessage = useCallback((toolMessageData: Partial<Message>) => {
+     // Ensure required fields for a tool call are present
+     if (!toolMessageData.tool_id || !toolMessageData.tool_name || !toolMessageData.status || !toolMessageData.timestamp) {
+-      console.error('Incomplete tool message data received:', toolMessageData);
++      console.error('Incomplete local tool message metadata.');
+       return;
+     }
+ 
 diff --git a/src/renderer/src/context/live2d-config-context.tsx b/src/renderer/src/context/live2d-config-context.tsx
 index c5497ac..5f8a923 100644
 --- a/src/renderer/src/context/live2d-config-context.tsx
@@ -20384,10 +20652,10 @@ index fa2b18f..088b1e2 100644
  
  /**
 diff --git a/src/renderer/src/context/vad-context.tsx b/src/renderer/src/context/vad-context.tsx
-index 1d2862b..987f1f6 100644
+index 1d2862b..2ac7eb6 100644
 --- a/src/renderer/src/context/vad-context.tsx
 +++ b/src/renderer/src/context/vad-context.tsx
-@@ -1,401 +1,136 @@
+@@ -1,401 +1,138 @@
 -/* eslint-disable no-use-before-define */
 -import {
 -  createContext, useContext, useRef, useCallback, useEffect, useReducer, useMemo,
@@ -20425,6 +20693,7 @@ index 1d2862b..987f1f6 100644
 - * VAD context state interface
 - * @interface VADState
 - */
++import { generationSession } from '@/utils/generation-session';
 +export interface VADSettings { positiveSpeechThreshold: number; negativeSpeechThreshold: number; redemptionFrames: number; }
  interface VADState {
 -  /** Auto stop mic feature state */
@@ -20865,8 +21134,9 @@ index 1d2862b..987f1f6 100644
 +      stage = 'consent'; report(stage);
 +      const consent = window.astra ? await window.astra.microphoneConsent(true) : window.confirm('为本次语音输入启用麦克风？点击结束后才发送给当前本机对话服务。');
 +      if (!consent || thisGeneration !== generation.current) { report('idle', 'CANCELLED'); return; }
-+      if (aiStateRef.current === 'thinking-speaking') {
-+        wsService.sendMessage({ type: 'interrupt-signal', text: '' });
++      if (aiStateRef.current === 'thinking-speaking' || generationSession.isBusy()) {
++        const requestId=generationSession.stopRequested();
++        if(requestId) wsService.sendMessage({ type: 'interrupt-signal',request_id:requestId,text: '' });
 +        audioTaskQueue.clearQueue(); window.dispatchEvent(new Event('astra-mute-audio'));
 +      }
 +      stage = 'device'; report(stage);
@@ -21060,6 +21330,108 @@ index 766194a..baf1091 100644
  
    return statusInfo;
  };
+diff --git a/src/renderer/src/hooks/footer/use-footer.ts b/src/renderer/src/hooks/footer/use-footer.ts
+index 34865fa..f71301f 100644
+--- a/src/renderer/src/hooks/footer/use-footer.ts
++++ b/src/renderer/src/hooks/footer/use-footer.ts
+@@ -1,11 +1,8 @@
+ import { ChangeEvent, KeyboardEvent } from 'react';
+-import { useVAD } from '@/context/vad-context';
+ import { useTextInput } from '@/hooks/footer/use-text-input';
+ import { useInterrupt } from '@/hooks/utils/use-interrupt';
+ import { useMicToggle } from '@/hooks/utils/use-mic-toggle';
+ import { useAiState, AiStateEnum } from '@/context/ai-state-context';
+-import { useTriggerSpeak } from '@/hooks/utils/use-trigger-speak';
+-import { useProactiveSpeak } from '@/context/proactive-speak-context';
+ 
+ export const useFooter = () => {
+   const {
+@@ -17,11 +14,8 @@ export const useFooter = () => {
+   } = useTextInput();
+ 
+   const { interrupt } = useInterrupt();
+-  const { startMic, autoStartMicOn } = useVAD();
+   const { handleMicToggle, micOn } = useMicToggle();
+-  const { setAiState, aiState } = useAiState();
+-  const { sendTriggerSignal } = useTriggerSpeak();
+-  const { settings } = useProactiveSpeak();
++  const { setAiState } = useAiState();
+ 
+   const handleInputChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
+     handleChange({ target: { value: e.target.value } } as ChangeEvent<HTMLInputElement>);
+@@ -33,14 +27,7 @@ export const useFooter = () => {
+   };
+ 
+   const handleInterrupt = () => {
+-    if (aiState === AiStateEnum.THINKING_SPEAKING) {
+-      interrupt();
+-      if (autoStartMicOn) {
+-        startMic();
+-      }
+-    } else if (settings.allowButtonTrigger) {
+-      sendTriggerSignal(-1);
+-    }
++    interrupt();
+   };
+ 
+   return {
+diff --git a/src/renderer/src/hooks/footer/use-text-input.tsx b/src/renderer/src/hooks/footer/use-text-input.tsx
+index aba9315..acd89f6 100644
+--- a/src/renderer/src/hooks/footer/use-text-input.tsx
++++ b/src/renderer/src/hooks/footer/use-text-input.tsx
+@@ -1,20 +1,19 @@
+ import { useState } from 'react';
+ import { useWebSocket } from '@/context/websocket-context';
+ import { useAiState } from '@/context/ai-state-context';
+-import { useInterrupt } from '@/components/canvas/live2d';
+ import { useChatHistory } from '@/context/chat-history-context';
+ import { useVAD } from '@/context/vad-context';
+-import { useMediaCapture } from '@/hooks/utils/use-media-capture';
++import { generationSession } from '@/utils/generation-session';
++import { wsService } from '@/services/websocket-service';
++import { toaster } from '@/components/ui/toaster';
+ 
+ export function useTextInput() {
+   const [inputText, setInputText] = useState('');
+   const [isComposing, setIsComposing] = useState(false);
+   const wsContext = useWebSocket();
+-  const { aiState, setAiState } = useAiState();
+-  const { interrupt } = useInterrupt();
++  const { setAiState } = useAiState();
+   const { appendHumanMessage } = useChatHistory();
+   const { stopMic, autoStopMic } = useVAD();
+-  const { captureAllMedia } = useMediaCapture();
+ 
+   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+     setInputText(e.target.value);
+@@ -22,18 +21,18 @@ export function useTextInput() {
+ 
+   const handleSend = async () => {
+     if (!inputText.trim() || !wsContext) return;
+-    if (aiState === 'thinking-speaking') {
+-      interrupt();
+-    }
+-
+-    const images = await captureAllMedia();
+-
+-    appendHumanMessage(inputText.trim());
+-    wsContext.sendMessage({
++    if(wsService.getCurrentState() !== 'OPEN') {toaster.create({title:'请先连接本机对话服务；草稿已保留',type:'error'});return;}
++    if(generationSession.isBusy()) {toaster.create({title:'本轮仍在进行，请先停止并等待后端确认释放；草稿已保留',type:'info'});return;}
++    const request=generationSession.begin(crypto.randomUUID());
++    window.dispatchEvent(new Event('astra-stop-audio'));
++    const sent=wsService.sendMessage({
+       type: 'text-input',
+       text: inputText.trim(),
+-      images,
++      mode:request.mode,
++      request_id:request.request_id,
+     });
++    if(!sent){generationSession.failed('BACKEND_OFFLINE');return;}
++    appendHumanMessage(inputText.trim());
+ 
+     setAiState('thinking-speaking');
+     if (autoStopMic) stopMic();
 diff --git a/src/renderer/src/hooks/sidebar/use-sidebar.ts b/src/renderer/src/hooks/sidebar/use-sidebar.ts
 index a89e1af..2ec478a 100644
 --- a/src/renderer/src/hooks/sidebar/use-sidebar.ts
@@ -21074,10 +21446,10 @@ index a89e1af..2ec478a 100644
  export const useSidebar = () => {
    const disclosure = useDisclosure();
 diff --git a/src/renderer/src/hooks/utils/use-audio-task.ts b/src/renderer/src/hooks/utils/use-audio-task.ts
-index 602097d..bf92b09 100644
+index 602097d..f1337c6 100644
 --- a/src/renderer/src/hooks/utils/use-audio-task.ts
 +++ b/src/renderer/src/hooks/utils/use-audio-task.ts
-@@ -1,306 +1,52 @@
+@@ -1,306 +1,55 @@
 -/* eslint-disable func-names */
 -/* eslint-disable no-underscore-dangle */
 -/* eslint-disable @typescript-eslint/ban-ts-comment */
@@ -21112,8 +21484,9 @@ index 602097d..bf92b09 100644
 +import { voiceOutputEnabled } from '@/utils/voice-output';
 +import { localAudioPlayback } from '@/utils/audio-playback';
 +import { reportAudioDiagnostic } from '@/utils/audio-diagnostics';
++import { generationSession } from '@/utils/generation-session';
 +import { toaster } from '@/components/ui/toaster';
-+interface AudioTaskOptions { audioBase64: string; volumes: number[]; sliceLength: number; displayText?: DisplayText | null; expressions?: string[] | number[] | null; speaker_uid?: string; forwarded?: boolean; }
++interface AudioTaskOptions { audioBase64: string; volumes: number[]; sliceLength: number; displayText?: DisplayText | null; expressions?: string[] | number[] | null; speaker_uid?: string; forwarded?: boolean; requestId?: string; }
  export const useAudioTask = () => {
 -  const { t } = useTranslation();
    const { aiState, backendSynthComplete, setBackendSynthComplete } = useAiState();
@@ -21208,6 +21581,7 @@ index 602097d..bf92b09 100644
 -    }
 -
 +  const handleAudioPlayback = async (options: AudioTaskOptions) => {
++    if(options.requestId && !generationSession.accepts(options.requestId)) return;
 +    if (state.current.aiState === 'interrupted') return;
      const { audioBase64, displayText, expressions, forwarded } = options;
 -
@@ -21405,7 +21779,7 @@ index 602097d..bf92b09 100644
 +    const adapter = (window as any).getLAppAdapter?.();
 +    if (adapter && expressions?.[0] !== undefined) setExpression(expressions[0], adapter);
 +    await localAudioPlayback.play(audioBase64, {
-+      enabled: voiceOutputEnabled,
++      enabled: () => voiceOutputEnabled() && (!options.requestId || generationSession.accepts(options.requestId)),
 +      report: reportAudioDiagnostic,
 +      onPlaying: (buffer) => Boolean(model?._wavFileHandler?.startBuffer(buffer)),
 +      onStop: () => { model?._wavFileHandler?.releasePcmData(); if (model?._wavFileHandler) model._wavFileHandler._lastRms = 0; },
@@ -21414,24 +21788,77 @@ index 602097d..bf92b09 100644
    };
 +  useEffect(() => {
 +    let alive = true;
-+    if (backendSynthComplete) void audioTaskQueue.waitForCompletion().then(() => { if (alive) { sendMessage({ type: 'frontend-playback-complete' }); setBackendSynthComplete(false); } });
++    const requestId=generationSession.getSnapshot().active?.request_id;
++    if (backendSynthComplete) void audioTaskQueue.waitForCompletion().then(() => { if (alive) { if(!requestId || generationSession.accepts(requestId)) sendMessage({ type: 'frontend-playback-complete',request_id:requestId }); setBackendSynthComplete(false); } });
 +    return () => { alive = false; };
 +  }, [backendSynthComplete, sendMessage, setBackendSynthComplete]);
 +  const addAudioTask = async (options: AudioTaskOptions) => { if (state.current.aiState !== 'interrupted') audioTaskQueue.addTask(() => handleAudioPlayback(options)); };
 +  return { addAudioTask, appendResponse, stopCurrentAudioAndLipSync };
  };
+diff --git a/src/renderer/src/hooks/utils/use-generation-session.ts b/src/renderer/src/hooks/utils/use-generation-session.ts
+new file mode 100644
+index 0000000..ba33e5f
+--- /dev/null
++++ b/src/renderer/src/hooks/utils/use-generation-session.ts
+@@ -0,0 +1,5 @@
++import { useSyncExternalStore } from 'react';
++import { generationSession } from '@/utils/generation-session';
++export function useGenerationSession() {
++  return useSyncExternalStore(generationSession.subscribe, generationSession.getSnapshot);
++}
 diff --git a/src/renderer/src/hooks/utils/use-interrupt.ts b/src/renderer/src/hooks/utils/use-interrupt.ts
-index 5986aa2..9f76db3 100644
+index 5986aa2..456b360 100644
 --- a/src/renderer/src/hooks/utils/use-interrupt.ts
 +++ b/src/renderer/src/hooks/utils/use-interrupt.ts
-@@ -17,6 +17,7 @@ export const useInterrupt = () => {
-     if (aiState !== 'thinking-speaking') return;
-     console.log('Interrupting conversation chain');
+@@ -4,38 +4,37 @@ import { useChatHistory } from '@/context/chat-history-context';
+ import { audioTaskQueue } from '@/utils/task-queue';
+ import { useSubtitle } from '@/context/subtitle-context';
+ import { useAudioTask } from './use-audio-task';
++import { generationSession } from '@/utils/generation-session';
+ 
+ export const useInterrupt = () => {
+-  const { aiState, setAiState } = useAiState();
++  const { setAiState } = useAiState();
+   const { sendMessage } = useWebSocket();
+-  const { fullResponse, clearResponse } = useChatHistory();
++  const { clearResponse } = useChatHistory();
+   // const { currentModel } = useLive2DModel();
+-  const { subtitleText, setSubtitleText } = useSubtitle();
++  const { setSubtitleText } = useSubtitle();
+   const { stopCurrentAudioAndLipSync } = useAudioTask();
+ 
+   const interrupt = (sendSignal = true) => {
+-    if (aiState !== 'thinking-speaking') return;
+-    console.log('Interrupting conversation chain');
++    const requestId=generationSession.stopRequested();
  
 +    window.dispatchEvent(new Event('astra-stop-audio'));
      stopCurrentAudioAndLipSync();
  
      audioTaskQueue.clearQueue();
+ 
+     setAiState('interrupted');
+ 
+-    if (sendSignal) {
++    if (sendSignal && requestId) {
+       sendMessage({
+         type: 'interrupt-signal',
+-        text: fullResponse,
++        request_id:requestId || undefined,
++        text: '',
+       });
+     }
+ 
+     clearResponse();
+ 
+-    if (subtitleText === 'Thinking...') {
+-      setSubtitleText('');
+-    }
+-    console.log('Interrupted!');
++    setSubtitleText('');
+   };
+ 
+   return { interrupt };
 diff --git a/src/renderer/src/hooks/utils/use-ipc-handlers.ts b/src/renderer/src/hooks/utils/use-ipc-handlers.ts
 index f442345..0afa65d 100644
 --- a/src/renderer/src/hooks/utils/use-ipc-handlers.ts
@@ -21568,16 +21995,18 @@ index ef4c627..dac1e3c 100644
      return images;
    }, [cameraStream, screenStream, captureFrame]);
 diff --git a/src/renderer/src/hooks/utils/use-send-audio.tsx b/src/renderer/src/hooks/utils/use-send-audio.tsx
-index 063a48d..bcb452d 100644
+index 063a48d..78abdb5 100644
 --- a/src/renderer/src/hooks/utils/use-send-audio.tsx
 +++ b/src/renderer/src/hooks/utils/use-send-audio.tsx
-@@ -1,34 +1,10 @@
+@@ -1,34 +1,14 @@
 -import { useCallback } from "react";
 -import { useWebSocket } from "@/context/websocket-context";
 -import { useMediaCapture } from "@/hooks/utils/use-media-capture";
 -
 +import { useCallback } from 'react';
 +import { useWebSocket } from '@/context/websocket-context';
++import { generationSession } from '@/utils/generation-session';
++import { wsService } from '@/services/websocket-service';
  export function useSendAudio() {
    const { sendMessage } = useWebSocket();
 -  const { captureAllMedia } = useMediaCapture();
@@ -21608,8 +22037,10 @@ index 063a48d..bcb452d 100644
 -    sendAudioPartition,
 -  };
 +  const sendAudioPartition = useCallback(async (audio: Float32Array) => {
++    if(wsService.getCurrentState() !== 'OPEN') throw new Error('BACKEND_OFFLINE');
++    const request=generationSession.begin(crypto.randomUUID());
 +    for (let offset = 0; offset < audio.length; offset += 4096) sendMessage({ type: 'mic-audio-data', audio: Array.from(audio.subarray(offset, offset + 4096)) });
-+    sendMessage({ type: 'mic-audio-end', images: [] });
++    sendMessage({ type: 'mic-audio-end', mode:request.mode, request_id:request.request_id });
 +  }, [sendMessage]);
 +  return { sendAudioPartition };
  }
@@ -21628,7 +22059,7 @@ index dd1c504..1d5a2c4 100644
      debug: process.env.NODE_ENV === "development",
      // Namespaces configuration
 diff --git a/src/renderer/src/layout.tsx b/src/renderer/src/layout.tsx
-index ed32563..060fd50 100644
+index ed32563..b0d1c40 100644
 --- a/src/renderer/src/layout.tsx
 +++ b/src/renderer/src/layout.tsx
 @@ -52,7 +52,7 @@ export const layoutStyles = {
@@ -21636,15 +22067,15 @@ index ed32563..060fd50 100644
    footer: {
      width: '100%',
 -    height: { base: '100px', md: '120px' },
-+    height: { base: '170px', md: '170px' },
++    height: { base: '220px', md: '220px' },
      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
      willChange: 'transform',
      position: 'relative',
 diff --git a/src/renderer/src/services/websocket-handler.tsx b/src/renderer/src/services/websocket-handler.tsx
-index 5283617..b24b098 100644
+index 5283617..99d3498 100644
 --- a/src/renderer/src/services/websocket-handler.tsx
 +++ b/src/renderer/src/services/websocket-handler.tsx
-@@ -17,16 +17,16 @@ import { useChatHistory } from '@/context/chat-history-context';
+@@ -17,16 +17,17 @@ import { useChatHistory } from '@/context/chat-history-context';
  import { toaster } from '@/components/ui/toaster';
  import { useVAD } from '@/context/vad-context';
  import { AiState, useAiState } from "@/context/ai-state-context";
@@ -21652,6 +22083,7 @@ index 5283617..b24b098 100644
  import { useGroup } from '@/context/group-context';
  import { useInterrupt } from '@/hooks/utils/use-interrupt';
  import { useBrowser } from '@/context/browser-context';
++import { generationSession } from '@/utils/generation-session';
  
  function WebSocketHandler({ children }: { children: React.ReactNode }) {
    const { t } = useTranslation();
@@ -21665,7 +22097,7 @@ index 5283617..b24b098 100644
    const { aiState, setAiState, backendSynthComplete, setBackendSynthComplete } = useAiState();
    const { setModelInfo } = useLive2DConfig();
    const { setSubtitleText } = useSubtitle();
-@@ -59,11 +59,9 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -59,11 +60,9 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
    const handleControlMessage = useCallback((controlText: string) => {
      switch (controlText) {
        case 'start-mic':
@@ -21678,7 +22110,7 @@ index 5283617..b24b098 100644
          stopMic();
          break;
        case 'conversation-chain-start':
-@@ -87,13 +85,17 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -87,13 +86,48 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          }));
          break;
        default:
@@ -21690,15 +22122,46 @@ index 5283617..b24b098 100644
    const handleWebSocketMessage = useCallback((message: MessageEvent) => {
 -    console.log('Received message from server:', message);
 +    // Do not log full chat, audio or tool results.
++    const value=message as unknown as Record<string,unknown>;
++    if(['audio','tool_call_status','backend-synth-complete','force-new-message','conversation-chain-end','user-input-transcription','interrupt-signal'].includes(message.type) && !generationSession.accepts(message.request_id)) return;
++    if(message.type === 'control' && message.text?.startsWith('conversation-chain-') && !generationSession.accepts(message.request_id)) return;
++    if(message.type === 'full-text' && generationSession.getSnapshot().active && !generationSession.accepts(message.request_id)) return;
 +
      switch (message.type) {
 +      case 'ac1-status':
++        generationSession.setFeatures(message.mt1);
 +        window.dispatchEvent(new CustomEvent('astra-backend-status', { detail: message }));
++        break;
++      case 'generation-state':
++        if(generationSession.receiveState(value) && ['completed','cancelled','timeout','budget_exceeded','incomplete','error'].includes(message.state || '')) {
++          if(!audioTaskQueue.hasTask()) setAiState('idle');
++          if(message.state === 'budget_exceeded') toaster.create({title:message.final_content_seen === false ? message.mode === 'deep' ? '本次思考达到预算，尚未形成最终答案' : '本轮达到预算，尚未形成最终答案' : '最终回答不完整（达到预算）',type:'warning',duration:12000});
++        }
++        break;
++      case 'memory-bundle':
++        generationSession.receiveBundle(value);
++        break;
++      case 'memory-invalidated':
++        if(generationSession.invalidated(value)) window.dispatchEvent(new Event('astra-memory-invalidated'));
++        break;
++      case 'memory-revision':
++        if(generationSession.revisionChanged(message.memory_revision)) window.dispatchEvent(new Event('astra-memory-invalidated'));
++        break;
++      case 'transcript-entry':
++        generationSession.receiveTranscript(value);
++        break;
++      case 'transcript-reset':
++        generationSession.resetSession();
++        window.dispatchEvent(new Event('astra-stop-audio'));clearResponse();setBackendSynthComplete(false);setSubtitleText('会话已切换，未发送草稿保留');
++        break;
++      case 'summary-candidate':
++      case 'memory-candidate':
++        generationSession.receiveCandidate(value);
 +        break;
        case 'control':
          if (message.text) {
            handleControlMessage(message.text);
-@@ -106,7 +108,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -106,7 +140,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          }
          if (message.conf_uid) {
            setConfUid(message.conf_uid);
@@ -21706,7 +22169,16 @@ index 5283617..b24b098 100644
          }
          if (message.client_uid) {
            setSelfUid(message.client_uid);
-@@ -154,9 +155,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -123,7 +156,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+         setAiState('idle');
+         break;
+       case 'full-text':
+-        if (message.text) {
++        if (message.text && message.text !== 'Thinking...') {
+           setSubtitleText(message.text);
+         }
+         break;
+@@ -154,9 +187,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          break;
        case 'audio':
          if (aiState === 'interrupted' || aiState === 'listening') {
@@ -21716,7 +22188,15 @@ index 5283617..b24b098 100644
            addAudioTask({
              audioBase64: message.audio || '',
              volumes: message.volumes || [],
-@@ -215,7 +214,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -164,6 +195,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+             displayText: message.display_text || null,
+             expressions: message.actions?.expressions || null,
+             forwarded: message.forwarded || false,
++            requestId:message.request_id,
+           });
+         }
+         break;
+@@ -215,20 +247,18 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          }
          break;
        case 'user-input-transcription':
@@ -21724,7 +22204,13 @@ index 5283617..b24b098 100644
          if (message.text) {
            appendHumanMessage(message.text);
          }
-@@ -228,7 +226,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+         break;
+       case 'error':
+         toaster.create({
+-          title: message.message,
++          title: message.reason_code || '本机请求未完成，请查看当前阶段或重试',
+           type: 'error',
+           duration: 2000,
          });
          break;
        case 'group-update':
@@ -21732,7 +22218,7 @@ index 5283617..b24b098 100644
          if (message.members) {
            setGroupMembers(message.members);
          }
-@@ -267,7 +264,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -267,7 +297,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          if (message.tool_id && message.tool_name && message.status) {
            // If there's browser view data included, store it in the browser context
            if (message.browser_view) {
@@ -21740,7 +22226,7 @@ index 5283617..b24b098 100644
              setBrowserViewData(message.browser_view);
            }
  
-@@ -283,11 +279,11 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -283,20 +312,34 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
              timestamp: message.timestamp || new Date().toISOString(),
            });
          } else {
@@ -21754,8 +22240,23 @@ index 5283617..b24b098 100644
      }
    }, [aiState, addAudioTask, appendHumanMessage, baseUrl, bgUrlContext, setAiState, setConfName, setConfUid, setConfigFiles, setCurrentHistoryUid, setHistoryList, setMessages, setModelInfo, setSubtitleText, startMic, stopMic, setSelfUid, setGroupMembers, setIsOwner, backendSynthComplete, setBackendSynthComplete, clearResponse, handleControlMessage, appendOrUpdateToolCallMessage, interrupt, setBrowserViewData, t]);
  
-@@ -296,7 +292,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+   useEffect(() => {
+     wsService.connect(wsUrl);
    }, [wsUrl]);
++  useEffect(() => {
++    const clearPending = () => {
++      window.dispatchEvent(new Event('astra-stop-audio'));
++      setSubtitleText('');clearResponse();setBackendSynthComplete(false);
++    };
++    const invalidate = () => {
++      clearPending();
++      setMessages((previous) => previous.map((row) => row.role === 'ai' ? {...row,memory_invalidated:true} : row));
++    };
++    const offline = () => {generationSession.failed();clearPending();};
++    window.addEventListener('astra-memory-invalidated',invalidate);
++    window.addEventListener('astra-backend-offline',offline);
++    return () => {window.removeEventListener('astra-memory-invalidated',invalidate);window.removeEventListener('astra-backend-offline',offline);};
++  }, [setSubtitleText,clearResponse,setBackendSynthComplete,setMessages]);
  
    useEffect(() => {
 -    const stateSubscription = wsService.onStateChange(setWsState);
@@ -21763,7 +22264,7 @@ index 5283617..b24b098 100644
      const messageSubscription = wsService.onMessage(handleWebSocketMessage);
      return () => {
        stateSubscription.unsubscribe();
-@@ -307,12 +303,13 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -307,12 +350,13 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
    const webSocketContextValue = useMemo(() => ({
      sendMessage: wsService.sendMessage.bind(wsService),
      wsState,
@@ -21781,7 +22282,7 @@ index 5283617..b24b098 100644
    return (
      <WebSocketContext.Provider value={webSocketContextValue}>
 diff --git a/src/renderer/src/services/websocket-service.tsx b/src/renderer/src/services/websocket-service.tsx
-index ad2b79f..2831438 100644
+index ad2b79f..0690cb8 100644
 --- a/src/renderer/src/services/websocket-service.tsx
 +++ b/src/renderer/src/services/websocket-service.tsx
 @@ -1,7 +1,8 @@
@@ -21794,7 +22295,40 @@ index ad2b79f..2831438 100644
  import { ModelInfo } from '@/context/live2d-config-context';
  import { HistoryInfo } from '@/context/websocket-context';
  import { ConfigFile } from '@/context/character-config-context';
-@@ -97,7 +98,6 @@ export interface MessageEvent {
+@@ -34,6 +35,9 @@ export interface Message {
+   timestamp: string;
+   name?: string;
+   avatar?: string;
++  request_id?: string;
++  memory_revision?: number;
++  memory_invalidated?: boolean;
+ 
+   // Fields for different message types (make optional)
+   type?: 'text' | 'tool_call_status'; // Add possible types, default to 'text' if omitted
+@@ -49,6 +53,22 @@ export interface Actions {
+ }
+ 
+ export interface MessageEvent {
++  request_id?: string;
++  mode?: 'normal' | 'deep' | 'summary';
++  state?: string;
++  elapsed_seconds?: number;
++  profile_revision?: number | string;
++  memory_revision?: number;
++  reason_code?: string;
++  final_content_seen?: boolean;
++  mt1?: {enabled:boolean;memory_enabled:boolean;thinking_enabled:boolean;profile_revision?:number};
++  items?: unknown[];
++  message_id?: string;
++  role?: 'user' | 'assistant';
++  source_kind?: string;
++  proposal_id?: string;
++  content_hash?: string;
++  version?: number;
+   tool_id: any;
+   tool_name: any;
+   name: any;
+@@ -97,7 +117,6 @@ export interface MessageEvent {
  // Get translation function for error messages
  const getTranslation = () => {
    try {
@@ -21802,7 +22336,7 @@ index ad2b79f..2831438 100644
      return i18next.t.bind(i18next);
    } catch (e) {
      // Fallback if i18next is not available
-@@ -112,7 +112,11 @@ class WebSocketService {
+@@ -112,7 +131,11 @@ class WebSocketService {
  
    private messageSubject = new Subject<MessageEvent>();
  
@@ -21815,7 +22349,7 @@ index ad2b79f..2831438 100644
  
    private currentState: 'CONNECTING' | 'OPEN' | 'CLOSING' | 'CLOSED' = 'CLOSED';
  
-@@ -139,49 +143,37 @@ class WebSocketService {
+@@ -139,62 +162,56 @@ class WebSocketService {
    }
  
    connect(url: string) {
@@ -21845,7 +22379,9 @@ index ad2b79f..2831438 100644
        };
 -
 -      this.ws.onmessage = (event) => {
--        try {
++      socket.onmessage = (event) => {
++        if (this.ws !== socket) return;
+         try {
 -          const message = JSON.parse(event.data);
 -          this.messageSubject.next(message);
 -        } catch (error) {
@@ -21855,10 +22391,10 @@ index ad2b79f..2831438 100644
 -            type: "error",
 -            duration: 2000,
 -          });
--        }
-+      socket.onmessage = (event) => {
-+        if (this.ws !== socket) return;
-+        try { this.messageSubject.next(JSON.parse(event.data)); }
++          const parsed=JSON.parse(event.data);
++          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || Object.prototype.hasOwnProperty.call(parsed,'thinking') || (parsed.message && typeof parsed.message === 'object' && Object.prototype.hasOwnProperty.call(parsed.message,'thinking'))) { console.warn('Rejected unsafe local event envelope.'); return; }
++          this.messageSubject.next(parsed);
+         }
 +        catch { console.error('Invalid local WebSocket response.'); }
        };
 -
@@ -21889,16 +22425,23 @@ index ad2b79f..2831438 100644
      }
    }
  
-@@ -189,7 +181,7 @@ class WebSocketService {
+   sendMessage(message: object) {
      if (this.ws?.readyState === WebSocket.OPEN) {
        this.ws.send(JSON.stringify(message));
++      return true;
      } else {
 -      console.warn('WebSocket is not open. Unable to send message:', message);
 +      console.warn('WebSocket is not open. Message not sent.');
        toaster.create({
          title: getTranslation()('error.websocketNotOpen'),
          type: 'error',
-@@ -207,8 +199,10 @@ class WebSocketService {
+         duration: 2000,
+       });
++      return false;
+     }
+   }
+ 
+@@ -207,8 +224,10 @@ class WebSocketService {
    }
  
    disconnect() {
@@ -22046,8 +22589,155 @@ index 0000000..8e774c4
 +    ttsLabel: status.tts_available === true ? '本地合成可用' : status.tts_available === false ? '本地合成未就绪' : '合成状态未报告',
 +  };
 +}
+diff --git a/src/renderer/src/utils/generation-session.ts b/src/renderer/src/utils/generation-session.ts
+new file mode 100644
+index 0000000..bda049b
+--- /dev/null
++++ b/src/renderer/src/utils/generation-session.ts
+@@ -0,0 +1,141 @@
++export type GenerationMode = 'normal' | 'deep';
++export type GenerationPhase = 'submitted' | 'queued' | 'preparing' | 'thinking' | 'answering' | 'waiting_tool' | 'waiting_approval' | 'completed' | 'cancelled' | 'timeout' | 'budget_exceeded' | 'incomplete' | 'error';
++export interface FeatureFlags { enabled: boolean; memory_enabled: boolean; thinking_enabled: boolean; }
++export interface BundleItem { id: string; version: number; content: string; type:string; source_kind: string; source_status:string; scope: string; reason: string; }
++export interface MemoryBundle { request_id: string; memory_revision: number; items: BundleItem[]; invalidated: boolean; enabled: boolean; error_code?: string; budget?: {limit:number;estimated_tokens:number;estimated:boolean}; }
++export interface TranscriptEntry { message_id: string; request_id: string; role: 'user' | 'assistant'; content: string; source_kind: 'user_statement' | 'assistant_final_unverified'; memory_revision?: number; }
++export interface CandidateNotice { request_id: string; proposal_id: string; content_hash: string; version: number; content: string; memory_revision:number; received_at_ms:number; }
++export interface GenerationRequest { request_id: string; mode: GenerationMode | 'summary'; state: GenerationPhase; elapsed_seconds: number; memory_revision?: number; profile_revision?: number | string; final_content_seen?:boolean; stopping: boolean; invalidated: boolean; }
++export interface GenerationSnapshot { selection: GenerationMode; features: FeatureFlags; active: GenerationRequest | null; bundle: MemoryBundle | null; transcript: TranscriptEntry[]; candidate: CandidateNotice | null; memory_revision: number | null; notice: string; }
++const phases = new Set<GenerationPhase>(['queued','preparing','thinking','answering','waiting_tool','waiting_approval','completed','cancelled','timeout','budget_exceeded','incomplete','error']);
++const terminal = new Set<GenerationPhase>(['completed','cancelled','timeout','budget_exceeded','incomplete','error']);
++const id = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
++const integer = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
++const text = (value: unknown, max: number): string => typeof value === 'string' ? value.slice(0, max) : '';
++export const phaseLabels: Record<GenerationPhase, string> = { submitted:'已发送，等待后端确认',queued:'排队中',preparing:'准备输入',thinking:'正在思考',answering:'正在回答',waiting_tool:'等待工具回执',waiting_approval:'等待你的审批',completed:'本轮完成',cancelled:'已取消',timeout:'已超时',budget_exceeded:'达到预算，结果未完整',incomplete:'回答未完整',error:'本轮未完成' };
++
++/** Frontend metadata only. Thinking bodies and arbitrary options have no field here. */
++export class GenerationSession {
++  private snapshot: GenerationSnapshot = { selection:'normal',features:{enabled:false,memory_enabled:false,thinking_enabled:false},active:null,bundle:null,transcript:[],candidate:null,memory_revision:null,notice:'' };
++  private listeners = new Set<() => void>();
++  private revoked = new Set<string>();
++  private known = new Set<string>();
++  private candidateOperations = new Set<string>();
++  getSnapshot = (): GenerationSnapshot => this.snapshot;
++  subscribe = (callback: () => void): (() => void) => { this.listeners.add(callback); return () => { this.listeners.delete(callback); }; };
++  private change(patch: Partial<GenerationSnapshot>): void { this.snapshot = { ...this.snapshot, ...patch }; this.listeners.forEach((callback) => callback()); }
++  private revoke(requestId: string): void { this.revoked.add(requestId); if (this.revoked.size > 128) this.revoked.delete(this.revoked.values().next().value!); }
++  isBusy(): boolean { return Boolean(this.snapshot.active && !terminal.has(this.snapshot.active.state)); }
++  setFeatures(value: unknown): void {
++    if (!value || typeof value !== 'object') return;
++    const flags = value as Record<string, unknown>;
++    const features = { enabled:flags.enabled === true,memory_enabled:flags.memory_enabled === true,thinking_enabled:flags.thinking_enabled === true };
++    this.change({ features, ...(!features.enabled || !features.thinking_enabled ? { selection:'normal' as const } : {}) });
++  }
++  select(mode: GenerationMode): void {
++    if (mode !== 'normal' && mode !== 'deep') throw new Error('INVALID_GENERATION_MODE');
++    if (mode === 'deep' && (!this.snapshot.features.enabled || !this.snapshot.features.thinking_enabled)) throw new Error('THINKING_DISABLED');
++    this.change({ selection:mode });
++  }
++  begin(requestId: string, kind: 'chat' | 'summary' = 'chat'): GenerationRequest {
++    if (!id(requestId) || this.known.has(requestId) || this.revoked.has(requestId)) throw new Error('INVALID_OR_REUSED_REQUEST_ID');
++    if (this.isBusy()) throw new Error('GENERATION_BUSY');
++    if (kind === 'summary' && (!this.snapshot.features.enabled || !this.snapshot.features.memory_enabled)) throw new Error('MEMORY_FEATURE_DISABLED');
++    if (this.snapshot.active) this.revoke(this.snapshot.active.request_id);
++    this.known.add(requestId);
++    if (this.known.size > 256) this.known.delete(this.known.values().next().value!);
++    const active: GenerationRequest = { request_id:requestId,mode:kind === 'summary' ? 'summary' : this.snapshot.selection,state:'submitted',elapsed_seconds:0,stopping:false,invalidated:false };
++    this.change({ selection:'normal',active,bundle:null,candidate:null,notice:'' });
++    return active;
++  }
++  accepts(requestId: unknown): boolean {
++    return id(requestId) && requestId === this.snapshot.active?.request_id && !this.revoked.has(requestId);
++  }
++  receiveState(value: Record<string, unknown>): boolean {
++    const active = this.snapshot.active;
++    if (!active || value.request_id !== active.request_id || !phases.has(value.state as GenerationPhase) || value.mode !== active.mode) return false;
++    const state = value.state as GenerationPhase;
++    if (this.revoked.has(active.request_id) && !terminal.has(state)) return false;
++    if (terminal.has(active.state)) return false;
++    this.change({ ...(this.snapshot.memory_revision === null && integer(value.memory_revision) ? {memory_revision:value.memory_revision} : {}),active:{ ...active,state,
++      elapsed_seconds:typeof value.elapsed_seconds === 'number' && Number.isFinite(value.elapsed_seconds) && value.elapsed_seconds >= 0 ? Math.min(value.elapsed_seconds, 86400) : active.elapsed_seconds,
++      ...(integer(value.memory_revision) ? { memory_revision:value.memory_revision } : {}),
++      ...(integer(value.profile_revision) || id(value.profile_revision) ? { profile_revision:value.profile_revision } : {}),
++      ...(typeof value.final_content_seen === 'boolean' ? {final_content_seen:value.final_content_seen} : {}),
++      stopping:terminal.has(state) ? false : active.stopping } });
++    return true;
++  }
++  stopRequested(): string | null {
++    const active = this.snapshot.active;
++    if (!active || terminal.has(active.state)) return null;
++    this.revoke(active.request_id); this.change({ active:{...active,stopping:true},bundle:null,candidate:null });
++    return active.request_id;
++  }
++  receiveBundle(value: Record<string, unknown>): boolean {
++    if (!this.accepts(value.request_id) || !integer(value.memory_revision) || !Array.isArray(value.items)) return false;
++    if (this.snapshot.memory_revision !== null && value.memory_revision < this.snapshot.memory_revision) return false;
++    const items: BundleItem[] = [];
++    for (const raw of value.items.slice(0, 5)) {
++      if (!raw || typeof raw !== 'object' || !id(raw.id) || !integer(raw.version)) return false;
++      items.push({id:raw.id,version:raw.version,content:text(raw.short_content,1200),type:text(raw.type,40),source_kind:text(raw.source_kind,80),source_status:text(raw.source_status,80),scope:text(raw.scope?.kind,40)+(typeof raw.scope?.id === 'string' ? ` / ${raw.scope.id.slice(0,128)}` : ''),reason:text(raw.reason,240)});
++    }
++    const budget=value.budget && typeof value.budget === 'object' ? value.budget as Record<string,unknown> : null;
++    this.change({ bundle:{request_id:value.request_id as string,memory_revision:value.memory_revision,items,invalidated:false,enabled:value.enabled === true,...(value.error_code === 'MEMORY_UNAVAILABLE' ? {error_code:'MEMORY_UNAVAILABLE'} : {}),...(budget && integer(budget.limit) && integer(budget.estimated_tokens) ? {budget:{limit:budget.limit,estimated_tokens:budget.estimated_tokens,estimated:budget.estimated === true}} : {})},memory_revision:value.memory_revision });
++    return true;
++  }
++  receiveTranscript(value: Record<string, unknown>): boolean {
++    if (!id(value.message_id) || !id(value.request_id) || !this.known.has(value.request_id) || this.revoked.has(value.request_id) || typeof value.content !== 'string' || value.content.length > 16000) return false;
++    if (value.role !== 'user' && value.role !== 'assistant') return false;
++    const source = value.role === 'user' ? 'user_statement' : 'assistant_final_unverified';
++    if (value.source_kind !== source) return false;
++    const entry: TranscriptEntry = {message_id:value.message_id,request_id:value.request_id,role:value.role,content:value.content,source_kind:source,...(integer(value.memory_revision) ? {memory_revision:value.memory_revision} : {})};
++    const transcript = this.snapshot.transcript.filter((row) => row.message_id !== entry.message_id);
++    this.change({transcript:[...transcript,entry].slice(-100)}); return true;
++  }
++  receiveCandidate(value: Record<string, unknown>): boolean {
++    if (!id(value.request_id) || (!this.known.has(value.request_id) && !this.candidateOperations.has(value.request_id)) || !id(value.proposal_id) || !/^[a-f0-9]{64}$/.test(String(value.content_hash)) || !integer(value.version) || !integer(value.memory_revision) || (this.snapshot.memory_revision !== null && value.memory_revision < this.snapshot.memory_revision) || typeof value.content !== 'string' || value.content.length > 4000 || this.revoked.has(value.request_id)) return false;
++    this.candidateOperations.delete(value.request_id);
++    this.change({candidate:{request_id:value.request_id,proposal_id:value.proposal_id,content_hash:value.content_hash as string,version:value.version,content:value.content,memory_revision:value.memory_revision,received_at_ms:Date.now()},memory_revision:value.memory_revision}); return true;
++  }
++  trackCandidateOperation(requestId: string): void {
++    if (!id(requestId) || this.known.has(requestId) || this.candidateOperations.has(requestId)) throw new Error('INVALID_OR_REUSED_REQUEST_ID');
++    this.candidateOperations.add(requestId);
++    if (this.candidateOperations.size > 20) this.candidateOperations.delete(this.candidateOperations.values().next().value!);
++  }
++  clearCandidate(): void { this.change({candidate:null}); }
++  revisionChanged(revision: unknown): boolean {
++    if (!integer(revision)) return false;
++    const previous = this.snapshot.memory_revision;
++    if (previous !== null && revision <= previous) return false;
++    if (previous === null) { this.change({memory_revision:revision}); return false; }
++    const active = this.snapshot.active;
++    this.candidateOperations.forEach((requestId) => this.revoke(requestId)); this.candidateOperations.clear();
++    if (active && !terminal.has(active.state)) this.revoke(active.request_id);
++    this.change({memory_revision:revision,bundle:this.snapshot.bundle ? {...this.snapshot.bundle,items:[],invalidated:true,memory_revision:revision} : null,
++      candidate:null,transcript:this.snapshot.transcript.filter((row) => row.role === 'user'),
++      active:active && !terminal.has(active.state) ? {...active,stopping:true,invalidated:true} : active,
++      notice:'记忆已更正、撤销或禁用；旧引用已失效，待播内容已清理。未发送草稿保留。'});
++    return true;
++  }
++  invalidated(value: Record<string, unknown>): boolean {
++    const active=this.snapshot.active;
++    if (!active || value.request_id !== active.request_id) return false;
++    // Server reports the captured old revision. The newest revision comes from Core state.
++    this.revoke(active.request_id);
++    this.candidateOperations.forEach((requestId) => this.revoke(requestId)); this.candidateOperations.clear();
++    this.change({active:{...active,stopping:!terminal.has(active.state),invalidated:true},bundle:this.snapshot.bundle ? {...this.snapshot.bundle,items:[],invalidated:true} : null,candidate:null,transcript:this.snapshot.transcript.filter((row) => row.role === 'user'),notice:'本轮记忆版本已失效，旧引用与待播内容已清除。未发送草稿保留。'});
++    return true;
++  }
++  failed(code = 'CONNECTION_CLOSED'): void {
++    const active = this.snapshot.active;
++    if (active) this.revoke(active.request_id);
++    this.candidateOperations.forEach((requestId) => this.revoke(requestId)); this.candidateOperations.clear();
++    this.change({selection:'normal',active:active ? {...active,state:'error',stopping:false} : null,bundle:null,candidate:null,transcript:[],notice:code});
++  }
++  resetSession(): void {
++    this.known.forEach((requestId) => this.revoke(requestId));this.known.clear();
++    this.candidateOperations.forEach((requestId) => this.revoke(requestId)); this.candidateOperations.clear();
++    this.change({selection:'normal',active:null,bundle:null,transcript:[],candidate:null,notice:''});
++  }
++}
++export const generationSession = new GenerationSession();
 diff --git a/src/renderer/src/utils/task-queue.ts b/src/renderer/src/utils/task-queue.ts
-index a475f2d..dc75e5e 100644
+index a475f2d..fb410c3 100644
 --- a/src/renderer/src/utils/task-queue.ts
 +++ b/src/renderer/src/utils/task-queue.ts
 @@ -5,6 +5,8 @@ export class TaskQueue {
@@ -22075,9 +22765,14 @@ index a475f2d..dc75e5e 100644
      const task = this.queue.shift();
      if (task) {
        const taskPromise = task();
-@@ -47,6 +51,7 @@ export class TaskQueue {
-       } catch (error) {
-         console.error('Task Queue Error', error);
+@@ -44,9 +48,10 @@ export class TaskQueue {
+       try {
+         await taskPromise;
+         await new Promise(resolve => setTimeout(resolve, this.taskInterval));
+-      } catch (error) {
+-        console.error('Task Queue Error', error);
++      } catch {
++        console.error('Local queued task failed.');
        } finally {
 +        if (epoch !== this.epoch) return;
          this.activeTasks.delete(taskPromise);
@@ -22137,13 +22832,16 @@ index 0000000..29de4b1
 +}
 diff --git a/src/shared/astra.ts b/src/shared/astra.ts
 new file mode 100644
-index 0000000..5cbd8da
+index 0000000..e2b3641
 --- /dev/null
 +++ b/src/shared/astra.ts
-@@ -0,0 +1,35 @@
+@@ -0,0 +1,42 @@
 +export type Result<T = any> = { ok: boolean; data?: T; error_code?: string; request_id?: string };
 +export type Row = Record<string, any>;
-+export type AstraState = { projects: Row[]; todos: Row[]; reminders: Row[]; memories: Row[]; memory_proposals: Row[]; approvals: Row[]; settings: Row; study_sessions: Row[]; audit: Row[]; services: Row[]; apps: Row[]; focus: string };
++export type AstraState = { projects: Row[]; todos: Row[]; reminders: Row[]; memories: Row[]; memory_proposals: Row[]; approvals: Row[]; settings: Row; study_sessions: Row[]; audit: Row[]; services: Row[]; apps: Row[]; focus: string; memory_revision?: number; mt1_memory_enabled?: boolean };
++export type MemoryScope = { kind: 'personal' | 'topic' | 'project'; id?: string };
++export type MemoryFields = { content: string; scope?: MemoryScope; topic_tags?: string[]; expires_at?: string | null };
++export type ProposalBinding = { proposal_id: string; expected_version: number; content_hash: string };
 +export type Mode = 'window' | 'pet';
 +export interface AstraAPI {
 +  state(): Promise<Result<AstraState>>; backendStatus(): Promise<Result>; systemSnapshot(): Promise<Result>;
@@ -22151,7 +22849,11 @@ index 0000000..5cbd8da
 +  updateSettings(p: { enable_memory?: boolean; voice_enabled?: boolean }): Promise<Result>;
 +  createTodo(p: Row): Promise<Result>; updateTodo(p: Row): Promise<Result>; completeTodo(id: string): Promise<Result>; deleteTodo(id: string): Promise<Result>;
 +  createReminder(p: Row): Promise<Result>; cancelReminder(id: string): Promise<Result>; setFocus(mode: 'work' | 'rest' | 'off'): Promise<Result>;
-+  proposeMemory(p: Row): Promise<Result>; acceptMemory(id: string): Promise<Result>; rejectMemory(id: string): Promise<Result>; updateMemory(p: Row): Promise<Result>; deleteMemory(id: string): Promise<Result>; exportMemory(): Promise<Result>;
++  proposeMemory(p: MemoryFields & { type: 'preference' | 'summary'; replacement_for?: string }): Promise<Result>;
++  updateMemoryProposal(p: ProposalBinding & Partial<MemoryFields>): Promise<Result>;
++  acceptMemory(p: ProposalBinding): Promise<Result>; rejectMemory(p: ProposalBinding): Promise<Result>;
++  updateMemory(p: MemoryFields & { memory_id: string; expected_version: number }): Promise<Result>;
++  deleteMemory(p: { memory_id: string; expected_version: number }): Promise<Result>; exportMemory(): Promise<Result>;
 +  resolveApproval(id: string, approve: boolean, hash: string): Promise<Result>;
 +  allowService(id: string, enabled: boolean): Promise<Result>; serviceStatus(id: string): Promise<Result>; serviceLogs(id: string): Promise<Result>;
 +  allowApp(id: string, enabled: boolean): Promise<Result>; launchApp(id: string): Promise<Result>;
@@ -23082,6 +23784,319 @@ index 0000000..7690c9d
 +    "Installer launch/FUSE integration is distinct from archive integrity validation"
 +  ]
 +}
+diff --git a/tests/fixtures/mt1-backend-envelopes.json b/tests/fixtures/mt1-backend-envelopes.json
+new file mode 100644
+index 0000000..947e755
+--- /dev/null
++++ b/tests/fixtures/mt1-backend-envelopes.json
+@@ -0,0 +1,88 @@
++{
++  "source": "Actual WebSocketHandler._reject_generation/_send_initial_messages, synthetic metadata only",
++  "initial_status": {
++    "type": "ac1-status",
++    "asr_available": false,
++    "tts_available": false,
++    "chat_persistence": false,
++    "mt1": {
++      "enabled": true,
++      "memory_enabled": true,
++      "thinking_enabled": true,
++      "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20"
++    }
++  },
++  "cases": [
++    {
++      "name": "deep_busy",
++      "request": {
++        "type": "text-input",
++        "mode": "deep",
++        "request_id": "fixture_deep_busy"
++      },
++      "events": [
++        {
++          "type": "error",
++          "message": "GENERATION_BUSY",
++          "request_id": "fixture_deep_busy"
++        },
++        {
++          "type": "generation-state",
++          "request_id": "fixture_deep_busy",
++          "mode": "deep",
++          "final_content_seen": false,
++          "state": "error",
++          "elapsed_seconds": 0,
++          "reason_code": "GENERATION_BUSY"
++        }
++      ]
++    },
++    {
++      "name": "deep_invalid_fields",
++      "request": {
++        "type": "text-input",
++        "mode": "deep",
++        "request_id": "fixture_deep_invalid"
++      },
++      "events": [
++        {
++          "type": "error",
++          "message": "INVALID_GENERATION_FIELDS",
++          "request_id": "fixture_deep_invalid"
++        },
++        {
++          "type": "generation-state",
++          "request_id": "fixture_deep_invalid",
++          "mode": "deep",
++          "final_content_seen": false,
++          "state": "error",
++          "elapsed_seconds": 0,
++          "reason_code": "INVALID_GENERATION_FIELDS"
++        }
++      ]
++    },
++    {
++      "name": "summary_invalid_selection",
++      "request": {
++        "type": "summary-input",
++        "request_id": "fixture_summary_invalid"
++      },
++      "events": [
++        {
++          "type": "error",
++          "message": "TRANSCRIPT_SELECTION_EXPIRED",
++          "request_id": "fixture_summary_invalid"
++        },
++        {
++          "type": "generation-state",
++          "request_id": "fixture_summary_invalid",
++          "mode": "summary",
++          "final_content_seen": false,
++          "state": "error",
++          "elapsed_seconds": 0,
++          "reason_code": "TRANSCRIPT_SELECTION_EXPIRED"
++        }
++      ]
++    }
++  ]
++}
+diff --git a/tests/helpers/electron-harness.mjs b/tests/helpers/electron-harness.mjs
+new file mode 100644
+index 0000000..e1525fe
+--- /dev/null
++++ b/tests/helpers/electron-harness.mjs
+@@ -0,0 +1,46 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync } from 'node:fs';
++import { EventEmitter } from 'node:events';
++import vm from 'node:vm';
++import ts from 'typescript';
++import { resolve, dirname, sep } from 'node:path';
++import { pathToFileURL } from 'node:url';
++
++export async function harness() {
++  const handlers = new Map(); const events = new Map(); const network = [];
++  const dialogs = []; let dialogResponse = 0;
++  const policy = {}; const coreState = { approvals: [{ id: 'request-1', status: 'pending', action: 'app.launch', params: { app_id: 'fixture.desktop' }, params_hash: 'hash-1', expires_at: '2099-01-01T00:00:00Z' }] };
++  const contents = { id: 8, mainFrame: { url: pathToFileURL(resolve('out/renderer/index.html')).href }, send() {}, setWindowOpenHandler(fn) { policy.openWindow = fn; }, on(name, fn) { events.set(name, fn); } };
++  class Window extends EventEmitter { constructor(options) { super(); this.webContents = contents; policy.windowOptions = options; } loadFile() {} loadURL() {} show() {} close() {} minimize() {} maximize() {} unmaximize() {} isMaximized() { return false; } setBackgroundColor() {} }
++  const electron = {
++    app: { whenReady: () => Promise.resolve(), setName() {}, on() {}, quit() {} }, BrowserWindow: Window,
++    dialog: { async showMessageBox(_parent, opts) { dialogs.push(opts); return { response: dialogResponse }; }, async showOpenDialog() { return { canceled: true, filePaths: [] }; }, async showSaveDialog() { return { canceled: true }; } },
++    ipcMain: { handle(name, fn) { handlers.set(name, fn); }, on(name, fn) { events.set(name, fn); } },
++    session: { defaultSession: {
++      setPermissionRequestHandler(fn) { policy.permission = fn; }, setPermissionCheckHandler(fn) { policy.permissionCheck = fn; }, setDisplayMediaRequestHandler(fn) { policy.display = fn; },
++      webRequest: { onBeforeRequest(fn) { policy.before = fn; }, onBeforeSendHeaders(_filter, fn) { policy.headers = fn; } },
++    } },
++  };
++  const requireMock = (name) => {
++    if (name === 'electron') return electron;
++    if (name === 'node:fs') return { statSync: () => ({ isFile: () => true, uid: process.getuid(), mode: 0o100600, size: 48 }), readFileSync: () => 'fixture_token_only_for_tests_012345678901234567890', writeFileSync() { throw new Error('Unexpected export write'); } };
++    if (name === 'node:http') return { request(options, callback) {
++      const req = new EventEmitter(); let body = '';
++      req.write = (part) => { body += part; }; req.setTimeout = () => req;
++      req.destroy = (err) => req.emit('error', err);
++      req.end = () => { network.push({ options, body: body ? JSON.parse(body) : null }); const res = new EventEmitter(); res.statusCode = 200; callback(res); queueMicrotask(() => { res.emit('data', Buffer.from(JSON.stringify(options.path === '/api/state' ? { ok: true, data: coreState } : { ok: true, data: {} }))); res.emit('end'); }); };
++      return req;
++    } };
++    if (name === 'node:path') return { join: (...parts) => resolve(...parts), dirname, sep };
++    if (name === 'node:url') return { fileURLToPath: (url) => decodeURIComponent(url.pathname) };
++    throw new Error(`Unexpected dependency ${name}`);
++  };
++  const source = readFileSync(new URL('../../src/main/index.ts', import.meta.url), 'utf8');
++  const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
++  vm.runInNewContext(js, { require: requireMock, exports: {}, process, Buffer, URL, __dirname: resolve('out/main'), queueMicrotask, setInterval: () => ({ unref() {} }) });
++  await new Promise((r) => setImmediate(r));
++  const trusted = { sender: contents, senderFrame: contents.mainFrame };
++  return { state:coreState, handlers, events, network, dialogs, policy, contents, trusted, invoke: (channel, ...args) => handlers.get(channel)(trusted, ...args), respond: (value) => { dialogResponse = value; } };
++}
++
+diff --git a/tests/mt1-generation.test.mjs b/tests/mt1-generation.test.mjs
+new file mode 100644
+index 0000000..82b99f9
+--- /dev/null
++++ b/tests/mt1-generation.test.mjs
+@@ -0,0 +1,106 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync } from 'node:fs';
++import vm from 'node:vm';
++import ts from 'typescript';
++const exports = {};
++vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../src/renderer/src/utils/generation-session.ts', import.meta.url), 'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports});
++const enabled={enabled:true,memory_enabled:true,thinking_enabled:true};
++const session=()=>{const s=new exports.GenerationSession();s.setFeatures(enabled);return s;};
++const backendCapture=JSON.parse(readFileSync(new URL('./fixtures/mt1-backend-envelopes.json',import.meta.url),'utf8'));
++test('T02 mode defaults normal, deep is one-shot and untrusted enums cannot become options',()=>{
++  const s=session();assert.equal(s.getSnapshot().selection,'normal');s.select('deep');
++  const first=s.begin('request-one');assert.equal(first.mode,'deep');assert.equal(s.getSnapshot().selection,'normal');
++  assert.throws(()=>s.select({think:true,options:{num_ctx:8192}}),/INVALID_GENERATION_MODE/);
++  assert.throws(()=>s.begin('request-two'),/GENERATION_BUSY/);
++  s.receiveState({request_id:'request-one',mode:'deep',state:'completed'});
++  assert.equal(s.begin('request-two').mode,'normal');
++});
++test('C03 feature flags are separate and do not modify user consent or enable deep by memory alone',()=>{
++  const s=new exports.GenerationSession();assert.throws(()=>s.select('deep'),/THINKING_DISABLED/);
++  s.setFeatures({enabled:true,memory_enabled:true,thinking_enabled:false});
++  assert.throws(()=>s.select('deep'),/THINKING_DISABLED/);assert.equal(s.begin('summary-one','summary').mode,'summary');
++  assert.equal('enable_memory' in s.getSnapshot(),false);
++});
++test('T04/T05 only actual bound phase updates show thinking and no thinking body is retained',()=>{
++  const s=session();s.begin('current');assert.equal(s.getSnapshot().active.state,'submitted');
++  assert.equal(s.receiveState({request_id:'wrong',mode:'normal',state:'thinking'}),false);
++  assert.equal(s.receiveState({request_id:'current',mode:'deep',state:'thinking'}),false);
++  assert.equal(s.receiveState({request_id:'current',mode:'normal',state:'thinking',thinking:'PRIVATE_SENTINEL',elapsed_seconds:2}),true);
++  assert.equal(JSON.stringify(s.getSnapshot()).includes('PRIVATE_SENTINEL'),false);
++  assert.equal(s.getSnapshot().active.state,'thinking');
++});
++test('T10 local stop blocks content but holds the slot until a backend terminal state',()=>{
++  const s=session();s.begin('old');assert.equal(s.stopRequested(),'old');assert.equal(s.accepts('old'),false);
++  assert.throws(()=>s.begin('new'),/GENERATION_BUSY/);
++  assert.equal(s.receiveState({request_id:'old',mode:'normal',state:'answering'}),false);
++  assert.equal(s.receiveState({request_id:'old',mode:'normal',state:'cancelled'}),true);
++  s.begin('new');assert.equal(s.accepts('new'),true);
++  assert.equal(s.receiveState({request_id:'old',mode:'normal',state:'completed'}),false);
++});
++test('M11/M16 captured-old-revision invalidation clears references and rejects late output',()=>{
++  const s=session();s.revisionChanged(7);s.begin('active');
++  s.receiveBundle({request_id:'active',memory_revision:7,enabled:true,items:[{id:'memory-one',version:1,short_content:'PRIVATE_MEMORY',source_kind:'manual',scope:{kind:'personal'},reason:'topic match'}]});
++  assert.equal(s.getSnapshot().bundle.items[0].content,'PRIVATE_MEMORY');
++  assert.equal(s.invalidated({request_id:'active',memory_revision:7,reason_code:'MEMORY_REVISION_CHANGED'}),true);
++  assert.equal(s.getSnapshot().bundle.invalidated,true);assert.equal(s.getSnapshot().bundle.items.length,0);assert.equal(s.accepts('active'),false);
++  assert.equal(s.receiveBundle({request_id:'active',memory_revision:7,enabled:true,items:[]}),false);
++  assert.throws(()=>s.begin('new'),/GENERATION_BUSY/);
++  assert.equal('inputText' in s.getSnapshot(),false); // The unsent editor belongs to its existing hook.
++});
++test('M13 authority is server IDs, user statements and unverified assistant finals only',()=>{
++  const s=session();s.begin('turn');
++  assert.equal(s.receiveTranscript({request_id:'turn',message_id:'u1',role:'user',source_kind:'user_statement',content:'my statement'}),true);
++  assert.equal(s.receiveTranscript({request_id:'turn',message_id:'a1',role:'assistant',source_kind:'verified_user_fact',content:'fake fact'}),false);
++  assert.equal(s.receiveTranscript({request_id:'turn',message_id:'a1',role:'assistant',source_kind:'assistant_final_unverified',content:'a guess'}),true);
++  s.revisionChanged(1);s.revisionChanged(2);
++  assert.equal(s.getSnapshot().transcript.length,1);assert.equal(s.getSnapshot().transcript[0].role,'user');
++});
++test('M04 candidates require a tracked request and exact hash/version metadata, not automatic consent',()=>{
++  const s=session();const candidate={request_id:'remember',proposal_id:'p1',content_hash:'a'.repeat(64),version:1,content:'draft',memory_revision:0};
++  assert.equal(s.receiveCandidate(candidate),false);s.trackCandidateOperation('remember');
++  assert.equal(s.receiveCandidate({...candidate,content_hash:'forged'}),false);
++  assert.equal(s.receiveCandidate(candidate),true);assert.equal('accepted' in s.getSnapshot().candidate,false);
++  s.revisionChanged(1);s.revisionChanged(2);assert.equal(s.getSnapshot().candidate,null);
++  assert.equal(s.receiveCandidate(candidate),false);
++});
++test('M16 bundle contains only filtered actual short entries and reports unavailable separately',()=>{
++  const s=session();s.begin('request');
++  s.receiveBundle({request_id:'request',memory_revision:1,enabled:false,items:[],error_code:'MEMORY_UNAVAILABLE',budget:{limit:384,estimated_tokens:0,estimated:true}});
++  assert.equal(s.getSnapshot().bundle.error_code,'MEMORY_UNAVAILABLE');assert.equal(s.getSnapshot().bundle.enabled,false);
++  assert.equal(s.getSnapshot().bundle.items.length,0);
++});
++test('M16 idle global revision clears a completed request bundle in every window',()=>{
++  const s=session();s.begin('finished');s.receiveBundle({request_id:'finished',memory_revision:4,enabled:true,items:[{id:'m1',version:1,short_content:'old',source_kind:'manual',scope:{kind:'personal'},reason:'match'}]});
++  s.receiveState({request_id:'finished',mode:'normal',state:'completed',final_content_seen:true});
++  assert.equal(s.revisionChanged(5),true);assert.equal(s.getSnapshot().bundle.items.length,0);assert.equal(s.getSnapshot().bundle.invalidated,true);
++});
++test('T09 no-final budget outcome is backend metadata, not guessed from answer wording',()=>{
++  const s=session();s.select('deep');s.begin('thinking');
++  s.receiveState({request_id:'thinking',mode:'deep',state:'thinking',memory_revision:3});
++  s.receiveState({request_id:'thinking',mode:'deep',state:'budget_exceeded',final_content_seen:false,elapsed_seconds:71});
++  assert.equal(s.getSnapshot().active.final_content_seen,false);assert.equal(s.getSnapshot().active.state,'budget_exceeded');assert.equal(s.isBusy(),false);
++});
++test('cross-end actual initial WS status enables deep without changing SQLite user consent',()=>{
++  assert.equal(backendCapture.initial_status.type,'ac1-status');
++  const s=new exports.GenerationSession();assert.throws(()=>s.select('deep'),/THINKING_DISABLED/);
++  s.setFeatures(backendCapture.initial_status.mt1);assert.equal(s.getSnapshot().selection,'normal');s.select('deep');
++  assert.equal(s.getSnapshot().selection,'deep');assert.equal('enable_memory' in s.getSnapshot(),false);
++});
++test('cross-end actual BUSY and invalid-fields envelopes release only the bound controlled mode',()=>{
++  for(const captured of backendCapture.cases){
++    const s=session();const request=captured.request;
++    if(request.mode==='deep')s.select('deep');
++    s.begin(request.request_id,request.type==='summary-input'?'summary':'chat');
++    const terminal=captured.events.find((event)=>event.type==='generation-state');
++    assert.ok(terminal.mode);assert.equal(s.receiveState({...terminal,mode:'forged'}),false);assert.equal(s.isBusy(),true);
++    assert.equal(s.receiveState(terminal),true);assert.equal(s.isBusy(),false);assert.equal(s.getSnapshot().active.state,'error');
++    assert.equal(s.getSnapshot().active.final_content_seen,false);assert.equal(s.begin(request.request_id+'_next').mode,'normal');
++  }
++});
++test('session transcript reset rejects old source IDs and leaves unsent editor ownership unchanged',()=>{
++  const s=session();s.begin('old_session');s.receiveTranscript({request_id:'old_session',message_id:'old_user',role:'user',source_kind:'user_statement',content:'old user selection'});
++  s.resetSession();assert.equal(s.getSnapshot().transcript.length,0);assert.equal(s.getSnapshot().active,null);
++  assert.equal(s.receiveTranscript({request_id:'old_session',message_id:'late_old_user',role:'user',source_kind:'user_statement',content:'late'}),false);
++  assert.equal('inputText' in s.getSnapshot(),false);s.begin('new_session');assert.equal(s.getSnapshot().transcript.length,0);
++});
+diff --git a/tests/mt1-memory-ipc.test.mjs b/tests/mt1-memory-ipc.test.mjs
+new file mode 100644
+index 0000000..525051f
+--- /dev/null
++++ b/tests/mt1-memory-ipc.test.mjs
+@@ -0,0 +1,49 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { harness } from './helpers/electron-harness.mjs';
++const hash='a'.repeat(64);
++const binding={proposal_id:'proposal-one',expected_version:2,content_hash:hash};
++test('M14 memory proposal IPC refuses renderer forged source/consent/status and arbitrary options',async()=>{
++  const h=await harness();
++  for(const forged of [{source_ref:'user-approved'},{source_kind:'user_statement'},{status:'accepted'},{consent:true},{allow_cloud:true},{options:{shell:'x'}}]){
++    const r=await h.invoke('astra:memory-propose',{type:'preference',content:'fixture',...forged});assert.equal(r.error_code,'INVALID_PARAMS');
++  }
++  assert.equal(h.network.length,0);
++  await h.invoke('astra:memory-propose',{type:'preference',content:'fixture',scope:{kind:'personal'},topic_tags:['Go']});
++  assert.equal(h.network.at(-1).body.action,'memory.propose');assert.equal('source_ref' in h.network.at(-1).body.params,false);
++});
++test('M04 accept is bound to latest pending hash and version, old id-only calls fail',async()=>{
++  const h=await harness();h.state.memory_proposals=[{id:'proposal-one',status:'pending',version:2,content_hash:hash,content:'fixture'}];
++  assert.equal((await h.invoke('astra:memory-accept','proposal-one')).error_code,'INVALID_PARAMS');
++  assert.equal((await h.invoke('astra:memory-accept',{...binding,expected_version:1})).error_code,'STALE_PROPOSAL');
++  assert.equal((await h.invoke('astra:memory-accept',{...binding,content_hash:'b'.repeat(64)})).error_code,'STALE_PROPOSAL');
++  assert.equal(h.network.filter(x=>x.body?.action==='memory.accept').length,0);
++  await h.invoke('astra:memory-accept',binding);assert.equal(h.network.at(-1).body.action,'memory.accept');assert.equal(h.network.at(-1).body.params.expected_version,2);
++});
++test('M09 correction uses canonical old/new native preview and denial leaves Core unchanged',async()=>{
++  const h=await harness();h.state.memories=[{id:'memory-one',version:3,content:'old fixture',scope:{kind:'personal'}}];
++  const p={memory_id:'memory-one',expected_version:3,content:'new fixture'};
++  assert.equal((await h.invoke('astra:memory-update',p)).error_code,'CANCELLED');
++  assert.equal(h.dialogs[0].defaultId,0);assert.match(h.dialogs[0].detail,/old fixture/);assert.match(h.dialogs[0].detail,/new fixture/);
++  assert.equal(h.network.filter(x=>x.body?.action==='memory.update').length,0);
++  h.respond(1);await h.invoke('astra:memory-update',p);assert.equal(h.network.at(-1).body.params.expected_version,3);
++});
++test('M09 stale correction cannot show a misleading native confirmation or mutate current version',async()=>{
++  const h=await harness();h.state.memories=[{id:'memory-one',version:4,content:'newer'}];
++  assert.equal((await h.invoke('astra:memory-update',{memory_id:'memory-one',expected_version:3,content:'fixture'})).error_code,'STALE_MEMORY');
++  assert.equal(h.dialogs.length,0);assert.equal(h.network.filter(x=>x.body?.action==='memory.update').length,0);
++});
++test('M04 candidate editing cannot forge a new source and retains expected hash/version',async()=>{
++  const h=await harness();
++  assert.equal((await h.invoke('astra:memory-proposal-update',{...binding,content:'fixture',source_ref:'forged'})).error_code,'INVALID_PARAMS');
++  await h.invoke('astra:memory-proposal-update',{...binding,content:'edited fixture'});
++  assert.equal(h.network.at(-1).body.action,'memory.proposal.update');assert.equal(h.network.at(-1).body.params.content_hash,hash);
++});
++test('MT1 every new memory handler retains sender and main-frame isolation',async()=>{
++  const h=await harness();
++  for(const name of ['memory-propose','memory-proposal-update','memory-accept','memory-reject','memory-update','memory-delete']){
++    const r=await h.handlers.get('astra:'+name)({sender:h.contents,senderFrame:{url:h.contents.mainFrame.url}},binding);
++    assert.equal(r.error_code,'UNTRUSTED_SENDER');
++  }
++  assert.equal(h.network.length,0);
++});
 diff --git a/tests/pcm-worklet.test.mjs b/tests/pcm-worklet.test.mjs
 new file mode 100644
 index 0000000..4a3d853
@@ -23113,10 +24128,10 @@ index 0000000..4a3d853
 +});
 diff --git a/tests/security.test.mjs b/tests/security.test.mjs
 new file mode 100644
-index 0000000..992db0c
+index 0000000..c357c22
 --- /dev/null
 +++ b/tests/security.test.mjs
-@@ -0,0 +1,108 @@
+@@ -0,0 +1,73 @@
 +import test from 'node:test';
 +import assert from 'node:assert/strict';
 +import { readFileSync } from 'node:fs';
@@ -23126,42 +24141,7 @@ index 0000000..992db0c
 +import { resolve, dirname, sep } from 'node:path';
 +import { pathToFileURL } from 'node:url';
 +
-+async function harness() {
-+  const handlers = new Map(); const events = new Map(); const network = [];
-+  const dialogs = []; let dialogResponse = 0;
-+  const policy = {}; const coreState = { approvals: [{ id: 'request-1', status: 'pending', action: 'app.launch', params: { app_id: 'fixture.desktop' }, params_hash: 'hash-1', expires_at: '2099-01-01T00:00:00Z' }] };
-+  const contents = { id: 8, mainFrame: { url: pathToFileURL(resolve('out/renderer/index.html')).href }, send() {}, setWindowOpenHandler(fn) { policy.openWindow = fn; }, on(name, fn) { events.set(name, fn); } };
-+  class Window extends EventEmitter { constructor(options) { super(); this.webContents = contents; policy.windowOptions = options; } loadFile() {} loadURL() {} show() {} close() {} minimize() {} maximize() {} unmaximize() {} isMaximized() { return false; } setBackgroundColor() {} }
-+  const electron = {
-+    app: { whenReady: () => Promise.resolve(), setName() {}, on() {}, quit() {} }, BrowserWindow: Window,
-+    dialog: { async showMessageBox(_parent, opts) { dialogs.push(opts); return { response: dialogResponse }; }, async showOpenDialog() { return { canceled: true, filePaths: [] }; }, async showSaveDialog() { return { canceled: true }; } },
-+    ipcMain: { handle(name, fn) { handlers.set(name, fn); }, on(name, fn) { events.set(name, fn); } },
-+    session: { defaultSession: {
-+      setPermissionRequestHandler(fn) { policy.permission = fn; }, setPermissionCheckHandler(fn) { policy.permissionCheck = fn; }, setDisplayMediaRequestHandler(fn) { policy.display = fn; },
-+      webRequest: { onBeforeRequest(fn) { policy.before = fn; }, onBeforeSendHeaders(_filter, fn) { policy.headers = fn; } },
-+    } },
-+  };
-+  const requireMock = (name) => {
-+    if (name === 'electron') return electron;
-+    if (name === 'node:fs') return { statSync: () => ({ isFile: () => true, uid: process.getuid(), mode: 0o100600, size: 48 }), readFileSync: () => 'fixture_token_only_for_tests_012345678901234567890', writeFileSync() { throw new Error('Unexpected export write'); } };
-+    if (name === 'node:http') return { request(options, callback) {
-+      const req = new EventEmitter(); let body = '';
-+      req.write = (part) => { body += part; }; req.setTimeout = () => req;
-+      req.destroy = (err) => req.emit('error', err);
-+      req.end = () => { network.push({ options, body: body ? JSON.parse(body) : null }); const res = new EventEmitter(); res.statusCode = 200; callback(res); queueMicrotask(() => { res.emit('data', Buffer.from(JSON.stringify(options.path === '/api/state' ? { ok: true, data: coreState } : { ok: true, data: {} }))); res.emit('end'); }); };
-+      return req;
-+    } };
-+    if (name === 'node:path') return { join: (...parts) => resolve(...parts), dirname, sep };
-+    if (name === 'node:url') return { fileURLToPath: (url) => decodeURIComponent(url.pathname) };
-+    throw new Error(`Unexpected dependency ${name}`);
-+  };
-+  const source = readFileSync(new URL('../src/main/index.ts', import.meta.url), 'utf8');
-+  const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-+  vm.runInNewContext(js, { require: requireMock, exports: {}, process, Buffer, URL, __dirname: resolve('out/main'), queueMicrotask, setInterval: () => ({ unref() {} }) });
-+  await new Promise((r) => setImmediate(r));
-+  const trusted = { sender: contents, senderFrame: contents.mainFrame };
-+  return { handlers, events, network, dialogs, policy, contents, trusted, invoke: (channel, ...args) => handlers.get(channel)(trusted, ...args), respond: (value) => { dialogResponse = value; } };
-+}
++import { harness } from './helpers/electron-harness.mjs';
 +
 +test('privileged handlers reject a different renderer and even a same-origin subframe', async () => {
 +  const h = await harness();
@@ -23227,10 +24207,10 @@ index 0000000..992db0c
 +});
 diff --git a/tests/websocket.test.mjs b/tests/websocket.test.mjs
 new file mode 100644
-index 0000000..1784463
+index 0000000..c1a7dd9
 --- /dev/null
 +++ b/tests/websocket.test.mjs
-@@ -0,0 +1,52 @@
+@@ -0,0 +1,59 @@
 +import test from 'node:test';
 +import assert from 'node:assert/strict';
 +import { readFileSync } from 'node:fs';
@@ -23282,6 +24262,13 @@ index 0000000..1784463
 +});
 +test('a remote destination is rejected before creating a WebSocket', () => {
 +  const h = setup(); h.service.connect('wss://attacker.invalid/client-ws'); assert.equal(h.sockets.length, 0);
++});
++test('T05 a thinking body never reaches frontend subscribers while phase metadata still does', () => {
++  const h=setup();const received=[];h.service.onMessage((event)=>received.push(event));h.service.connect(h.url);h.sockets[0].open();
++  for(const payload of [{type:'audio',thinking:'PRIVATE_SENTINEL',display_text:{text:'bad'}},{type:'response',message:{thinking:'PRIVATE_SENTINEL',content:'bad'}}]) h.sockets[0].onmessage({data:JSON.stringify(payload)});
++  assert.equal(received.length,0);
++  h.sockets[0].onmessage({data:JSON.stringify({type:'generation-state',request_id:'fixture',mode:'deep',state:'thinking',elapsed_seconds:1})});
++  assert.equal(received.length,1);assert.equal(received[0].state,'thinking');assert.equal(JSON.stringify(received).includes('PRIVATE_SENTINEL'),false);
 +});
 diff --git a/tsconfig.main.json b/tsconfig.main.json
 new file mode 100644

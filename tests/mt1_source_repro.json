@@ -1,0 +1,19 @@
+{
+  "sources": [
+    {
+      "name": "backend",
+      "base_commit": "3afa41014b4548a0842e9ee2f576f4b164b48886",
+      "local_commit": "26529ec2b86966697227736d99c6c025aa405299",
+      "patch_sha256": "be455d7a15c7bcf6b3fc5615cc7f185350a9886528d1749893f6e551f331e1bd",
+      "exact_base_apply_check": true
+    },
+    {
+      "name": "desktop",
+      "base_commit": "7a2e214c3f266c294541127520dab7fce46787e7",
+      "local_commit": "cd05703721f1b5e71eb20b57bfc36c50b1bfb081",
+      "patch_sha256": "dd10a7346426099ff25ccf165c53ef155af523ea2cb7e5504e79c1c6c9ee4903",
+      "exact_base_apply_check": true
+    }
+  ],
+  "existing_checkout_reverse_apply_check": true
+}

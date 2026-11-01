@@ -1,0 +1,11 @@
+{
+  "schema_versions": [
+    1,
+    2
+  ],
+  "entity_counts": {},
+  "enable_memory": false,
+  "memory_revision": 0,
+  "migration_backup_count": 1,
+  "model_config_sha256": "2be64252f85ecdb1971b9d6de10e7023a5205162b471aa87fb0014f90a7a729d"
+}

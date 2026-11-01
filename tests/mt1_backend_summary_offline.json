@@ -1,0 +1,109 @@
+{
+  "stage": "MT1_summary",
+  "runs": [
+    {
+      "case": "M13_selected_summary_candidate",
+      "live": false,
+      "passed": true,
+      "checks": {
+        "one_candidate": true,
+        "not_accepted": true,
+        "tools_empty": true,
+        "think_false": true,
+        "summary_512": true,
+        "memory_zero": true,
+        "unselected_sentinel_absent": true,
+        "source_selected_ids_only": true,
+        "source_summary_unverified": true,
+        "no_thinking_channel": true,
+        "no_errors": true
+      },
+      "payload_metadata": [
+        {
+          "model": "gemma4:12b-it-qat",
+          "think": false,
+          "options": {
+            "temperature": 1.0,
+            "top_k": 64,
+            "top_p": 0.95,
+            "num_ctx": 4096,
+            "num_predict": 512
+          },
+          "tools_empty": true,
+          "memory_absent": true,
+          "unselected_sentinel_absent": true,
+          "selected_user_text_present": true,
+          "assistant_marked_unverified": true,
+          "request_sha256": "44007d94eb5b6d3cf40da45706e539e15b44c6d0985825ed6aad1092a83a8505"
+        }
+      ],
+      "generations": [
+        {
+          "type": "model_generation_stats",
+          "model": "gemma4:12b-it-qat",
+          "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+          "done_reason": "stop",
+          "thinking_seen": false,
+          "tool_calls_buffered": 0,
+          "tool_calls_discarded": false,
+          "first_content_seconds": 0.005927828999119811,
+          "first_thinking_seconds": null,
+          "duration_seconds": 0.005964115000097081,
+          "request": {
+            "model": "gemma4:12b-it-qat",
+            "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+            "options": {
+              "temperature": 1.0,
+              "top_k": 64,
+              "top_p": 0.95,
+              "num_ctx": 4096,
+              "num_predict": 512
+            },
+            "think": false,
+            "keep_alive": 300,
+            "tools": [],
+            "truncate": false,
+            "shift": false
+          },
+          "total_duration": null,
+          "load_duration": null,
+          "prompt_eval_count": 240,
+          "prompt_eval_duration": null,
+          "eval_count": 20,
+          "eval_duration": null,
+          "request_id": "85f084f2ae564bfcb828967cce9e1439",
+          "mode": "summary",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+          "memory_revision": 1,
+          "allocation": {
+            "method": "estimated-conservative-v1",
+            "input_tokens_estimated": 679,
+            "input_tokens_limit": 3328,
+            "removed_old_turns": 0,
+            "num_ctx": 4096,
+            "num_predict": 512,
+            "reserve_tokens": 256
+          },
+          "round": 1,
+          "total_output_used": 20,
+          "final_content_seen": true
+        }
+      ],
+      "candidate": [
+        {
+          "type": "summary-candidate",
+          "proposal_id": "d5c88875cb50470db1ca2ebdab75891a",
+          "content_hash": "161c73effb87d1a8af8a7f4ebe4fbfeb3bafe56850f161951ef7ec9fd00da70d",
+          "version": 1,
+          "content": "用户表示今天复习Go通道，下次想练习带缓冲通道。助手建议尚未验证，待用户核验后采纳。",
+          "request_id": "85f084f2ae564bfcb828967cce9e1439",
+          "mode": "summary",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+          "memory_revision": 1
+        }
+      ],
+      "errors": [],
+      "scope": "Only two authoritative synthetic selected entries; excluded sentinel not sent; real isolated Core candidate remains unaccepted; no production DB/voice changes"
+    }
+  ]
+}

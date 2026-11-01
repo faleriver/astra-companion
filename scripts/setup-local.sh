@@ -6,15 +6,16 @@ for task_tool in git uv node npm ffmpeg zstd; do
 done
 # A checkout/archive may inherit a group-writable umask. Secure only this
 # user-owned regular configuration before the strict runtime reader opens it.
-python3 - "$task_root/config/local-model.json" <<'PY_PERMISSIONS'
+python3 - "$task_root/config/local-model.json" "$task_root/config/mt1.json" <<'PY_PERMISSIONS'
 import os, stat, sys
-fd=os.open(sys.argv[1],os.O_RDONLY|os.O_NOFOLLOW)
-try:
-    info=os.fstat(fd)
-    if not stat.S_ISREG(info.st_mode) or info.st_uid!=os.getuid():
-        raise SystemExit('Local model config must be a user-owned regular file')
-    os.fchmod(fd,0o600)
-finally:os.close(fd)
+for path in sys.argv[1:]:
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
+    try:
+        info=os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_uid!=os.getuid():
+            raise SystemExit('Local controlled config must be a user-owned regular file')
+        os.fchmod(fd,0o600)
+    finally:os.close(fd)
 PY_PERMISSIONS
 uv python install 3.12
 python3 "$task_root/scripts/prepare-sources.py"

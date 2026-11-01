@@ -23,7 +23,7 @@ DESCRIPTIONS = {
     "service_logs": "Read limited redacted logs of an allowlisted user service.",
     "app_launch": "Request one human approval to launch an allowlisted desktop app. Pending means NOT executed.",
     "memory_propose": "Propose memory for separate UI preview and acceptance. Disabled memory cannot be saved.",
-    "memory_list": "Read only user-accepted memory when memory is enabled.",
+    "memory_list": "Full memory belongs to the trusted UI; MT1 uses a separate scoped, bounded backend bundle and returns no whole-store fallback here.",
     "study_quiz": "Create persistent basic multiple-choice practice from a labeled local reference bank; not AI-generated.",
     "study_submit": "Deterministically grade selected A/B/C/D choices and persist reference explanations.",
 }

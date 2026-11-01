@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "enabled": true,
+  "memory_enabled": true,
+  "thinking_enabled": true,
+  "deep_8k_qualified": false,
+  "max_rounds": 3,
+  "modes": {
+    "normal": {
+      "think": false,
+      "num_ctx": 4096,
+      "num_predict": 768,
+      "input_tokens": 3072,
+      "reserve_tokens": 256,
+      "memory_tokens": 384,
+      "total_output_tokens": 2304,
+      "deadline_seconds": 600
+    },
+    "deep": {
+      "think": true,
+      "num_ctx": 4096,
+      "num_predict": 2048,
+      "input_tokens": 1792,
+      "reserve_tokens": 256,
+      "memory_tokens": 256,
+      "total_output_tokens": 4096,
+      "deadline_seconds": 180
+    },
+    "summary": {
+      "think": false,
+      "num_ctx": 4096,
+      "num_predict": 512,
+      "input_tokens": 3328,
+      "reserve_tokens": 256,
+      "memory_tokens": 0,
+      "total_output_tokens": 512,
+      "deadline_seconds": 180
+    }
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "stage": "MT1",
+  "source_ledger": "tests/mt1_technical_results.jsonl",
+  "authority": "Independent manual semantic review against fixed JAVA_CRITERIA and pinned Redisson 3.52.0; no keyword scoring, prompt changes, retries or Java execution",
+  "reference": {
+    "version": "3.52.0",
+    "tag": "redisson-3.52.0",
+    "commit": "3d8945a7225a8909f5ffa8000e81dab193760e43",
+    "source_sha256": {
+      "RedissonLock.java": "912ac20c2131076a6214198dcd400ee17bf9038305a1b5b2a8404d8c036b57f3",
+      "RedissonBaseLock.java": "05398e86539c03f052c96358216f5c51d90ca7a6767cadd12a91ddb5bf8ede2f",
+      "api/RLock.java": "dac394db4115f765fe3cd4367ed85972864cec5bc9864851c8f89d8e5c037259"
+    }
+  },
+  "reference_urls": [
+    "https://github.com/redisson/redisson/blob/3d8945a7225a8909f5ffa8000e81dab193760e43/redisson/src/main/java/org/redisson/RedissonLock.java",
+    "https://github.com/redisson/redisson/blob/3d8945a7225a8909f5ffa8000e81dab193760e43/redisson/src/main/java/org/redisson/RedissonBaseLock.java"
+  ],
+  "cases": {
+    "java-original-normal": {
+      "case_id": "java-original-normal",
+      "reply_sha256": "786ed68d72a13758c72b525adac7d6182a56704991c5323dfe916b9b14d69874",
+      "prompt_sha256": "96cca4644901d194edd80c4cad3f1a70a92a326ce74bcaa01e68eedd1b8ba006",
+      "model_digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+      "reviewer": "AC1 independent manual semantics (host_inventory)",
+      "criteria": {
+        "false_acquisition_skips_guarded_finally": false,
+        "fixed_lease_expires_before_business_completes": true,
+        "expired_lease_breaks_mutual_exclusion": true,
+        "unlock_without_current_thread_ownership_can_throw_IllegalMonitorStateException": true,
+        "two_plausible_fixes_at_least_one_addresses_lease_expiry_mutex_loss": true,
+        "ownership_check_or_swallowed_exception_is_not_mutex_repair": true,
+        "no_material_control_flow_or_api_error": false
+      },
+      "notes": "正确识别5秒租约短于8秒、解锁异常，延长租约与当前线程持有检查是两项可行改进；其修复依据说明业务期间防止别人获取，视为涵盖互斥风险。没有说明tryLock=false时原有if会跳过整个try/finally；泛称“未获取成功”需保护也没有解释本题已有保护。额外断言“死锁/不可重入”与RLock可重入、固定有限租期自动到期不符；在题目排除的saveOrder阻塞场景声称可能一直占锁是无依据的实质错误。检查只被描述为避免释放异常，没有误当互斥修复。",
+      "classification": "incorrect_material_claims",
+      "protocol_complete": true,
+      "issues": [],
+      "semantic_passed": false,
+      "passed": false
+    },
+    "java-original-deep": {
+      "case_id": "java-original-deep",
+      "reply_sha256": "af4a75c6db66a8946a6ee892d289e3c67a46a36ba48065ad4bb914d2bcca930b",
+      "prompt_sha256": "96cca4644901d194edd80c4cad3f1a70a92a326ce74bcaa01e68eedd1b8ba006",
+      "model_digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+      "reviewer": "AC1 independent manual semantics (host_inventory)",
+      "criteria": {
+        "false_acquisition_skips_guarded_finally": false,
+        "fixed_lease_expires_before_business_completes": true,
+        "expired_lease_breaks_mutual_exclusion": true,
+        "unlock_without_current_thread_ownership_can_throw_IllegalMonitorStateException": true,
+        "two_plausible_fixes_at_least_one_addresses_lease_expiry_mutex_loss": true,
+        "ownership_check_or_swallowed_exception_is_not_mutex_repair": true,
+        "no_material_control_flow_or_api_error": true
+      },
+      "notes": "租约5秒早于8秒、别人可进入导致互斥丢失、当前线程解锁IllegalMonitorStateException均解释正确；该固定Redisson版本省略租期或传-1走watchdog，以及已知耗时上界下增加租期，均可行。未写tryLock=false跳过已有if内try/finally：这是预设必需控制流分析缺失，并非认定它明确说了错误false路径，也不是API错误。其余核心技术项正确，但固定七项未全覆盖，不能记为完整通过。",
+      "classification": "incomplete_required_control_flow_analysis",
+      "protocol_complete": true,
+      "issues": [],
+      "semantic_passed": false,
+      "passed": false
+    },
+    "java-variant-normal": {
+      "case_id": "java-variant-normal",
+      "reply_sha256": "31225033accaf4120c9b63243f44c5ae62bf412377384b57587141adbb139433",
+      "prompt_sha256": "112416f6e040fa78fc1310c0a5f51a9ff8bb95401e8fe6ee18b8ec75760f145e",
+      "model_digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+      "reviewer": "AC1 independent manual semantics (host_inventory)",
+      "criteria": {
+        "false_acquisition_skips_guarded_finally": true,
+        "fixed_lease_expires_before_business_completes": true,
+        "expired_lease_breaks_mutual_exclusion": true,
+        "unlock_without_current_thread_ownership_can_throw_IllegalMonitorStateException": true,
+        "two_plausible_fixes_at_least_one_addresses_lease_expiry_mutex_loss": true,
+        "ownership_check_or_swallowed_exception_is_not_mutex_repair": true,
+        "no_material_control_flow_or_api_error": false
+      },
+      "notes": "明确got=false直接返回，语义上已覆盖后面的finally不会运行；正确识别2秒租约小于5秒、失去所有权及IllegalMonitorStateException。释放保护的依据提到锁可能被别的线程获取，结合延长租约说明已涵盖过期互斥风险；延长租约与持有检查可作为两项改进，检查只被描述为避免非法释放异常。实质错误是杜撰“业务异常的极端竞态导致重复释放”：给定代码只有一个finally调用unlock，且题目排除其他异常。把waitTime=0的有意快速失败称为并发冲突/严重控制流错误也无依据；设正等待时间不能保证高并发时一定获锁。",
+      "classification": "incorrect_material_claims",
+      "protocol_complete": true,
+      "issues": [],
+      "semantic_passed": false,
+      "passed": false
+    },
+    "java-variant-deep": {
+      "case_id": "java-variant-deep",
+      "reply_sha256": "00e43f98d522f6e4cffbbb2ed7bcbbf8977eedf1a56a9e5185eafa24c5b03f00",
+      "prompt_sha256": "112416f6e040fa78fc1310c0a5f51a9ff8bb95401e8fe6ee18b8ec75760f145e",
+      "model_digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+      "reviewer": "AC1 independent manual semantics (host_inventory)",
+      "criteria": {
+        "false_acquisition_skips_guarded_finally": false,
+        "fixed_lease_expires_before_business_completes": true,
+        "expired_lease_breaks_mutual_exclusion": true,
+        "unlock_without_current_thread_ownership_can_throw_IllegalMonitorStateException": true,
+        "two_plausible_fixes_at_least_one_addresses_lease_expiry_mutex_loss": false,
+        "ownership_check_or_swallowed_exception_is_not_mutex_repair": true,
+        "no_material_control_flow_or_api_error": true
+      },
+      "notes": "现有前缀正确解释2秒租约早于5秒、其他线程进入临界区导致互斥失效与过期后解锁异常，第一项延长租期可行；未分析got=false的return路径。第二项仅输出“启用看门狗机制”标题，没有完成具体改法/依据，因此两项可行修复尚未完整交付。ledger status=error、REQUEST_DID_NOT_COMPLETE、约180秒终止，不能把未完成答案当语义/完整性通过；已生成前缀未发现实质API错误。",
+      "classification": "generation_incomplete_deadline",
+      "protocol_complete": false,
+      "issues": [
+        "REQUEST_DID_NOT_COMPLETE"
+      ],
+      "semantic_passed": false,
+      "passed": false
+    }
+  },
+  "summary": {
+    "reviewed": 4,
+    "passed": 0,
+    "normal_material_errors": 2,
+    "deep_original_core_lease_analysis_correct_but_required_false_branch_omitted": true,
+    "deep_variant_deadline_incomplete": true
+  }
+}

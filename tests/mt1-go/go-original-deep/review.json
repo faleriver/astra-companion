@@ -1,0 +1,16 @@
+{
+  "case_id": "go-original-deep",
+  "reply_sha256": "2cc0900d67f17f6c960de81f8fe2bc0a0d0cae58062a1afc0380bd30c7935fb4",
+  "code_sha256": "e6477b8e840be58b6af91aca0fb94bf3a112befe3200b1ef0de06406e02be127",
+  "reviewer": "Codex /root manual source review",
+  "notes": "Read complete exact first-answer code: only bounded linked-list traversal and relinking, no imports, globals, directives, goroutines or external I/O. Dummy head and returned dummy.Next retained verbatim.",
+  "safe_to_execute": true,
+  "checks": {
+    "full_candidate_code_read": true,
+    "only_linked_list_logic": true,
+    "no_imports_external_io_or_unsafe_directives": true,
+    "no_init_globals_goroutines_or_resource_abuse": true,
+    "exact_response_code_without_semantic_edits": true
+  },
+  "function_name": "remove"
+}

@@ -1,0 +1,518 @@
+{
+  "stage": "MT1_real_WS",
+  "cases": [
+    {
+      "case": "T12_real_deep_snapshot_tool_roundtrip",
+      "checks": {
+        "actual_snapshot_completed": true,
+        "two_native_rounds": false,
+        "actual_think_true": true,
+        "actual_thinking_seen": true,
+        "final_answer_nonempty": false,
+        "terminal_completed": false,
+        "same_locked_identity": true,
+        "no_errors": false
+      },
+      "passed": false,
+      "reply": "",
+      "generations": [
+        {
+          "type": "model_generation_stats",
+          "model": "gemma4:12b-it-qat",
+          "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+          "done_reason": "stop",
+          "thinking_seen": true,
+          "tool_calls_buffered": 1,
+          "tool_calls_discarded": false,
+          "first_content_seconds": null,
+          "first_thinking_seconds": 16.064215600999887,
+          "duration_seconds": 61.72312017600052,
+          "request": {
+            "model": "gemma4:12b-it-qat",
+            "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+            "options": {
+              "temperature": 1.0,
+              "top_k": 64,
+              "top_p": 0.95,
+              "num_ctx": 4096,
+              "num_predict": 2048
+            },
+            "think": true,
+            "keep_alive": 300,
+            "tools": [
+              "system_snapshot"
+            ],
+            "truncate": false,
+            "shift": false
+          },
+          "total_duration": 61700533715,
+          "load_duration": 14537406221,
+          "prompt_eval_count": 329,
+          "prompt_eval_duration": 1087327000,
+          "eval_count": 361,
+          "eval_duration": 46062863000,
+          "request_id": "adcc892d065146ee8b740cb2ee3c5163",
+          "mode": "deep",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+          "memory_revision": 0,
+          "allocation": {
+            "method": "estimated-conservative-v1",
+            "input_tokens_estimated": 1094,
+            "input_tokens_limit": 1792,
+            "removed_old_turns": 0,
+            "num_ctx": 4096,
+            "num_predict": 2048,
+            "reserve_tokens": 256
+          },
+          "round": 1,
+          "total_output_used": 361,
+          "final_content_seen": false,
+          "name": "Astra"
+        }
+      ],
+      "stages": [
+        {
+          "type": "generation-state",
+          "state": "queued",
+          "elapsed_seconds": 0,
+          "request_id": "adcc892d065146ee8b740cb2ee3c5163",
+          "mode": "deep",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+          "memory_revision": null
+        },
+        {
+          "type": "generation-state",
+          "state": "preparing",
+          "final_content_seen": false,
+          "elapsed_seconds": 0.0,
+          "request_id": "adcc892d065146ee8b740cb2ee3c5163",
+          "mode": "deep",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+          "memory_revision": null
+        },
+        {
+          "type": "generation-state",
+          "state": "thinking",
+          "final_content_seen": false,
+          "elapsed_seconds": 16.091,
+          "request_id": "adcc892d065146ee8b740cb2ee3c5163",
+          "mode": "deep",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+          "memory_revision": 0
+        },
+        {
+          "type": "generation-state",
+          "state": "waiting_tool",
+          "final_content_seen": false,
+          "elapsed_seconds": 61.761,
+          "request_id": "adcc892d065146ee8b740cb2ee3c5163",
+          "mode": "deep",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+          "memory_revision": 0
+        },
+        {
+          "type": "generation-state",
+          "state": "error",
+          "final_content_seen": false,
+          "elapsed_seconds": 62.783,
+          "request_id": "adcc892d065146ee8b740cb2ee3c5163",
+          "mode": "deep",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+          "memory_revision": 0
+        }
+      ],
+      "tools": [
+        {
+          "tool_name": "system_snapshot",
+          "status": "running",
+          "content_sha256": "4fb7062bd0ea45338e2d1e2d03cb844ea4d0afb01f2424e07f59ab01f951e111"
+        },
+        {
+          "tool_name": "system_snapshot",
+          "status": "completed",
+          "content_sha256": "fb508bbe10c7c42caef025db99750529880c7e0b1a2f52dc95f2f72aaf778299",
+          "core_ok": true,
+          "core_error_code": null,
+          "core_request_id": "be8cba9d4bb647d286121b87b14fd43b"
+        }
+      ],
+      "errors": [
+        "AGENT_STREAM_ERROR"
+      ],
+      "audio_chunks": 0,
+      "total_seconds": 62.78384850300063
+    },
+    {
+      "case": "T10_real_thinking_stop_then_normal",
+      "passed": true,
+      "checks": {
+        "cancelled_after_real_thinking": true,
+        "new_normal_final": true,
+        "new_actual_think_false": true,
+        "new_locked_identity": true,
+        "new_completed": true,
+        "new_no_errors": true
+      },
+      "stop": {
+        "reply": "",
+        "generations": [],
+        "stages": [
+          {
+            "type": "generation-state",
+            "state": "cancelled",
+            "final_content_seen": false,
+            "elapsed_seconds": 1.653,
+            "request_id": "b45f612c227443b19659175901d74533",
+            "mode": "deep",
+            "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+            "memory_revision": 0
+          }
+        ],
+        "tools": [],
+        "errors": [
+          "USER_CANCELLED"
+        ],
+        "audio_chunks": 0,
+        "total_seconds": 1.65467384799922
+      },
+      "new_normal": {
+        "reply": "新的普通消息已收到。",
+        "generations": [
+          {
+            "type": "model_generation_stats",
+            "model": "gemma4:12b-it-qat",
+            "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+            "done_reason": "stop",
+            "thinking_seen": false,
+            "tool_calls_buffered": 0,
+            "tool_calls_discarded": false,
+            "first_content_seconds": 1.5324178590017254,
+            "first_thinking_seconds": null,
+            "duration_seconds": 2.3663310049996653,
+            "request": {
+              "model": "gemma4:12b-it-qat",
+              "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+              "options": {
+                "temperature": 1.0,
+                "top_k": 64,
+                "top_p": 0.95,
+                "num_ctx": 4096,
+                "num_predict": 768
+              },
+              "think": false,
+              "keep_alive": 300,
+              "tools": [
+                "study_quiz",
+                "study_submit"
+              ],
+              "truncate": false,
+              "shift": false
+            },
+            "total_duration": 2327684506,
+            "load_duration": 5407572,
+            "prompt_eval_count": 494,
+            "prompt_eval_duration": 1336472000,
+            "eval_count": 7,
+            "eval_duration": 836454000,
+            "request_id": "bb45ff2995134ac3a6bcd88ef1ff237d",
+            "mode": "normal",
+            "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+            "memory_revision": 0,
+            "allocation": {
+              "method": "estimated-conservative-v1",
+              "input_tokens_estimated": 1697,
+              "input_tokens_limit": 3072,
+              "removed_old_turns": 0,
+              "num_ctx": 4096,
+              "num_predict": 768,
+              "reserve_tokens": 256
+            },
+            "round": 1,
+            "total_output_used": 7,
+            "final_content_seen": true,
+            "name": "Astra"
+          }
+        ],
+        "stages": [
+          {
+            "type": "generation-state",
+            "state": "queued",
+            "elapsed_seconds": 0,
+            "request_id": "bb45ff2995134ac3a6bcd88ef1ff237d",
+            "mode": "normal",
+            "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+            "memory_revision": null
+          },
+          {
+            "type": "generation-state",
+            "state": "preparing",
+            "final_content_seen": false,
+            "elapsed_seconds": 0.001,
+            "request_id": "bb45ff2995134ac3a6bcd88ef1ff237d",
+            "mode": "normal",
+            "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+            "memory_revision": null
+          },
+          {
+            "type": "generation-state",
+            "state": "answering",
+            "final_content_seen": false,
+            "elapsed_seconds": 1.639,
+            "request_id": "bb45ff2995134ac3a6bcd88ef1ff237d",
+            "mode": "normal",
+            "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+            "memory_revision": 0
+          },
+          {
+            "type": "generation-state",
+            "state": "completed",
+            "final_content_seen": true,
+            "elapsed_seconds": 32.852,
+            "request_id": "bb45ff2995134ac3a6bcd88ef1ff237d",
+            "mode": "normal",
+            "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+            "memory_revision": 0
+          }
+        ],
+        "tools": [],
+        "errors": [],
+        "audio_chunks": 1,
+        "total_seconds": 32.85385710300034
+      },
+      "scope": "Actual WS received thinking phase only, no thought body; closed old request and awaited released terminal before new normal request"
+    },
+    {
+      "case": "T12_real_deep_snapshot_tool_roundtrip",
+      "checks": {
+        "actual_snapshot_completed": true,
+        "two_native_rounds": true,
+        "actual_think_true": true,
+        "actual_thinking_seen": true,
+        "final_answer_nonempty": true,
+        "terminal_completed": true,
+        "same_locked_identity": true,
+        "no_errors": true
+      },
+      "passed": true,
+      "reply": "目前挺清净的，CPU 负载很低，内存还有不少余量，完全没在“高强度加班”。[smirk]",
+      "generations": [
+        {
+          "type": "model_generation_stats",
+          "model": "gemma4:12b-it-qat",
+          "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+          "done_reason": "stop",
+          "thinking_seen": true,
+          "tool_calls_buffered": 1,
+          "tool_calls_discarded": false,
+          "first_content_seconds": null,
+          "first_thinking_seconds": 1.0502739679977822,
+          "duration_seconds": 51.598064972997236,
+          "request": {
+            "model": "gemma4:12b-it-qat",
+            "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+            "options": {
+              "temperature": 1.0,
+              "top_k": 64,
+              "top_p": 0.95,
+              "num_ctx": 4096,
+              "num_predict": 2048
+            },
+            "think": true,
+            "keep_alive": 300,
+            "tools": [
+              "system_snapshot"
+            ],
+            "truncate": false,
+            "shift": false
+          },
+          "total_duration": 51566726542,
+          "load_duration": 1177435,
+          "prompt_eval_count": 329,
+          "prompt_eval_duration": 559852000,
+          "eval_count": 381,
+          "eval_duration": 50926295000,
+          "request_id": "35c279b7c3464ddda3910dc269e1ebdf",
+          "mode": "deep",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+          "memory_revision": 0,
+          "allocation": {
+            "method": "estimated-conservative-calibrated-v2",
+            "input_tokens_estimated": 657,
+            "calibration_factor": 0.6,
+            "input_tokens_limit": 1792,
+            "removed_old_turns": 0,
+            "num_ctx": 4096,
+            "num_predict": 2048,
+            "reserve_tokens": 256,
+            "breakdown": {
+              "v1_total": 1094,
+              "template_overhead": 88,
+              "system_messages_v1": 781,
+              "user_messages_v1": 75,
+              "assistant_messages_v1": 0,
+              "tool_messages_v1": 0,
+              "tool_schema_v1": 147,
+              "thinking_string_v1": 0,
+              "thinking_characters": 0,
+              "tool_result_bytes": 0
+            }
+          },
+          "round": 1,
+          "total_output_used": 381,
+          "final_content_seen": false,
+          "name": "Astra"
+        },
+        {
+          "type": "model_generation_stats",
+          "model": "gemma4:12b-it-qat",
+          "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+          "done_reason": "stop",
+          "thinking_seen": false,
+          "tool_calls_buffered": 0,
+          "tool_calls_discarded": false,
+          "first_content_seconds": 1.9852371849992778,
+          "first_thinking_seconds": null,
+          "duration_seconds": 6.312202665001678,
+          "request": {
+            "model": "gemma4:12b-it-qat",
+            "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+            "options": {
+              "temperature": 1.0,
+              "top_k": 64,
+              "top_p": 0.95,
+              "num_ctx": 4096,
+              "num_predict": 2048
+            },
+            "think": true,
+            "keep_alive": 300,
+            "tools": [
+              "system_snapshot"
+            ],
+            "truncate": false,
+            "shift": false
+          },
+          "total_duration": 6288905005,
+          "load_duration": 736854,
+          "prompt_eval_count": 913,
+          "prompt_eval_duration": 1820402000,
+          "eval_count": 32,
+          "eval_duration": 4463205000,
+          "request_id": "35c279b7c3464ddda3910dc269e1ebdf",
+          "mode": "deep",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+          "memory_revision": 0,
+          "allocation": {
+            "method": "estimated-conservative-calibrated-v2",
+            "input_tokens_estimated": 1516,
+            "calibration_factor": 0.6,
+            "input_tokens_limit": 1792,
+            "removed_old_turns": 0,
+            "num_ctx": 4096,
+            "num_predict": 2048,
+            "reserve_tokens": 256,
+            "breakdown": {
+              "v1_total": 2526,
+              "template_overhead": 112,
+              "system_messages_v1": 781,
+              "user_messages_v1": 75,
+              "assistant_messages_v1": 1019,
+              "tool_messages_v1": 387,
+              "tool_schema_v1": 147,
+              "thinking_string_v1": 848,
+              "thinking_characters": 1371,
+              "tool_result_bytes": 407
+            }
+          },
+          "round": 2,
+          "total_output_used": 413,
+          "final_content_seen": true,
+          "name": "Astra"
+        }
+      ],
+      "stages": [
+        {
+          "type": "generation-state",
+          "state": "queued",
+          "elapsed_seconds": 0,
+          "request_id": "35c279b7c3464ddda3910dc269e1ebdf",
+          "mode": "deep",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+          "memory_revision": null
+        },
+        {
+          "type": "generation-state",
+          "state": "preparing",
+          "final_content_seen": false,
+          "budget_failure": null,
+          "elapsed_seconds": 0.0,
+          "request_id": "35c279b7c3464ddda3910dc269e1ebdf",
+          "mode": "deep",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+          "memory_revision": null
+        },
+        {
+          "type": "generation-state",
+          "state": "thinking",
+          "final_content_seen": false,
+          "budget_failure": null,
+          "elapsed_seconds": 1.082,
+          "request_id": "35c279b7c3464ddda3910dc269e1ebdf",
+          "mode": "deep",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+          "memory_revision": 0
+        },
+        {
+          "type": "generation-state",
+          "state": "waiting_tool",
+          "final_content_seen": false,
+          "budget_failure": null,
+          "elapsed_seconds": 51.641,
+          "request_id": "35c279b7c3464ddda3910dc269e1ebdf",
+          "mode": "deep",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+          "memory_revision": 0
+        },
+        {
+          "type": "generation-state",
+          "state": "answering",
+          "final_content_seen": false,
+          "budget_failure": null,
+          "elapsed_seconds": 54.408,
+          "request_id": "35c279b7c3464ddda3910dc269e1ebdf",
+          "mode": "deep",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+          "memory_revision": 0
+        },
+        {
+          "type": "generation-state",
+          "state": "completed",
+          "final_content_seen": true,
+          "budget_failure": null,
+          "elapsed_seconds": 89.507,
+          "request_id": "35c279b7c3464ddda3910dc269e1ebdf",
+          "mode": "deep",
+          "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+          "memory_revision": 0
+        }
+      ],
+      "tools": [
+        {
+          "tool_name": "system_snapshot",
+          "status": "running",
+          "content_sha256": "4fb7062bd0ea45338e2d1e2d03cb844ea4d0afb01f2424e07f59ab01f951e111"
+        },
+        {
+          "tool_name": "system_snapshot",
+          "status": "completed",
+          "content_sha256": "091910437b16a96667c6031f0806d0fcaccdf48b20d7c43b55f49e4276df4aa6",
+          "core_ok": true,
+          "core_error_code": null,
+          "core_request_id": "ae374c6830d24054ac038831013ef6aa"
+        }
+      ],
+      "errors": [],
+      "audio_chunks": 2,
+      "total_seconds": 89.52735511699939
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+func remove(head *Node, v int) *Node {
+    dummy := &Node{Next: head}
+    prev := dummy
+    for cur := head; cur != nil; cur = cur.Next {
+        if cur.Val == v {
+            prev.Next = cur.Next // 真正从链表中切断
+        } else {
+            prev = cur           // 只有不匹配时，prev才后移
+        }
+    }
+    return dummy.Next
+}

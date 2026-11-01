@@ -24,9 +24,24 @@ threads and process-only local proxy bypass. An existing Clash HTTP proxy can be
 used for Ollama downloads via checkout `.runtime/download-proxy.json`; the global
 Clash/DNS settings remain untouched. TLS certificate validation is retained.
 
-The stable alias `astra-qwen3:4b` is prepared from an exact explicit Instruct tag;
-do not replace it with the broad `qwen3:4b` tag, which resolved to a thinking-only
-variant during deployment. `scripts/prepare-model.py` checks the manifest digest.
+`config/local-model.json` locks the current `gemma4:12b-it-qat` model and full
+digest. `scripts/prepare-model.py` checks its identity. Existing Qwen weights are
+retained as historical recovery files, never selected or loaded by MT1.
+
+`config/mt1.json` separately defines trusted per-turn allocations and feature
+flags. It does not duplicate model identity or grant memory consent. Normal is
+`think:false`, 4096 context, 768 output; deep is `think:true`, 4096 context,
+2048 output; selected-range summaries use `think:false`, 512 output, no tools or
+memory. Deep resets to normal after one submission. Client messages supply only
+the mode enum and request ID, never arbitrary Ollama options. Native requests
+also disable silent truncation and context shift.
+
+The `memory_enabled` feature flag and SQLite user `enable_memory` must both be
+true for recall. Real user memory remains off unless the user enables it in the
+desktop panel and explicitly accepts a preview. Configuring the feature does
+not adopt any record. Separate backend memory routes use a third private token,
+which cannot accept candidates or approvals. See `CORE_API.md`,
+`MT1_MEMORY_PRIVACY.md`, `MT1_USAGE.md` and `MT1_RECOVERY.md`.
 
 For browser mode, the running backend issues a single-use code in
 `$XDG_RUNTIME_DIR/astra-companion/bootstrap.code`. Open the same host:

@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import fcntl
 import hmac
+import importlib.util
 import os
 import secrets
 import socket
@@ -16,7 +17,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from .core import Core, uid
-from .schemas import Request as ActionRequest, ToolRequest
+from .schemas import (Request as ActionRequest, ToolRequest, MemoryBundleRequest,
+                      MemorySourceRequest, MemoryDraft, MemoryTicketID)
 from .security import CoreError, private_dir, write_secret
 
 
@@ -32,7 +34,7 @@ def envelope(data=None, error=None):
     return {"ok": error is None, "data": data, "error_code": error, "request_id": uid()}
 
 
-def create_app(core: Core, ui_token: str, tools_token: str, *, scheduler=True) -> FastAPI:
+def create_app(core: Core, ui_token: str, tools_token: str, *, scheduler=True, memory_token=None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app):
         async def loop():
@@ -70,8 +72,8 @@ def create_app(core: Core, ui_token: str, tools_token: str, *, scheduler=True) -
     def auth(role):
         def check(request: Request):
             value = request.headers.get("authorization", "")
-            expected = ui_token if role == "ui" else tools_token
-            if not value.startswith("Bearer ") or not hmac.compare_digest(value[7:], expected):
+            expected = {'ui': ui_token, 'tools': tools_token, 'memory': memory_token}[role]
+            if not expected or not value.startswith("Bearer ") or not hmac.compare_digest(value[7:], expected):
                 raise CoreError("FORBIDDEN")
         return check
 
@@ -104,7 +106,44 @@ def create_app(core: Core, ui_token: str, tools_token: str, *, scheduler=True) -
     def tool(body: ToolRequest):
         return envelope(core.call_tool(body.name, body.arguments))
 
+    @app.get('/api/memory/revision', dependencies=[Depends(auth('memory'))])
+    def memory_revision():
+        return envelope(core.memory_api('revision', {}))
+
+    @app.post('/api/memory/bundle', dependencies=[Depends(auth('memory'))])
+    def memory_bundle(body: MemoryBundleRequest):
+        return envelope(core.memory_api('bundle', body.model_dump(exclude_none=True)))
+
+    @app.post('/api/memory/source', dependencies=[Depends(auth('memory'))])
+    def memory_source(body: MemorySourceRequest):
+        return envelope(core.memory_api('source', body.model_dump(exclude_none=True)))
+
+    @app.post('/api/memory/draft', dependencies=[Depends(auth('memory'))])
+    def memory_draft(body: MemoryDraft):
+        return envelope(core.memory_api('draft', body.model_dump(exclude_none=True)))
+
+    @app.post('/api/memory/source/cancel', dependencies=[Depends(auth('memory'))])
+    def memory_cancel(body: MemoryTicketID):
+        return envelope(core.memory_api('cancel', body.model_dump(exclude_none=True)))
+
     return app
+
+
+_mt1_helper = None
+
+
+def load_memory_flags():
+    """Shared trusted config; absent/invalid config fails closed without consent changes."""
+    global _mt1_helper
+    try:
+        if _mt1_helper is None:
+            path = Path(__file__).resolve().parents[4] / 'mt1_runtime.py'
+            spec = importlib.util.spec_from_file_location('astra_core_mt1_config', path)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            _mt1_helper = module
+        return _mt1_helper.load_mt1()
+    except Exception: return {}
 
 
 def main():
@@ -121,20 +160,21 @@ def main():
         if not stat.S_ISSOCK(info.st_mode) or info.st_uid != os.getuid():
             raise SystemExit("Unsafe socket path")
         uds.unlink()
-    ui_token, tools_token = secrets.token_urlsafe(48), secrets.token_urlsafe(48)
+    ui_token, tools_token, memory_token = (secrets.token_urlsafe(48) for _ in range(3))
     write_secret(runtime / "ui.token", ui_token)
     write_secret(runtime / "tools.token", tools_token)
-    core = Core(data_path())
+    write_secret(runtime / 'memory.token', memory_token)
+    core = Core(data_path(), mt1_flags=load_memory_flags)
     sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     sock.bind(str(uds))
     uds.chmod(0o600)
     try:
-        server = uvicorn.Server(uvicorn.Config(create_app(core, ui_token, tools_token), log_level="warning", access_log=False))
+        server = uvicorn.Server(uvicorn.Config(create_app(core, ui_token, tools_token, memory_token=memory_token), log_level="warning", access_log=False))
         server.run(sockets=[sock])
     finally:
         sock.close()
         uds.unlink(missing_ok=True)
-        for path in (runtime / "ui.token", runtime / "tools.token"):
+        for path in (runtime / "ui.token", runtime / "tools.token", runtime / 'memory.token'):
             path.unlink(missing_ok=True)
         os.close(lock_fd)
 

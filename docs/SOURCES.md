@@ -1,0 +1,12 @@
+# MT1 sources and engineering choices
+
+Official protocol facts were checked against these primary sources on 2026-11-01:
+
+- [Ollama Thinking](https://docs.ollama.com/capabilities/thinking): native top-level `think`; separate `message.thinking` and `message.content`. Capability support does not establish local correctness or latency.
+- [Gemma Thinking](https://ai.google.dev/gemma/docs/capabilities/thinking): retain thinking within one user turn's tool continuations; remove it when the next user turn starts. MT1 keeps the field transiently on the trusted backend and never forwards its body to the renderer, TTS, memory, exports or logs.
+- [Pinned Ollama 0.40.13 API types](https://github.com/ollama/ollama/blob/v0.40.13/api/types.go): ChatRequest exposes native `Truncate` and `Shift`. The local executable's behavior was separately verified: a synthetic 17,613-token request with both false was rejected at 4K. See `tests/mt1_native_budget_probe.json`.
+- [Redisson 3.52.0 lock implementation](https://github.com/redisson/redisson/blob/3d8945a7225a8909f5ffa8000e81dab193760e43/redisson/src/main/java/org/redisson/RedissonLock.java) and [base lock](https://github.com/redisson/redisson/blob/3d8945a7225a8909f5ffa8000e81dab193760e43/redisson/src/main/java/org/redisson/RedissonBaseLock.java): the fixed reviewer reference for lease/ownership/watchdog semantics, inherited from the previous acceptance framework. Reviewer reference and previous answers are never supplied to Gemma.
+
+The 4K allocations, 768/2048/512 output caps, 180-second deep deadline, three-call limit, global memory revision, consent/hash gates, SQLite metadata migration, Chinese keyword recall, projection of a single system snapshot and the 512MiB resource guard are project decisions. They are not vendor guarantees. Exact matching tokenization is unavailable in the current integration: estimates are explicitly labeled and calibrated once with factor0.6 against 11 observed Chinese/code/backend prompts, retaining the original raw estimate. The later actual tool continuation measured 1516 estimated versus913 actual; this is empirical evidence, not a universal upper bound. Native no-truncate/no-shift and actual-count guards remain active. No invented tokenizer endpoint is used.
+
+8K is not enabled by this delivery unless a separately recorded qualification meets the task's prerequisite. Technical accuracy, completion, resource safety, software playback and physical user acceptance are reported separately in `MT1_DEPLOY_REPORT.md`.

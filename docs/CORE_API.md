@@ -4,10 +4,14 @@ HTTP over Unix socket, Bearer UI token from `ui.token`. Poll `/api/state` every 
 15s without a UI poll expires pending approvals. UI tokens stay in Electron main.
 All operations return `{ok,data,error_code,request_id}`. `/health` is unauthenticated.
 Tools use a separate token and `/api/tool`; their role cannot use any UI endpoint.
+MT1 adds a third backend-only `memory.token` for the bounded endpoints below;
+neither UI nor tools tokens can use that role.
 
 `GET /api/state` data contains `projects`, `todos`, `reminders`, `memories`,
 `memory_proposals`, `approvals`, `settings`, `study_sessions`, `audit`, `services`,
-`apps`, `focus`. All collections are arrays. Entity IDs are string `id` fields.
+`apps`, `focus`, `memory_revision`, `mt1_memory_enabled`. Collections are arrays;
+the last two fields are integer revision and boolean feature availability.
+Entity IDs are string `id` fields.
 Project objects have `id,path,label`; approvals have `id,action,params,params_hash,
 expires_at,status` (no nonce). Settings include `enable_memory:false`,
 `cloud_enabled:false`, `allow_project_content_to_cloud:false`, `voice_enabled:false`.
@@ -31,12 +35,13 @@ Optional fields are marked `?`. Dates must be ISO8601 with a UTC offset or Z.
 | reminder.create | `{title:string,notify_at:string,idempotency_key?:string}` |
 | reminder.cancel | `{reminder_id:string}` |
 | focus.set | `{mode:'work'|'rest'|'off'}` |
-| memory.propose | `{type:'preference'|'summary',content:string,source?:string}` |
-| memory.accept | `{proposal_id:string}` |
-| memory.reject | `{proposal_id:string}` permanently removes the candidate |
-| memory.update | `{memory_id:string,content:string}` |
-| memory.delete | `{memory_id:string}` |
-| memory.export | `{}` returns `{format:'astra-memory-v1',memories:[...]}`; main handles saveDialog and writes chosen destination |
+| memory.propose | `{type:'preference'|'summary',content,scope?,topic_tags?,expires_at?,replacement_for?}`; Core-generated manual source |
+| memory.proposal.update | `{proposal_id,expected_version,content_hash,content?,scope?,topic_tags?,expires_at?}` creates a new preview version/hash |
+| memory.accept | `{proposal_id,expected_version,content_hash}` MT1 requires all three |
+| memory.reject | `{proposal_id,expected_version?,content_hash?}` permanently removes candidate body |
+| memory.update | `{memory_id,expected_version,content,scope?,topic_tags?,expires_at?}`; main native old/new confirmation |
+| memory.delete | `{memory_id,expected_version}` |
+| memory.export | `{}` returns `{format:'astra-memory-v2',memory_revision,memories:[...]}` in MT1; main handles saveDialog |
 | approval.resolve | `{request_id:string,approve:boolean,params_hash?:string}` |
 | service.allow | `{service_id:string,enabled?:bool}` e.g. `ollama.service` |
 | app.allow | `{app_id:string,enabled?:bool}` e.g. `org.gnome.Calculator.desktop` |
@@ -45,8 +50,17 @@ Optional fields are marked `?`. Dates must be ISO8601 with a UTC offset or Z.
 
 Todo rows have `id,title,due_at,status,created_at`; reminders have
 `id,title,notify_at,status,created_at,notified_at` (`pending/fired/missed/cancelled`).
-Memory rows have `id,type,content,source,created_at,updated_at,allow_cloud:false`;
-proposals add `status:pending/accepted/rejected` and cannot be used as memory.
+MT1 memory rows have `id,type,content,version,status:accepted,source_kind,source_ref,
+source_status,scope,topic_tags,accepted_at,expires_at?,dependency_ids,created_at,
+updated_at,allow_cloud:false`. Scope is `{kind:'personal'}` or
+`{kind:'topic'|'project',id}`. Dependencies are `{id,version}[]`. Proposals add
+`proposal_id` (same as `id`), `status:pending`, `content_hash`,
+`preview_expires_at` and `conflicts:[{id,version,content}]`; pending bodies never
+enter retrieval. Source tickets/private keys are omitted from UI state. New
+source metadata comes from Core or trusted backend, never model claims.
+Legacy v1 fixture/feature-off management remains compatible with its original
+interfaces. See [MT1_MEMORY_PRIVACY.md](MT1_MEMORY_PRIVACY.md) for migration,
+revocation, backup and deletion semantics.
 Study rows have `id,topic,difficulty,source,questions,answers,result,created_at`.
 Questions have `question,reference_answer,explanation,concept,pitfall,bonus`;
 result is `{score,total,items:[{index,correct,answer,reference_answer,explanation}]}`.
@@ -71,9 +85,47 @@ uv run --no-sync --project services/core pytest -q tests/core_security.py tests/
 
 Core creates 0700 XDG data/runtime directories, 0600 SQLite and token files, and
 0600 `core.sock`. Tokens rotate on every start and are removed on graceful exit.
-SQLite uses WAL, schema_migrations v1, bounded entity/audit storage and transactions.
-Upgrades beyond v1 must first back up the database and migrate explicitly; this
-release performs no destructive schema migration or automatic cloud backup.
+SQLite uses WAL, bounded entity/audit storage and transactions. MT1 feature-on
+startup first makes a private consistent SQLite backup, then applies compatible
+schema migration 2 transactionally. Feature-off v1 startup skips it. MT1 never
+changes the user's memory enable setting or replaces the database from a backup.
+
+## MT1 backend memory endpoints
+
+These routes require `Bearer <memory.token>` over the Unix socket. They return
+the same `{ok,data,error_code,request_id}` envelope and reject extra fields.
+They cannot grant, accept, approve, change settings, or expose the full table.
+Schema definitions in `astra_core/schemas.py` are authoritative.
+
+| endpoint | body / data |
+|---|---|
+| GET `/api/memory/revision` | data `{memory_revision,enabled,feature_enabled}` |
+| POST `/api/memory/bundle` | `{query,session_id,topic_tags?:[],project_ids?:[],budget_tokens?:384}` → `{memory_revision,enabled,feature_enabled,items:[],budget:{limit,estimated_tokens,estimated:true}}` |
+| POST `/api/memory/source` | `{source_kind:'user_message'|'chat_summary',session_id,request_id,message_refs:[{id,kind:'user_statement'|'assistant_final_unverified'|'verified_tool_result',receipt_id?}],selection_hash,content_hash?,scope?,topic_tags?:[],dependency_ids?:[{id,version}]}` → `{ticket_id,expires_at,memory_revision}` |
+| POST `/api/memory/draft` | `{ticket_id,content}` → pending proposal with exact preview version/hash |
+| POST `/api/memory/source/cancel` | `{ticket_id}` → `{cancelled:true,pending_proposal_removed:boolean}` |
+
+`selection_hash` and `content_hash` are lower-case SHA256 hex. A user-message
+ticket requires one user statement and a matching exact-body content hash.
+Backend verifies server-ID ownership and selection before registering. A summary
+ticket may reference only selected ledger entries; it never proves a model claim
+true. Draft source/scope are ticket-bound, tickets are one use and expire after
+five minutes. Cancel also erases a pending draft already submitted under that
+ticket, without touching an independently accepted formal record.
+
+Bundle item: `{id,version,type,short_content,source_kind,source_status,scope,reason,
+truncated}`. Body limit is 160 characters/item; at most one generic learning
+style plus four related items. Budget counts metadata too, defaults to384, is
+zero for summaries, and permits512 only with 8K qualification. No full source_ref
+is copied into prompt. `enabled` requires both feature availability and the
+user's SQLite consent setting. A disabled/invalid feature returns an empty
+bundle; configured MCP `memory_list` also stays empty. Formal correction,
+deletion, expiry, disable and scope changes advance revision and invalidate
+dependent derived summaries. Stable errors additionally include
+`MEMORY_FEATURE_DISABLED`, `VERSION_CONFLICT`, `PREVIEW_CHANGED`, `STALE_PROPOSAL`,
+`STALE_SOURCE`, `SOURCE_CONTENT_CHANGED`, `SOURCE_UNTRUSTED`,
+`SOURCE_SCOPE_BOUND`, `SCOPE_UNAUTHORIZED`, `SENSITIVE_MEMORY_REJECTED` and
+`PERMISSION_IS_NOT_MEMORY`.
 
 `POST /api/tool` uses tools.token with `{name,arguments}`. Registered tools are
 `system_snapshot`, `project_roots`, `project_list`, `project_read`, `project_search`, `service_status`,
