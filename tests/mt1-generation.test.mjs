@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+const exports = {};
+vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../src/renderer/src/utils/generation-session.ts', import.meta.url), 'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports});
+const enabled={enabled:true,memory_enabled:true,thinking_enabled:true};
+const session=()=>{const s=new exports.GenerationSession();s.setFeatures(enabled);return s;};
+test('T02 mode defaults normal, deep is one-shot and untrusted enums cannot become options',()=>{
+  const s=session();assert.equal(s.getSnapshot().selection,'normal');s.select('deep');
+  const first=s.begin('request-one');assert.equal(first.mode,'deep');assert.equal(s.getSnapshot().selection,'normal');
+  assert.throws(()=>s.select({think:true,options:{num_ctx:8192}}),/INVALID_GENERATION_MODE/);
+  assert.throws(()=>s.begin('request-two'),/GENERATION_BUSY/);
+  s.receiveState({request_id:'request-one',mode:'deep',state:'completed'});
+  assert.equal(s.begin('request-two').mode,'normal');
+});
+test('C03 feature flags are separate and do not modify user consent or enable deep by memory alone',()=>{
+  const s=new exports.GenerationSession();assert.throws(()=>s.select('deep'),/THINKING_DISABLED/);
+  s.setFeatures({enabled:true,memory_enabled:true,thinking_enabled:false});
+  assert.throws(()=>s.select('deep'),/THINKING_DISABLED/);assert.equal(s.begin('summary-one','summary').mode,'summary');
+  assert.equal('enable_memory' in s.getSnapshot(),false);
+});
+test('T04/T05 only actual bound phase updates show thinking and no thinking body is retained',()=>{
+  const s=session();s.begin('current');assert.equal(s.getSnapshot().active.state,'submitted');
+  assert.equal(s.receiveState({request_id:'wrong',mode:'normal',state:'thinking'}),false);
+  assert.equal(s.receiveState({request_id:'current',mode:'deep',state:'thinking'}),false);
+  assert.equal(s.receiveState({request_id:'current',mode:'normal',state:'thinking',thinking:'PRIVATE_SENTINEL',elapsed_seconds:2}),true);
+  assert.equal(JSON.stringify(s.getSnapshot()).includes('PRIVATE_SENTINEL'),false);
+  assert.equal(s.getSnapshot().active.state,'thinking');
+});
+test('T10 local stop blocks content but holds the slot until a backend terminal state',()=>{
+  const s=session();s.begin('old');assert.equal(s.stopRequested(),'old');assert.equal(s.accepts('old'),false);
+  assert.throws(()=>s.begin('new'),/GENERATION_BUSY/);
+  assert.equal(s.receiveState({request_id:'old',mode:'normal',state:'answering'}),false);
+  assert.equal(s.receiveState({request_id:'old',mode:'normal',state:'cancelled'}),true);
+  s.begin('new');assert.equal(s.accepts('new'),true);
+  assert.equal(s.receiveState({request_id:'old',mode:'normal',state:'completed'}),false);
+});
+test('M11/M16 captured-old-revision invalidation clears references and rejects late output',()=>{
+  const s=session();s.revisionChanged(7);s.begin('active');
+  s.receiveBundle({request_id:'active',memory_revision:7,enabled:true,items:[{id:'memory-one',version:1,short_content:'PRIVATE_MEMORY',source_kind:'manual',scope:{kind:'personal'},reason:'topic match'}]});
+  assert.equal(s.getSnapshot().bundle.items[0].content,'PRIVATE_MEMORY');
+  assert.equal(s.invalidated({request_id:'active',memory_revision:7,reason_code:'MEMORY_REVISION_CHANGED'}),true);
+  assert.equal(s.getSnapshot().bundle.invalidated,true);assert.equal(s.getSnapshot().bundle.items.length,0);assert.equal(s.accepts('active'),false);
+  assert.equal(s.receiveBundle({request_id:'active',memory_revision:7,enabled:true,items:[]}),false);
+  assert.throws(()=>s.begin('new'),/GENERATION_BUSY/);
+  assert.equal('inputText' in s.getSnapshot(),false); // The unsent editor belongs to its existing hook.
+});
+test('M13 authority is server IDs, user statements and unverified assistant finals only',()=>{
+  const s=session();s.begin('turn');
+  assert.equal(s.receiveTranscript({request_id:'turn',message_id:'u1',role:'user',source_kind:'user_statement',content:'my statement'}),true);
+  assert.equal(s.receiveTranscript({request_id:'turn',message_id:'a1',role:'assistant',source_kind:'verified_user_fact',content:'fake fact'}),false);
+  assert.equal(s.receiveTranscript({request_id:'turn',message_id:'a1',role:'assistant',source_kind:'assistant_final_unverified',content:'a guess'}),true);
+  s.revisionChanged(1);s.revisionChanged(2);
+  assert.equal(s.getSnapshot().transcript.length,1);assert.equal(s.getSnapshot().transcript[0].role,'user');
+});
+test('M04 candidates require a tracked request and exact hash/version metadata, not automatic consent',()=>{
+  const s=session();const candidate={request_id:'remember',proposal_id:'p1',content_hash:'a'.repeat(64),version:1,content:'draft',memory_revision:0};
+  assert.equal(s.receiveCandidate(candidate),false);s.trackCandidateOperation('remember');
+  assert.equal(s.receiveCandidate({...candidate,content_hash:'forged'}),false);
+  assert.equal(s.receiveCandidate(candidate),true);assert.equal('accepted' in s.getSnapshot().candidate,false);
+  s.revisionChanged(1);s.revisionChanged(2);assert.equal(s.getSnapshot().candidate,null);
+  assert.equal(s.receiveCandidate(candidate),false);
+});
+test('M16 bundle contains only filtered actual short entries and reports unavailable separately',()=>{
+  const s=session();s.begin('request');
+  s.receiveBundle({request_id:'request',memory_revision:1,enabled:false,items:[],error_code:'MEMORY_UNAVAILABLE',budget:{limit:384,estimated_tokens:0,estimated:true}});
+  assert.equal(s.getSnapshot().bundle.error_code,'MEMORY_UNAVAILABLE');assert.equal(s.getSnapshot().bundle.enabled,false);
+  assert.equal(s.getSnapshot().bundle.items.length,0);
+});
+test('M16 idle global revision clears a completed request bundle in every window',()=>{
+  const s=session();s.begin('finished');s.receiveBundle({request_id:'finished',memory_revision:4,enabled:true,items:[{id:'m1',version:1,short_content:'old',source_kind:'manual',scope:{kind:'personal'},reason:'match'}]});
+  s.receiveState({request_id:'finished',mode:'normal',state:'completed',final_content_seen:true});
+  assert.equal(s.revisionChanged(5),true);assert.equal(s.getSnapshot().bundle.items.length,0);assert.equal(s.getSnapshot().bundle.invalidated,true);
+});
+test('T09 no-final budget outcome is backend metadata, not guessed from answer wording',()=>{
+  const s=session();s.select('deep');s.begin('thinking');
+  s.receiveState({request_id:'thinking',mode:'deep',state:'thinking',memory_revision:3});
+  s.receiveState({request_id:'thinking',mode:'deep',state:'budget_exceeded',final_content_seen:false,elapsed_seconds:71});
+  assert.equal(s.getSnapshot().active.final_content_seen,false);assert.equal(s.getSnapshot().active.state,'budget_exceeded');assert.equal(s.isBusy(),false);
+});

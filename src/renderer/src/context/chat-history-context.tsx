@@ -16,7 +16,7 @@ interface ChatHistoryState {
   appendHumanMessage: (content: string) => void;
   appendAIMessage: (content: string, name?: string, avatar?: string) => void;
   appendOrUpdateToolCallMessage: (toolMessageData: Partial<Message>) => void; // Accept partial data
-  setMessages: (messages: Message[]) => void; // Use the unified Message type
+  setMessages: (messages: Message[] | ((previous:Message[])=>Message[])) => void;
   setHistoryList: (
     value: HistoryInfo[] | ((prev: HistoryInfo[]) => HistoryInfo[])
   ) => void;
@@ -117,7 +117,7 @@ export function ChatHistoryProvider({ children }: { children: React.ReactNode })
   const appendOrUpdateToolCallMessage = useCallback((toolMessageData: Partial<Message>) => {
     // Ensure required fields for a tool call are present
     if (!toolMessageData.tool_id || !toolMessageData.tool_name || !toolMessageData.status || !toolMessageData.timestamp) {
-      console.error('Incomplete tool message data received:', toolMessageData);
+      console.error('Incomplete local tool message metadata.');
       return;
     }
 

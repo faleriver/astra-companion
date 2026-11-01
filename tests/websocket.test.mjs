@@ -50,3 +50,10 @@ test('server capacity and authentication closes produce bounded diagnostic codes
 test('a remote destination is rejected before creating a WebSocket', () => {
   const h = setup(); h.service.connect('wss://attacker.invalid/client-ws'); assert.equal(h.sockets.length, 0);
 });
+test('T05 a thinking body never reaches frontend subscribers while phase metadata still does', () => {
+  const h=setup();const received=[];h.service.onMessage((event)=>received.push(event));h.service.connect(h.url);h.sockets[0].open();
+  for(const payload of [{type:'audio',thinking:'PRIVATE_SENTINEL',display_text:{text:'bad'}},{type:'response',message:{thinking:'PRIVATE_SENTINEL',content:'bad'}}]) h.sockets[0].onmessage({data:JSON.stringify(payload)});
+  assert.equal(received.length,0);
+  h.sockets[0].onmessage({data:JSON.stringify({type:'generation-state',request_id:'fixture',mode:'deep',state:'thinking',elapsed_seconds:1})});
+  assert.equal(received.length,1);assert.equal(received[0].state,'thinking');assert.equal(JSON.stringify(received).includes('PRIVATE_SENTINEL'),false);
+});

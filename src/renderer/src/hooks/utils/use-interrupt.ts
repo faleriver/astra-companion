@@ -4,18 +4,18 @@ import { useChatHistory } from '@/context/chat-history-context';
 import { audioTaskQueue } from '@/utils/task-queue';
 import { useSubtitle } from '@/context/subtitle-context';
 import { useAudioTask } from './use-audio-task';
+import { generationSession } from '@/utils/generation-session';
 
 export const useInterrupt = () => {
-  const { aiState, setAiState } = useAiState();
+  const { setAiState } = useAiState();
   const { sendMessage } = useWebSocket();
-  const { fullResponse, clearResponse } = useChatHistory();
+  const { clearResponse } = useChatHistory();
   // const { currentModel } = useLive2DModel();
-  const { subtitleText, setSubtitleText } = useSubtitle();
+  const { setSubtitleText } = useSubtitle();
   const { stopCurrentAudioAndLipSync } = useAudioTask();
 
   const interrupt = (sendSignal = true) => {
-    if (aiState !== 'thinking-speaking') return;
-    console.log('Interrupting conversation chain');
+    const requestId=generationSession.stopRequested();
 
     window.dispatchEvent(new Event('astra-stop-audio'));
     stopCurrentAudioAndLipSync();
@@ -24,19 +24,17 @@ export const useInterrupt = () => {
 
     setAiState('interrupted');
 
-    if (sendSignal) {
+    if (sendSignal && requestId) {
       sendMessage({
         type: 'interrupt-signal',
-        text: fullResponse,
+        request_id:requestId || undefined,
+        text: '',
       });
     }
 
     clearResponse();
 
-    if (subtitleText === 'Thinking...') {
-      setSubtitleText('');
-    }
-    console.log('Interrupted!');
+    setSubtitleText('');
   };
 
   return { interrupt };

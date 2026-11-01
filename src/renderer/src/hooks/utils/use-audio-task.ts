@@ -9,8 +9,9 @@ import { useLive2DExpression } from '@/hooks/canvas/use-live2d-expression';
 import { voiceOutputEnabled } from '@/utils/voice-output';
 import { localAudioPlayback } from '@/utils/audio-playback';
 import { reportAudioDiagnostic } from '@/utils/audio-diagnostics';
+import { generationSession } from '@/utils/generation-session';
 import { toaster } from '@/components/ui/toaster';
-interface AudioTaskOptions { audioBase64: string; volumes: number[]; sliceLength: number; displayText?: DisplayText | null; expressions?: string[] | number[] | null; speaker_uid?: string; forwarded?: boolean; }
+interface AudioTaskOptions { audioBase64: string; volumes: number[]; sliceLength: number; displayText?: DisplayText | null; expressions?: string[] | number[] | null; speaker_uid?: string; forwarded?: boolean; requestId?: string; }
 export const useAudioTask = () => {
   const { aiState, backendSynthComplete, setBackendSynthComplete } = useAiState();
   const { setSubtitleText } = useSubtitle(); const { appendResponse, appendAIMessage } = useChatHistory();
@@ -24,6 +25,7 @@ export const useAudioTask = () => {
     return () => { window.removeEventListener('astra-stop-audio', stop); window.removeEventListener('astra-mute-audio', mute); window.removeEventListener('astra-backend-offline', stop); stop(); };
   }, []);
   const handleAudioPlayback = async (options: AudioTaskOptions) => {
+    if(options.requestId && !generationSession.accepts(options.requestId)) return;
     if (state.current.aiState === 'interrupted') return;
     const { audioBase64, displayText, expressions, forwarded } = options;
     if (displayText) {
@@ -35,7 +37,7 @@ export const useAudioTask = () => {
     const adapter = (window as any).getLAppAdapter?.();
     if (adapter && expressions?.[0] !== undefined) setExpression(expressions[0], adapter);
     await localAudioPlayback.play(audioBase64, {
-      enabled: voiceOutputEnabled,
+      enabled: () => voiceOutputEnabled() && (!options.requestId || generationSession.accepts(options.requestId)),
       report: reportAudioDiagnostic,
       onPlaying: (buffer) => Boolean(model?._wavFileHandler?.startBuffer(buffer)),
       onStop: () => { model?._wavFileHandler?.releasePcmData(); if (model?._wavFileHandler) model._wavFileHandler._lastRms = 0; },
@@ -44,7 +46,8 @@ export const useAudioTask = () => {
   };
   useEffect(() => {
     let alive = true;
-    if (backendSynthComplete) void audioTaskQueue.waitForCompletion().then(() => { if (alive) { sendMessage({ type: 'frontend-playback-complete' }); setBackendSynthComplete(false); } });
+    const requestId=generationSession.getSnapshot().active?.request_id;
+    if (backendSynthComplete) void audioTaskQueue.waitForCompletion().then(() => { if (alive) { if(!requestId || generationSession.accepts(requestId)) sendMessage({ type: 'frontend-playback-complete',request_id:requestId }); setBackendSynthComplete(false); } });
     return () => { alive = false; };
   }, [backendSynthComplete, sendMessage, setBackendSynthComplete]);
   const addAudioTask = async (options: AudioTaskOptions) => { if (state.current.aiState !== 'interrupted') audioTaskQueue.addTask(() => handleAudioPlayback(options)); };

@@ -20,6 +20,7 @@ import { AiState, useAiState } from "@/context/ai-state-context";
 import { useGroup } from '@/context/group-context';
 import { useInterrupt } from '@/hooks/utils/use-interrupt';
 import { useBrowser } from '@/context/browser-context';
+import { generationSession } from '@/utils/generation-session';
 
 function WebSocketHandler({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
@@ -91,10 +92,37 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
 
   const handleWebSocketMessage = useCallback((message: MessageEvent) => {
     // Do not log full chat, audio or tool results.
+    const value=message as unknown as Record<string,unknown>;
+    if(['audio','tool_call_status','backend-synth-complete','force-new-message','conversation-chain-end','user-input-transcription','interrupt-signal'].includes(message.type) && !generationSession.accepts(message.request_id)) return;
+    if(message.type === 'control' && message.text?.startsWith('conversation-chain-') && !generationSession.accepts(message.request_id)) return;
+    if(message.type === 'full-text' && generationSession.getSnapshot().active && !generationSession.accepts(message.request_id)) return;
 
     switch (message.type) {
       case 'ac1-status':
+        generationSession.setFeatures(message.mt1);
         window.dispatchEvent(new CustomEvent('astra-backend-status', { detail: message }));
+        break;
+      case 'generation-state':
+        if(generationSession.receiveState(value) && ['completed','cancelled','timeout','budget_exceeded','incomplete','error'].includes(message.state || '')) {
+          if(!audioTaskQueue.hasTask()) setAiState('idle');
+          if(message.state === 'budget_exceeded') toaster.create({title:message.final_content_seen === false ? message.mode === 'deep' ? '本次思考达到预算，尚未形成最终答案' : '本轮达到预算，尚未形成最终答案' : '最终回答不完整（达到预算）',type:'warning',duration:12000});
+        }
+        break;
+      case 'memory-bundle':
+        generationSession.receiveBundle(value);
+        break;
+      case 'memory-invalidated':
+        if(generationSession.invalidated(value)) window.dispatchEvent(new Event('astra-memory-invalidated'));
+        break;
+      case 'memory-revision':
+        if(generationSession.revisionChanged(message.memory_revision)) window.dispatchEvent(new Event('astra-memory-invalidated'));
+        break;
+      case 'transcript-entry':
+        generationSession.receiveTranscript(value);
+        break;
+      case 'summary-candidate':
+      case 'memory-candidate':
+        generationSession.receiveCandidate(value);
         break;
       case 'control':
         if (message.text) {
@@ -124,7 +152,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         setAiState('idle');
         break;
       case 'full-text':
-        if (message.text) {
+        if (message.text && message.text !== 'Thinking...') {
           setSubtitleText(message.text);
         }
         break;
@@ -163,6 +191,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
             displayText: message.display_text || null,
             expressions: message.actions?.expressions || null,
             forwarded: message.forwarded || false,
+            requestId:message.request_id,
           });
         }
         break;
@@ -177,6 +206,8 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         });
         break;
       case 'new-history-created':
+        generationSession.resetSession();
+        window.dispatchEvent(new Event('astra-stop-audio'));
         setAiState('idle');
         setSubtitleText(t('notification.newConversation'));
         // No need to open mic here
@@ -220,7 +251,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         break;
       case 'error':
         toaster.create({
-          title: message.message,
+          title: message.reason_code || '本机请求未完成，请查看当前阶段或重试',
           type: 'error',
           duration: 2000,
         });
@@ -290,6 +321,20 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     wsService.connect(wsUrl);
   }, [wsUrl]);
+  useEffect(() => {
+    const clearPending = () => {
+      window.dispatchEvent(new Event('astra-stop-audio'));
+      setSubtitleText('');clearResponse();setBackendSynthComplete(false);
+    };
+    const invalidate = () => {
+      clearPending();
+      setMessages((previous) => previous.map((row) => row.role === 'ai' ? {...row,memory_invalidated:true} : row));
+    };
+    const offline = () => {generationSession.failed();clearPending();};
+    window.addEventListener('astra-memory-invalidated',invalidate);
+    window.addEventListener('astra-backend-offline',offline);
+    return () => {window.removeEventListener('astra-memory-invalidated',invalidate);window.removeEventListener('astra-backend-offline',offline);};
+  }, [setSubtitleText,clearResponse,setBackendSynthComplete,setMessages]);
 
   useEffect(() => {
     const stateSubscription = wsService.onStateChange((state) => { setWsState(state); setWsError(wsService.getLastError()); });

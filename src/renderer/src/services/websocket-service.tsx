@@ -35,6 +35,9 @@ export interface Message {
   timestamp: string;
   name?: string;
   avatar?: string;
+  request_id?: string;
+  memory_revision?: number;
+  memory_invalidated?: boolean;
 
   // Fields for different message types (make optional)
   type?: 'text' | 'tool_call_status'; // Add possible types, default to 'text' if omitted
@@ -50,6 +53,22 @@ export interface Actions {
 }
 
 export interface MessageEvent {
+  request_id?: string;
+  mode?: 'normal' | 'deep' | 'summary';
+  state?: string;
+  elapsed_seconds?: number;
+  profile_revision?: number | string;
+  memory_revision?: number;
+  reason_code?: string;
+  final_content_seen?: boolean;
+  mt1?: {enabled:boolean;memory_enabled:boolean;thinking_enabled:boolean;profile_revision?:number};
+  items?: unknown[];
+  message_id?: string;
+  role?: 'user' | 'assistant';
+  source_kind?: string;
+  proposal_id?: string;
+  content_hash?: string;
+  version?: number;
   tool_id: any;
   tool_name: any;
   name: any;
@@ -157,7 +176,11 @@ class WebSocketService {
       };
       socket.onmessage = (event) => {
         if (this.ws !== socket) return;
-        try { this.messageSubject.next(JSON.parse(event.data)); }
+        try {
+          const parsed=JSON.parse(event.data);
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || Object.prototype.hasOwnProperty.call(parsed,'thinking') || (parsed.message && typeof parsed.message === 'object' && Object.prototype.hasOwnProperty.call(parsed.message,'thinking'))) { console.warn('Rejected unsafe local event envelope.'); return; }
+          this.messageSubject.next(parsed);
+        }
         catch { console.error('Invalid local WebSocket response.'); }
       };
       socket.onclose = (event) => {
@@ -180,6 +203,7 @@ class WebSocketService {
   sendMessage(message: object) {
     if (this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(message));
+      return true;
     } else {
       console.warn('WebSocket is not open. Message not sent.');
       toaster.create({
@@ -187,6 +211,7 @@ class WebSocketService {
         type: 'error',
         duration: 2000,
       });
+      return false;
     }
   }
 

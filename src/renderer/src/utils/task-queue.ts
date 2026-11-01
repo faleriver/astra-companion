@@ -48,8 +48,8 @@ export class TaskQueue {
       try {
         await taskPromise;
         await new Promise(resolve => setTimeout(resolve, this.taskInterval));
-      } catch (error) {
-        console.error('Task Queue Error', error);
+      } catch {
+        console.error('Local queued task failed.');
       } finally {
         if (epoch !== this.epoch) return;
         this.activeTasks.delete(taskPromise);

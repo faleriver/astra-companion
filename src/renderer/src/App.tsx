@@ -128,7 +128,7 @@ function AppContent(): JSX.Element {
               </Box>
               <Box
                 position="absolute"
-                bottom={isFooterCollapsed ? "39px" : "185px"}
+                bottom={isFooterCollapsed ? "39px" : "235px"}
                 left="50%"
                 transform="translateX(-50%)"
                 zIndex={10}

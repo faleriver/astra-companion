@@ -100,7 +100,7 @@ function ChatHistoryPanel(): JSX.Element {
                     key={msg.id}
                     model={{
                       type: 'text', // Untrusted chat/tool text must never be rendered as HTML.
-                      message: msg.content,
+                      message: msg.memory_invalidated ? `[记忆已变化；此旧回答仅作可见历史，不自动回灌]\n${msg.content}` : msg.content,
                       sentTime: msg.timestamp,
                       sender: msg.role === 'ai'
                         ? (msg.name || confName || 'AI')

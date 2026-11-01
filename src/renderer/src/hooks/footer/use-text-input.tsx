@@ -1,20 +1,19 @@
 import { useState } from 'react';
 import { useWebSocket } from '@/context/websocket-context';
 import { useAiState } from '@/context/ai-state-context';
-import { useInterrupt } from '@/components/canvas/live2d';
 import { useChatHistory } from '@/context/chat-history-context';
 import { useVAD } from '@/context/vad-context';
-import { useMediaCapture } from '@/hooks/utils/use-media-capture';
+import { generationSession } from '@/utils/generation-session';
+import { wsService } from '@/services/websocket-service';
+import { toaster } from '@/components/ui/toaster';
 
 export function useTextInput() {
   const [inputText, setInputText] = useState('');
   const [isComposing, setIsComposing] = useState(false);
   const wsContext = useWebSocket();
-  const { aiState, setAiState } = useAiState();
-  const { interrupt } = useInterrupt();
+  const { setAiState } = useAiState();
   const { appendHumanMessage } = useChatHistory();
   const { stopMic, autoStopMic } = useVAD();
-  const { captureAllMedia } = useMediaCapture();
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setInputText(e.target.value);
@@ -22,18 +21,18 @@ export function useTextInput() {
 
   const handleSend = async () => {
     if (!inputText.trim() || !wsContext) return;
-    if (aiState === 'thinking-speaking') {
-      interrupt();
-    }
-
-    const images = await captureAllMedia();
-
-    appendHumanMessage(inputText.trim());
-    wsContext.sendMessage({
+    if(wsService.getCurrentState() !== 'OPEN') {toaster.create({title:'请先连接本机对话服务；草稿已保留',type:'error'});return;}
+    if(generationSession.isBusy()) {toaster.create({title:'本轮仍在进行，请先停止并等待后端确认释放；草稿已保留',type:'info'});return;}
+    const request=generationSession.begin(crypto.randomUUID());
+    window.dispatchEvent(new Event('astra-stop-audio'));
+    const sent=wsService.sendMessage({
       type: 'text-input',
       text: inputText.trim(),
-      images,
+      mode:request.mode,
+      request_id:request.request_id,
     });
+    if(!sent){generationSession.failed('BACKEND_OFFLINE');return;}
+    appendHumanMessage(inputText.trim());
 
     setAiState('thinking-speaking');
     if (autoStopMic) stopMic();

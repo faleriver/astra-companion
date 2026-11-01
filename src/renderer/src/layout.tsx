@@ -52,7 +52,7 @@ export const layoutStyles = {
   },
   footer: {
     width: '100%',
-    height: { base: '170px', md: '170px' },
+    height: { base: '220px', md: '220px' },
     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
     willChange: 'transform',
     position: 'relative',

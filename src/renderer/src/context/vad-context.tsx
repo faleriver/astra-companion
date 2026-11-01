@@ -4,6 +4,7 @@ import { wsService } from '@/services/websocket-service';
 import { useAiState } from './ai-state-context';
 import { audioTaskQueue } from '@/utils/task-queue';
 import { toaster } from '@/components/ui/toaster';
+import { generationSession } from '@/utils/generation-session';
 export interface VADSettings { positiveSpeechThreshold: number; negativeSpeechThreshold: number; redemptionFrames: number; }
 interface VADState {
   autoStopMic: boolean; micOn: boolean; setMicOn(value: boolean): void; setAutoStopMic(value: boolean): void;
@@ -87,8 +88,9 @@ export function VADProvider({ children }: { children: ReactNode }) {
       stage = 'consent'; report(stage);
       const consent = window.astra ? await window.astra.microphoneConsent(true) : window.confirm('为本次语音输入启用麦克风？点击结束后才发送给当前本机对话服务。');
       if (!consent || thisGeneration !== generation.current) { report('idle', 'CANCELLED'); return; }
-      if (aiStateRef.current === 'thinking-speaking') {
-        wsService.sendMessage({ type: 'interrupt-signal', text: '' });
+      if (aiStateRef.current === 'thinking-speaking' || generationSession.isBusy()) {
+        const requestId=generationSession.stopRequested();
+        if(requestId) wsService.sendMessage({ type: 'interrupt-signal',request_id:requestId,text: '' });
         audioTaskQueue.clearQueue(); window.dispatchEvent(new Event('astra-mute-audio'));
       }
       stage = 'device'; report(stage);

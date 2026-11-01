@@ -6,10 +6,14 @@ import { wsService } from '@/services/websocket-service';
 import './astra-panel.css';
 import ModelStatus from './model-status';
 import { setVoiceOutputEnabled } from '@/utils/voice-output';
+import MemoryPanel from './memory-panel';
+import { generationSession } from '@/utils/generation-session';
+import { useGenerationSession } from '@/hooks/utils/use-generation-session';
 
 const emptyState: AstraState = { projects: [], todos: [], reminders: [], memories: [], memory_proposals: [], approvals: [], settings: {}, study_sessions: [], audit: [], services: [], apps: [], focus: 'off' };
 const names = ['总览', '权限', '待办', '记忆', '学习', '审批'] as const;
 const errors: Record<string, string> = { CORE_OFFLINE: '本地核心服务未连接，请启动 Core 后重试', BACKEND_OFFLINE: '对话服务未连接', MEMORY_DISABLED: '请先开启长期记忆', NO_UI: '审批界面离线', CANCELLED: '已取消', EXPIRED: '请求已过期', STALE_APPROVAL: '请求已变化或过期，请刷新', FORBIDDEN: '此操作未授权', INVALID_PARAMS: '参数格式有误', PATH_DENIED: '此目录不可授权', LIMIT_EXCEEDED: '内容超过限制' };
+Object.assign(errors,{MEMORY_FEATURE_DISABLED:'记忆增强特性已关闭；现有记录保留',VERSION_CONFLICT:'版本已改变，请重新读取并预览',PREVIEW_CHANGED:'候选已修改，请重新预览当前版本',STALE_PROPOSAL:'候选已变化或失效，请重新预览',STALE_MEMORY:'记忆已变化，请重新读取后更正',STALE_SOURCE:'来源范围已失效，请重新选择',SOURCE_SCOPE_BOUND:'来源绑定的作用域不可扩大',SCOPE_UNAUTHORIZED:'此项目范围未获授权',SENSITIVE_MEMORY_REJECTED:'检测到敏感内容，未创建记忆',PERMISSION_IS_NOT_MEMORY:'授权与审批规则不能保存为可执行记忆'});
 const stamp = (text: any) => text ? new Date(text).toLocaleString('zh-CN') : '未设置';
 const pretty = (data: unknown) => JSON.stringify(data, null, 2);
 
@@ -22,13 +26,11 @@ export default function AstraPanel(): JSX.Element | null {
   const [backend, setBackend] = useState<Row>({});
   const [snapshot, setSnapshot] = useState<Row>({});
   const [notice, setNotice] = useState('');
-  const [editor, setEditor] = useState<{ kind: 'todo' | 'memory'; id: string; value: string } | null>(null);
+  const [editor, setEditor] = useState<{ kind: 'todo'; id: string; value: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [details, setDetails] = useState('');
   const [title, setTitle] = useState('');
   const [notifyAt, setNotifyAt] = useState('');
-  const [memoryText, setMemoryText] = useState('');
-  const [memoryType, setMemoryType] = useState('preference');
   const [serviceId, setServiceId] = useState('');
   const [appId, setAppId] = useState('');
   const [topic, setTopic] = useState('Java');
@@ -37,32 +39,44 @@ export default function AstraPanel(): JSX.Element | null {
   const { mode, setMode } = useMode();
   const [wsState, setWsState] = useState(wsService.getCurrentState());
   const pending = state.approvals.filter((p) => p.status === 'pending');
+  const generation = useGenerationSession();
+  const applyCoreState = useCallback((data:AstraState,readStartedAt:number) => {
+    setState(data); setVoiceOutputEnabled(Boolean(data.settings.voice_enabled));
+    window.dispatchEvent(new CustomEvent('astra-focus', {detail:data.focus}));
+    if (generationSession.revisionChanged(data.memory_revision)) window.dispatchEvent(new Event('astra-memory-invalidated'));
+    const candidate=generationSession.getSnapshot().candidate;
+    if(candidate && candidate.received_at_ms < readStartedAt && !data.memory_proposals.some((row) => row.id === candidate.proposal_id && row.status === 'pending')) generationSession.clearCandidate();
+  }, []);
 
   const refresh = useCallback(async () => {
     if (!api) return;
-    const result = await api.state();
+    const readStartedAt=Date.now();const result = await api.state();
     setConnected(result.ok);
-    if (result.ok && result.data) { setState(result.data); setVoiceOutputEnabled(Boolean(result.data.settings.voice_enabled)); window.dispatchEvent(new CustomEvent('astra-focus', { detail: result.data.focus })); }
-  }, [api]);
+    if (result.ok && result.data) applyCoreState(result.data,readStartedAt);
+  }, [api,applyCoreState]);
   useEffect(() => {
     if (!api) return;
     let alive = true;
     const poll = async () => {
-      const result = await api.state();
+      const readStartedAt=Date.now();const result = await api.state();
       if (!alive) return;
       setConnected(result.ok);
       if (result.ok && result.data) {
-        setState(result.data);
-        setVoiceOutputEnabled(Boolean(result.data.settings.voice_enabled));
-        window.dispatchEvent(new CustomEvent('astra-focus', { detail: result.data.focus }));
+        applyCoreState(result.data,readStartedAt);
       }
       const status = await api.backendStatus();
-      if (alive) setBackend(status.ok ? status.data : {});
+      if (alive) {setBackend(status.ok ? status.data : {});if(status.ok)generationSession.setFeatures(status.data?.mt1);}
     };
     void poll(); const timer = window.setInterval(() => void poll(), 3000);
     const ws = wsService.onStateChange(setWsState);
     return () => { alive = false; clearInterval(timer); ws.unsubscribe(); };
-  }, [api]);
+  }, [api,applyCoreState]);
+  useEffect(() => {
+    const openMemory = () => {setOpen(true);setTab('记忆');};
+    window.addEventListener('astra-open-memory',openMemory);
+    return () => window.removeEventListener('astra-open-memory',openMemory);
+  }, []);
+  useEffect(() => {if(generation.candidate){setOpen(true);setTab('记忆');void refresh();}}, [generation.candidate?.proposal_id,generation.candidate?.version,refresh]);
   useEffect(() => { if (pending.length) { setOpen(true); setTab('审批'); } }, [pending.map((p) => p.id).join(',')]);
   const run = async (promise: Promise<Result>, showDetails = false) => {
     setBusy(true); setNotice('处理中…');
@@ -84,7 +98,7 @@ export default function AstraPanel(): JSX.Element | null {
       <div role="status" className={`astra-status ${connected ? '' : 'offline'}`}>{connected ? '● 核心服务在线' : '○ 核心服务离线'} · 对话 {wsState === 'OPEN' ? '在线' : '离线'}<button onClick={() => { void refresh(); wsService.connect('ws://127.0.0.1:12393/client-ws'); }}>重连</button></div>
       {notice && <p className="astra-notice" role="alert">{notice}</p>}
       <div className="astra-body">
-        {editor && <section aria-label="编辑内容"><h3>{editor.kind === 'todo' ? '修改待办' : '更正记忆'}</h3><textarea aria-label="编辑后的内容" value={editor.value} maxLength={editor.kind === 'todo' ? 300 : 4000} onChange={(e) => setEditor({ ...editor, value: e.target.value })} /><div className="astra-row"><button disabled={!editor.value.trim() || busy} onClick={(e) => click(e, () => { const item = editor; void run(item.kind === 'todo' ? api.updateTodo({ todo_id: item.id, title: item.value.trim() }) : api.updateMemory({ memory_id: item.id, content: item.value.trim() })); setEditor(null); })}>保存更改</button><button onClick={() => setEditor(null)}>取消</button></div></section>}
+        {editor && <section aria-label="编辑内容"><h3>修改待办</h3><textarea aria-label="编辑后的内容" value={editor.value} maxLength={300} onChange={(e) => setEditor({ ...editor, value: e.target.value })} /><div className="astra-row"><button disabled={!editor.value.trim() || busy} onClick={(e) => click(e, () => { const item = editor; void run(api.updateTodo({ todo_id: item.id, title: item.value.trim() })); setEditor(null); })}>保存更改</button><button onClick={() => setEditor(null)}>取消</button></div></section>}
 
         {tab === '总览' && <>
           <section><h3>陪伴与专注</h3><p>我是本机 AI 角色。文字会话默认仅保留在当前会话中，关闭后不作为长期记忆。</p>
@@ -118,13 +132,7 @@ export default function AstraPanel(): JSX.Element | null {
           <section><h3>待办列表</h3>{state.todos.length === 0 && <p>暂无待办。</p>}{state.todos.map((row) => <article key={row.id}><b>{row.status === 'completed' ? '✓ ' : '○ '}{row.title}</b><small>{row.status} · {stamp(row.due_at)}</small><div className="astra-row"><button disabled={busy || row.status === 'completed'} onClick={(e) => click(e, () => void run(api.completeTodo(row.id)))}>完成</button><button onClick={(e) => click(e, () => { setEditor({ kind: 'todo', id: row.id, value: row.title }); })}>修改</button><button className="danger" onClick={(e) => click(e, () => { if (window.confirm(`删除待办“${row.title}”？`)) void run(api.deleteTodo(row.id)); })}>删除</button></div></article>)}</section>
           <section><h3>提醒与补记</h3>{state.reminders.map((row) => <article key={row.id}><b>{row.title}</b><small>{stamp(row.notify_at)} · {row.status}</small>{row.status === 'pending' && <button onClick={(e) => click(e, () => void run(api.cancelReminder(row.id)))}>取消提醒</button>}</article>)}<small>休眠错过的提醒标为 missed，避免恢复后重复弹出；已触发记录保留在此处。</small></section>
         </>}
-        {tab === '记忆' && <>
-          <section><h3>长期记忆</h3><label><input type="checkbox" checked={Boolean(state.settings.enable_memory)} onChange={(e) => { if (e.nativeEvent.isTrusted) void run(api.updateSettings({ enable_memory: e.target.checked })); }} />允许保存经过我预览采纳的记忆</label><p>聊天内容不会自动成为长期记忆。所有记忆仅在本机使用。</p>
-            <select value={memoryType} onChange={(e) => setMemoryType(e.target.value)}><option value="preference">偏好</option><option value="summary">会话摘要</option></select><textarea aria-label="新记忆候选" value={memoryText} maxLength={4000} onChange={(e) => setMemoryText(e.target.value)} placeholder="例如：我更喜欢 Go 代码示例" /><button disabled={!memoryText.trim() || busy} onClick={(e) => click(e, () => { void run(api.proposeMemory({ type: memoryType, content: memoryText.trim(), source: 'user' })); setMemoryText(''); })}>创建候选供预览</button>
-          </section>
-          <section><h3>等待采纳</h3>{state.memory_proposals.filter((row) => row.status === 'pending').map((row) => <article key={row.id}><p>{row.content}</p><small>来源：{row.source} · {row.type}</small><div className="astra-row"><button disabled={!state.settings.enable_memory || busy} onClick={(e) => click(e, () => void run(api.acceptMemory(row.id)))}>我已预览，采纳此记忆</button><button onClick={(e) => click(e, () => void run(api.rejectMemory(row.id)))}>拒绝并清除候选</button></div></article>)}</section>
-          <section><h3>已保存</h3>{state.memories.map((row) => <article key={row.id}><p>{row.content}</p><small>{row.type} · 来源 {row.source} · {stamp(row.updated_at || row.created_at)}</small><div className="astra-row"><button onClick={(e) => click(e, () => { setEditor({ kind: 'memory', id: row.id, value: row.content }); })}>更正</button><button className="danger" onClick={(e) => click(e, () => { if (window.confirm('从当前记忆库删除？已有手动导出文件不受影响。')) void run(api.deleteMemory(row.id)); })}>删除</button></div></article>)}<button onClick={(e) => click(e, () => void run(api.exportMemory()))}>导出 JSON…</button><small>删除仅影响当前数据库，过去导出的文件需要单独清理。</small></section>
-        </>}
+        {tab === '记忆' && <MemoryPanel state={state} busy={busy} run={run} />}
         {tab === '学习' && <>
           <section><h3>练习与错题复习</h3><select aria-label="学习主题" value={topic} onChange={(e) => setTopic(e.target.value)}>{['Java', 'Go', '408', 'C'].map((value) => <option key={value}>{value}</option>)}</select><button disabled={busy} onClick={(e) => click(e, () => void run(api.createStudy({ topic, difficulty: 'basic', count: 5 })))}>开始 5 题基础练习</button><small>本地参考题库，确定性批改；不冒充模型生成或权威考试答案。</small></section>
           {[...state.study_sessions].reverse().map((row) => <section key={row.id}><h3>{row.topic} · {stamp(row.created_at)}</h3><small>来源：{row.source}</small>{row.questions?.map((question: Row, index: number) => <article key={index}><b>{index + 1}. {question.question}</b>{question.options && <p>{pretty(question.options)}</p>}{!row.result ? <textarea aria-label={`第${index + 1}题答案`} value={answers[row.id]?.[index] || ''} maxLength={2000} onChange={(e) => setAnswers((old) => { const values = [...(old[row.id] || Array(row.questions.length).fill(''))]; values[index] = e.target.value; return { ...old, [row.id]: values }; })} /> : <><p>我的答案：{row.result.items?.[index]?.answer}</p><p>{row.result.items?.[index]?.correct ? '✓ 正确' : '待复习'} · 参考：{question.reference_answer}</p><p>解析：{question.explanation}</p><p>易错点：{question.pitfall}</p><p>加分点：{question.bonus}</p></>}</article>)}{row.result ? <b>得分：{row.result.score} / {row.result.total}</b> : <button disabled={busy} onClick={(e) => click(e, () => void run(api.submitStudy({ session_id: row.id, answers: answers[row.id] || Array(row.questions?.length || 5).fill('') })))}>提交并批改</button>}</section>)}

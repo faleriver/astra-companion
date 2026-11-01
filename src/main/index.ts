@@ -47,6 +47,18 @@ function localRequest(path: string, body?: unknown, backend = false): Promise<Re
   });
 }
 const action = (name: string, params: unknown = {}) => localRequest('/api/action', { action: name, params });
+const isId = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
+const isVersion = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 1;
+const isHash = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+const exactKeys = (value: any, allowed: string[]): boolean => value !== null && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).every((key) => allowed.includes(key));
+function validMemoryFields(p: any, requireContent: boolean): boolean {
+  if ((requireContent || p.content !== undefined) && (typeof p.content !== 'string' || !p.content.trim() || p.content.length > 4000)) return false;
+  if (p.scope !== undefined && (!exactKeys(p.scope, ['kind','id']) || !['personal','topic','project'].includes(p.scope.kind) || (p.scope.kind !== 'personal' && (typeof p.scope.id !== 'string' || !p.scope.id.trim() || p.scope.id.length > 128)) || (p.scope.kind === 'personal' && p.scope.id !== undefined))) return false;
+  if (p.topic_tags !== undefined && (!Array.isArray(p.topic_tags) || p.topic_tags.length > 8 || p.topic_tags.some((tag: unknown) => typeof tag !== 'string' || !tag.trim() || tag.length > 40))) return false;
+  if (p.expires_at !== undefined && p.expires_at !== null && (typeof p.expires_at !== 'string' || p.expires_at.length > 40 || !/(Z|[+-]\d\d:\d\d)$/.test(p.expires_at) || !Number.isFinite(Date.parse(p.expires_at)))) return false;
+  return true;
+}
+const proposalBinding = (p: any): boolean => isId(p.proposal_id) && isVersion(p.expected_version) && isHash(p.content_hash);
 function trusted(event: IpcMainInvokeEvent | Electron.IpcMainEvent): boolean {
   if (!mainWindow || event.sender !== mainWindow.webContents || event.senderFrame !== mainWindow.webContents.mainFrame) return false;
   try {
@@ -98,11 +110,40 @@ function setupIPC(): void {
     'project-revoke': 'project.revoke', 'settings': 'settings.update',
     'todo-create': 'todo.create', 'todo-update': 'todo.update', 'todo-complete': 'todo.complete', 'todo-delete': 'todo.delete',
     'reminder-create': 'reminder.create', 'reminder-cancel': 'reminder.cancel', 'focus': 'focus.set',
-    'memory-propose': 'memory.propose', 'memory-accept': 'memory.accept', 'memory-reject': 'memory.reject', 'memory-update': 'memory.update', 'memory-delete': 'memory.delete',
     'service-allow': 'service.allow', 'service-status': 'service.status', 'service-logs': 'service.logs',
     'app-allow': 'app.allow', 'app-launch': 'app.launch', 'study-create': 'study.create', 'study-submit': 'study.submit',
   };
   for (const [channel, name] of Object.entries(actions)) handle(`astra:${channel}`, (params) => action(name, params));
+  handle('astra:memory-propose', (p) => {
+    if (!exactKeys(p, ['type','content','scope','topic_tags','expires_at','replacement_for']) || !['preference','summary'].includes(p.type) || !validMemoryFields(p, true) || (p.replacement_for !== undefined && !isId(p.replacement_for))) return { ok:false,error_code:'INVALID_PARAMS' };
+    return action('memory.propose', p);
+  });
+  handle('astra:memory-proposal-update', (p) => {
+    if (!exactKeys(p, ['proposal_id','expected_version','content_hash','content','scope','topic_tags','expires_at']) || !proposalBinding(p) || !validMemoryFields(p, false)) return { ok:false,error_code:'INVALID_PARAMS' };
+    return action('memory.proposal.update', p);
+  });
+  for (const name of ['accept','reject']) handle(`astra:memory-${name}`, async (p) => {
+    if (!exactKeys(p, ['proposal_id','expected_version','content_hash']) || !proposalBinding(p)) return { ok:false,error_code:'INVALID_PARAMS' };
+    const current = await localRequest('/api/state');
+    if (!current.ok) return current;
+    const proposal = current.data?.memory_proposals?.find((row: any) => row.id === p.proposal_id && row.status === 'pending');
+    if (!proposal || proposal.version !== p.expected_version || proposal.content_hash !== p.content_hash) return { ok:false,error_code:'STALE_PROPOSAL' };
+    return action(`memory.${name}`, p);
+  });
+  handle('astra:memory-update', async (p) => {
+    if (!exactKeys(p, ['memory_id','expected_version','content','scope','topic_tags','expires_at']) || !isId(p.memory_id) || !isVersion(p.expected_version) || !validMemoryFields(p, true)) return { ok:false,error_code:'INVALID_PARAMS' };
+    const current = await localRequest('/api/state');
+    if (!current.ok) return current;
+    const previous = current.data?.memories?.find((row: any) => row.id === p.memory_id && row.version === p.expected_version);
+    if (!previous) return { ok:false,error_code:'STALE_MEMORY' };
+    const answer = await dialog.showMessageBox(mainWindow!, {type:'question',title:'更正已采纳记忆',message:'用新版本替换这条记忆？',detail:`当前版本：${previous.version}\n原内容：${previous.content}\n\n新内容：${p.content}\n\n作用域：${JSON.stringify(p.scope || previous.scope)}\n标签：${JSON.stringify(p.topic_tags || previous.topic_tags || [])}\n旧版本及其派生摘要将失效；授权和审批规则不会改变。`,buttons:['取消','确认更正'],defaultId:0,cancelId:0,noLink:true});
+    if (answer.response !== 1) return { ok:false,error_code:'CANCELLED' };
+    return action('memory.update', p);
+  });
+  handle('astra:memory-delete', async (p) => {
+    if (!exactKeys(p, ['memory_id','expected_version']) || !isId(p.memory_id) || !isVersion(p.expected_version)) return { ok:false,error_code:'INVALID_PARAMS' };
+    return action('memory.delete', p);
+  });
   handle('astra:memory-export', async () => {
     const choice = await dialog.showSaveDialog(mainWindow!, { title: '导出长期记忆到本地文件', defaultPath: 'astra-memory.json', filters: [{ name: 'JSON', extensions: ['json'] }] });
     if (choice.canceled || !choice.filePath) return { ok: false, error_code: 'CANCELLED' };
