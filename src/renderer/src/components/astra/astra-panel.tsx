@@ -4,6 +4,7 @@ import { useVAD } from '@/context/vad-context';
 import { useMode } from '@/context/mode-context';
 import { wsService } from '@/services/websocket-service';
 import './astra-panel.css';
+import ModelStatus from './model-status';
 import { setVoiceOutputEnabled } from '@/utils/voice-output';
 
 const emptyState: AstraState = { projects: [], todos: [], reminders: [], memories: [], memory_proposals: [], approvals: [], settings: {}, study_sessions: [], audit: [], services: [], apps: [], focus: 'off' };
@@ -93,8 +94,9 @@ export default function AstraPanel(): JSX.Element | null {
           <section><h3>语音与隐私</h3><p>按下“开始录音”后才会请求麦克风。再次点击结束并发送，或在 60 秒后自动结束。</p>
             <div className="astra-row"><button className={micOn ? 'danger' : ''} onClick={(e) => click(e, () => { if (micOn) stopMic(); else void startMic(); })}>{micOn ? '● 结束并发送' : '开始录音'}</button><button onClick={(e) => click(e, () => { stopMic(); window.dispatchEvent(new Event('astra-stop-audio')); })}>停止全部语音</button></div>
             <label><input type="checkbox" checked={Boolean(state.settings.voice_enabled)} onChange={(e) => { if (e.nativeEvent.isTrusted) void run(api.updateSettings({ voice_enabled: e.target.checked })); }} />允许本地语音回复</label>
-            <p className="astra-muted">摄像头与屏幕捕获关闭；云端模型和云端语音关闭。</p><pre>{pretty(backend)}</pre>
+            <p className="astra-muted">摄像头与屏幕捕获关闭；云端模型和云端语音关闭。</p>
           </section>
+          <ModelStatus status={backend} />
           <section><h3>系统状态</h3><button disabled={busy} onClick={(e) => click(e, () => { void api.systemSnapshot().then((r) => { if (r.ok) setSnapshot(r.data); else setNotice(r.error_code || '查询失败'); }); })}>读取 CPU / 内存 / GPU</button><pre>{pretty(snapshot)}</pre></section>
           <section><h3>窗口模式</h3><p>当前：{mode === 'window' ? '普通窗口（稳定）' : '桌宠实验视图'}</p><button onClick={() => setMode(mode === 'window' ? 'pet' : 'window')}>{mode === 'window' ? '尝试桌宠视图' : '返回普通窗口'}</button><small>Wayland 的置顶、全局定位、透明和穿透未作为可用功能。</small></section>
         </>}
