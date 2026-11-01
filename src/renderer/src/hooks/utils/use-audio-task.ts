@@ -8,6 +8,7 @@ import { DisplayText } from '@/services/websocket-service';
 import { useLive2DExpression } from '@/hooks/canvas/use-live2d-expression';
 import { voiceOutputEnabled } from '@/utils/voice-output';
 import { localAudioPlayback } from '@/utils/audio-playback';
+import { reportAudioDiagnostic } from '@/utils/audio-diagnostics';
 import { toaster } from '@/components/ui/toaster';
 interface AudioTaskOptions { audioBase64: string; volumes: number[]; sliceLength: number; displayText?: DisplayText | null; expressions?: string[] | number[] | null; speaker_uid?: string; forwarded?: boolean; }
 export const useAudioTask = () => {
@@ -35,7 +36,7 @@ export const useAudioTask = () => {
     if (adapter && expressions?.[0] !== undefined) setExpression(expressions[0], adapter);
     await localAudioPlayback.play(audioBase64, {
       enabled: voiceOutputEnabled,
-      report: (event) => { void window.astra?.reportAudioStatus(event); },
+      report: reportAudioDiagnostic,
       onPlaying: (buffer) => Boolean(model?._wavFileHandler?.startBuffer(buffer)),
       onStop: () => { model?._wavFileHandler?.releasePcmData(); if (model?._wavFileHandler) model._wavFileHandler._lastRms = 0; },
       onError: (code) => toaster.create({ title: `本地语音播放失败（${code}）`, type: 'error', duration: 8000 }),
