@@ -1,3 +1,4 @@
+// @ts-nocheck — vendored Live2D SDK uses non-strict upstream types; AC1 application/IPC stays strict.
 /**
  * Copyright(c) Live2D Inc. All rights reserved.
  *

@@ -29,23 +29,23 @@ export default defineConfig({
         targets: [
           {
             src: normalizePath(resolve(__dirname, 'node_modules/@ricky0123/vad-web/dist/vad.worklet.bundle.min.js')),
-            dest: './libs/',
+            dest: './libs/', rename: { stripBase: true },
           },
           {
             src: normalizePath(resolve(__dirname, 'node_modules/@ricky0123/vad-web/dist/silero_vad_v5.onnx')),
-            dest: './libs/',
+            dest: './libs/', rename: { stripBase: true },
           },
           {
             src: normalizePath(resolve(__dirname, 'node_modules/@ricky0123/vad-web/dist/silero_vad_legacy.onnx')),
-            dest: './libs/',
+            dest: './libs/', rename: { stripBase: true },
           },
           {
-            src: normalizePath(resolve(__dirname, 'node_modules/onnxruntime-web/dist/*.wasm')),
-            dest: './libs/',
+            src: normalizePath(resolve(__dirname, 'node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.{mjs,wasm}')),
+            dest: './libs/', rename: { stripBase: true },
           },
           {
             src: normalizePath(resolve(__dirname, 'src/renderer/WebSDK/Core/live2dcubismcore.js')),
-            dest: './libs/'
+            dest: './libs/', rename: { stripBase: true }
           }
         ],
       }),

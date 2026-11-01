@@ -1013,6 +1013,11 @@ export class LAppModel extends CubismUserModel {
 
     this.getRenderer().setRenderState(frameBuffer, viewport);
     this.getRenderer().drawModel();
+    if (!this._ac1FrameReported && gl && !gl.isContextLost() && gl.getError() === gl.NO_ERROR && canvas.width > 0 && canvas.height > 0) {
+      this._ac1FrameReported = true;
+      void window.astra?.reportLive2DFrame({ width: canvas.width, height: canvas.height, webgl: true });
+      window.dispatchEvent(new Event('astra-live2d-ready'));
+    }
   }
 
   /**

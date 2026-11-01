@@ -1,0 +1,32 @@
+{
+  "passed": true,
+  "package_name": "astra-companion",
+  "license": "SEE LICENSE IN LICENSE",
+  "packaged_assets_verified": [
+    "out/main/index.js",
+    "out/preload/index.js",
+    "out/renderer/libs/live2dcubismcore.js",
+    "out/renderer/libs/astra-pcm-worklet.js",
+    "out/renderer/libs/vad.worklet.bundle.min.js",
+    "out/renderer/libs/silero_vad_v5.onnx",
+    "out/renderer/libs/ort-wasm-simd-threaded.mjs",
+    "out/renderer/libs/ort-wasm-simd-threaded.wasm",
+    "resources/licenses/Live2D-Core-LICENSE.md",
+    "resources/licenses/Live2D-Framework-LICENSE.md",
+    "resources/AC1-THIRD-PARTY-NOTICES.md",
+    "LICENSE"
+  ],
+  "live2d_core_bytes": 222574,
+  "packages": [
+    {
+      "file": "Astra-Companion-1.2.1-x86_64.AppImage",
+      "size": 134601809,
+      "sha256": "a564500cfc676130f3ddc27c19b832731b327096a2b587ea904bfbc9d9d9b67c"
+    },
+    {
+      "file": "Astra-Companion-1.2.1-amd64.deb",
+      "size": 108505424,
+      "sha256": "cdb2c113e47814aae99075fa400a296d40bcff355351fbfffb8b54996bbf59f9"
+    }
+  ]
+}

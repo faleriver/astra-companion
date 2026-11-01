@@ -168,7 +168,18 @@ export class LAppDelegate {
   public run(): void {
     // メインループ
     // 主循环
+    let lastFrame = 0;
+    let meterSince = performance.now();
+    let meterFrames = 0;
+    let focusMode = 'off';
+    window.addEventListener('astra-focus', ((event: CustomEvent<string>) => {
+      if (focusMode !== event.detail) { focusMode = event.detail; meterFrames = 0; meterSince = performance.now(); }
+    }) as EventListener);
     const loop = (): void => {
+      const now = performance.now();
+      const fps = focusMode === 'work' ? 15 : 30;
+      if (now - lastFrame < 1000 / fps) { requestAnimationFrame(loop); return; }
+      lastFrame = now;
       // インスタンスの有無の確認
       // 检查实例是否存在
       if (s_instance == null) {
@@ -212,6 +223,11 @@ export class LAppDelegate {
 
       // 描画更新
       this._view!.render();
+      meterFrames += 1;
+      if (now - meterSince >= 2000) {
+        void window.astra?.reportFrameStats({ frames: meterFrames, interval_ms: now - meterSince, mode: focusMode });
+        meterFrames = 0; meterSince = now;
+      }
 
       // ループのために再帰呼び出し
       // 递归调用以进行循环

@@ -7,6 +7,7 @@
  * that can be found at https://www.live2d.com/eula/live2d-open-software-license-agreement_en.html.
  */
 
+import { LAppAdapter } from "./lappadapter";
 import { LAppDelegate } from "./lappdelegate";
 import * as LAppDefine from "./lappdefine";
 import { LAppGlManager } from "./lappglmanager";
@@ -43,7 +44,6 @@ export function initializeLive2D(): void {
   // Make sure LAppAdapter is available globally
   if (!(window as any).getLAppAdapter) {
     console.log('Setting up getLAppAdapter function');
-    const { LAppAdapter } = require('./lappadapter');
     (window as any).getLAppAdapter = () => LAppAdapter.getInstance();
   }
 

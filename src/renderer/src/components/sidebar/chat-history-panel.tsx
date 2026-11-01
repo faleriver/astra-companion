@@ -5,7 +5,6 @@
 /* eslint-disable import/order */
 /* eslint-disable import/no-extraneous-dependencies */
 /* eslint-disable react/require-default-props */
-import React, { useEffect } from 'react';
 import { Box, Spinner, Flex, Text, Icon } from '@chakra-ui/react';
 import { sidebarStyles, chatPanelStyles } from './sidebar-styles';
 import { MainContainer, ChatContainer, MessageList as ChatMessageList, Message as ChatMessage, Avatar as ChatAvatar } from '@chatscope/chat-ui-kit-react';
@@ -100,6 +99,7 @@ function ChatHistoryPanel(): JSX.Element {
                   <ChatMessage
                     key={msg.id}
                     model={{
+                      type: 'text', // Untrusted chat/tool text must never be rendered as HTML.
                       message: msg.content,
                       sentTime: msg.timestamp,
                       sender: msg.role === 'ai'
@@ -121,7 +121,8 @@ function ChatHistoryPanel(): JSX.Element {
                             onError={(e) => {
                               const target = e.target as HTMLImageElement;
                               const fallbackName = msg.name || confName || 'A';
-                              target.outerHTML = `<div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; border-radius: 50%; background-color: var(--chakra-colors-blue-500); color: white; font-size: 14px;">${fallbackName[0].toUpperCase()}</div>`;
+                              const parent = target.parentElement;
+                              if (parent) parent.textContent = fallbackName[0].toUpperCase();
                             }}
                           />
                         ) : (

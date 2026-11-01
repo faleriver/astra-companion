@@ -1,7 +1,5 @@
-interface Window {
-  api?: {
-    setIgnoreMouseEvents: (ignore: boolean) => void
-    showContextMenu?: () => void
-    onModeChanged: (callback: (mode: string) => void) => void
-  }
+import type { AstraAPI, LegacyAPI } from '../../shared/astra';
+declare global {
+  interface Window { astra?: AstraAPI; api?: LegacyAPI; electron?: { process: { platform: string } }; }
 }
+export {};

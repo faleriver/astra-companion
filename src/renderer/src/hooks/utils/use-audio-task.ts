@@ -2,16 +2,14 @@
 /* eslint-disable no-underscore-dangle */
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 import { useRef, useEffect, useCallback } from 'react';
-import { useTranslation } from 'react-i18next';
 import { useAiState } from '@/context/ai-state-context';
 import { useSubtitle } from '@/context/subtitle-context';
 import { useChatHistory } from '@/context/chat-history-context';
 import { audioTaskQueue } from '@/utils/task-queue';
-import { toaster } from '@/components/ui/toaster';
 import { useWebSocket } from '@/context/websocket-context';
 import { DisplayText } from '@/services/websocket-service';
 import { useLive2DExpression } from '@/hooks/canvas/use-live2d-expression';
-import * as LAppDefine from '../../../WebSDK/src/lappdefine';
+import { voiceOutputEnabled } from '@/utils/voice-output';
 
 // Simple type alias for Live2D model
 type Live2DModel = any;
@@ -30,7 +28,6 @@ interface AudioTaskOptions {
  * Custom hook for handling audio playback tasks with Live2D lip sync
  */
 export const useAudioTask = () => {
-  const { t } = useTranslation();
   const { aiState, backendSynthComplete, setBackendSynthComplete } = useAiState();
   const { setSubtitleText } = useSubtitle();
   const { appendResponse, appendAIMessage } = useChatHistory();
@@ -46,6 +43,7 @@ export const useAudioTask = () => {
   });
 
   // Track current audio and model
+  const finishAudioRef = useRef<(() => void) | null>(null);
   const currentAudioRef = useRef<HTMLAudioElement | null>(null);
   const currentModelRef = useRef<Live2DModel | null>(null);
 
@@ -93,174 +91,55 @@ export const useAudioTask = () => {
     } else {
       console.log('No current audio playing to stop.');
     }
+    finishAudioRef.current?.();
+    finishAudioRef.current = null;
   }, []);
+
+  useEffect(() => {
+    const stop = () => { audioTaskQueue.clearQueue(); stopCurrentAudioAndLipSync(); };
+    window.addEventListener('astra-stop-audio', stop);
+    window.addEventListener('astra-mute-audio', stopCurrentAudioAndLipSync);
+    window.addEventListener('astra-backend-offline', stop);
+    return () => { window.removeEventListener('astra-mute-audio', stopCurrentAudioAndLipSync); window.removeEventListener('astra-stop-audio', stop); window.removeEventListener('astra-backend-offline', stop); stop(); };
+  }, [stopCurrentAudioAndLipSync]);
 
   /**
    * Handle audio playback with Live2D lip sync
    */
   const handleAudioPlayback = (options: AudioTaskOptions): Promise<void> => new Promise((resolve) => {
-    const {
-      aiState: currentAiState,
-      setSubtitleText: updateSubtitle,
-      appendResponse: appendText,
-      appendAIMessage: appendAI,
-    } = stateRef.current;
-
-    // Skip if already interrupted
-    if (currentAiState === 'interrupted') {
-      console.warn('Audio playback blocked by interruption state.');
-      resolve();
-      return;
-    }
-
+    if (stateRef.current.aiState === 'interrupted') { resolve(); return; }
     const { audioBase64, displayText, expressions, forwarded } = options;
-
-    // Update display text
     if (displayText) {
-      appendText(displayText.text);
-      appendAI(displayText.text, displayText.name, displayText.avatar);
-      if (audioBase64) {
-        updateSubtitle(displayText.text);
-      }
-      if (!forwarded) {
-        sendMessage({
-          type: "audio-play-start",
-          display_text: displayText,
-          forwarded: true,
-        });
-      }
+      stateRef.current.appendResponse(displayText.text);
+      stateRef.current.appendAIMessage(displayText.text, displayText.name, displayText.avatar);
+      stateRef.current.setSubtitleText(displayText.text);
+      if (!forwarded) sendMessage({ type: 'audio-play-start', display_text: displayText, forwarded: true });
     }
-
+    if (!audioBase64 || !voiceOutputEnabled()) { resolve(); return; }
     try {
-      // Process audio if available
-      if (audioBase64) {
-        const audioDataUrl = `data:audio/wav;base64,${audioBase64}`;
-
-        // Get Live2D manager and model
-        const live2dManager = (window as any).getLive2DManager?.();
-        if (!live2dManager) {
-          console.error('Live2D manager not found');
-          resolve();
-          return;
-        }
-
-        const model = live2dManager.getModel(0);
-        if (!model) {
-          console.error('Live2D model not found at index 0');
-          resolve();
-          return;
-        }
-        console.log('Found model for audio playback');
-        currentModelRef.current = model;
-
-        if (!model._wavFileHandler) {
-          console.warn('Model does not have _wavFileHandler for lip sync');
-        } else {
-          console.log('Model has _wavFileHandler available');
-        }
-
-        // Set expression if available
-        const lappAdapter = (window as any).getLAppAdapter?.();
-        if (lappAdapter && expressions?.[0] !== undefined) {
-          setExpression(
-            expressions[0],
-            lappAdapter,
-            `Set expression to: ${expressions[0]}`,
-          );
-        }
-
-        // Start talk motion
-        if (LAppDefine && LAppDefine.PriorityNormal) {
-          console.log("Starting random 'Talk' motion");
-          model.startRandomMotion(
-            "Talk",
-            LAppDefine.PriorityNormal,
-          );
-        } else {
-          console.warn("LAppDefine.PriorityNormal not found - cannot start talk motion");
-        }
-
-        // Setup audio element
-        const audio = new Audio(audioDataUrl);
-        currentAudioRef.current = audio;
-        let isFinished = false;
-
-        const cleanup = () => {
-          if (currentAudioRef.current === audio) {
-            currentAudioRef.current = null;
-            currentModelRef.current = null;
-          }
-          if (!isFinished) {
-            isFinished = true;
-            resolve();
-          }
-        };
-
-        // Enhance lip sync sensitivity
-        const lipSyncScale = 2.0;
-
-        audio.addEventListener('canplaythrough', () => {
-          // Check for interruption before playback
-          if (stateRef.current.aiState === 'interrupted' || currentAudioRef.current !== audio) {
-            console.warn('Audio playback cancelled due to interruption or new audio');
-            cleanup();
-            return;
-          }
-
-          console.log('Starting audio playback with lip sync');
-          audio.play().catch((err) => {
-            console.error("Audio play error:", err);
-            cleanup();
-          });
-
-          // Setup lip sync
-          if (model._wavFileHandler) {
-            if (!model._wavFileHandler._initialized) {
-              console.log('Applying enhanced lip sync');
-              model._wavFileHandler._initialized = true;
-
-              const originalUpdate = model._wavFileHandler.update.bind(model._wavFileHandler);
-              model._wavFileHandler.update = function (deltaTimeSeconds: number) {
-                const result = originalUpdate(deltaTimeSeconds);
-                // @ts-ignore
-                this._lastRms = Math.min(2.0, this._lastRms * lipSyncScale);
-                return result;
-              };
-            }
-
-            if (currentAudioRef.current === audio) {
-              model._wavFileHandler.start(audioDataUrl);
-            } else {
-              console.warn('WavFileHandler start skipped - audio was stopped');
-            }
-          }
-        });
-
-        audio.addEventListener('ended', () => {
-          console.log("Audio playback completed");
-          cleanup();
-        });
-
-        audio.addEventListener('error', (error) => {
-          console.error("Audio playback error:", error);
-          cleanup();
-        });
-
-        audio.load();
-      } else {
-        resolve();
-      }
-    } catch (error) {
-      console.error('Audio playback setup error:', error);
-      toaster.create({
-        title: `${t('error.audioPlayback')}: ${error}`,
-        type: "error",
-        duration: 2000,
-      });
-      currentAudioRef.current = null;
-      currentModelRef.current = null;
-      resolve();
-    }
+      const audioUrl = `data:audio/wav;base64,${audioBase64}`;
+      const model = (window as any).getLive2DManager?.()?.getModel(0);
+      const adapter = (window as any).getLAppAdapter?.();
+      if (adapter && expressions?.[0] !== undefined) setExpression(expressions[0], adapter);
+      const audio = new Audio(audioUrl);
+      currentAudioRef.current = audio; currentModelRef.current = model || null;
+      let finished = false;
+      const cleanup = () => {
+        if (finished) return; finished = true;
+        if (currentAudioRef.current === audio) { currentAudioRef.current = null; currentModelRef.current = null; }
+        finishAudioRef.current = null; resolve();
+      };
+      finishAudioRef.current = cleanup;
+      audio.addEventListener('canplaythrough', () => {
+        if (!voiceOutputEnabled() || stateRef.current.aiState === 'interrupted' || currentAudioRef.current !== audio) { cleanup(); return; }
+        void audio.play().catch(cleanup);
+        model?._wavFileHandler?.start(audioUrl);
+      }, { once: true });
+      audio.addEventListener('ended', cleanup, { once: true });
+      audio.addEventListener('error', cleanup, { once: true });
+      audio.addEventListener('abort', cleanup, { once: true });
+      audio.load();
+    } catch { currentAudioRef.current = null; currentModelRef.current = null; resolve(); }
   });
 
   // Handle backend synthesis completion
@@ -294,7 +173,7 @@ export const useAudioTask = () => {
       return;
     }
 
-    console.log(`Adding audio task ${options.displayText?.text} to queue`);
+    // Chat contents are never written to the console.
     audioTaskQueue.addTask(() => handleAudioPlayback(options));
   };
 

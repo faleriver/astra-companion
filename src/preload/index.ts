@@ -1,97 +1,34 @@
-/* eslint-disable @typescript-eslint/ban-ts-comment */
-import electron from 'electron';
-const { contextBridge, ipcRenderer, desktopCapturer } = electron;
-import { electronAPI } from '@electron-toolkit/preload';
-import { ConfigFile } from '../main/menu-manager';
-
-declare global {
-  interface Window {
-    electron: typeof electronAPI;
-    // @ts-ignore
-    api: typeof api;
-  }
-}
-
-const api = {
-  setIgnoreMouseEvents: (ignore: boolean) => {
-    ipcRenderer.send('set-ignore-mouse-events', ignore);
-  },
-  toggleForceIgnoreMouse: () => {
-    ipcRenderer.send('toggle-force-ignore-mouse');
-  },
-  onForceIgnoreMouseChanged: (callback: (isForced: boolean) => void) => {
-    const handler = (_event: any, isForced: boolean) => callback(isForced);
-    ipcRenderer.on('force-ignore-mouse-changed', handler);
-    return () => ipcRenderer.removeListener('force-ignore-mouse-changed', handler);
-  },
-  showContextMenu: () => {
-    console.log('Preload showContextMenu');
-    ipcRenderer.send('show-context-menu');
-  },
-  onModeChanged: (callback: (mode: string) => void) => {
-    ipcRenderer.on('mode-changed', (_, mode) => callback(mode));
-  },
-  onMicToggle: (callback: () => void) => {
-    const handler = (_event: any) => callback();
-    ipcRenderer.on('mic-toggle', handler);
-    return () => ipcRenderer.removeListener('mic-toggle', handler);
-  },
-  onInterrupt: (callback: () => void) => {
-    const handler = (_event: any) => callback();
-    ipcRenderer.on('interrupt', handler);
-    return () => ipcRenderer.removeListener('interrupt', handler);
-  },
-  updateComponentHover: (componentId: string, isHovering: boolean) => {
-    ipcRenderer.send('update-component-hover', componentId, isHovering);
-  },
-  onToggleInputSubtitle: (callback: () => void) => {
-    const handler = (_event: any) => callback();
-    ipcRenderer.on('toggle-input-subtitle', handler);
-    return () => ipcRenderer.removeListener('toggle-input-subtitle', handler);
-  },
-  onToggleScrollToResize: (callback: () => void) => {
-    const handler = (_event: any) => callback();
-    ipcRenderer.on('toggle-scroll-to-resize', handler);
-    return () => ipcRenderer.removeListener('toggle-scroll-to-resize', handler);
-  },
-  onSwitchCharacter: (callback: (filename: string) => void) => {
-    const handler = (_event: any, filename: string) => callback(filename);
-    ipcRenderer.on('switch-character', handler);
-    return () => ipcRenderer.removeListener('switch-character', handler);
-  },
-  setMode: (mode: 'window' | 'pet') => {
-    ipcRenderer.send('pre-mode-changed', mode);
-  },
-  getConfigFiles: () => ipcRenderer.invoke('get-config-files'),
-  updateConfigFiles: (files: ConfigFile[]) => {
-    ipcRenderer.send('update-config-files', files);
-  },
+import { contextBridge, ipcRenderer } from 'electron';
+import type { AstraAPI, LegacyAPI } from '../shared/astra';
+const call = (channel: string, params?: unknown) => ipcRenderer.invoke(`astra:${channel}`, params);
+const subscribe = (channel: string, callback: (...args: any[]) => void) => {
+  const listener = (_event: Electron.IpcRendererEvent, ...args: any[]) => callback(...args);
+  ipcRenderer.on(`astra:${channel}`, listener);
+  return () => ipcRenderer.removeListener(`astra:${channel}`, listener);
 };
-
-if (process.contextIsolated) {
-  try {
-    contextBridge.exposeInMainWorld('electron', {
-      ...electronAPI,
-      desktopCapturer: {
-        getSources: (options) => desktopCapturer.getSources(options),
-      },
-      ipcRenderer: {
-        invoke: (channel, ...args) => ipcRenderer.invoke(channel, ...args),
-        on: (channel, func) => ipcRenderer.on(channel, func),
-        once: (channel, func) => ipcRenderer.once(channel, func),
-        removeListener: (channel, func) => ipcRenderer.removeListener(channel, func),
-        removeAllListeners: (channel) => ipcRenderer.removeAllListeners(channel),
-        send: (channel, ...args) => ipcRenderer.send(channel, ...args),
-      },
-      process: {
-        platform: process.platform,
-      },
-    });
-    contextBridge.exposeInMainWorld('api', api);
-  } catch (error) {
-    console.error(error);
-  }
-} else {
-  window.electron = electronAPI;
-  (window as any).api = api;
-}
+const astra: AstraAPI = {
+  state: () => call('state'), backendStatus: () => call('backend-status'), systemSnapshot: () => call('system'),
+  grantProject: () => call('project-grant'), revokeProject: (root_id) => call('project-revoke', { root_id }), updateSettings: (p) => call('settings', p),
+  createTodo: (p) => call('todo-create', p), updateTodo: (p) => call('todo-update', p), completeTodo: (todo_id) => call('todo-complete', { todo_id }), deleteTodo: (todo_id) => call('todo-delete', { todo_id }),
+  createReminder: (p) => call('reminder-create', p), cancelReminder: (reminder_id) => call('reminder-cancel', { reminder_id }), setFocus: (mode) => call('focus', { mode }),
+  proposeMemory: (p) => call('memory-propose', p), acceptMemory: (proposal_id) => call('memory-accept', { proposal_id }), rejectMemory: (proposal_id) => call('memory-reject', { proposal_id }), updateMemory: (p) => call('memory-update', p), deleteMemory: (memory_id) => call('memory-delete', { memory_id }), exportMemory: () => call('memory-export'),
+  resolveApproval: (id, approve, hash) => ipcRenderer.invoke('astra:approval-resolve', id, approve, hash),
+  allowService: (service_id, enabled) => call('service-allow', { service_id, enabled }), serviceStatus: (service_id) => call('service-status', { service_id }), serviceLogs: (service_id) => call('service-logs', { service_id, lines: 50 }),
+  allowApp: (app_id, enabled) => call('app-allow', { app_id, enabled }), launchApp: (app_id) => call('app-launch', { app_id }), createStudy: (p) => call('study-create', p), submitStudy: (p) => call('study-submit', p),
+  reportMicrophoneStatus: (p) => call('microphone-status', p),
+  reportFrameStats: (p) => call('frame-stats', p),
+  reportRendererReady: () => call('renderer-ready'),
+  reportLive2DFrame: (p) => call('live2d-frame', p),
+  microphoneConsent: (enabled) => call('microphone', enabled), windowMinimize: () => ipcRenderer.send('astra:window-minimize'), windowMaximize: () => ipcRenderer.send('astra:window-maximize'), windowClose: () => ipcRenderer.send('astra:window-close'),
+  setMode: (mode) => call('mode', mode), onModeChanged: (cb) => subscribe('mode-changed', cb),
+};
+const noop = () => {};
+const api: LegacyAPI = {
+  setIgnoreMouseEvents: noop, toggleForceIgnoreMouse: noop, onForceIgnoreMouseChanged: () => noop, showContextMenu: noop,
+  onModeChanged: astra.onModeChanged, onMicToggle: () => noop, onInterrupt: () => noop, updateComponentHover: noop,
+  onToggleInputSubtitle: () => noop, onToggleScrollToResize: () => noop, onSwitchCharacter: () => noop,
+  setMode: (mode) => { void astra.setMode(mode); }, getConfigFiles: async () => [], updateConfigFiles: noop,
+};
+contextBridge.exposeInMainWorld('astra', Object.freeze(astra));
+contextBridge.exposeInMainWorld('api', Object.freeze(api));
+contextBridge.exposeInMainWorld('electron', { process: { platform: process.platform } });

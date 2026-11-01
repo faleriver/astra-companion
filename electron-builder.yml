@@ -1,57 +1,22 @@
-appId: com.electron.app
-productName: open-llm-vtuber-electron
+electronDist: node_modules/electron/dist
+appId: local.astra.companion
+productName: Astra Companion
+artifactName: Astra-Companion-${version}-${arch}.${ext}
 directories:
   buildResources: resources
   output: release/${version}
 files:
-  - 'dist/**/*'
-  - 'out/**/*'
-  - 'resources/**/*'
-  - '!**/.vscode/*'
-  - '!src/*'
-  - '!electron.vite.config.{js,ts,mjs,cjs}'
-  - '!{.eslintignore,.eslintrc.cjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
-  - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
-  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  - out/**/*
+  - resources/**/*
+  - LICENSE
 asarUnpack:
   - resources/**
-win:
-  executableName: open-llm-vtuber-electron
-  icon: resources/icon.ico
-nsis:
-  artifactName: ${name}-${version}-setup.${ext}
-  shortcutName: ${productName}
-  uninstallDisplayName: ${productName}
-  createDesktopShortcut: always
-  differentialPackage: false
-mac:
-  icon: resources/icon.icns
-  target:
-    - target: dmg
-      arch: [x64, arm64]
-  entitlementsInherit: build/entitlements.mac.plist
-  extendInfo:
-    - NSCameraUsageDescription: Application requests access to the device's camera.
-    - NSMicrophoneUsageDescription: Application requests access to the device's microphone.
-    - NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
-    - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
-  notarize: false
-dmg:
-  artifactName: ${name}-${version}.${ext}
-  writeUpdateInfo: false
 linux:
-  target:
-    - AppImage
-    - snap
-    - deb
-  maintainer: electronjs.org
+  executableName: astra-companion
+  syncDesktopName: true
+  target: [AppImage, deb]
+  maintainer: Astra Companion local project
   category: Utility
-appImage:
-  artifactName: ${name}-${version}.${ext}
+  synopsis: Local AI companion with Live2D and explicit tool permissions
 npmRebuild: false
-publish:
-  provider: github
-  releaseType: release
-  publishAutoUpdate: false
-electronDownload:
-  mirror: https://npmmirror.com/mirrors/electron/
+publish: null

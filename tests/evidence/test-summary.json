@@ -1,0 +1,62 @@
+{
+  "date": "2026-11-01",
+  "upstream_commit": "7a2e214c3f266c294541127520dab7fce46787e7",
+  "commands": [
+    {
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "command": "npm test",
+      "exit_code": 0,
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "npm run build",
+      "exit_code": 0,
+      "required_assets_verified": 6
+    },
+    {
+      "command": "npm run build:web",
+      "exit_code": 0,
+      "required_assets_verified": 6
+    },
+    {
+      "command": "npm run build:linux",
+      "exit_code": 0
+    },
+    {
+      "command": "node scripts/verify-live-connection.mjs",
+      "exit_code": 0,
+      "states": [
+        "CLOSED",
+        "CONNECTING",
+        "OPEN"
+      ],
+      "initial_messages_received": true,
+      "generated": false
+    }
+  ],
+  "human_evidence": {
+    "live2d_and_astra_button": "user_confirmed",
+    "text_chat": "user_confirmed",
+    "microphone_asr_and_reply": "user_confirmed",
+    "microphone_diagnostic": {
+      "stage": "idle",
+      "code": "SENT",
+      "sample_rate": 16000,
+      "samples": 48128
+    },
+    "speaker_playback": "pending_separate_confirmation",
+    "lip_sync": "pending_separate_confirmation"
+  },
+  "limits": [
+    "Wayland topmost/position/click-through/transparency are not claimed",
+    "Stable 15/30 fps acceptance not established; background and transition samples are retained as failed evidence in root reports",
+    "36 vendored SDK files retain explicit non-strict checking; AC1 main/preload/application strict checks passed",
+    "npm audit full report retains 31 moderate tooling findings, zero high/critical",
+    "Installer launch/FUSE integration is distinct from archive integrity validation"
+  ]
+}

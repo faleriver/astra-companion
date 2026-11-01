@@ -47,7 +47,8 @@ export function ProactiveSpeakProvider({ children }: { children: ReactNode }) {
   const startIdleTimer = useCallback(() => {
     clearIdleTimer();
 
-    if (!settings.allowProactiveSpeak) return;
+    // AC1 disables unsolicited speech in every mode.
+    return;
 
     idleStartTimeRef.current = Date.now();
     idleTimerRef.current = setTimeout(() => {

@@ -87,10 +87,10 @@ export function useMediaCapture() {
       ctx.drawImage(bitmap, 0, 0);
       const quality = getCompressionQuality();
       return canvas.toDataURL('image/jpeg', quality);
-    } catch (error) {
-      console.error(`Error capturing ${source} frame:`, error);
+    } catch {
+      console.error('Media capture is unavailable.');
       toaster.create({
-        title: `${t('error.failedCapture', { source: source })}: ${error}`,
+        title: t('error.failedCapture', { source }),
         type: 'error',
         duration: 2000,
       });
@@ -125,7 +125,6 @@ export function useMediaCapture() {
       }
     }
 
-    console.log("images: ", images);
 
     return images;
   }, [cameraStream, screenStream, captureFrame]);

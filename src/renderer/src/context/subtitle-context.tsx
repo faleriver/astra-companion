@@ -24,8 +24,7 @@ interface SubtitleState {
  * Default values and constants
  */
 const DEFAULT_SUBTITLE = {
-  text: "Hi, I'm some random AI VTuber. Who the hell are ya? "
-        + 'Ahh, you must be amazed by my awesomeness, right? right?',
+  text: "你好，我是 Astra，你的本机 AI 桌面伴侣。可以陪你聊聊，也可以一起学习 Java、Go 和计算机基础。",
 };
 
 /**

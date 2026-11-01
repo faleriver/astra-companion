@@ -1,7 +1,8 @@
 /* eslint-disable global-require */
 /* eslint-disable @typescript-eslint/no-var-requires */
 /* eslint-disable no-use-before-define */
-import { Subject } from 'rxjs';
+import { Subject, BehaviorSubject } from 'rxjs';
+import i18next from 'i18next';
 import { ModelInfo } from '@/context/live2d-config-context';
 import { HistoryInfo } from '@/context/websocket-context';
 import { ConfigFile } from '@/context/character-config-context';
@@ -97,7 +98,6 @@ export interface MessageEvent {
 // Get translation function for error messages
 const getTranslation = () => {
   try {
-    const i18next = require('i18next').default;
     return i18next.t.bind(i18next);
   } catch (e) {
     // Fallback if i18next is not available
@@ -112,7 +112,11 @@ class WebSocketService {
 
   private messageSubject = new Subject<MessageEvent>();
 
-  private stateSubject = new Subject<'CONNECTING' | 'OPEN' | 'CLOSING' | 'CLOSED'>();
+  private stateSubject = new BehaviorSubject<'CONNECTING' | 'OPEN' | 'CLOSING' | 'CLOSED'>('CLOSED');
+
+  private lastError = '';
+
+  getLastError() { return this.lastError; }
 
   private currentState: 'CONNECTING' | 'OPEN' | 'CLOSING' | 'CLOSED' = 'CLOSED';
 
@@ -139,49 +143,37 @@ class WebSocketService {
   }
 
   connect(url: string) {
-    if (this.ws?.readyState === WebSocket.CONNECTING ||
-        this.ws?.readyState === WebSocket.OPEN) {
-      this.disconnect();
-    }
-
+    const allowed = window.astra ? 'ws://127.0.0.1:12393/client-ws' : `${window.location.origin.replace(/^http/, 'ws')}/client-ws`;
+    if (url !== allowed) return;
+    if (this.ws?.readyState === WebSocket.CONNECTING || this.ws?.readyState === WebSocket.OPEN) return;
+    this.lastError = '';
+    this.currentState = 'CONNECTING'; this.stateSubject.next('CONNECTING');
     try {
-      this.ws = new WebSocket(url);
-      this.currentState = 'CONNECTING';
-      this.stateSubject.next('CONNECTING');
-
-      this.ws.onopen = () => {
-        this.currentState = 'OPEN';
-        this.stateSubject.next('OPEN');
+      const socket = new WebSocket(url); this.ws = socket;
+      socket.onopen = () => {
+        if (this.ws !== socket) return;
+        this.currentState = 'OPEN'; this.lastError = ''; this.stateSubject.next('OPEN');
         this.initializeConnection();
       };
-
-      this.ws.onmessage = (event) => {
-        try {
-          const message = JSON.parse(event.data);
-          this.messageSubject.next(message);
-        } catch (error) {
-          console.error('Failed to parse WebSocket message:', error);
-          toaster.create({
-            title: `${getTranslation()('error.failedParseWebSocket')}: ${error}`,
-            type: "error",
-            duration: 2000,
-          });
-        }
+      socket.onmessage = (event) => {
+        if (this.ws !== socket) return;
+        try { this.messageSubject.next(JSON.parse(event.data)); }
+        catch { console.error('Invalid local WebSocket response.'); }
       };
-
-      this.ws.onclose = () => {
-        this.currentState = 'CLOSED';
+      socket.onclose = (event) => {
+        if (this.ws !== socket) return;
+        this.ws = null; this.currentState = 'CLOSED';
+        this.lastError = event.code === 1013 ? 'CLIENT_LIMIT' : event.code === 1008 ? 'AUTH_REQUIRED' : event.code === 1000 ? '' : 'CONNECTION_CLOSED';
         this.stateSubject.next('CLOSED');
+        window.dispatchEvent(new Event('astra-backend-offline'));
       };
-
-      this.ws.onerror = () => {
-        this.currentState = 'CLOSED';
-        this.stateSubject.next('CLOSED');
+      socket.onerror = () => {
+        if (this.ws !== socket) return;
+        this.currentState = 'CLOSED'; this.lastError = 'CONNECTION_FAILED'; this.stateSubject.next('CLOSED');
+        window.dispatchEvent(new Event('astra-backend-offline'));
       };
-    } catch (error) {
-      console.error('Failed to connect to WebSocket:', error);
-      this.currentState = 'CLOSED';
-      this.stateSubject.next('CLOSED');
+    } catch {
+      this.ws = null; this.currentState = 'CLOSED'; this.lastError = 'CONNECTION_FAILED'; this.stateSubject.next('CLOSED');
     }
   }
 
@@ -189,7 +181,7 @@ class WebSocketService {
     if (this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(message));
     } else {
-      console.warn('WebSocket is not open. Unable to send message:', message);
+      console.warn('WebSocket is not open. Message not sent.');
       toaster.create({
         title: getTranslation()('error.websocketNotOpen'),
         type: 'error',
@@ -207,8 +199,10 @@ class WebSocketService {
   }
 
   disconnect() {
-    this.ws?.close();
-    this.ws = null;
+    window.dispatchEvent(new Event('astra-backend-offline'));
+    const socket = this.ws; this.ws = null;
+    socket?.close();
+    this.currentState = 'CLOSED'; this.lastError = ''; this.stateSubject.next('CLOSED');
   }
 
   getCurrentState() {

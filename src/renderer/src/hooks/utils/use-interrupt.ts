@@ -17,6 +17,7 @@ export const useInterrupt = () => {
     if (aiState !== 'thinking-speaking') return;
     console.log('Interrupting conversation chain');
 
+    window.dispatchEvent(new Event('astra-stop-audio'));
     stopCurrentAudioAndLipSync();
 
     audioTaskQueue.clearQueue();

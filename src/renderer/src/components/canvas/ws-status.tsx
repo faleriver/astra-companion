@@ -19,7 +19,7 @@ const MemoizedStatusContent = memo(StatusContent);
 // Main component
 const WebSocketStatus = memo((): JSX.Element => {
   const {
-    color, textKey, handleClick, isDisconnected,
+    color, textKey, reason, handleClick, isDisconnected,
   } = useWSStatus();
 
   return (
@@ -32,7 +32,7 @@ const WebSocketStatus = memo((): JSX.Element => {
         opacity: isDisconnected ? 0.8 : 1,
       }}
     >
-      <MemoizedStatusContent textKey={textKey} />
+      {reason || <MemoizedStatusContent textKey={textKey} />}
     </Box>
   );
 });

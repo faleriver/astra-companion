@@ -16,7 +16,8 @@ i18n
   // Initialize i18next
   .init({
     // Default language when detection fails
-    fallbackLng: "en",
+    lng: "zh",
+    fallbackLng: "zh",
     // Debug mode for development
     debug: process.env.NODE_ENV === "development",
     // Namespaces configuration

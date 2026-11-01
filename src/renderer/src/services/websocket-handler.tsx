@@ -17,16 +17,16 @@ import { useChatHistory } from '@/context/chat-history-context';
 import { toaster } from '@/components/ui/toaster';
 import { useVAD } from '@/context/vad-context';
 import { AiState, useAiState } from "@/context/ai-state-context";
-import { useLocalStorage } from '@/hooks/utils/use-local-storage';
 import { useGroup } from '@/context/group-context';
 import { useInterrupt } from '@/hooks/utils/use-interrupt';
 import { useBrowser } from '@/context/browser-context';
 
 function WebSocketHandler({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
-  const [wsState, setWsState] = useState<string>('CLOSED');
-  const [wsUrl, setWsUrl] = useLocalStorage<string>('wsUrl', defaultWsUrl);
-  const [baseUrl, setBaseUrl] = useLocalStorage<string>('baseUrl', defaultBaseUrl);
+  const [wsState, setWsState] = useState<string>(wsService.getCurrentState());
+  const [wsError, setWsError] = useState('');
+  const [wsUrl, setWsUrl] = useState<string>(defaultWsUrl);
+  const [baseUrl, setBaseUrl] = useState<string>(defaultBaseUrl);
   const { aiState, setAiState, backendSynthComplete, setBackendSynthComplete } = useAiState();
   const { setModelInfo } = useLive2DConfig();
   const { setSubtitleText } = useSubtitle();
@@ -59,11 +59,9 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
   const handleControlMessage = useCallback((controlText: string) => {
     switch (controlText) {
       case 'start-mic':
-        console.log('Starting microphone...');
-        startMic();
+        // Backend messages never grant microphone consent.
         break;
       case 'stop-mic':
-        console.log('Stopping microphone...');
         stopMic();
         break;
       case 'conversation-chain-start':
@@ -87,13 +85,17 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         }));
         break;
       default:
-        console.warn('Unknown control command:', controlText);
+        console.warn('Unknown local control event.');
     }
   }, [setAiState, clearResponse, setForceNewMessage, startMic, stopMic]);
 
   const handleWebSocketMessage = useCallback((message: MessageEvent) => {
-    console.log('Received message from server:', message);
+    // Do not log full chat, audio or tool results.
+
     switch (message.type) {
+      case 'ac1-status':
+        window.dispatchEvent(new CustomEvent('astra-backend-status', { detail: message }));
+        break;
       case 'control':
         if (message.text) {
           handleControlMessage(message.text);
@@ -106,7 +108,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         }
         if (message.conf_uid) {
           setConfUid(message.conf_uid);
-          console.log('confUid', message.conf_uid);
         }
         if (message.client_uid) {
           setSelfUid(message.client_uid);
@@ -154,9 +155,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         break;
       case 'audio':
         if (aiState === 'interrupted' || aiState === 'listening') {
-          console.log('Audio playback intercepted. Sentence:', message.display_text?.text);
         } else {
-          console.log("actions", message.actions);
           addAudioTask({
             audioBase64: message.audio || '',
             volumes: message.volumes || [],
@@ -215,7 +214,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         }
         break;
       case 'user-input-transcription':
-        console.log('user-input-transcription: ', message.text);
         if (message.text) {
           appendHumanMessage(message.text);
         }
@@ -228,7 +226,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         });
         break;
       case 'group-update':
-        console.log('Received group-update:', message.members);
         if (message.members) {
           setGroupMembers(message.members);
         }
@@ -267,7 +264,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         if (message.tool_id && message.tool_name && message.status) {
           // If there's browser view data included, store it in the browser context
           if (message.browser_view) {
-            console.log('Browser view data received:', message.browser_view);
             setBrowserViewData(message.browser_view);
           }
 
@@ -283,11 +279,11 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
             timestamp: message.timestamp || new Date().toISOString(),
           });
         } else {
-          console.warn('Received incomplete tool_call_status message:', message);
+          console.warn('Incomplete local tool status event.');
         }
         break;
       default:
-        console.warn('Unknown message type:', message.type);
+        console.warn('Unknown local message type.');
     }
   }, [aiState, addAudioTask, appendHumanMessage, baseUrl, bgUrlContext, setAiState, setConfName, setConfUid, setConfigFiles, setCurrentHistoryUid, setHistoryList, setMessages, setModelInfo, setSubtitleText, startMic, stopMic, setSelfUid, setGroupMembers, setIsOwner, backendSynthComplete, setBackendSynthComplete, clearResponse, handleControlMessage, appendOrUpdateToolCallMessage, interrupt, setBrowserViewData, t]);
 
@@ -296,7 +292,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
   }, [wsUrl]);
 
   useEffect(() => {
-    const stateSubscription = wsService.onStateChange(setWsState);
+    const stateSubscription = wsService.onStateChange((state) => { setWsState(state); setWsError(wsService.getLastError()); });
     const messageSubscription = wsService.onMessage(handleWebSocketMessage);
     return () => {
       stateSubscription.unsubscribe();
@@ -307,12 +303,13 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
   const webSocketContextValue = useMemo(() => ({
     sendMessage: wsService.sendMessage.bind(wsService),
     wsState,
+    wsError,
     reconnect: () => wsService.connect(wsUrl),
     wsUrl,
-    setWsUrl,
+    setWsUrl: (url: string) => { if (url === defaultWsUrl) setWsUrl(url); },
     baseUrl,
-    setBaseUrl,
-  }), [wsState, wsUrl, baseUrl]);
+    setBaseUrl: (url: string) => { if (url === defaultBaseUrl) setBaseUrl(url); },
+  }), [wsState, wsError, wsUrl, baseUrl]);
 
   return (
     <WebSocketContext.Provider value={webSocketContextValue}>

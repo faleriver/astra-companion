@@ -28,13 +28,15 @@ import "@chatscope/chat-ui-kit-styles/dist/default/styles.min.css";
 import Background from "./components/canvas/background";
 import WebSocketStatus from "./components/canvas/ws-status";
 import Subtitle from "./components/canvas/subtitle";
+import AstraPanel from "./components/astra/astra-panel";
 import { ModeProvider, useMode } from "./context/mode-context";
 
 function AppContent(): JSX.Element {
   const [showSidebar, setShowSidebar] = useState(true);
   const [isFooterCollapsed, setIsFooterCollapsed] = useState(false);
-  const { mode } = useMode();
+  const { mode, setMode } = useMode();
   const isElectron = window.api !== undefined;
+  useEffect(() => { void window.astra?.reportRendererReady(); }, []);
   const live2dContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -149,6 +151,8 @@ function AppContent(): JSX.Element {
         </>
       )}
 
+      <AstraPanel />
+      {mode === "pet" && <button style={{position:"fixed",top:12,left:12,zIndex:2000,padding:12,background:"#31476b",color:"white",borderRadius:8}} onClick={() => setMode("window")}>返回普通窗口</button>}
       {/* Conditional Rendering of Pet Mode UI */}
       {mode === "pet" && <InputSubtitle />}
     </>
