@@ -80,6 +80,18 @@ def test_unknown_root_empty_permissions_and_home_denied(core):
     expect_error("PATH_DENIED", core.call_ui, "project.grant", {"path": "/etc"})
 
 
+def test_project_root_discovery_never_grants_or_exposes_real_paths(core, tmp_path):
+    assert core.call_tool("project_roots", {}) == {"roots": []}
+    directory = tmp_path / "fixture"
+    directory.mkdir()
+    root = core.call_ui("project.grant", {"path": str(directory), "label": "Java example"})
+    result = core.call_tool("project_roots", {})
+    assert result == {"roots": [{"root_id": root["id"], "label": "Java example"}]}
+    assert str(directory) not in json.dumps(result)
+    core.call_ui("project.revoke", {"root_id": root["id"]})
+    assert core.call_tool("project_roots", {}) == {"roots": []}
+
+
 def test_symlink_fifo_binary_and_replaced_root_denied(core, tmp_path):
     root = tmp_path / "fixture"
     root.mkdir()

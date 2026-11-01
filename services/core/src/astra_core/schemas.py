@@ -158,6 +158,7 @@ UI_SCHEMAS = {
 }
 
 TOOL_SCHEMAS = {
+    "project_roots": Empty,
     "system_snapshot": Empty, "project_list": ProjectList, "project_read": ProjectRead,
     "project_search": ProjectSearch, "service_status": ServiceID, "service_logs": ServiceLogs,
     "app_launch": AppID, "todo_list": TodoList, "todo_create": TodoCreate,

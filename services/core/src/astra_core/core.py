@@ -423,6 +423,8 @@ class Core:
         raise CoreError("FORBIDDEN")
 
     def project(self, name: str, p: dict) -> dict:
+        if name == "project_roots":
+            return {"roots": [{"root_id": row["id"], "label": row["label"]} for row in self.all("projects")]}
         root = self.get("projects", p["root_id"])
         if name == "project_read":
             with safe_fd(root, p["rel_path"]) as fd:

@@ -76,12 +76,15 @@ Upgrades beyond v1 must first back up the database and migrate explicitly; this
 release performs no destructive schema migration or automatic cloud backup.
 
 `POST /api/tool` uses tools.token with `{name,arguments}`. Registered tools are
-`system_snapshot`, `project_list`, `project_read`, `project_search`, `service_status`,
+`system_snapshot`, `project_roots`, `project_list`, `project_read`, `project_search`, `service_status`,
 `service_logs`, `app_launch`, `todo_list`, `todo_create`, `todo_complete`, `todo_delete`,
 `reminder_create`, `reminder_cancel`, `focus_set`, `memory_propose`, `memory_list`,
 `memory_delete`, `study_quiz`, `study_submit`. Tool mutations return pending approval;
 memory proposals only create candidates. No tool can grant, accept memory, export,
 configure permissions or resolve approval. Model text never acts as approval.
+`project_roots {}` returns only `{roots:[{root_id,label}]}` for existing grants;
+it does not grant access, scan files or expose real absolute paths. Start a project
+conversation by calling it to discover the root_id required by other project tools.
 
 Project access walks directory file descriptors using O_NOFOLLOW at every component,
 checks the granted root device/inode on every request, refuses non-regular files,
@@ -132,7 +135,7 @@ remain sandboxed and must never receive either token.
 ## Verification evidence (2026-11-01)
 
 `pytest -q tests/core_security.py tests/core_functions.py tests/core_integration.py`:
-**41 passed, 0 failed, 0 skipped**, exit 0, 1.55s. One upstream Starlette/TestClient
+**42 passed, 0 failed, 0 skipped**, exit 0, 1.78s. One upstream Starlette/TestClient
 deprecation warning concerns its httpx test adapter; it does not affect the UDS
 production client or test results.
 
