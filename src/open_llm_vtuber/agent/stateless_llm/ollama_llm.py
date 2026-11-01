@@ -71,7 +71,7 @@ class OllamaLLM(AsyncLLM):
         selected = relevant_tools(tools, messages)
         data = {'model': self.model, 'messages': bounded_messages(messages, system, selected),
                 'stream': True, 'think': False, 'keep_alive': '10m',
-                'options': {'num_ctx': 4096, 'num_predict': 512, 'temperature': self.temperature}}
+                'options': {'num_ctx': 4096, 'num_predict': 512, 'temperature': 0.1 if selected else self.temperature}}
         if selected: data['tools'] = selected
         async with httpx.AsyncClient(trust_env=False, timeout=httpx.Timeout(180, connect=5)) as client:
             async with client.stream('POST', 'http://127.0.0.1:11434/api/chat', json=data) as response:

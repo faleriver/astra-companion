@@ -200,6 +200,13 @@ class WebSocketHandler:
             send_text=send_text,
             client_uid=client_uid,
         )
+        # Each authenticated UI connection owns independent model context and
+        # tool executor; the heavyweight offline speech engines are shared.
+        session_service_context.agent_engine = None
+        await session_service_context.init_agent(
+            session_service_context.character_config.agent_config,
+            session_service_context.character_config.persona_prompt,
+        )
         return session_service_context
 
     async def handle_websocket_communication(
@@ -532,8 +539,8 @@ class WebSocketHandler:
         if not isinstance(text, str) or len(text) > 12000:
             await websocket.send_json({"type": "error", "message": "INPUT_LIMIT"})
             return
-        active = self.current_conversation_tasks.get(client_uid)
-        if active and not active.done():
+        active = any(task is not None and not task.done() for task in self.current_conversation_tasks.values())
+        if active:
             await websocket.send_json({"type": "error", "message": "GENERATION_BUSY"})
             return
         if data.get("type") == "mic-audio-end" and self.client_contexts[client_uid].asr_engine is None:

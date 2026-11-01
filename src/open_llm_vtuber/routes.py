@@ -25,20 +25,19 @@ def init_client_ws_route(default_context_cache: ServiceContext) -> APIRouter:
 
     router = APIRouter()
     ws_handler = WebSocketHandler(default_context_cache)
-    active_client = False
+    active_clients = set()
 
     @router.websocket("/client-ws")
     async def websocket_endpoint(websocket: WebSocket):
         """WebSocket endpoint for client connections"""
-        nonlocal active_client
-        if active_client:
+        if len(active_clients) >= 4:
             await websocket.close(code=1013)
             return
-        active_client = True
-        await websocket.accept()
         client_uid = str(uuid4())
+        active_clients.add(client_uid)
 
         try:
+            await websocket.accept()
             await ws_handler.handle_new_connection(websocket, client_uid)
             await ws_handler.handle_websocket_communication(websocket, client_uid)
         except WebSocketDisconnect:
@@ -47,8 +46,7 @@ def init_client_ws_route(default_context_cache: ServiceContext) -> APIRouter:
             logger.error(f"Error in WebSocket connection: {e}")
             await ws_handler.handle_disconnect(client_uid)
         finally:
-            active_client = False
-            default_context_cache.agent_engine._memory = []
+            active_clients.discard(client_uid)
 
     return router
 
