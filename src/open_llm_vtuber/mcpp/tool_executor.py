@@ -13,6 +13,7 @@ from typing import (
 from .types import ToolCallObject
 from .mcp_client import MCPClient
 from .tool_manager import ToolManager
+from ..ac1_tool_policy import tool_allowed
 
 
 class ToolExecutor:
@@ -23,6 +24,10 @@ class ToolExecutor:
     ):
         self._mcp_client = mcp_client
         self._tool_manager = tool_manager
+
+    def set_turn_policy(self, allowed_tools, policy):
+        self._turn_allowed = frozenset(allowed_tools)
+        self._turn_policy = dict(policy)
 
     def parse_tool_call(self, call: Union[Dict[str, Any], ToolCallObject]) -> tuple:
         """Parse tool call from different formats.
@@ -308,6 +313,11 @@ class ToolExecutor:
         Returns:
             tuple: (is_error, text_content, metadata, content_items)
         """
+        allowed = getattr(self, "_turn_allowed", None)
+        permit, error = tool_allowed(tool_name, tool_input or {}, getattr(self, "_turn_policy", {}))
+        if (allowed is not None and tool_name not in allowed) or not permit:
+            text = json.dumps({"ok": False, "error_code": error or "TURN_TOOL_NOT_ALLOWED"})
+            return True, text, {}, [{"type": "error", "text": text}]
         logger.info(f"Executing tool: {tool_name} (ID: {tool_id})")
         tool_info = self._tool_manager.get_tool(tool_name)
 

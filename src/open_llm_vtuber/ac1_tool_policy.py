@@ -1,0 +1,92 @@
+"""Small intent/context safeguards. Text never becomes an executable tool call."""
+from datetime import datetime, timedelta
+import re
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+
+def local_now():
+    try:
+        key = str(Path("/etc/localtime").resolve().relative_to("/usr/share/zoneinfo"))
+        return datetime.now(ZoneInfo(key))
+    except (ValueError, OSError, KeyError):
+        return datetime.now().astimezone()
+
+REMINDER_WRITES = {'reminder_create', 'reminder_cancel'}
+SIDE_EFFECTS = REMINDER_WRITES | {'todo_create', 'todo_complete', 'todo_delete', 'focus_set', 'app_launch', 'memory_propose', 'memory_delete', 'study_quiz', 'study_submit'}
+
+
+def latest_user_text(messages):
+    value = next((m.get('content', '') for m in reversed(messages) if m.get('role') == 'user'), '')
+    if isinstance(value, list):
+        return '\n'.join(x.get('text', '') for x in value if isinstance(x, dict) and x.get('type') == 'text')
+    return value if isinstance(value, str) else ''
+
+
+def turn_policy(messages, now=None):
+    text = latest_user_text(messages)
+    now = now or local_now()
+    if now.tzinfo is None:
+        raise ValueError('LOCAL_TIMEZONE_REQUIRED')
+    reminder = '提醒' in text or ('叫我' in text and any(x in text for x in ('点', ':', '：', '活动', '起来')))
+    denied = bool(reminder and (re.search(r'(先别|不要|别|不必|不需要|暂不|禁止).{0,12}(创建|设|建|提醒|叫我)', text) or any(x in text for x in ('只聊', '只讨论', '仅讨论', '聊怎么设计', '讨论怎么设计'))))
+    result = {'reminder_intent': reminder, 'deny_side_effects': denied, 'reminder_at': None, 'clarification': None, 'context': ''}
+    if not reminder or denied:
+        return result
+    zone = now.strftime('%Z UTC%z')
+    # Preserve explicit ISO8601 or complete local YYYY-MM-DD HH:MM requests.
+    # This is a timestamp validator/context builder, never a tool executor.
+    explicit = re.findall(r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2})?(?:[Zz]|[+-]\d{2}:\d{2})?", text)
+    if explicit:
+        if len(set(explicit)) != 1:
+            result['clarification'] = '这句话包含多个提醒时间，请确认一个具体时间；我还没有创建提醒。'
+            return result
+        try:
+            target = datetime.fromisoformat(explicit[0].replace('z', '+00:00').replace('Z', '+00:00'))
+            if target.tzinfo is None:
+                target = target.replace(tzinfo=now.tzinfo)
+            if ('北京时间' in text and target.utcoffset() != timedelta(hours=8)) or ('本机时区' in text and target.utcoffset() != target.replace(tzinfo=now.tzinfo).utcoffset()):
+                raise ValueError('CONFLICTING_TIMEZONE')
+            if target <= now:
+                result['clarification'] = '这个提醒时间已经过去，请确认一个未来时间；我还没有创建提醒。'
+                return result
+            result['reminder_at'] = target.isoformat()
+            result['context'] = f'本机当前时间 {now.isoformat(timespec="seconds")}（{zone}）。用户明确给定的提醒时间为 {target.isoformat()}，不能改写日期或时区。仅可通过结构化 reminder_create 提案，未经可信界面批准尚未执行。'
+            return result
+        except ValueError:
+            result['clarification'] = '这个日期、时间或时区存在冲突，请确认一个有效的未来时间；我还没有创建提醒。'
+            return result
+    if any(x in text for x in ('每晚', '每天', '每周', '每月', '工作日', '星期', '下周', '周五', '周六', '周日', '周末', '下月', '下个月', '号')) or re.search(r'20\d{2}[-年/]', text):
+        result['clarification'] = f'请把这次提醒确认成一个具体日期和时间（本机时区 {zone}）；我还没有创建提醒。'
+        return result
+    if any(x in text.upper() for x in ('UTC', 'GMT')) or any(x in text for x in ('时区', '纽约', '伦敦', '美国', '北京时间')):
+        result['clarification'] = f'请确认这次提醒采用哪个日期和时区；本机当前是 {now.isoformat(timespec="minutes")}（{zone}）。我还没有创建提醒。'
+        return result
+    if re.search(r'(晚上|今晚|今天晚上|明天晚上|后天晚上)\s*(八|8)\s*点|(?:^|\D)20[:：]00(?:\D|$)', text):
+        days = 2 if '后天' in text else 1 if '明天' in text else 0
+        target = now.replace(hour=20, minute=0, second=0, microsecond=0) + timedelta(days=days)
+        if target <= now:
+            result['clarification'] = f'按本机时区（{zone}），今天晚上八点已经过了。你是指明天晚上八点，还是其他日期？我还没有创建提醒。'
+            return result
+        result['reminder_at'] = target.isoformat()
+        result['context'] = f'本机当前日期时间：{now.isoformat(timespec="seconds")}；本机时区：{zone}。用户本轮所说的晚上八点唯一对应 {target.isoformat()}。只能通过 reminder_create 的结构化调用提出这个时间的提醒；未经可信界面单次审批尚未执行。不要改成其他日期或时区。'
+    else:
+        # No general natural-language date parser is introduced in this upgrade.
+        result['clarification'] = f'这次提醒的日期和时间还不明确。请确认具体日期、几点，以及是否使用本机时区（{zone}）；我还没有创建提醒。'
+    return result
+
+
+def tool_allowed(name, arguments, policy):
+    if policy.get('deny_side_effects') and name in SIDE_EFFECTS:
+        return False, 'USER_DENIED_SIDE_EFFECT'
+    if name == 'reminder_create' and policy.get('reminder_intent'):
+        if policy.get('clarification') or not policy.get('reminder_at'):
+            return False, 'REMINDER_TIME_CLARIFICATION_REQUIRED'
+        try:
+            actual = datetime.fromisoformat(arguments.get('notify_at', '').replace('Z', '+00:00'))
+            expected = datetime.fromisoformat(policy['reminder_at'])
+            if actual.tzinfo is None or actual != expected:
+                return False, 'REMINDER_TIME_MISMATCH'
+        except (TypeError, ValueError, AttributeError):
+            return False, 'REMINDER_TIME_MISMATCH'
+    return True, None

@@ -403,191 +403,40 @@ class BasicMemoryAgent(AgentInterface):
                     self._add_message(current_turn_text, "assistant")
                 return
 
-    async def _openai_tool_interaction_loop(
-        self,
-        initial_messages: List[Dict[str, Any]],
-        tools: List[Dict[str, Any]],
-    ) -> AsyncIterator[Union[str, Dict[str, Any]]]:
-        """Handle OpenAI interaction with tool support."""
+    async def _openai_tool_interaction_loop(self, initial_messages, tools):
+        """Only complete structured tool_calls can enter the Core executor."""
         messages = initial_messages.copy()
-        current_turn_text = ""
-        pending_tool_calls: Union[List[ToolCallObject], List[Dict[str, Any]]] = []
-        current_system_prompt = self._system
-
-        tool_round = 0
-        while True:
-            tool_round += 1
-            if tool_round > 5:
-                yield "工具调用达到本轮上限，请缩小问题后重试。"
+        for _ in range(5):
+            text, calls = "", []
+            async for event in self._llm.chat_completion(messages, self._system, tools=tools):
+                if isinstance(event, str):
+                    text += event
+                    yield event
+                elif isinstance(event, list) and all(isinstance(call, ToolCallObject) for call in event):
+                    calls.extend(event)
+                elif isinstance(event, dict) and event.get("type") == "model_generation_stats":
+                    yield event
+            if not calls:
+                if text:
+                    self._add_message(text, "assistant")
                 return
-            if self.prompt_mode_flag:
-                if self._mcp_prompt_string:
-                    current_system_prompt = (
-                        f"{self._system}\n\n{self._mcp_prompt_string}"
-                    )
-                else:
-                    logger.warning("Prompt mode active but mcp_prompt_string is empty!")
-                    current_system_prompt = self._system
-                tools_for_api = None
-            else:
-                current_system_prompt = self._system
-                tools_for_api = tools
-
-            stream = self._llm.chat_completion(
-                messages, current_system_prompt, tools=tools_for_api
-            )
-            pending_tool_calls.clear()
-            current_turn_text = ""
-            assistant_message_for_api = None
-            detected_prompt_json = None
-            goto_next_while_iteration = False
-
-            async for event in stream:
-                if self.prompt_mode_flag:
-                    if isinstance(event, str):
-                        current_turn_text += event
-                        if self._json_detector:
-                            potential_json = self._json_detector.process_chunk(event)
-                            if potential_json:
-                                try:
-                                    if isinstance(potential_json, list):
-                                        detected_prompt_json = potential_json
-                                    elif isinstance(potential_json, dict):
-                                        detected_prompt_json = [potential_json]
-
-                                    if detected_prompt_json:
-                                        break
-                                except Exception as e:
-                                    logger.error(f"Error parsing detected JSON: {e}")
-                                    if self._json_detector:
-                                        self._json_detector.reset()
-                                    yield f"[Error parsing tool JSON: {e}]"
-                                    goto_next_while_iteration = True
-                                    break
-                        yield event
-                else:
-                    if isinstance(event, str):
-                        current_turn_text += event
-                        yield event
-                    elif isinstance(event, list) and all(
-                        isinstance(tc, ToolCallObject) for tc in event
-                    ):
-                        pending_tool_calls = event
-                        assistant_message_for_api = {
-                            "role": "assistant",
-                            "content": current_turn_text if current_turn_text else None,
-                            "tool_calls": [
-                                {
-                                    "id": tc.id,
-                                    "type": tc.type,
-                                    "function": {
-                                        "name": tc.function.name,
-                                        "arguments": tc.function.arguments,
-                                    },
-                                }
-                                for tc in pending_tool_calls
-                            ],
-                        }
-                        break
-                    elif event == "__API_NOT_SUPPORT_TOOLS__":
-                        logger.warning(
-                            f"LLM {getattr(self._llm, 'model', '')} has no native tool support. Switching to prompt mode."
-                        )
-                        self.prompt_mode_flag = True
-                        if self._tool_manager:
-                            self._tool_manager.disable()
-                        if self._json_detector:
-                            self._json_detector.reset()
-                        goto_next_while_iteration = True
-                        break
-            if goto_next_while_iteration:
-                continue
-
-            if detected_prompt_json:
-                logger.info("Processing tools detected via prompt mode JSON.")
-                self._add_message(current_turn_text, "assistant")
-
-                parsed_tools = self._tool_executor.process_tool_from_prompt_json(
-                    detected_prompt_json
-                )
-                if parsed_tools:
-                    tool_results_for_llm = []
-                    if not self._tool_executor:
-                        logger.error(
-                            "Prompt Tool interaction requested but ToolExecutor/MCPClient is not available."
-                        )
-                        yield "[Error: ToolExecutor/MCPClient not configured for prompt mode]"
-                        continue
-
-                    tool_executor_iterator = self._tool_executor.execute_tools(
-                        tool_calls=parsed_tools,
-                        caller_mode="Prompt",
-                    )
-                    try:
-                        while True:
-                            update = await anext(tool_executor_iterator)
-                            if update.get("type") == "final_tool_results":
-                                tool_results_for_llm = update.get("results", [])
-                                break
-                            else:
-                                yield update
-                    except StopAsyncIteration:
-                        logger.warning(
-                            "Prompt mode tool executor finished without final results marker."
-                        )
-
-                    if tool_results_for_llm:
-                        result_strings = [
-                            res.get("content", "Error: Malformed result")
-                            for res in tool_results_for_llm
-                        ]
-                        combined_results_str = "\n".join(result_strings)
-                        messages.append(
-                            {"role": "user", "content": combined_results_str}
-                        )
-                continue
-
-            elif pending_tool_calls and assistant_message_for_api:
-                messages.append(assistant_message_for_api)
-                if current_turn_text:
-                    self._add_message(current_turn_text, "assistant")
-
-                tool_results_for_llm = []
-                if not self._tool_executor:
-                    logger.error(
-                        "OpenAI Tool interaction requested but ToolExecutor/MCPClient is not available."
-                    )
-                    yield "[Error: ToolExecutor/MCPClient not configured for OpenAI mode]"
-                    continue
-
-                tool_executor_iterator = self._tool_executor.execute_tools(
-                    tool_calls=pending_tool_calls,
-                    caller_mode="OpenAI",
-                )
-                try:
-                    while True:
-                        update = await anext(tool_executor_iterator)
-                        if update.get("type") == "final_tool_results":
-                            tool_results_for_llm = update.get("results", [])
-                            break
-                        else:
-                            yield update
-                except StopAsyncIteration:
-                    logger.warning(
-                        "OpenAI tool executor finished without final results marker."
-                    )
-
-                if tool_results_for_llm:
-                    if any("动作尚未执行，不能报告成功" in str(result.get("content", "")) for result in tool_results_for_llm):
-                        yield "这项操作尚未执行。请在 Astra 助手面板预览请求并由你单次确认。"
-                        return
-                    messages.extend(tool_results_for_llm)
-                continue
-
-            else:
-                if current_turn_text:
-                    self._add_message(current_turn_text, "assistant")
+            messages.append({"role": "assistant", "content": text or None, "tool_calls": [
+                {"id": call.id, "type": "function", "function": {"name": call.function.name, "arguments": call.function.arguments}}
+                for call in calls]})
+            if self._tool_executor is None:
+                yield "工具服务尚未准备，操作未执行。"
                 return
+            results = []
+            async for update in self._tool_executor.execute_tools(calls, caller_mode="OpenAI"):
+                if update.get("type") == "final_tool_results":
+                    results = update.get("results", [])
+                else:
+                    yield update
+            if any("动作尚未执行，不能报告成功" in str(result.get("content", "")) for result in results):
+                yield "这项操作尚未执行。请在 Astra 助手面板预览请求并由你单次确认。"
+                return
+            messages.extend(results)
+        yield "工具调用达到本轮上限，请缩小问题后重试。"
 
     async def _accepted_memory_context(self):
         """Retrieve only Core-accepted, enabled memory; never cache it on disk."""
@@ -711,6 +560,16 @@ class BasicMemoryAgent(AgentInterface):
                         f"No tools available/formatted for '{tool_mode}' mode, despite MCP being enabled."
                     )
 
+            if self._tool_executor is not None:
+                from ..stateless_llm.ollama_llm import relevant_tools
+                from ...ac1_tool_policy import turn_policy
+                selected = relevant_tools(tools or [], messages)
+                self._tool_executor.set_turn_policy(
+                    [tool["function"]["name"] for tool in selected], turn_policy(messages)
+                )
+                if tool_mode == "OpenAI":
+                    tools = selected
+
             if self._use_mcpp and tool_mode == "Claude":
                 logger.debug(
                     f"Starting Claude tool interaction loop with {len(tools)} tools."
@@ -735,6 +594,9 @@ class BasicMemoryAgent(AgentInterface):
                 complete_response = ""
                 async for event in token_stream:
                     text_chunk = ""
+                    if isinstance(event, dict) and event.get("type") == "model_generation_stats":
+                        yield event
+                        continue
                     if isinstance(event, dict) and event.get("type") == "text_delta":
                         text_chunk = event.get("text", "")
                     elif isinstance(event, str):

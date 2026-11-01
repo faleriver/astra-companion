@@ -92,7 +92,7 @@ async def process_single_conversation(
             async for output_item in agent_output_stream:
                 if (
                     isinstance(output_item, dict)
-                    and output_item.get("type") == "tool_call_status"
+                    and output_item.get("type") in {"tool_call_status", "model_generation_stats"}
                 ):
                     # Handle tool status event: send WebSocket message
                     output_item["name"] = context.character_config.character_name

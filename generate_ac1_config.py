@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import shutil
 import yaml
+import sys
 
 
 def render(value, mapping):
@@ -30,7 +31,12 @@ def main():
     args=parser.parse_args()
     if not args.uv_bin:raise SystemExit('uv executable is required')
     mapping={'AC1_ROOT':str(args.root.resolve()),'AC1_MODEL_DIR':str(args.model_dir.resolve()),'XDG_RUNTIME_DIR':str(args.runtime_dir.resolve()),'UV_BIN':str(Path(args.uv_bin).resolve())}
+    sys.path.insert(0, str(args.root.resolve()))
+    from model_runtime import load_runtime
+    model=load_runtime(args.root)
+    mapping.update(AC1_LLM_MODEL=model['model'],AC1_LLM_BASE_URL=model['base_url'])
     config=render(yaml.safe_load((backend/'config_templates/conf.AC1.local.yaml').read_text()),mapping)
+    config['character_config']['agent_config']['llm_configs']['ollama_llm'].update(temperature=model['temperature'],keep_alive=model['keep_alive'])
     mcp=render(json.loads((backend/'mcp_servers.ac1.json').read_text()),mapping)
     outputs={backend/'conf.yaml':yaml.safe_dump(config,allow_unicode=True,sort_keys=False),backend/'mcp_servers.json':json.dumps(mcp,ensure_ascii=False,indent=2)+'\n'}
     # Preflight both files before writing either, preserving user edits by default.

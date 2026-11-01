@@ -8,6 +8,7 @@ It uses FastAPI for the server and Starlette for static file serving.
 
 import os
 import shutil
+import asyncio
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -18,6 +19,7 @@ from starlette.staticfiles import StaticFiles as StarletteStaticFiles
 from .routes import init_client_ws_route, init_webtool_routes, init_proxy_route
 from .service_context import ServiceContext
 from .ac1_runtime import LocalAuthMiddleware
+from .ac1_model_config import model_diagnostics
 from .config_manager.utils import Config
 
 
@@ -97,7 +99,9 @@ class WebSocketServer:
         @self.app.get("/ac1/status")
         async def ac1_status():
             context = self.default_context_cache
-            return {"ok": True, "provider": "ollama", "model": "astra-qwen3:4b", "cloud_enabled": False,
+            model = self.config.character_config.agent_config.llm_configs.ollama_llm.model
+            diagnostic = await asyncio.to_thread(model_diagnostics, model)
+            return {"ok": True, "provider": "ollama", "model": model, **diagnostic, "cloud_enabled": False,
                     "chat_persistence": False, "audio_persistence": False, "content_logging": False,
                     "asr_available": context.asr_engine is not None,
                     "tts_available": not getattr(context.tts_engine, "disabled", False),

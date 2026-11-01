@@ -15,6 +15,7 @@ from pathlib import Path
 from urllib.parse import parse_qs
 
 from .tts.tts_interface import TTSInterface
+from .ac1_model_config import load_runtime
 
 
 def runtime_dir():
@@ -101,8 +102,9 @@ def enforce_local_config(config):
     if settings.llm_provider != "ollama_llm":
         raise ValueError("Cloud providers are disabled")
     llm = agent.llm_configs.ollama_llm
-    if llm.base_url != "http://127.0.0.1:11434/v1" or llm.model != "astra-qwen3:4b":
-        raise ValueError("Only the fixed local Ollama model is permitted")
+    runtime = load_runtime(verify=True)
+    if llm.base_url != runtime["base_url"] or llm.model != runtime["model"]:
+        raise ValueError("LOCAL_MODEL_CONFIG_MISMATCH")
     if settings.use_mcpp and settings.mcp_enabled_servers != ["astra-safe-tools"]:
         raise ValueError("Only astra-safe-tools MCP is permitted")
     if config.character_config.vad_config.vad_model is not None:
