@@ -16,17 +16,18 @@
     "resources/AC1-THIRD-PARTY-NOTICES.md",
     "LICENSE"
   ],
+  "latest_playback_fix_verified": true,
   "live2d_core_bytes": 222574,
   "packages": [
     {
       "file": "Astra-Companion-1.2.1-x86_64.AppImage",
-      "size": 134601809,
-      "sha256": "a564500cfc676130f3ddc27c19b832731b327096a2b587ea904bfbc9d9d9b67c"
+      "size": 134605118,
+      "sha256": "ed0762b2cc0ca333f5cb1a1b0e90a0452d5e4de770185bcc461369d8b24e934a"
     },
     {
       "file": "Astra-Companion-1.2.1-amd64.deb",
-      "size": 108505424,
-      "sha256": "cdb2c113e47814aae99075fa400a296d40bcff355351fbfffb8b54996bbf59f9"
+      "size": 108504356,
+      "sha256": "66b7fa410addbadb9ea9b20500ca030b096c2dcbec6bcc292b965d874805ded8"
     }
   ]
 }

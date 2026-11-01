@@ -63,6 +63,12 @@ function handle(channel: string, fn: (...args: any[]) => unknown): void {
   });
 }
 function setupIPC(): void {
+  handle('astra:audio-status', (p) => {
+    if (!['settings', 'muted', 'starting', 'playing', 'ended', 'stopped', 'error'].includes(p?.stage) || typeof p.code !== 'string' || !/^[A-Za-z_]{1,64}$/.test(p.code) || typeof p.enabled !== 'boolean') return { ok: false, error_code: 'INVALID_PARAMS' };
+    const previous = (status.audio || {}) as Record<string, unknown>;
+    writeStatus({ audio: { ...previous, stage: p.stage, code: p.code, enabled: p.enabled, updated_at: new Date().toISOString(), ...(typeof p.lip_ready === 'boolean' ? { lip_ready: p.lip_ready } : {}), ...(Number.isFinite(p.duration_ms) && p.duration_ms >= 0 && p.duration_ms <= 120000 ? { duration_ms: p.duration_ms } : {}), ...(p.stage === 'playing' ? { last_playing_at: new Date().toISOString(), playing_count: Number(previous.playing_count || 0) + 1 } : {}), ...(p.stage === 'ended' ? { last_ended_at: new Date().toISOString() } : {}) } });
+    return { ok: true };
+  });
   handle('astra:microphone-status', (p) => {
     const stages = ['consent', 'device', 'context', 'worklet', 'processor-fallback', 'recording', 'stopping', 'resample', 'sending', 'idle', 'error'];
     if (!stages.includes(p?.stage) || typeof p.code !== 'string' || !/^[A-Za-z_]{1,64}$/.test(p.code) || typeof p.recording !== 'boolean') return { ok: false, error_code: 'INVALID_PARAMS' };

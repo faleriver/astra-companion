@@ -15,6 +15,7 @@ const astra: AstraAPI = {
   resolveApproval: (id, approve, hash) => ipcRenderer.invoke('astra:approval-resolve', id, approve, hash),
   allowService: (service_id, enabled) => call('service-allow', { service_id, enabled }), serviceStatus: (service_id) => call('service-status', { service_id }), serviceLogs: (service_id) => call('service-logs', { service_id, lines: 50 }),
   allowApp: (app_id, enabled) => call('app-allow', { app_id, enabled }), launchApp: (app_id) => call('app-launch', { app_id }), createStudy: (p) => call('study-create', p), submitStudy: (p) => call('study-submit', p),
+  reportAudioStatus: (p) => call('audio-status', p),
   reportMicrophoneStatus: (p) => call('microphone-status', p),
   reportFrameStats: (p) => call('frame-stats', p),
   reportRendererReady: () => call('renderer-ready'),

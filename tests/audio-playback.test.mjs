@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+function load(file, require = () => { throw new Error('Unexpected dependency'); }) {
+  const exports = {}; const js = ts.transpileModule(readFileSync(new URL(file, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  vm.runInNewContext(js, { exports, require, atob, Blob, URL, Error, setTimeout, clearTimeout, console }); return exports;
+}
+const { AudioPlaybackController } = load('../src/renderer/src/utils/audio-playback.ts');
+const { TaskQueue } = load('../src/renderer/src/utils/task-queue.ts');
+const { parseWavPCM } = load('../src/renderer/src/utils/wav-pcm.ts');
+const { LAppWavFileHandler } = load('../src/renderer/WebSDK/src/lappwavfilehandler.ts', (name) => { assert.match(name, /wav-pcm/); return { parseWavPCM }; });
+function wav() {
+  const b = Buffer.alloc(52); b.write('RIFF'); b.writeUInt32LE(44, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(16000, 24); b.writeUInt32LE(32000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(8, 40); [0, 16384, -32768, 32767].forEach((n, i) => b.writeInt16LE(n, 44 + i * 2)); return b;
+}
+const base64 = wav().toString('base64');
+const turn = () => new Promise((r) => setTimeout(r, 5));
+function setup(rejection) {
+  const elements = []; const reports = []; const errors = []; const revoked = []; let lips = 0; let stops = 0; let enabled = true;
+  class Audio extends EventTarget {
+    constructor() { super(); this.src = ''; this.duration = 0.25; this.error = null; this.playCalls = 0; this.pauseCalls = 0; }
+    play() { this.playCalls += 1; return rejection ? Promise.reject(rejection) : Promise.resolve(); }
+    pause() { this.pauseCalls += 1; }
+    removeAttribute() { this.src = ''; this.dispatchEvent(new Event('abort')); }
+  }
+  const controller = new AudioPlaybackController({ audio: () => { const audio = new Audio(); elements.push(audio); return audio; }, url: () => 'blob:fixture', revoke: (url) => revoked.push(url) });
+  const options = { enabled: () => enabled, report: (event) => reports.push(event), onPlaying: (bytes) => { assert.equal(bytes.byteLength, 52); lips += 1; return true; }, onStop: () => { stops += 1; }, onError: (code) => errors.push(code) };
+  return { controller, options, elements, reports, errors, revoked, muted: () => { enabled = false; }, counts: () => ({ lips, stops }) };
+}
+test('playback attaches before src, plays without load reset, starts lip sync only on playing', async () => {
+  const h = setup(); const p = h.controller.play(base64, h.options); assert.equal(h.elements[0].playCalls, 1); assert.equal(h.counts().lips, 0);
+  h.elements[0].dispatchEvent(new Event('playing')); assert.equal(h.counts().lips, 1); assert.equal(h.reports.at(-1).lip_ready, true);
+  h.elements[0].dispatchEvent(new Event('ended')); await p; assert.equal(h.reports.at(-1).stage, 'ended'); assert.deepEqual(h.errors, []); assert.equal(h.revoked.length, 1);
+});
+test('rejected audio.play is visible and resolves the task rather than deadlocking', async () => {
+  const error = new Error('fixture'); error.name = 'NotAllowedError'; const h = setup(error);
+  await h.controller.play(base64, h.options); assert.deepEqual(h.errors, ['NotAllowedError']); assert.equal(h.reports.at(-1).stage, 'error');
+});
+test('an unexpected abort has a diagnostic, while cleanup abort is ignored', async () => {
+  const h = setup(); const p = h.controller.play(base64, h.options); h.elements[0].dispatchEvent(new Event('abort')); await p;
+  assert.deepEqual(h.errors, ['UNEXPECTED_ABORT']); assert.equal(h.counts().stops, 1);
+});
+test('explicit stop resolves and releases the current audio and lip state exactly once', async () => {
+  const h = setup(); const p = h.controller.play(base64, h.options); h.elements[0].dispatchEvent(new Event('playing')); h.controller.stop(); h.controller.stop(); await p;
+  assert.equal(h.reports.at(-1).stage, 'stopped'); assert.equal(h.counts().stops, 1); assert.deepEqual(h.errors, []);
+});
+test('disabled voice reports a skip without creating an audio element', async () => {
+  const h = setup(); h.muted(); await h.controller.play(base64, h.options); assert.equal(h.elements.length, 0); assert.equal(h.reports[0].code, 'VOICE_DISABLED');
+});
+test('a stopped old audio cannot stop or finish the replacement audio', async () => {
+  const h = setup(); const first = h.controller.play(base64, h.options); const old = h.elements[0]; const second = h.controller.play(base64, h.options);
+  old.dispatchEvent(new Event('ended')); assert.equal(h.elements[1].pauseCalls, 0); h.elements[1].dispatchEvent(new Event('playing')); h.elements[1].dispatchEvent(new Event('ended')); await Promise.all([first, second]); assert.equal(h.counts().lips, 1);
+});
+test('queued playback is sequential and cancellation cannot let stale completion release the new queue', async () => {
+  const queue = new TaskQueue(0); const order = []; let oldResolve; let newResolve;
+  queue.addTask(() => { order.push('old'); return new Promise((r) => { oldResolve = r; }); }); queue.clearQueue();
+  queue.addTask(() => { order.push('new'); return new Promise((r) => { newResolve = r; }); }); oldResolve(); await turn();
+  queue.addTask(async () => { order.push('third'); }); assert.deepEqual(order, ['old', 'new']); newResolve(); await queue.waitForCompletion(); assert.deepEqual(order, ['old', 'new', 'third']);
+});
+test('WAV decoding and SDK in-memory lip sync need no fetch or data URL', () => {
+  const bytes = wav(); const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length); const pcm = parseWavPCM(buffer);
+  assert.equal(pcm.sampleRate, 16000); assert.equal(pcm.samples, 4); assert.deepEqual(Array.from(pcm.channels[0]).slice(0, 3), [0, 0.5, -1]);
+  const handler = new LAppWavFileHandler(); assert.equal(handler.startBuffer(buffer), true); handler.update(3 / 16000); assert.ok(handler.getRms() > 0); handler.releasePcmData(); handler.update(1); assert.equal(handler.getRms(), 0);
+});
+test('truncated or unsupported WAV is rejected with no allocation beyond its bounds', () => {
+  assert.throws(() => parseWavPCM(new ArrayBuffer(12)), /WAV_SIZE/); const bytes = wav(); bytes.writeUInt32LE(999999, 40); const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length); assert.throws(() => parseWavPCM(buffer), /WAV_CHUNK/);
+});

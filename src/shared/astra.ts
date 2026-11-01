@@ -14,6 +14,7 @@ export interface AstraAPI {
   allowApp(id: string, enabled: boolean): Promise<Result>; launchApp(id: string): Promise<Result>;
   createStudy(p: Row): Promise<Result>; submitStudy(p: Row): Promise<Result>;
   microphoneConsent(enabled: boolean): Promise<boolean>;
+  reportAudioStatus(p: { stage: string; code: string; enabled: boolean; lip_ready?: boolean; duration_ms?: number }): Promise<Result>;
   reportMicrophoneStatus(p: { stage: string; code: string; recording: boolean; sample_rate?: number; samples?: number }): Promise<Result>;
   reportFrameStats(p: { frames: number; interval_ms: number; mode: string }): Promise<Result>;
   reportRendererReady(): Promise<Result>;

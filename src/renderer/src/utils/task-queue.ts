@@ -5,6 +5,8 @@ export class TaskQueue {
 
   private running = false;
 
+  private epoch = 0;
+
   private taskInterval: number;
 
   private pendingComplete = false;
@@ -21,6 +23,7 @@ export class TaskQueue {
   }
 
   clearQueue() {
+    this.epoch += 1;
     this.queue = [];
     this.activeTasks.clear();
     this.running = false;
@@ -36,6 +39,7 @@ export class TaskQueue {
     }
 
     this.running = true;
+    const epoch = this.epoch;
     const task = this.queue.shift();
     if (task) {
       const taskPromise = task();
@@ -47,6 +51,7 @@ export class TaskQueue {
       } catch (error) {
         console.error('Task Queue Error', error);
       } finally {
+        if (epoch !== this.epoch) return;
         this.activeTasks.delete(taskPromise);
         this.running = false;
         this.runNextTask();

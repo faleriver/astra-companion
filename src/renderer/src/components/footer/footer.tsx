@@ -6,6 +6,7 @@ import { BsMicFill, BsMicMuteFill } from 'react-icons/bs';
 import { IoHandRightSharp } from 'react-icons/io5';
 import { FiChevronDown } from 'react-icons/fi';
 import { memo, useEffect, useState } from 'react';
+import { toaster } from '@/components/ui/toaster';
 import { setVoiceOutputEnabled, voiceOutputEnabled } from '@/utils/voice-output';
 import { useTranslation } from 'react-i18next';
 import { InputGroup } from '@/components/ui/input-group';
@@ -114,10 +115,26 @@ function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
     window.addEventListener('astra-voice-output', listener);
     return () => window.removeEventListener('astra-voice-output', listener);
   }, []);
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [voiceError, setVoiceError] = useState('');
   const toggleVoice = async () => {
-    const next = !voiceEnabled;
-    if (window.astra) { const result = await window.astra.updateSettings({ voice_enabled: next }); if (!result.ok) return; }
-    setVoiceOutputEnabled(next);
+    if (voiceBusy) return;
+    const next = !voiceEnabled; setVoiceBusy(true); setVoiceError('');
+    try {
+      if (window.astra) {
+        const result = await window.astra.updateSettings({ voice_enabled: next });
+        if (!result.ok) throw new Error(result.error_code || 'SETTINGS_WRITE_FAILED');
+        const verified = await window.astra.state();
+        if (!verified.ok || verified.data?.settings.voice_enabled !== next) throw new Error(verified.error_code || 'SETTINGS_NOT_CONFIRMED');
+      }
+      setVoiceOutputEnabled(next);
+      void window.astra?.reportAudioStatus({ stage: 'settings', code: 'CORE_CONFIRMED', enabled: next });
+    } catch (error) {
+      const code = error instanceof Error ? error.message : 'SETTINGS_FAILED';
+      setVoiceError(`语音设置未生效：${code}`);
+      void window.astra?.reportAudioStatus({ stage: 'settings', code: /^[A-Za-z_]{1,64}$/.test(code) ? code : 'SETTINGS_FAILED', enabled: voiceOutputEnabled() });
+      toaster.create({ title: `语音设置未生效（${code}）`, type: 'error', duration: 8000 });
+    } finally { setVoiceBusy(false); }
   };
   const {
     inputValue,
@@ -135,7 +152,8 @@ function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
       <ToggleButton isCollapsed={isCollapsed} onToggle={onToggle} />
 
       <Box pt="0" px="4">
-        <button style={{fontSize:11,color:voiceEnabled ? '#9edec8' : '#aab6c9',padding:'2px 6px'}} onClick={() => void toggleVoice()}>本地语音回复：{voiceEnabled ? '开启（点击静音）' : '关闭（点击启用）'}</button>
+        <button role="switch" aria-label="本地语音回复" aria-checked={voiceEnabled} disabled={voiceBusy} style={{fontSize:14,fontWeight:650,minHeight:34,padding:'5px 12px',marginBottom:6,borderRadius:8,border:`1px solid ${voiceEnabled ? '#72d8b4' : '#7a8ca6'}`,background:voiceEnabled ? '#215548' : '#25344b',color:'#f3f6fc'}} onClick={() => void toggleVoice()}>{voiceBusy ? '正在确认核心设置…' : voiceEnabled ? '🔊 本地语音已开启 · 点击静音' : '🔇 本地语音已关闭 · 点击开启'}</button>
+        {voiceError && <Box role="alert" fontSize="12px" color="#ffbdc5">{voiceError}</Box>}
         <HStack width="100%" gap={4}>
           <Box>
             <Box mb="1.5">
