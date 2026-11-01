@@ -15,6 +15,7 @@ class EmotionTagProcessor:
 
     def process(self, text):
         output, expressions, at = [], [], 0
+        last_control_end = -1
         while at < len(text):
             char = text[at]
             if char == "\\" and not self.code:
@@ -39,12 +40,14 @@ class EmotionTagProcessor:
                 following = tail.lstrip()
                 # Keep links/references, quoted literals and common unfenced
                 # code such as names[joy], [joy]int and nested brackets.
-                literal = bool(before and (before.isascii() and (before.isalnum() or before in "_$[]")))
-                literal = literal or following.startswith(("(", "[", ":"))
+                adjacent_control = before == "]" and at == last_control_end
+                literal = bool(before and before.isascii() and (before.isalnum() or before in "_$[]") and not adjacent_control)
+                next_is_control = bool(self.pattern.match(following))
+                literal = literal or following.startswith(("(", ":")) or (following.startswith("[") and not next_is_control)
                 literal = literal or bool(before in ("'", '"') and tail.startswith(before))
                 literal = literal or bool(re.match(r"(?:u?int(?:8|16|32|64|ptr)?|float(?:32|64)|complex(?:64|128)|string|bool|byte|rune|struct|map|chan|func)\b", tail))
                 if not literal:
                     expressions.append(self.emotion_map[match.group(1).lower()])
-                    at = match.end(); continue
+                    at = last_control_end = match.end(); continue
             output.append(char); at += 1
         return "".join(output), expressions
