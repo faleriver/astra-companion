@@ -140,11 +140,6 @@ async def _process_single_conversation(
             raise GenerationError("AGENT_STREAM_ERROR") from None
         # --- End processing agent response ---
 
-        # Wait for any pending TTS tasks
-        if tts_manager.task_list:
-            await asyncio.gather(*tts_manager.task_list)
-            await websocket_send(json.dumps({"type": "backend-synth-complete"}))
-
         await finalize_conversation_turn(
             tts_manager=tts_manager,
             websocket_send=websocket_send,

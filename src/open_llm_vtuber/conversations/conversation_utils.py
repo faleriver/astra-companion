@@ -173,11 +173,22 @@ async def finalize_conversation_turn(
     """Finalize a conversation turn"""
     if tts_manager.task_list:
         await asyncio.gather(*tts_manager.task_list)
-        await websocket_send(json.dumps({"type": "backend-synth-complete"}))
-
-        response = await message_handler.wait_for_response(
-            client_uid, "frontend-playback-complete", timeout=30.0
-        )
+        # All queued audio packets must reach the authenticated sender before
+        # the UI can truthfully acknowledge the end of this turn's queue.
+        await tts_manager._payload_queue.join()
+        from ..ac1_generation import current_turn
+        turn = current_turn()
+        waiter = asyncio.create_task(message_handler.wait_for_response(
+            client_uid, "frontend-playback-complete",
+            request_id=turn.request_id if turn else None, timeout=30.0))
+        await asyncio.sleep(0)  # Register before even an immediate UI ACK.
+        try:
+            await websocket_send(json.dumps({"type": "backend-synth-complete"}))
+            response = await waiter
+        finally:
+            if not waiter.done():
+                waiter.cancel()
+            await asyncio.gather(waiter, return_exceptions=True)
 
         if not response:
             logger.warning(f"No playback completion response from {client_uid}")
