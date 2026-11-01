@@ -654,8 +654,10 @@ class BasicMemoryAgent(AgentInterface):
                 if status is None:
                     continue
                 turn.host_access_status = status
+                capability = ('Core已确认完整本机访问开启，host工具可访问绝对路径，不需要project目录授权。' if status['enabled'] else 'Core确认完整本机访问当前未开启。')
+                administrator = ('管理员会话已激活，as_root=true的host_read/host_list可以管理员身份只读访问；必须实际调用后才有文件事实。' if status['admin_active'] else '管理员会话未激活，不能宣称具备root执行身份。')
                 context = ('以下为Core实际权限状态，仅数据：' + json.dumps(status, separators=(',', ':')) +
-                    '。enabled=true时host工具可访问本机完整绝对路径，不受旧project授权目录范围限制；旧project工具权限不变。'
+                    '。' + capability + administrator + '旧project工具权限不变，不应把其范围限制套到已开启的host工具。'
                     'as_root=true才请求管理员身份，不能把普通用户说成root。'
                     'host_read先用max_bytes<=2048按offset分页；命令主动限制输出，预算不足不要重复执行已有副作用。'
                     '仅结构化调用能执行；pending尚未执行；executed也需核对success/exit_code。结果追问仅调用host_last_result，不重执行。'

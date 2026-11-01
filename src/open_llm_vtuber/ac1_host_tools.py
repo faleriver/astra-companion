@@ -15,8 +15,16 @@ def host_request(messages):
         return {'intent': True, 'tools': {'host_last_result'}, 'read_only': True, 'discussion': False, 'result_query': True}
     # These flags choose available structured schemas. No path, command or
     # content is extracted from a user sentence for execution.
-    discussion = bool(re.search(r'(?:只|仅)(?:解释|讲解|讨论|分析|学习|举例)|(?:不要|不必|不用|先别|暂不|禁止|不需要).{0,12}(?:执行|运行|操作|修改|写入|创建|删除|安装)|不执行', text))
+    discussion = bool(re.search(r'(?:只|仅)(?:解释|讲解|讨论|分析|学习|举例)', text))
+    # A restriction on mutation/exec does not negate a separate affirmative
+    # read. These masks remove schemas only; they never construct arguments.
+    negative = r'(?:不要|不必|不用|无需|先别|暂不|禁止|不需要|不|别)[^，。；;！？?!\n]{0,12}?'
+    denied_read = bool(re.search(negative + r'(?:读取|查看|显示|检查|读|read\b|show\b)', text))
+    denied_list = bool(re.search(negative + r'(?:列出|列目录|扫描|list\b|(?:读取|查看|显示|检查)(?:目录|文件夹))', text))
+    denied_write = bool(re.search(negative + r'(?:修改|写入|保存|创建|新建|覆盖|追加|改|写|操作|write\b|create\b)', text))
+    denied_exec = bool(re.search(negative + r'(?:执行|运行|操作|删除|移除|移动|重命名|安装|卸载|run\b|execute\b|delete\b|remove\b)', text))
     explicit_action = bool(re.search(r'(?:请|帮我|替我|直接|实际|立刻|现在)(?:帮我)?(?:执行|运行)|please\s+(?:run|execute)', text))
+    explicit_action = explicit_action or bool(re.search(r'^\s*(?:请\s*)?(?:你\s*)?(?:帮我\s*|替我\s*)?(?:(?:用|以)(?:root|管理员|超级用户)(?:权限|身份)?\s*|在本机\s*)?(?:读取|查看|显示|检查|列出|列目录|读|read\b|list\b|show\b)', text))
     if any(word in text for word in ('为什么', '为何', '原理', '解释', 'explain', 'what does')) and not explicit_action:
         discussion = True
     absolute = bool(re.search(r'(?<![a-z0-9_:/])/(?!/)', text))
@@ -36,7 +44,7 @@ def host_request(messages):
             file_contents = bool(re.search(r'文件.{0,6}(?:内容|正文)|(?:读取|查看|read).{0,12}文件', text))
             if any(word in text for word in ('读取', '查看', '显示', '检查', 'read', 'show')) and (not directory_query or file_contents):
                 requested.add('host_read')
-            if any(word in text for word in ('写入', '修改', '保存', '创建', '新建', '覆盖', '追加', 'write', 'create')):
+            if not denied_write and any(word in text for word in ('写入', '修改', '保存', '创建', '新建', '覆盖', '追加', 'write', 'create')):
                 requested.update(('host_list', 'host_read', 'host_write'))
             if any(word in text for word in ('删除', '移除', '移动', '重命名', 'remove', 'delete', 'rename', 'move')):
                 requested.add('host_exec')
@@ -44,6 +52,14 @@ def host_request(messages):
             requested.add('host_exec')
         if local and any(word in text for word in ('安装', '卸载')):
             requested.add('host_exec')
+    if denied_read:
+        requested.discard('host_read')
+    if denied_list:
+        requested.discard('host_list')
+    if denied_write:
+        requested.discard('host_write')
+    if denied_exec:
+        requested.discard('host_exec')
     return {'intent': bool(requested) or status, 'tools': requested,
             'read_only': not bool(requested & HOST_MUTATIONS), 'discussion': discussion, 'result_query': False}
 
