@@ -348,6 +348,11 @@ class ToolExecutor:
                     )
                 elif content_items and content_items[0].get("type") == "text":
                     text_content = content_items[0].get("text", "")
+                    if tool_info.related_server == "astra-safe-tools":
+                        envelope = json.loads(text_content)
+                        is_error = envelope.get("ok") is not True
+                        if not is_error and (envelope.get("data") or {}).get("status") == "pending":
+                            text_content = "待用户在可信界面单次审批；动作尚未执行，不能报告成功。\n" + text_content
                 # If no text item is first, text_content remains ""
 
                 if not is_error:

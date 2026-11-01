@@ -150,6 +150,8 @@ async def process_user_input(
 ) -> str:
     """Process user input, converting audio to text if needed"""
     if isinstance(user_input, np.ndarray):
+        if asr_engine is None:
+            raise ValueError("Offline speech recognition is unavailable; use text input")
         logger.info("Transcribing audio input...")
         input_text = await asr_engine.async_transcribe_np(user_input)
         await websocket_send(
@@ -171,12 +173,11 @@ async def finalize_conversation_turn(
         await websocket_send(json.dumps({"type": "backend-synth-complete"}))
 
         response = await message_handler.wait_for_response(
-            client_uid, "frontend-playback-complete"
+            client_uid, "frontend-playback-complete", timeout=30.0
         )
 
         if not response:
             logger.warning(f"No playback completion response from {client_uid}")
-            return
 
     await websocket_send(json.dumps({"type": "force-new-message"}))
 

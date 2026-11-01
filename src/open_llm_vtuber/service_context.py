@@ -24,6 +24,7 @@ from .vad.vad_factory import VADFactory
 from .agent.agent_factory import AgentFactory
 from .translate.translate_factory import TranslateFactory
 
+from .ac1_runtime import optional_asr, optional_tts, enforce_local_config
 from .config_manager import (
     Config,
     AgentConfig,
@@ -263,6 +264,7 @@ class ServiceContext:
         if not self.character_config:
             self.character_config = config.character_config
 
+        enforce_local_config(config)
         # update all sub-configs
 
         # init live2d from character config
@@ -321,28 +323,12 @@ class ServiceContext:
             logger.critical("Try to proceed without Live2D...")
 
     def init_asr(self, asr_config: ASRConfig) -> None:
-        if not self.asr_engine or (self.character_config.asr_config != asr_config):
-            logger.info(f"Initializing ASR: {asr_config.asr_model}")
-            self.asr_engine = ASRFactory.get_asr_system(
-                asr_config.asr_model,
-                **getattr(asr_config, asr_config.asr_model).model_dump(),
-            )
-            # saving config should be done after successful initialization
-            self.character_config.asr_config = asr_config
-        else:
-            logger.info("ASR already initialized with the same config.")
+        self.asr_engine = optional_asr(asr_config)
+        self.character_config.asr_config = asr_config
 
     def init_tts(self, tts_config: TTSConfig) -> None:
-        if not self.tts_engine or (self.character_config.tts_config != tts_config):
-            logger.info(f"Initializing TTS: {tts_config.tts_model}")
-            self.tts_engine = TTSFactory.get_tts_engine(
-                tts_config.tts_model,
-                **getattr(tts_config, tts_config.tts_model.lower()).model_dump(),
-            )
-            # saving config should be done after successful initialization
-            self.character_config.tts_config = tts_config
-        else:
-            logger.info("TTS already initialized with the same config.")
+        self.tts_engine = optional_tts(tts_config)
+        self.character_config.tts_config = tts_config
 
     def init_vad(self, vad_config: VADConfig) -> None:
         if vad_config.vad_model is None:

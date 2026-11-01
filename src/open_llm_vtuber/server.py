@@ -8,6 +8,7 @@ It uses FastAPI for the server and Starlette for static file serving.
 
 import os
 import shutil
+from pathlib import Path
 
 from fastapi import FastAPI
 from starlette.middleware.cors import CORSMiddleware
@@ -16,6 +17,7 @@ from starlette.staticfiles import StaticFiles as StarletteStaticFiles
 
 from .routes import init_client_ws_route, init_webtool_routes, init_proxy_route
 from .service_context import ServiceContext
+from .ac1_runtime import LocalAuthMiddleware
 from .config_manager.utils import Config
 
 
@@ -88,6 +90,18 @@ class WebSocketServer:
             allow_headers=["*"],
         )
 
+        self.app.add_middleware(LocalAuthMiddleware)
+        @self.app.get("/health")
+        async def health():
+            return {"ok": True}
+        @self.app.get("/ac1/status")
+        async def ac1_status():
+            context = self.default_context_cache
+            return {"ok": True, "provider": "ollama", "model": "astra-qwen3:4b", "cloud_enabled": False,
+                    "chat_persistence": False, "audio_persistence": False, "content_logging": False,
+                    "asr_available": context.asr_engine is not None,
+                    "tts_available": not getattr(context.tts_engine, "disabled", False),
+                    "voice": "offline_cpu", "microphone_auto_start": False, "web_ready": self.web_ready}
         # Include routes, passing the context instance
         # The context will be populated during the initialize step
         self.app.include_router(
@@ -141,12 +155,14 @@ class WebSocketServer:
             name="web_tool",
         )
 
-        # Mount main frontend last (as catch-all)
-        self.app.mount(
-            "/",
-            CORSStaticFiles(directory="frontend", html=True),
-            name="frontend",
-        )
+        # Serve only AC1's rebuilt frontend. Never fall back to the old submodule
+        # UI, which retains camera/screensharing and old connection defaults.
+        project = Path(__file__).resolve().parents[4]
+        web_root = Path(os.environ.get("AC1_WEB_ROOT", str(project / "apps/desktop/dist/web")))
+        self.web_ready = (web_root / "index.html").is_file()
+        if not self.web_ready:
+            web_root = Path(__file__).with_name("ac1_web_placeholder")
+        self.app.mount("/", CORSStaticFiles(directory=str(web_root), html=True), name="frontend")
 
     async def initialize(self):
         """Asynchronously load the service context from config.

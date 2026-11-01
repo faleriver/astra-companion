@@ -1,0 +1,21 @@
+{
+  "mcp_servers": {
+    "astra-safe-tools": {
+      "command": "${UV_BIN}",
+      "args": [
+        "run",
+        "--no-sync",
+        "--project",
+        "${AC1_ROOT}/services/core",
+        "python",
+        "-m",
+        "astra_core.mcp_server"
+      ],
+      "cwd": "${AC1_ROOT}",
+      "env": {
+        "XDG_RUNTIME_DIR": "${XDG_RUNTIME_DIR}",
+        "PYTHONUNBUFFERED": "1"
+      }
+    }
+  }
+}

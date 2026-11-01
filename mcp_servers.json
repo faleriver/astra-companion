@@ -1,12 +1,21 @@
 {
-    "mcp_servers": {
-      "time": {
-        "command": "uvx",
-        "args": ["mcp-server-time", "--local-timezone=Asia/Shanghai"]
-      },
-      "ddg-search": {
-        "command": "uvx",
-        "args": ["duckduckgo-mcp-server"]
+  "mcp_servers": {
+    "astra-safe-tools": {
+      "command": "/home/s/.local/opt/uv-0.13.1/uv",
+      "args": [
+        "run",
+        "--no-sync",
+        "--project",
+        "/home/s/Projects/astra-companion/services/core",
+        "python",
+        "-m",
+        "astra_core.mcp_server"
+      ],
+      "cwd": "/home/s/Projects/astra-companion",
+      "env": {
+        "XDG_RUNTIME_DIR": "/run/user/1000",
+        "PYTHONUNBUFFERED": "1"
       }
     }
+  }
 }

@@ -76,8 +76,8 @@ class WebSocketHandler:
     def _init_message_handlers(self) -> Dict[str, Callable]:
         """Initialize message type to handler mapping"""
         return {
-            "add-client-to-group": self._handle_group_operation,
-            "remove-client-from-group": self._handle_group_operation,
+
+
             "request-group-info": self._handle_group_info,
             "fetch-history-list": self._handle_history_list_request,
             "fetch-and-set-history": self._handle_fetch_history,
@@ -172,8 +172,9 @@ class WebSocketHandler:
         # Send initial group status
         await self.send_group_update(websocket, client_uid)
 
-        # Start microphone
-        await websocket.send_text(json.dumps({"type": "control", "text": "start-mic"}))
+        # AC1 never starts the microphone on connect or reconnect.
+        await websocket.send_text(json.dumps({"type": "ac1-status", "asr_available": session_service_context.asr_engine is not None,
+            "tts_available": not getattr(session_service_context.tts_engine, "disabled", False), "chat_persistence": False}))
 
     async def _init_service_context(
         self, send_text: Callable, client_uid: str
@@ -297,6 +298,7 @@ class WebSocketHandler:
             send_group_update=self.send_group_update,
         )
 
+        context = self.client_contexts.get(client_uid)
         # Clean up other client data
         self.client_connections.pop(client_uid, None)
         self.client_contexts.pop(client_uid, None)
@@ -305,10 +307,13 @@ class WebSocketHandler:
             task = self.current_conversation_tasks[client_uid]
             if task and not task.done():
                 task.cancel()
+                try:
+                    await task
+                except asyncio.CancelledError:
+                    pass
             self.current_conversation_tasks.pop(client_uid, None)
 
         # Call context close to clean up resources (e.g., MCPClient)
-        context = self.client_contexts.get(client_uid)
         if context:
             await context.close()
 
@@ -480,6 +485,12 @@ class WebSocketHandler:
     ) -> None:
         """Handle incoming audio data"""
         audio_data = data.get("audio", [])
+        if self.client_contexts[client_uid].asr_engine is None:
+            return
+        if not isinstance(audio_data, list) or len(audio_data) > 32000 or len(self.received_data_buffers[client_uid]) + len(audio_data) > 16000 * 60:
+            self.received_data_buffers[client_uid] = np.array([])
+            await websocket.send_json({"type": "error", "message": "AUDIO_LIMIT"})
+            return
         if audio_data:
             self.received_data_buffers[client_uid] = np.append(
                 self.received_data_buffers[client_uid],
@@ -492,7 +503,7 @@ class WebSocketHandler:
         """Handle incoming raw audio data for VAD processing"""
         context = self.client_contexts[client_uid]
         chunk = data.get("audio", [])
-        if chunk:
+        if chunk and context.vad_engine is not None:
             for audio_bytes in context.vad_engine.detect_speech(chunk):
                 if audio_bytes == b"<|PAUSE|>":
                     await websocket.send_text(
@@ -514,6 +525,20 @@ class WebSocketHandler:
         self, websocket: WebSocket, client_uid: str, data: WSMessage
     ) -> None:
         """Handle triggers that start a conversation"""
+        if data.get("images") or data.get("type") == "ai-speak-signal":
+            await websocket.send_json({"type": "error", "message": "Images and proactive speech are disabled"})
+            return
+        text = data.get("text", "")
+        if not isinstance(text, str) or len(text) > 12000:
+            await websocket.send_json({"type": "error", "message": "INPUT_LIMIT"})
+            return
+        active = self.current_conversation_tasks.get(client_uid)
+        if active and not active.done():
+            await websocket.send_json({"type": "error", "message": "GENERATION_BUSY"})
+            return
+        if data.get("type") == "mic-audio-end" and self.client_contexts[client_uid].asr_engine is None:
+            await websocket.send_json({"type": "error", "message": "ASR_UNAVAILABLE"})
+            return
         await handle_conversation_trigger(
             msg_type=data.get("type", ""),
             data=data,
@@ -533,7 +558,7 @@ class WebSocketHandler:
     ) -> None:
         """Handle fetching available configurations"""
         context = self.client_contexts[client_uid]
-        config_files = scan_config_alts_directory(context.system_config.config_alts_dir)
+        config_files = []
         await websocket.send_text(
             json.dumps({"type": "config-files", "configs": config_files})
         )
@@ -543,9 +568,7 @@ class WebSocketHandler:
     ):
         """Handle switching to a different configuration"""
         config_file_name = data.get("file")
-        if config_file_name:
-            context = self.client_contexts[client_uid]
-            await context.handle_config_switch(websocket, config_file_name)
+        await websocket.send_json({"type": "error", "message": "Fixed local configuration; edit settings and restart"})
 
     async def _handle_fetch_backgrounds(
         self, websocket: WebSocket, client_uid: str, data: WSMessage

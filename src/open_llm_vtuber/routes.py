@@ -25,10 +25,16 @@ def init_client_ws_route(default_context_cache: ServiceContext) -> APIRouter:
 
     router = APIRouter()
     ws_handler = WebSocketHandler(default_context_cache)
+    active_client = False
 
     @router.websocket("/client-ws")
     async def websocket_endpoint(websocket: WebSocket):
         """WebSocket endpoint for client connections"""
+        nonlocal active_client
+        if active_client:
+            await websocket.close(code=1013)
+            return
+        active_client = True
         await websocket.accept()
         client_uid = str(uuid4())
 
@@ -40,7 +46,9 @@ def init_client_ws_route(default_context_cache: ServiceContext) -> APIRouter:
         except Exception as e:
             logger.error(f"Error in WebSocket connection: {e}")
             await ws_handler.handle_disconnect(client_uid)
-            raise
+        finally:
+            active_client = False
+            default_context_cache.agent_engine._memory = []
 
     return router
 
@@ -140,115 +148,20 @@ def init_webtool_routes(default_context_cache: ServiceContext) -> APIRouter:
 
     @router.post("/asr")
     async def transcribe_audio(file: UploadFile = File(...)):
-        """
-        Endpoint for transcribing audio using the ASR engine
-        """
-        logger.info(f"Received audio file for transcription: {file.filename}")
-
+        if default_context_cache.asr_engine is None:
+            return JSONResponse({"ok": False, "error_code": "ASR_UNAVAILABLE"}, status_code=503)
+        contents = await file.read(2 * 1024 * 1024 + 1)
+        if len(contents) > 2 * 1024 * 1024:
+            return JSONResponse({"ok": False, "error_code": "AUDIO_TOO_LARGE"}, status_code=413)
+        import io, wave
         try:
-            contents = await file.read()
-
-            # Validate minimum file size
-            if len(contents) < 44:  # Minimum WAV header size
-                raise ValueError("Invalid WAV file: File too small")
-
-            # Decode the WAV header and get actual audio data
-            wav_header_size = 44  # Standard WAV header size
-            audio_data = contents[wav_header_size:]
-
-            # Validate audio data size
-            if len(audio_data) % 2 != 0:
-                raise ValueError("Invalid audio data: Buffer size must be even")
-
-            # Convert to 16-bit PCM samples to float32
-            try:
-                audio_array = (
-                    np.frombuffer(audio_data, dtype=np.int16).astype(np.float32)
-                    / 32768.0
-                )
-            except ValueError as e:
-                raise ValueError(
-                    f"Audio format error: {str(e)}. Please ensure the file is 16-bit PCM WAV format."
-                )
-
-            # Validate audio data
-            if len(audio_array) == 0:
-                raise ValueError("Empty audio data")
-
-            text = await default_context_cache.asr_engine.async_transcribe_np(
-                audio_array
-            )
-            logger.info(f"Transcription result: {text}")
+            with wave.open(io.BytesIO(contents), "rb") as wav:
+                if (wav.getnchannels(), wav.getsampwidth(), wav.getframerate()) != (1, 2, 16000):
+                    raise ValueError()
+                audio = np.frombuffer(wav.readframes(16000 * 60), dtype=np.int16).astype(np.float32) / 32768.0
+            text = await default_context_cache.asr_engine.async_transcribe_np(audio)
             return {"text": text}
-
-        except ValueError as e:
-            logger.error(f"Audio format error: {e}")
-            return Response(
-                content=json.dumps({"error": str(e)}),
-                status_code=400,
-                media_type="application/json",
-            )
-        except Exception as e:
-            logger.error(f"Error during transcription: {e}")
-            return Response(
-                content=json.dumps(
-                    {"error": "Internal server error during transcription"}
-                ),
-                status_code=500,
-                media_type="application/json",
-            )
-
-    @router.websocket("/tts-ws")
-    async def tts_endpoint(websocket: WebSocket):
-        """WebSocket endpoint for TTS generation"""
-        await websocket.accept()
-        logger.info("TTS WebSocket connection established")
-
-        try:
-            while True:
-                data = await websocket.receive_json()
-                text = data.get("text")
-                if not text:
-                    continue
-
-                logger.info(f"Received text for TTS: {text}")
-
-                # Split text into sentences
-                sentences = [s.strip() for s in text.split(".") if s.strip()]
-
-                try:
-                    # Generate and send audio for each sentence
-                    for sentence in sentences:
-                        sentence = sentence + "."  # Add back the period
-                        file_name = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{str(uuid4())[:8]}"
-                        audio_path = (
-                            await default_context_cache.tts_engine.async_generate_audio(
-                                text=sentence, file_name_no_ext=file_name
-                            )
-                        )
-                        logger.info(
-                            f"Generated audio for sentence: {sentence} at: {audio_path}"
-                        )
-
-                        await websocket.send_json(
-                            {
-                                "status": "partial",
-                                "audioPath": audio_path,
-                                "text": sentence,
-                            }
-                        )
-
-                    # Send completion signal
-                    await websocket.send_json({"status": "complete"})
-
-                except Exception as e:
-                    logger.error(f"Error generating TTS: {e}")
-                    await websocket.send_json({"status": "error", "message": str(e)})
-
-        except WebSocketDisconnect:
-            logger.info("TTS WebSocket client disconnected")
-        except Exception as e:
-            logger.error(f"Error in TTS WebSocket connection: {e}")
-            await websocket.close()
+        except Exception:
+            return JSONResponse({"ok": False, "error_code": "INVALID_AUDIO"}, status_code=400)
 
     return router

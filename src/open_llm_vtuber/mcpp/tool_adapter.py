@@ -134,86 +134,16 @@ class ToolAdapter:
         logger.debug("MC: Finished constructing MCP prompt string.")
         return full_prompt_content.strip()  # Remove trailing newline
 
-    def format_tools_for_api(
-        self, formatted_tools_dict: Dict[str, FormattedTool]
-    ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
-        """Format tools to OpenAI and Claude function-calling compatible schemas."""
-        openai_tools = []
-        claude_tools = []
-
-        if not formatted_tools_dict:
-            logger.warning(
-                "MC: Cannot format tools for API, input dictionary is empty."
-            )
-            return openai_tools, claude_tools
-
-        logger.debug(f"MC: Formatting {len(formatted_tools_dict)} tools for API usage.")
-
-        for tool_name, data_object in formatted_tools_dict.items():
-            if not isinstance(data_object, FormattedTool):
-                logger.warning(f"MC: Skipping invalid tool format for '{tool_name}'")
-                continue
-
-            input_schema = data_object.input_schema
-            properties: Dict[str, Dict[str, str]] = input_schema.get("properties", {})
-            tool_description = data_object.description or "No description provided."
-            required_params = input_schema.get("required", [])
-
-            # Format for OpenAI
-            openai_function_params = {
-                "type": "object",
-                "properties": {},
-                "required": required_params,
-                "additionalProperties": False,  # Disallow extra properties
-            }
-            for param_name, param_info in properties.items():
-                param_schema = {
-                    "type": param_info.get("type", "string"),
-                    "description": param_info.get("description")
-                    or param_info.get("title", "No description provided."),
-                }
-                # Add enum if present
-                if "enum" in param_info:
-                    param_schema["enum"] = param_info["enum"]
-                # Handle array type correctly
-                if param_schema["type"] == "array" and "items" in param_info:
-                    param_schema["items"] = param_info["items"]
-                elif param_schema["type"] == "array" and "items" not in param_info:
-                    logger.warning(
-                        f"MC: Array parameter '{param_name}' in tool '{tool_name}' is missing 'items' definition. Assuming items are strings."
-                    )
-                    param_schema["items"] = {"type": "string"}  # Default or log warning
-
-                openai_function_params["properties"][param_name] = param_schema
-
-            openai_tools.append(
-                {
-                    "type": "function",
-                    "function": {
-                        "name": tool_name,
-                        "description": tool_description,
-                        "parameters": openai_function_params,
-                    },
-                }
-            )
-
-            # Format for Claude
-            claude_input_schema = {
-                "type": "object",
-                "properties": properties,
-                "required": required_params,
-            }
-            claude_tools.append(
-                {
-                    "name": tool_name,
-                    "description": tool_description,
-                    "input_schema": claude_input_schema,
-                }
-            )
-
-        logger.debug(
-            f"MC: Finished formatting tools. OpenAI: {len(openai_tools)}, Claude: {len(claude_tools)}."
-        )
+    def format_tools_for_api(self, formatted_tools_dict):
+        """Preserve full MCP JSON Schema, including nested objects and anyOf."""
+        from copy import deepcopy
+        openai_tools, claude_tools = [], []
+        for name, tool in formatted_tools_dict.items():
+            schema = deepcopy(tool.input_schema)
+            openai_tools.append({"type": "function", "function": {
+                "name": name, "description": tool.description or "Local approved tool",
+                "parameters": schema}})
+            claude_tools.append({"name": name, "description": tool.description or "Local approved tool", "input_schema": schema})
         return openai_tools, claude_tools
 
     async def get_tools(

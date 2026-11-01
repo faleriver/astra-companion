@@ -106,9 +106,11 @@ class MCPClient:
         Returns:
             Dict containing the metadata and content_items from the tool response.
         """
-        session = await self._ensure_server_running_and_get_session(server_name)
-        logger.info(f"MCPC: Calling tool '{tool_name}' on server '{server_name}'...")
-        response = await session.call_tool(tool_name, tool_args)
+        # Keep AnyIO stdio/client enter and exit in this same task. The upstream
+        # persistent connection crossed WebSocket-generation task boundaries.
+        async with MCPClient(self.server_registery) as isolated:
+            session = await isolated._ensure_server_running_and_get_session(server_name)
+            response = await session.call_tool(tool_name, tool_args)
 
         if response.isError:
             error_text = (

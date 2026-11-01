@@ -47,6 +47,11 @@ class TTSTaskManager:
             tts_engine: TTS engine instance
             websocket_send: WebSocket send function
         """
+        if getattr(tts_engine, "disabled", False):
+            payload = prepare_audio_payload(audio_path=None, display_text=display_text, actions=actions)
+            await websocket_send(json.dumps(payload))
+            return
+
         if len(re.sub(r'[\s.,!?，。！？\'"』」）】\s]+', "", tts_text)) == 0:
             logger.debug("Empty TTS text, sending silent display payload")
             # Get current sequence number for silent payload
@@ -166,13 +171,27 @@ class TTSTaskManager:
     async def _generate_audio(self, tts_engine: TTSInterface, text: str) -> str:
         """Generate audio file from text"""
         logger.debug(f"🏃Generating audio for '''{text}'''...")
-        return await tts_engine.async_generate_audio(
-            text=text,
-            file_name_no_ext=f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{str(uuid.uuid4())[:8]}",
-        )
+        # sherpa's shared native engine is serialized, limiting CPU and memory.
+        async with self._lock:
+            task = asyncio.create_task(tts_engine.async_generate_audio(
+                text=text,
+                file_name_no_ext=f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{str(uuid.uuid4())[:8]}",
+            ))
+            try:
+                return await asyncio.shield(task)
+            except asyncio.CancelledError:
+                # A native worker cannot be force-cancelled. Reap its temporary
+                # output rather than leaving a transcript-bearing WAV on disk.
+                path = await task
+                if path:
+                    tts_engine.remove_file(path)
+                raise
 
     def clear(self) -> None:
         """Clear all pending tasks and reset state"""
+        for task in self.task_list:
+            if not task.done():
+                task.cancel()
         self.task_list.clear()
         if self._sender_task:
             self._sender_task.cancel()
