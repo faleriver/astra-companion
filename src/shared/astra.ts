@@ -1,6 +1,7 @@
 export type Result<T = any> = { ok: boolean; data?: T; error_code?: string; request_id?: string };
 export type Row = Record<string, any>;
-export type AstraState = { projects: Row[]; todos: Row[]; reminders: Row[]; memories: Row[]; memory_proposals: Row[]; approvals: Row[]; settings: Row; study_sessions: Row[]; audit: Row[]; services: Row[]; apps: Row[]; focus: string; memory_revision?: number; mt1_memory_enabled?: boolean };
+export type HostAccessState = { enabled: boolean; admin_active: boolean; approval_mode: 'per_action' | 'session_auto'; configured_approval_mode?: 'per_action' | 'session_auto'; root_helper_installed?: boolean; running_count?: number | null; error_code?: string; expires_at?: string; };
+export type AstraState = { projects: Row[]; todos: Row[]; reminders: Row[]; memories: Row[]; memory_proposals: Row[]; approvals: Row[]; settings: Row; study_sessions: Row[]; audit: Row[]; services: Row[]; apps: Row[]; focus: string; memory_revision?: number; mt1_memory_enabled?: boolean; host_access?: HostAccessState };
 export type MemoryScope = { kind: 'personal' | 'topic' | 'project'; id?: string };
 export type MemoryFields = { content: string; scope?: MemoryScope; topic_tags?: string[]; expires_at?: string | null };
 export type ProposalBinding = { proposal_id: string; expected_version: number; content_hash: string };
@@ -8,6 +9,7 @@ export type Mode = 'window' | 'pet';
 export interface AstraAPI {
   state(): Promise<Result<AstraState>>; backendStatus(): Promise<Result>; systemSnapshot(): Promise<Result>;
   grantProject(): Promise<Result>; revokeProject(id: string): Promise<Result>;
+  hostAdminStart(): Promise<Result>; hostAdminStop(): Promise<Result>; hostCancelCommands(): Promise<Result>;
   updateSettings(p: { enable_memory?: boolean; voice_enabled?: boolean }): Promise<Result>;
   createTodo(p: Row): Promise<Result>; updateTodo(p: Row): Promise<Result>; completeTodo(id: string): Promise<Result>; deleteTodo(id: string): Promise<Result>;
   createReminder(p: Row): Promise<Result>; cancelReminder(id: string): Promise<Result>; setFocus(mode: 'work' | 'rest' | 'off'): Promise<Result>;

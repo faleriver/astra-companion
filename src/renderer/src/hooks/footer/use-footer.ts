@@ -27,7 +27,7 @@ export const useFooter = () => {
   };
 
   const handleInterrupt = () => {
-    interrupt();
+    interrupt(true, true);
   };
 
   return {

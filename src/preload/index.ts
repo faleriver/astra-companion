@@ -9,6 +9,7 @@ const subscribe = (channel: string, callback: (...args: any[]) => void) => {
 const astra: AstraAPI = {
   state: () => call('state'), backendStatus: () => call('backend-status'), systemSnapshot: () => call('system'),
   grantProject: () => call('project-grant'), revokeProject: (root_id) => call('project-revoke', { root_id }), updateSettings: (p) => call('settings', p),
+  hostAdminStart: () => call('host-admin-start'), hostAdminStop: () => call('host-admin-stop'), hostCancelCommands: () => call('host-cancel'),
   createTodo: (p) => call('todo-create', p), updateTodo: (p) => call('todo-update', p), completeTodo: (todo_id) => call('todo-complete', { todo_id }), deleteTodo: (todo_id) => call('todo-delete', { todo_id }),
   createReminder: (p) => call('reminder-create', p), cancelReminder: (reminder_id) => call('reminder-cancel', { reminder_id }), setFocus: (mode) => call('focus', { mode }),
   proposeMemory: (p) => call('memory-propose', p), updateMemoryProposal: (p) => call('memory-proposal-update', p), acceptMemory: (p) => call('memory-accept', p), rejectMemory: (p) => call('memory-reject', p), updateMemory: (p) => call('memory-update', p), deleteMemory: (p) => call('memory-delete', p), exportMemory: () => call('memory-export'),

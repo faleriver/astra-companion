@@ -26,10 +26,10 @@ export async function harness() {
     if (name === 'electron') return electron;
     if (name === 'node:fs') return { statSync: () => ({ isFile: () => true, uid: process.getuid(), mode: 0o100600, size: 48 }), readFileSync: () => 'fixture_token_only_for_tests_012345678901234567890', writeFileSync() { throw new Error('Unexpected export write'); } };
     if (name === 'node:http') return { request(options, callback) {
-      const req = new EventEmitter(); let body = '';
-      req.write = (part) => { body += part; }; req.setTimeout = () => req;
+      const req = new EventEmitter(); let body = ''; let timeout;
+      req.write = (part) => { body += part; }; req.setTimeout = (value) => {timeout=value; return req;};
       req.destroy = (err) => req.emit('error', err);
-      req.end = () => { network.push({ options, body: body ? JSON.parse(body) : null }); const res = new EventEmitter(); res.statusCode = 200; callback(res); queueMicrotask(() => { res.emit('data', Buffer.from(JSON.stringify(options.path === '/api/state' ? { ok: true, data: coreState } : { ok: true, data: {} }))); res.emit('end'); }); };
+      req.end = () => { network.push({ options, body: body ? JSON.parse(body) : null, timeout }); const res = new EventEmitter(); res.statusCode = 200; callback(res); queueMicrotask(() => { res.emit('data', Buffer.from(JSON.stringify(options.path === '/api/state' ? { ok: true, data: coreState } : { ok: true, data: {} }))); res.emit('end'); }); };
       return req;
     } };
     if (name === 'node:path') return { join: (...parts) => resolve(...parts), dirname, sep };

@@ -27,7 +27,7 @@ function readToken(name: string): string {
   if (!/^[a-zA-Z0-9_\-]{24,256}$/.test(token)) throw new Error('Invalid credential');
   return token;
 }
-function localRequest(path: string, body?: unknown, backend = false): Promise<Result> {
+function localRequest(path: string, body?: unknown, backend = false, timeoutMs = 15000): Promise<Result> {
   return new Promise((resolve) => {
     try {
       const payload = body === undefined ? undefined : JSON.stringify(body);
@@ -40,17 +40,20 @@ function localRequest(path: string, body?: unknown, backend = false): Promise<Re
         res.on('data', (chunk: Buffer) => { size += chunk.length; if (size > 2 * 1024 * 1024) req.destroy(new Error('Response limit')); else chunks.push(chunk); });
         res.on('end', () => { try { const data = JSON.parse(Buffer.concat(chunks).toString('utf8')); resolve(backend ? { ok: res.statusCode === 200, data } : data); } catch { resolve({ ok: false, error_code: 'INVALID_RESPONSE' }); } });
       });
-      req.setTimeout(15000, () => req.destroy(new Error('Timeout')));
+      req.setTimeout(timeoutMs, () => req.destroy(new Error('Timeout')));
       req.on('error', () => resolve({ ok: false, error_code: backend ? 'BACKEND_OFFLINE' : 'CORE_OFFLINE' }));
       if (payload) req.write(payload); req.end();
     } catch { resolve({ ok: false, error_code: backend ? 'BACKEND_OFFLINE' : 'CORE_OFFLINE' }); }
   });
 }
-const action = (name: string, params: unknown = {}) => localRequest('/api/action', { action: name, params });
+const action = (name: string, params: unknown = {}, timeoutMs = 15000) => localRequest('/api/action', { action: name, params }, false, timeoutMs);
 const isId = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 const isVersion = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 1;
 const isHash = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const exactKeys = (value: any, allowed: string[]): boolean => value !== null && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).every((key) => allowed.includes(key));
+// Make invisible/reordering controls visible without changing executable data.
+const visiblePreview = (value: string): string => value.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,
+  (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`);
 function validMemoryFields(p: any, requireContent: boolean): boolean {
   if ((requireContent || p.content !== undefined) && (typeof p.content !== 'string' || !p.content.trim() || p.content.length > 4000)) return false;
   if (p.scope !== undefined && (!exactKeys(p.scope, ['kind','id']) || !['personal','topic','project'].includes(p.scope.kind) || (p.scope.kind !== 'personal' && (typeof p.scope.id !== 'string' || !p.scope.id.trim() || p.scope.id.length > 128)) || (p.scope.kind === 'personal' && p.scope.id !== undefined))) return false;
@@ -96,6 +99,30 @@ function setupIPC(): void {
   handle('astra:state', () => localRequest('/api/state'));
   handle('astra:backend-status', () => localRequest('/ac1/status', undefined, true));
   handle('astra:system', () => action('system.snapshot'));
+  handle('astra:host-admin-start', async (p) => {
+    if (p !== undefined && !exactKeys(p, [])) return { ok:false,error_code:'INVALID_PARAMS' };
+    const current = await localRequest('/api/state');
+    if (!current.ok) return current;
+    const host = current.data?.host_access;
+    if (host?.enabled !== true) return { ok:false,error_code:'HOST_ACCESS_DISABLED' };
+    if (host.admin_active === true) return { ok:true,data:host };
+    const automatic = (host.configured_approval_mode || host.approval_mode) === 'session_auto';
+    const choice = await dialog.showMessageBox(mainWindow!, {
+      type:'warning', title:'Astra · 本机管理员访问', message:'开启本次完整管理员会话？',
+      detail:`能力：读取和修改本机全部路径，执行 root 命令。\n执行方式：${automatic ? '本次管理员会话内自动执行，命令和文件写入不再逐次弹窗。' : '文件写入和命令执行仍需逐次审核。'}\n系统将请求管理员身份认证；不要在聊天中输入密码。\n可在权限页立即关闭管理员通道。窗口与模型继续使用普通用户身份。`,
+      buttons:['取消','开启管理员会话'], defaultId:0,cancelId:0,noLink:true,
+    });
+    if (choice.response !== 1) return { ok:false,error_code:'CANCELLED' };
+    return action('host.admin.start', {}, 120000);
+  });
+  handle('astra:host-admin-stop', (p) => {
+    if (p !== undefined && !exactKeys(p, [])) return { ok:false,error_code:'INVALID_PARAMS' };
+    return action('host.admin.stop');
+  });
+  handle('astra:host-cancel', (p) => {
+    if (p !== undefined && !exactKeys(p, [])) return { ok:false,error_code:'INVALID_PARAMS' };
+    return action('host.cancel');
+  });
   handle('astra:live2d-frame', (p) => {
     if (p?.webgl !== true || !Number.isInteger(p.width) || p.width < 1 || p.width > 16384 || !Number.isInteger(p.height) || p.height < 1 || p.height > 16384) return { ok: false, error_code: 'INVALID_PARAMS' };
     writeStatus({ live2d_first_frame: true, webgl_frame: { width: p.width, height: p.height }, live2d_ready_at: new Date().toISOString() });
@@ -157,10 +184,14 @@ function setupIPC(): void {
     const row = state.data?.approvals?.find((item: any) => item.id === id && item.status === 'pending');
     if (!row || row.params_hash !== hash) return { ok: false, error_code: 'STALE_APPROVAL' };
     if (approve) {
-      const answer = await dialog.showMessageBox(mainWindow!, { type: 'question', title: 'Astra · 单次操作授权', message: `允许执行 ${row.action}？`, detail: `请求 ${row.id}\n参数：${JSON.stringify(row.params, null, 2)}\n到期：${row.expires_at}\n权限：单次本地操作；不会授予 Shell 或管理员权限。`, buttons: ['拒绝', '允许此次操作'], defaultId: 0, cancelId: 0, noLink: true });
+      const hostOperation = row.action === 'host.exec' || row.action === 'host.write';
+      const identity = row.params?.as_root === true ? 'root 管理员' : '当前普通用户';
+      const expiry = typeof row.expires_at === 'number' ? new Date(row.expires_at * 1000).toLocaleString('zh-CN') : row.expires_at;
+      const hostDetail = hostOperation ? `\n身份：${identity}\n${row.action === 'host.exec' ? `命令（控制字符以转义显示）：\n${visiblePreview(row.params.command)}\n工作目录：${visiblePreview(row.params.cwd || '未指定（执行器默认目录）')}\n执行时限：${row.params.timeout_seconds}秒` : `目标路径：${visiblePreview(row.params.path)}\n创建：${row.params.create === true ? '是' : '否'}\n原文件SHA256：${row.params.expected_sha256 || '新文件'}\n写入内容：\n${visiblePreview(row.params.content)}`}\n参数SHA256：${row.params_hash}\n权限仅限这一条固定请求。` : '\n权限：单次本地操作；不会更改管理员会话设置。';
+      const answer = await dialog.showMessageBox(mainWindow!, { type: hostOperation ? 'warning' : 'question', title: hostOperation ? 'Astra · 本机操作审核' : 'Astra · 单次操作授权', message: `允许执行 ${row.action}？`, detail: `请求 ${row.id}\n参数：${visiblePreview(JSON.stringify(row.params, null, 2))}\n到期：${expiry}${hostDetail}`, buttons: ['拒绝', '允许此次操作'], defaultId: 0, cancelId: 0, noLink: true });
       if (answer.response !== 1) approve = false;
     }
-    return action('approval.resolve', { request_id: id, approve, params_hash: hash });
+    return action('approval.resolve', { request_id: id, approve, params_hash: hash }, row.action === 'host.exec' ? 340000 : 15000);
   });
   handle('astra:microphone', async (enabled: boolean) => {
     if (enabled !== true) { microphoneAllowed = false; return false; }
