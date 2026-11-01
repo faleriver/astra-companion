@@ -145,6 +145,11 @@ class OllamaLLM(AsyncLLM):
         data = {'model': cfg['model'], 'messages': bounded_messages(messages, system, selected, cfg),
                 'stream': True, 'think': cfg['think'], 'keep_alive': cfg['keep_alive'],
                 'options': {key: cfg[key] for key in ('num_ctx', 'num_predict', 'temperature', 'top_k', 'top_p')}}
+        # These optional Ollama fields are validated by the trusted root loader.
+        # Legacy profiles omit them and retain their original request defaults.
+        for key in ('min_p', 'presence_penalty', 'repeat_penalty'):
+            if key in cfg:
+                data['options'][key] = cfg[key]
         if selected:
             data['tools'] = selected
         buffer = ToolCallBuffer()
