@@ -26,3 +26,13 @@ Back up the data directory while services are stopped before upgrading. To reset
 personal data, explicitly choose and remove only the application data you intend
 to erase; this uninstall script deliberately retains it. SQLite WAL, backups and
 filesystem storage may retain historical bytes after logical deletion.
+
+## G12 full source/config rollback
+
+The current Gemma deployment has a private checkpoint at `.runtime/g12/checkpoint`.
+Run `python3 scripts/g12-rollback.py --dry-run` to inspect the complete hash-bound
+plan, then `python3 scripts/g12-rollback.py --apply` to restore the prior AC1
+source/config/model lock and rebuild its frontend. This is more than changing
+a model name. It leaves the current SQLite database, grants and voice settings
+untouched. Unknown/edited files block restoration instead of being discarded.
+See `G12_DEPLOY_REPORT.md`; G3 technical accuracy did not pass full acceptance.

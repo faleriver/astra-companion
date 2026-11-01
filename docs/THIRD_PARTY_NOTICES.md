@@ -10,6 +10,7 @@ commercial distribution, paid hosting or license grant is performed by this task
 | Cubism Core / Framework | Frontend WebSDK/Core/LICENSE.md and Framework/LICENSE.md; https://www.live2d.com/en/sdk/license/ | Copies included in desktop package; proprietary Core remains subject to Live2D terms |
 | Sample Live2D character | Backend LICENSE-Live2D.md | Original sample model kept in upstream checkout; no character-design edits; not bundled in the AC1 source archive |
 | Qwen3-4B-Instruct-2507 | https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507 | Apache-2.0 model; explicit version/digests recorded; downloaded separately |
+| Gemma 4 12B IT QAT | https://ollama.com/library/gemma4:12b-it-qat | Current official Ollama package retained intact, downloaded separately; its observed `/api/show` license starts with Apache License 2.0; full returned notice retained in private deployment evidence and SHA256 in model-lock.json |
 | SenseVoice ONNX INT8 | https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models | Official preconverted model with observed/upstream checksum recorded in voice-assets.json |
 | Piper zh_CN Huayan medium | Official sherpa-onnx tts-models asset; model's MODEL_CARD | Local evaluation only: supplied card says dataset license **Unknown**; not represented as commercially cleared or redistributed in deliverables |
 | Ollama | https://github.com/ollama/ollama/releases/tag/v0.40.13 | Exact official binary archive SHA256 verified; original files retained in user-local installation |

@@ -3,6 +3,10 @@
 Ubuntu 上的本地 Live2D AI 伴侣。基于可追溯的 Open-LLM-VTuber v1.2.1，
 增加独立安全核心、中文助手面板、离线语音及本地数据管理。
 
+当前默认已接入 Gemma 4 12B QAT。工具、安全及语音和窗口软件链路通过；
+Java/Go 技术题未通过本次准确性验收，**完整验收未达标**。
+实测与完整回退见 [G12 接入报告](docs/G12_DEPLOY_REPORT.md)。
+
 ## 启动和停止
 
 本机工程目录：`/home/s/Projects/astra-companion`。
@@ -48,20 +52,26 @@ Web 版本只提供本机对话；完整助手中心在 Electron 桌面版。后
 
 ## 运行配置
 
-- 模型：`astra-qwen3:4b`，固定来源 `qwen3:4b-instruct-2507-q4_K_M`，Q4_K_M。
-- GPU 推理：4096 上下文、单模型、单次生成并发。模型锁见 `docs/model-lock.json`。
+- 默认模型：`gemma4:12b-it-qat`，Gemma 4 12B QAT（本地），官方 Q4_0。
+- 受控配置：`config/local-model.json`；启动时核验完整 digest，缺失或不符明确拒绝。
+- 旧 Qwen 4B 权重仅作完整故障回退，不参与对比、不同时驻留。
+- 推理：4096 上下文、单模型、单次生成并发，允许 GPU/CPU 混合；驻留 300 秒。
+  无独立工作/学习生成入口，统一输出上限 768 token，达到上限会明确提示继续。
+  采样 temperature=1.0、top_k=64、top_p=0.95，原生 think=false。
+  模型身份和参数锁见 `docs/model-lock.json`；助手总览显示实际请求与驻留状态。
 - ASR：SenseVoiceSmall INT8，CPU；TTS：Piper 普通话 Huayan，CPU。
 - 云模型、在线 TTS、截图、摄像头、任意 Shell 与自动登录启动均关闭。
 - 项目资料、数据目录、模型资源、运行日志分别存储，详见 `docs/ROLLBACK.md`。
 
 ## 验收与边界
 
-真实结果记录在 `TASK_STATUS.md`、`docs/TEST_REPORT.md`、`docs/model-smoke.json`
+本次换模结果记录在 `docs/G12_DEPLOY_REPORT.md`；原阶段历史结果在
+`TASK_STATUS.md`、`docs/TEST_REPORT.md`、`docs/model-smoke.json`
 和 `docs/UPSTREAM_PATCHES_BACKEND.md`。运行中的进程或构建成功不等于全部功能
 通过；原生窗口可见性、音频设备与 Wayland 能力分别记录。
 
 普通窗口是稳定入口。Wayland 下的透明桌宠视图不承诺全局置顶、右下角自动定位
 或完整点击穿透；失败时回到普通窗口。当前使用上游样例人物，并非定制建模。
 
-本地 4B 模型与语音识别均可能出错。代码判断应核对返回的文件和行号；语音识别
+本地模型与语音识别均可能出错。代码判断应核对返回的文件和行号；语音识别
 可改用文字。许可范围、第三方素材和模型限制见 `docs/THIRD_PARTY_NOTICES.md`。

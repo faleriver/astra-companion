@@ -1,0 +1,13 @@
+{
+  "windows": 4,
+  "sample_count": 1057,
+  "observed_seconds": 1086.26,
+  "min_mem_available_mib": 3962.92,
+  "peak_device_vram_used_mib": 7302.0,
+  "pswpin_pages_delta_observed": 104759,
+  "pswpout_pages_delta_observed": 548366,
+  "page_bytes": 4096,
+  "any_stop_requested": false,
+  "alerts": [],
+  "scope": "Only sampled windows; includes normal desktop, local compilation/regression and inference; no stress generator or model comparison. Short windows ended intentionally before maintenance or after checks."
+}

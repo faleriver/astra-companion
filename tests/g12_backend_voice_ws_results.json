@@ -1,0 +1,115 @@
+{
+  "case": "G6_synthetic_voice_ws",
+  "passed": true,
+  "checks": {
+    "asr_transcribed_introduction": true,
+    "nonempty_chinese_final_text": true,
+    "no_thinking_in_final_text": true,
+    "valid_wav_output": true,
+    "playback_protocol_ack": true,
+    "no_backend_errors": true,
+    "actual_model_identity": true
+  },
+  "expected_model": "gemma4:12b-it-qat",
+  "expected_digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+  "event_trace": [
+    {
+      "type": "control",
+      "text": "conversation-chain-start"
+    },
+    {
+      "type": "full-text",
+      "text": "Thinking..."
+    },
+    {
+      "type": "user-input-transcription",
+      "text": "请用一句话介绍自己。"
+    },
+    {
+      "type": "audio",
+      "display_text": {
+        "text": "[joy] 我是你的本地中文桌面助手 Astra，",
+        "name": "Astra",
+        "avatar": "mao.png"
+      },
+      "has_audio": true
+    },
+    {
+      "type": "model_generation_stats"
+    },
+    {
+      "type": "audio",
+      "display_text": {
+        "text": "会在你需要的时候提供协助。",
+        "name": "Astra",
+        "avatar": "mao.png"
+      },
+      "has_audio": true
+    },
+    {
+      "type": "backend-synth-complete"
+    },
+    {
+      "type": "backend-synth-complete"
+    },
+    {
+      "type": "force-new-message"
+    },
+    {
+      "type": "control",
+      "text": "conversation-chain-end"
+    }
+  ],
+  "errors": [],
+  "invalid_audio_chunks": 0,
+  "generations": [
+    {
+      "type": "model_generation_stats",
+      "model": "gemma4:12b-it-qat",
+      "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+      "done_reason": "stop",
+      "thinking_seen": false,
+      "tool_calls_buffered": 0,
+      "tool_calls_discarded": false,
+      "first_content_seconds": 9.369114434999574,
+      "first_thinking_seconds": null,
+      "duration_seconds": 11.626807845999792,
+      "request": {
+        "model": "gemma4:12b-it-qat",
+        "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+        "options": {
+          "num_ctx": 4096,
+          "num_predict": 768,
+          "temperature": 1.0,
+          "top_k": 64,
+          "top_p": 0.95
+        },
+        "think": false,
+        "keep_alive": 300,
+        "tools": []
+      },
+      "total_duration": 11609427820,
+      "load_duration": 8238420972,
+      "prompt_eval_count": 389,
+      "prompt_eval_duration": 1089836000,
+      "eval_count": 20,
+      "eval_duration": 2262874000,
+      "name": "Astra"
+    }
+  ],
+  "scope": "Synthetic local TTS input; real WS/ASR/LLM/TTS; no physical microphone or playback",
+  "sample_rate": 16000,
+  "channels": 1,
+  "wire_samples": "normalized float32 JSON arrays",
+  "input_samples": 27307,
+  "input_seconds": 1.707,
+  "wire_chunk_samples": 4096,
+  "input_chunks": 7,
+  "transcript": "请用一句话介绍自己。",
+  "reply": "[joy] 我是你的本地中文桌面助手 Astra，会在你需要的时候提供协助。",
+  "reply_audio_chunks": 2,
+  "reply_wav_bytes": 221272,
+  "playback_acknowledgements": 2,
+  "first_reply_seconds": 12.555,
+  "total_seconds": 13.119
+}

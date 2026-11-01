@@ -515,14 +515,34 @@ class Core:
             return self._snapshot_cache
         memory = psutil.virtual_memory()
         disk = psutil.disk_usage(str(self.data_dir))
-        result = {"cpu": {"logical": psutil.cpu_count(), "physical": psutil.cpu_count(logical=False), "percent": psutil.cpu_percent()}, "memory": {"total": memory.total, "available": memory.available, "percent": memory.percent}, "disk": {"total": disk.total, "free": disk.free}, "processes": [], "gpu": None}
-        for proc in psutil.process_iter(["pid", "name", "memory_info", "cpu_percent"]):
+        result = {"cpu": {"logical": psutil.cpu_count(), "physical": psutil.cpu_count(logical=False)}, "memory": {"total": memory.total, "available": memory.available, "percent": memory.percent}, "disk": {"total": disk.total, "free": disk.free}, "processes": [], "gpu": None}
+        candidates = []
+        for proc in psutil.process_iter(["pid", "name", "memory_info"]):
             try:
                 info = proc.info
-                result["processes"].append({"pid": info["pid"], "name": clean(info["name"] or "", 100), "rss": info["memory_info"].rss if info["memory_info"] else 0, "cpu_percent": info["cpu_percent"]})
+                candidates.append((proc, {"pid": info["pid"], "name": clean(info["name"] or "", 100), "rss": info["memory_info"].rss if info["memory_info"] else 0, "cpu_percent": None}))
             except (psutil.NoSuchProcess, psutil.AccessDenied):
                 pass
-        result["processes"] = sorted(result["processes"], key=lambda x: x["rss"], reverse=True)[:15]
+        candidates = sorted(candidates, key=lambda item: item[1]["rss"], reverse=True)[:15]
+        observed = []
+        for proc, row in candidates:
+            try:
+                proc.cpu_percent(interval=None)  # Establish a baseline; never report this first value.
+                observed.append((proc, row))
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                pass
+        interval = .1
+        started = time.monotonic()
+        result["cpu"].update(percent=psutil.cpu_percent(interval=interval),
+                             sample_interval_seconds=interval,
+                             sample_duration_seconds=round(time.monotonic() - started, 4))
+        for proc, row in observed:
+            try:
+                row["cpu_percent"] = proc.cpu_percent(interval=None)
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                pass  # Disappeared/unavailable is unknown, not measured 0%.
+        result["processes"] = [row for _, row in candidates]
+        result["process_cpu_percent_scope"] = "per_process; one fully used core is 100%; same approximately 0.1s window"
         if Path("/usr/bin/nvidia-smi").exists():
             result["gpu"] = run_fixed(["/usr/bin/nvidia-smi", "--query-gpu=name,driver_version,memory.total,memory.used,utilization.gpu,temperature.gpu", "--format=csv,noheader,nounits"], 4, 4096)
         self._snapshot_cache, self._snapshot_time = result, time.monotonic()

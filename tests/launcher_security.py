@@ -130,16 +130,12 @@ def test_status_requires_react_mount_and_rejects_renderer_failure(launcher, monk
     finally: cleanup(main)
 
 
-def test_model_readiness_requires_prepared_non_thinking_alias(launcher, monkeypatch):
-    from io import BytesIO
-    class Opener:
-        def __init__(self, names): self.names = names
-        def open(self, url, timeout):
-            assert url == 'http://127.0.0.1:11434/api/tags' and timeout == 2
-            return BytesIO(json.dumps({'models': [{'name': n} for n in self.names]}).encode())
-    monkeypatch.setattr(launcher.urllib.request, 'build_opener', lambda *a: Opener(['qwen3:4b']))
+def test_model_readiness_requires_full_locked_identity(launcher, monkeypatch):
+    cfg={'model':'gemma4:12b-it-qat','digest':'a'*64}
+    monkeypatch.setattr(launcher,'load_runtime',lambda root:cfg)
+    monkeypatch.setattr(launcher,'verify_identity',lambda supplied:{'ok':False,'error_code':'MODEL_DIGEST_MISMATCH'})
     assert not launcher.model_available()
-    monkeypatch.setattr(launcher.urllib.request, 'build_opener', lambda *a: Opener(['qwen3:4b', 'astra-qwen3:4b']))
+    monkeypatch.setattr(launcher,'verify_identity',lambda supplied:{'ok':supplied==cfg})
     assert launcher.model_available()
 
 

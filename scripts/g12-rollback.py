@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import hashlib
 import json
 import os
@@ -213,17 +214,68 @@ def locked_old_model(checkpoint):
 
 
 def offline_old_model_available(name, digest):
+    if not re.fullmatch(r'[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+', name) or not re.fullmatch(r'[0-9a-f]{64}', digest):
+        return False
     model, tag = name.split(':', 1)
     data = Path(os.environ.get('XDG_DATA_HOME', str(Path.home() / '.local/share'))) / 'astra-companion/ollama'
-    manifest = data / 'manifests/registry.ollama.ai/library' / model / tag
-    if manifest.is_symlink() or not manifest.is_file() or sha256(manifest) != digest: return False
-    contents = json.loads(manifest.read_text())
-    for layer in contents.get('layers', []):
-        value = layer['digest']
-        if not re.fullmatch(r'sha256:[0-9a-f]{64}', value): return False
-        blob = data / 'blobs' / value.replace(':', '-')
-        if not blob.is_file() or blob.stat().st_size != layer['size']: return False
-    return True
+    def open_parent(path):
+        # Check/open every component through a pinned dirfd; neither manifests
+        # nor blobs (nor their parent directories) may redirect via a symlink.
+        if not path.is_absolute() or '..' in path.parts: raise ValueError('Invalid model store path')
+        fd = os.open('/', os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+        try:
+            for part in path.parts[1:-1]:
+                child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=fd)
+                os.close(fd); fd = child
+            return fd
+        except Exception:
+            os.close(fd); raise
+    def open_regular(path):
+        fd = open_parent(path)
+        try:
+            child = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=fd)
+            if not stat.S_ISREG(os.fstat(child).st_mode):
+                os.close(child); raise ValueError('Model store item is not regular')
+            return child
+        finally: os.close(fd)
+    def open_manifest(path, layout):
+        try: return open_regular(path)
+        except OSError as exc:
+            if exc.errno != errno.ELOOP or not layout.startswith('manifests-v2/'):
+                raise
+        # Ollama v2 tags are pointers to a content-addressed manifest blob.
+        # Read the link as metadata, never follow it; accept only the exact
+        # relative pointer to this already-locked full digest, then open that
+        # fixed blob path independently with O_NOFOLLOW on every component.
+        fd = open_parent(path)
+        try: target = os.readlink(path.name, dir_fd=fd)
+        finally: os.close(fd)
+        expected_blob = data / 'blobs' / ('sha256-' + digest)
+        if target != os.path.relpath(expected_blob, path.parent):
+            raise ValueError('Unrecognized v2 manifest pointer')
+        return open_regular(expected_blob)
+    for layout in ('manifests-v2/ollama.com/library', 'manifests/registry.ollama.ai/library'):
+        try:
+            with os.fdopen(open_manifest(data / layout / model / tag, layout), 'rb') as stream:
+                if os.fstat(stream.fileno()).st_size > 1024 * 1024: continue
+                raw = stream.read(1024 * 1024 + 1)
+            if len(raw) > 1024 * 1024 or hashlib.sha256(raw).hexdigest() != digest: continue
+            contents = json.loads(raw)
+            config, layers = contents.get('config'), contents.get('layers')
+            if contents.get('schemaVersion') != 2 or not isinstance(config, dict) or not isinstance(layers, list) or not layers:
+                continue
+            for descriptor in (config, *layers):
+                if not isinstance(descriptor, dict): raise ValueError('Invalid blob descriptor')
+                value, size = descriptor.get('digest'), descriptor.get('size')
+                if (not isinstance(value, str) or not re.fullmatch(r'sha256:[0-9a-f]{64}', value)
+                        or type(size) is not int or not 0 <= size < 2**63):
+                    raise ValueError('Invalid blob digest/size')
+                with os.fdopen(open_regular(data / 'blobs' / value.replace(':', '-')), 'rb') as blob:
+                    if os.fstat(blob.fileno()).st_size != size: raise ValueError('Incomplete blob')
+            return True
+        except (OSError, ValueError, TypeError, KeyError):
+            continue
+    return False
 
 
 def run_checked(io, argv, *, cwd=None, timeout=180):

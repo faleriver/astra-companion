@@ -30,6 +30,23 @@ No command lines, environment variables, credentials, chat or microphone data
 are read. Default sampling is 60 seconds; interval is 1 or 2 seconds, max 600 seconds.
 Reports are created exclusively and existing evidence is never overwritten.
 
+### Interpreting this run's four watched PIDs
+
+The real G12 observation labels are `ollama`, `core`, `backend`, and `desktop`.
+They identify the explicitly selected entry/supervisor processes, not recursive
+process trees: Core/backend are `uv` processes, desktop is the Electron entry/main
+wrapper, and Ollama's server PID is not necessarily its model inference runner.
+Their CPU/RSS values and elapsed times describe **only those individual PIDs**.
+Near-zero `uv` CPU cannot be reported as near-zero backend/inference CPU, and the
+desktop entry does not account for all renderer/GPU child processes.
+
+Use system `cpu_percent`/load and NVIDIA whole-device measurements for the run's
+aggregate resource picture, plus `/api/ps` residency, `size` and `size_vram` for
+Ollama's reported model allocation. Those allocation fields are not a direct
+measurement of backend RSS, and device VRAM still includes the normal desktop.
+The four PID checks primarily establish that the expected processes remain alive;
+they are not per-service CPU benchmarks or evidence of exclusive model ownership.
+
 Exit **2** plus `type=alert,stop_requested=true` requires the supervisor to cancel
 the current G12 check and use the existing ownership-checked model unload/rollback
 path. The monitor itself does not perform that side effect. Trigger conditions:
@@ -62,6 +79,11 @@ end-to-end caller, not this observer.
 ## Existing Core/reminder contract (independent of model identity)
 
 Core/MCP is model-agnostic. `system_snapshot()` is read-only and takes no parameters.
+Its CPU percentage now uses one bounded 0.1-second blocking measurement, with
+requested/actual duration returned explicitly. Per-process percentages discard
+the initial baseline value and measure over the shared window; an exited or
+inaccessible process is unknown rather than a fabricated 0%. The existing 3s
+snapshot cache remains. This is a brief current sample, not a long-term load claim.
 `reminder_create(title,notify_at,idempotency_key?)` requires structured arguments;
 natural prose is not parsed or executed by Core. It returns pending only when a
 trusted UI heartbeat is online, and does not create a reminder until separate UI
@@ -147,8 +169,10 @@ database over current user data.
 Validation of this change: `tests/g12_resources_test.py` has **30 passing fixture
 tests**, including actual Git restoration inside temporary repositories with
 mocked service/network operations. Combined with the existing Core security,
-function and UDS/MCP integration suites: **72 passed, 0 failed, 0 skipped** in
-2.28 seconds, exit 0. The only warning is the existing upstream TestClient adapter
+function and UDS/MCP integration suites: **74 passed, 0 failed, 0 skipped** in
+2.20 seconds, exit 0. The only warning is the existing upstream TestClient adapter
 deprecation. No actual model was loaded/unloaded, no live rollback was applied,
 and no user's SQLite database or settings were modified by these tests. These
 results are code/fixture evidence, not G12 hardware or model-quality acceptance.
+
+最终离线恢复补充：v2/legacy清单及config/全部layer检查新增14项，受影响G12配置/资源/恢复57项复验通过；实际旧锁v2指针只读核验可用，未加载旧模型。

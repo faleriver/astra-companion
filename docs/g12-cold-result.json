@@ -1,0 +1,51 @@
+{
+  "scope": "Cold first real AC1 configured OllamaLLM adapter request; no physical playback",
+  "prompt": "你好，请用一句简短中文介绍你自己。",
+  "model": "gemma4:12b-it-qat",
+  "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+  "first_final_text_seconds": 55.654,
+  "total_seconds": 61.715,
+  "answer": "我是 Astra，你的本地中文桌面助手。",
+  "stats": {
+    "type": "model_generation_stats",
+    "model": "gemma4:12b-it-qat",
+    "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+    "done_reason": "stop",
+    "thinking_seen": false,
+    "first_content_seconds": 55.65334425400033,
+    "first_thinking_seconds": null,
+    "duration_seconds": 61.70222414000091,
+    "request": {
+      "model": "gemma4:12b-it-qat",
+      "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+      "options": {
+        "num_ctx": 4096,
+        "num_predict": 768,
+        "temperature": 1.0,
+        "top_k": 64,
+        "top_p": 0.95
+      },
+      "think": false,
+      "keep_alive": 300,
+      "tools": []
+    },
+    "total_duration": 61674847574,
+    "load_duration": 21025197312,
+    "prompt_eval_count": 240,
+    "prompt_eval_duration": 34496349000,
+    "eval_count": 10,
+    "eval_duration": 6140367000
+  },
+  "request": {
+    "model": "gemma4:12b-it-qat",
+    "think": false,
+    "keep_alive": 300,
+    "options": {
+      "num_ctx": 4096,
+      "num_predict": 768,
+      "temperature": 1.0,
+      "top_k": 64,
+      "top_p": 0.95
+    }
+  }
+}

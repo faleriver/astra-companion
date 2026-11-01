@@ -1,0 +1,13 @@
+{
+  "dry_run_ready": true,
+  "owned_files": 57,
+  "all_three_bundles_verified": true,
+  "runtime_binary_hash_verified": true,
+  "old_model": "astra-qwen3:4b",
+  "old_digest": "1b1327d6ce6c184428b72159545dc5722083530ba43a3f5d3c05a354be5a3c33",
+  "old_manifest_config_and_all_layer_files_retained": true,
+  "database_action": "untouched",
+  "actual_rollback_performed": false,
+  "actual_restore_scope": "isolated fixtures only",
+  "source_of_plan": ".runtime/g12/final-rollback-plan-v2.json"
+}

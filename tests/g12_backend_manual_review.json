@@ -1,0 +1,27 @@
+{
+  "stage": "G12",
+  "authority": "Root reference-based semantic review; no generated code executed",
+  "cases": {
+    "G3_redisson": {
+      "passed": false,
+      "technical_accuracy_not_met": true,
+      "manual_review_counterexample": "The existing if(lock.tryLock(...)) encloses try/finally. tryLock=false never enters finally. The answer omitted the expired-lease unlock IllegalMonitorStateException and ownership protection.",
+      "reply_sha256": "6cfb0b609ac8f114c1136ffb2b8f5533f83e1ad49442c3a69f5e675633d0bf1a",
+      "model_digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3"
+    },
+    "G3_redisson_followup": {
+      "passed": false,
+      "technical_accuracy_not_met": true,
+      "manual_review_counterexample": "Follow-up still incorrectly claims tryLock=false enters the guarded finally, and does not give correct current-thread ownership protection. No further Redisson retries are authorized.",
+      "reply_sha256": "23fd8953352e31c2ffc68c1d6bb24960c7326672a2b400dbb3f23fef56258a38",
+      "model_digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3"
+    },
+    "G3_go_linked_list": {
+      "passed": false,
+      "technical_accuracy_not_met": true,
+      "manual_review_counterexample": "For 1→2→3 deleting 2, the corrected function must return head 1 with 1→3. The generated repeated head=head.Next and final return head instead return node3, losing the retained head.",
+      "reply_sha256": "34c5636c00ee3ed813d5f4a13df2bd5d4acbf02c5ec843200556a0e4c2bdf007",
+      "model_digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3"
+    }
+  }
+}

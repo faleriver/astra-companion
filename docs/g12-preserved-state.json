@@ -1,0 +1,36 @@
+{
+  "voice_configuration": {
+    "asr_config": {
+      "unchanged": true,
+      "sha256": "bf523bf3bdfa6fc1000a19e2e2d1ec31134baf64ffcc3866eb76e400588b9fd9"
+    },
+    "tts_config": {
+      "unchanged": true,
+      "sha256": "a1ae2e54931b78f03fbd51a72015d7bf17014e6c385fe8817c48e05450c4135f"
+    },
+    "vad_config": {
+      "unchanged": true,
+      "sha256": "ce39c34fc0c78be7ef6d2f499c8c20139b43c45ba846f62af473a0eeb4efb1a1"
+    }
+  },
+  "user_state_unchanged": true,
+  "state_summary": {
+    "projects": 0,
+    "todos": 0,
+    "reminders": 0,
+    "memories": 0,
+    "memory_proposals": 0,
+    "study_sessions": 0,
+    "services": 0,
+    "apps": 0,
+    "approvals": 0,
+    "settings": {
+      "enable_memory": false,
+      "voice_enabled": true,
+      "cloud_enabled": false,
+      "allow_project_content_to_cloud": false
+    },
+    "focus": "rest"
+  },
+  "database_restore_performed": false
+}

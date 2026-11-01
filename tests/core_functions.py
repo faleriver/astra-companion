@@ -150,3 +150,58 @@ def test_synthetic_java_fixture_preserves_line_numbers_and_budget(tmp_path):
     assert read["cloud_allowed"] is False
     core.call_ui("project.revoke", {"root_id": grant["id"]})
     core.close()
+
+
+def test_system_snapshot_samples_real_cpu_window_instead_of_first_zero(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    import astra_core.core as module
+    events = []
+    class Process:
+        info = {'pid': 123, 'name': 'SYNTHETIC process', 'memory_info': SimpleNamespace(rss=4096)}
+        calls = 0
+        def cpu_percent(self, interval=None):
+            assert interval is None  # Shared system interval avoids N blocking intervals.
+            self.calls += 1
+            events.append('process_baseline' if self.calls == 1 else 'process_measured')
+            return 0.0 if self.calls == 1 else 62.5
+    process = Process()
+    def measured_cpu(*, interval):
+        assert interval > 0 and interval <= .2
+        assert process.calls == 1
+        events.append('system_measured')
+        return 37.5
+    monkeypatch.setattr(module.psutil, 'process_iter', lambda attrs: iter([process]))
+    monkeypatch.setattr(module.psutil, 'cpu_percent', measured_cpu)
+    monkeypatch.setattr(module, 'run_fixed', lambda *a: {'exit_code': 0, 'output': 'SYNTHETIC GPU'})
+    core = Core(tmp_path / 'data')
+    try:
+        snapshot = core.call_tool('system_snapshot', {})
+        assert snapshot['cpu']['percent'] == 37.5
+        assert snapshot['cpu']['sample_interval_seconds'] == .1
+        assert snapshot['cpu']['sample_duration_seconds'] >= 0
+        assert snapshot['processes'][0]['cpu_percent'] == 62.5
+        assert events == ['process_baseline', 'system_measured', 'process_measured']
+        assert core.call_tool('system_snapshot', {}) == snapshot  # Existing 3s cache remains bounded.
+        assert len(events) == 3
+    finally: core.close()
+
+
+def test_system_snapshot_process_exiting_during_sample_is_not_reported_as_idle(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    import astra_core.core as module
+    class Process:
+        info = {'pid': 123, 'name': 'SYNTHETIC short process', 'memory_info': SimpleNamespace(rss=4096)}
+        calls = 0
+        def cpu_percent(self, interval=None):
+            self.calls += 1
+            if self.calls > 1: raise module.psutil.NoSuchProcess(123)
+            return 0.0
+    monkeypatch.setattr(module.psutil, 'process_iter', lambda attrs: iter([Process()]))
+    monkeypatch.setattr(module.psutil, 'cpu_percent', lambda *, interval: 12.5 if interval > 0 else 0.0)
+    monkeypatch.setattr(module, 'run_fixed', lambda *a: {'exit_code': 0, 'output': 'SYNTHETIC GPU'})
+    core = Core(tmp_path / 'data')
+    try:
+        snapshot = core.call_tool('system_snapshot', {})
+        assert snapshot['cpu']['percent'] == 12.5
+        assert snapshot['processes'][0]['cpu_percent'] is None
+    finally: core.close()

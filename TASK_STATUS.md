@@ -3,6 +3,25 @@
 Implementation started 2026-11-01, Asia/Shanghai. User authorized installation and
 local implementation. NVIDIA/system Python/proxy/desktop configuration retained.
 
+## G12 current state — integration deployed, full acceptance NOT MET
+
+2026-11-01: default `gemma4:12b-it-qat`, full digest
+`38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3`.
+The original GNOME entry starts all four owned services and the Live2D first frame.
+G1/G2/G4/G5/G6/G7/G8 pass within their documented software scope; G3 Java/Go
+technical accuracy fails, including the one Redisson clarification. Original
+answers and manual counterexamples are retained; no all-green acceptance claim.
+Final unique regression: 181 passed, no failures/skips; typechecks pass.
+The full suite passed167, then14 offline-recovery cases were added and the
+affected57-case configuration/resource/recovery group passed again. CPU ASR/TTS,
+voice settings, grants, memory settings and user database remain intact.
+GPU/CPU mixed inference: initially 27/49, finally 25/49 layers on GPU.
+Real-persona hot first text about 0.8s; initial cold first text 55.654s.
+See `docs/G12_DEPLOY_REPORT.md` for full evidence, limitations and one-command
+source/config/runtime rollback. No old model was loaded for comparison.
+
+## Original AC1 stage results — historical baseline
+
 | Phase | Status | Evidence |
 |---|---|---|
 | P0 environment / baseline | DONE | Exact upstream v1.2.1, isolated Python 3.12, pinned Instruct-2507 Q4 model, live GPU chat |

@@ -367,3 +367,83 @@ def test_rollback_build_failure_does_not_start_mixed_or_unbuilt_old_app(tmp_path
         rollback.apply_rollback(root, manifest_path=manifest_path, io=io, token_reader=lambda: 'fixture-token')
     assert io.started is False
     assert (root / 'user-notes.txt').exists()
+
+
+def offline_old_model_fixture(tmp_path, monkeypatch, layout='manifests-v2/ollama.com/library'):
+    import hashlib
+    spec = importlib.util.spec_from_file_location('g12_offline_rollback_fixture', ROOT / 'scripts/g12-rollback.py')
+    rollback = importlib.util.module_from_spec(spec); spec.loader.exec_module(rollback)
+    monkeypatch.setenv('XDG_DATA_HOME', str(tmp_path / 'data'))
+    data = tmp_path / 'data/astra-companion/ollama'
+    (data / 'blobs').mkdir(parents=True)
+    descriptors = []
+    for content in (b'{"fixture_config":true}', b'SYNTHETIC OLD MODEL BYTES'):
+        digest = hashlib.sha256(content).hexdigest()
+        blob = data / 'blobs' / ('sha256-' + digest)
+        blob.write_bytes(content)
+        descriptors.append({'digest': 'sha256:' + digest, 'size': len(content)})
+    contents = {'schemaVersion': 2, 'config': descriptors[0], 'layers': [descriptors[1]]}
+    path = data / layout / 'astra-qwen3/4b'
+    path.parent.mkdir(parents=True); path.write_text(json.dumps(contents))
+    return rollback, data, path, contents
+
+
+@pytest.mark.parametrize('layout', ['manifests-v2/ollama.com/library', 'manifests/registry.ollama.ai/library'])
+def test_offline_old_model_accepts_v2_and_legacy_with_full_digest(tmp_path, monkeypatch, layout):
+    rollback, data, path, contents = offline_old_model_fixture(tmp_path, monkeypatch, layout)
+    assert rollback.offline_old_model_available('astra-qwen3:4b', rollback.sha256(path)) is True
+
+
+@pytest.mark.parametrize('which', ['config', 'layer'])
+def test_offline_old_model_missing_config_or_weight_blob_is_unavailable(tmp_path, monkeypatch, which):
+    rollback, data, path, contents = offline_old_model_fixture(tmp_path, monkeypatch)
+    descriptor = contents['config'] if which == 'config' else contents['layers'][0]
+    (data / 'blobs' / descriptor['digest'].replace(':', '-')).unlink()
+    assert rollback.offline_old_model_available('astra-qwen3:4b', rollback.sha256(path)) is False
+
+
+@pytest.mark.parametrize('size', [-1, True, 1.5])
+def test_offline_old_model_rejects_invalid_blob_size_metadata(tmp_path, monkeypatch, size):
+    rollback, data, path, contents = offline_old_model_fixture(tmp_path, monkeypatch)
+    contents['config']['size'] = size
+    path.write_text(json.dumps(contents))
+    assert rollback.offline_old_model_available('astra-qwen3:4b', rollback.sha256(path)) is False
+
+
+@pytest.mark.parametrize('target', ['manifest', 'config_blob', 'blob_parent'])
+def test_offline_old_model_never_follows_manifest_or_blob_symlinks(tmp_path, monkeypatch, target):
+    rollback, data, path, contents = offline_old_model_fixture(tmp_path, monkeypatch)
+    expected = rollback.sha256(path)
+    source = path if target == 'manifest' else data / 'blobs' if target == 'blob_parent' else data / 'blobs' / contents['config']['digest'].replace(':', '-')
+    held = tmp_path / 'held'
+    source.rename(held); source.symlink_to(held, target_is_directory=target == 'blob_parent')
+    assert rollback.offline_old_model_available('astra-qwen3:4b', expected) is False
+
+
+def test_offline_old_model_rejects_missing_config_descriptor(tmp_path, monkeypatch):
+    rollback, data, path, contents = offline_old_model_fixture(tmp_path, monkeypatch)
+    del contents['config']; path.write_text(json.dumps(contents))
+    assert rollback.offline_old_model_available('astra-qwen3:4b', rollback.sha256(path)) is False
+
+
+def test_offline_old_model_rejects_wrong_full_manifest_digest(tmp_path, monkeypatch):
+    rollback, data, path, contents = offline_old_model_fixture(tmp_path, monkeypatch)
+    assert rollback.offline_old_model_available('astra-qwen3:4b', '0' * 64) is False
+
+
+def test_offline_old_model_accepts_exact_v2_content_addressed_tag_pointer(tmp_path, monkeypatch):
+    rollback, data, path, contents = offline_old_model_fixture(tmp_path, monkeypatch)
+    expected = rollback.sha256(path)
+    manifest_blob = data / 'blobs' / ('sha256-' + expected)
+    manifest_blob.write_bytes(path.read_bytes())
+    path.unlink(); path.symlink_to(os.path.relpath(manifest_blob, path.parent))
+    assert rollback.offline_old_model_available('astra-qwen3:4b', expected) is True
+
+
+def test_offline_old_model_rejects_v2_pointer_to_different_digest(tmp_path, monkeypatch):
+    rollback, data, path, contents = offline_old_model_fixture(tmp_path, monkeypatch)
+    expected = rollback.sha256(path)
+    wrong_blob = data / 'blobs' / ('sha256-' + '0' * 64)
+    wrong_blob.write_bytes(path.read_bytes())
+    path.unlink(); path.symlink_to(os.path.relpath(wrong_blob, path.parent))
+    assert rollback.offline_old_model_available('astra-qwen3:4b', expected) is False

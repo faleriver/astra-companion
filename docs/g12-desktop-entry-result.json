@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "entry": "/home/s/.local/share/applications/astra-companion.desktop",
+  "entry_sha256": "8baba8ad816239da2f61dd7ad61c160822c44c1ef72aae783ad13b00af118ee1",
+  "invocation": [
+    "gtk-launch",
+    "astra-companion"
+  ],
+  "ready_seconds": 12.947,
+  "all_four_owned_and_ready": true,
+  "live2d_first_frame": true,
+  "configuration_model": "gemma4:12b-it-qat",
+  "scope": "Normal full owned stop then original GNOME desktop entry, no fallback terminal launch needed"
+}

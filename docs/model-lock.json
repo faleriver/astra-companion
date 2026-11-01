@@ -1,28 +1,59 @@
 {
-  "base": "qwen3:4b-instruct-2507-q4_K_M",
-  "base_digest": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0",
-  "model": "astra-qwen3:4b",
-  "digest": "1b1327d6ce6c184428b72159545dc5722083530ba43a3f5d3c05a354be5a3c33",
+  "model": "gemma4:12b-it-qat",
+  "display_name": "Gemma 4 12B QAT（本地）",
+  "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+  "source": "https://ollama.com/library/gemma4:12b-it-qat",
+  "runner_version": "0.40.13",
   "details": {
-    "parent_model": "qwen3:4b-instruct-2507-q4_K_M",
+    "parent_model": "",
     "format": "gguf",
-    "family": "qwen3",
+    "family": "gemma4",
     "families": [
-      "qwen3"
+      "gemma4"
     ],
-    "parameter_size": "4.0B",
-    "quantization_level": "Q4_K_M",
-    "context_length": 262144,
-    "embedding_length": 2560,
-    "runner": "llamacpp"
+    "parameter_size": "11.9B",
+    "quantization_level": "Q4_0"
   },
-  "parameters": {
+  "capabilities": [
+    "completion",
+    "vision",
+    "audio",
+    "tools",
+    "thinking"
+  ],
+  "thinking": {
+    "values": [
+      false,
+      true
+    ],
+    "default": true
+  },
+  "official_parameters": "temperature                    1\ntop_k                          64\ntop_p                          0.95",
+  "renderer": "gemma4-large",
+  "parser": "gemma4",
+  "package_bytes": 7151003754,
+  "template_sha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+  "license_sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+  "runtime": {
     "num_ctx": 4096,
-    "num_predict": 512,
-    "temperature": 0.6,
-    "top_p": 0.8,
-    "top_k": 20
+    "num_predict": 768,
+    "num_predict_chat": 384,
+    "num_predict_work": 1024,
+    "temperature": 1.0,
+    "top_k": 64,
+    "top_p": 0.95,
+    "keep_alive": 300,
+    "think": false,
+    "flash_attention": "1",
+    "kv_cache_type": "q8_0",
+    "max_loaded_models": 1,
+    "num_parallel": 1
   },
-  "variant": "Explicit non-thinking Instruct-2507; upstream template retained",
-  "source": "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507"
+  "rollback": {
+    "model": "astra-qwen3:4b",
+    "digest": "1b1327d6ce6c184428b72159545dc5722083530ba43a3f5d3c05a354be5a3c33",
+    "checkpoint": ".runtime/g12/checkpoint"
+  },
+  "verified_at": "2026-11-01T08:59:06.443106+00:00",
+  "note": "Official tag and template retained in full; text-only AC1 input; no model alias or component stripping."
 }

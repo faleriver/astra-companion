@@ -16,6 +16,8 @@ import urllib.error
 import urllib.request
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from model_runtime import load_runtime, verify_identity, running_models
 STATE = ROOT / '.runtime'
 RUNTIME = Path(os.environ.get('XDG_RUNTIME_DIR', f'/run/user/{os.getuid()}')) / 'astra-companion'
 DATA = Path(os.environ.get('XDG_DATA_HOME', str(Path.home() / '.local/share'))) / 'astra-companion'
@@ -24,7 +26,6 @@ UV = Path.home() / '.local/bin/uv'
 PIDFILE = STATE / 'processes.json'
 WORKER_GRACE_SECONDS = 6
 STOP_GRACE_SECONDS = 8
-MODEL_NAME = 'astra-qwen3:4b'
 
 def prepare():
     for p in (STATE, STATE / 'logs', RUNTIME, DATA):
@@ -36,11 +37,18 @@ def environment(service=None):
     for key in ('NO_PROXY', 'no_proxy'):
         env[key] = ','.join(filter(None, [env.get(key, ''), 'localhost', '127.0.0.1', '::1']))
     env.update(OLLAMA_HOST='127.0.0.1:11434', OLLAMA_MODELS=str(DATA / 'ollama'),
-               OLLAMA_CONTEXT_LENGTH='4096', OLLAMA_NUM_PARALLEL='1',
-               OLLAMA_MAX_LOADED_MODELS='1', OLLAMA_KEEP_ALIVE='10m',
-               OLLAMA_FLASH_ATTENTION='1', OLLAMA_KV_CACHE_TYPE='q8_0',
-               OLLAMA_NO_CLOUD='1', OMP_NUM_THREADS='2', MKL_NUM_THREADS='2',
                AC1_ASR_ENABLED='1', AC1_TTS_ENABLED='1', PYTHONUNBUFFERED='1')
+    if service == 'ollama':
+        cfg = load_runtime(ROOT)
+        env.update(OLLAMA_CONTEXT_LENGTH=str(cfg['num_ctx']),
+                   OLLAMA_NUM_PARALLEL=str(cfg['num_parallel']),
+                   OLLAMA_MAX_LOADED_MODELS=str(cfg['max_loaded_models']),
+                   OLLAMA_KEEP_ALIVE=str(cfg['keep_alive'])+'s',
+                   OLLAMA_FLASH_ATTENTION=cfg['flash_attention'],
+                   OLLAMA_KV_CACHE_TYPE=cfg['kv_cache_type'], OLLAMA_NO_CLOUD='1')
+        env.pop('OMP_NUM_THREADS', None); env.pop('MKL_NUM_THREADS', None)
+    elif service == 'backend':
+        env.update(OMP_NUM_THREADS='2', MKL_NUM_THREADS='2')
     if service == 'ollama' and (STATE / 'download-proxy.json').exists():
         from urllib.parse import urlparse
         proxy = json.loads((STATE / 'download-proxy.json').read_text())['https_proxy']
@@ -119,11 +127,8 @@ def desktop_ready(entry):
 
 def model_available():
     try:
-        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        with opener.open('http://127.0.0.1:11434/api/tags', timeout=2) as response:
-            data = json.loads(response.read(100000))
-        return any(item.get('name') == MODEL_NAME for item in data.get('models', []))
-    except (OSError, ValueError, urllib.error.URLError): return False
+        return verify_identity(load_runtime(ROOT))['ok']
+    except (OSError, ValueError): return False
 
 def save_pids(entries):
     tmp = PIDFILE.with_suffix('.tmp')
@@ -283,7 +288,7 @@ def start(no_gui=False, service=None):
                 time.sleep(.5)
             else: raise SystemExit(f'{name} not ready; inspect .runtime/logs/{name}.log')
         if name == 'ollama':
-            print(f'ollama: service ready; {MODEL_NAME} ' + ('available' if model_available() else 'not prepared/download pending'))
+            print(f"ollama: service ready; {load_runtime(ROOT)['model']} " + ('identity verified' if model_available() else 'not prepared/identity not verified'))
         elif name == 'desktop':
             print('desktop: renderer ready (visual desktop validation is separate)')
         else: print(f'{name}: service ready')
@@ -315,7 +320,11 @@ def status():
                      'ready': ready(name) if name != 'desktop' else desktop_ready(entries.get(name))}
               for name in ('ollama', 'core', 'backend', 'desktop')}
     result['ollama']['model_available'] = model_available()
-    result['ollama']['model'] = MODEL_NAME
+    try:
+        cfg = load_runtime(ROOT)
+        result['ollama'].update(model=cfg['model'], digest=cfg['digest'], identity=verify_identity(cfg), loaded_models=running_models())
+    except (OSError, ValueError) as error:
+        result['ollama'].update(model=None, identity={'ok':False,'error_code':type(error).__name__})
     result['desktop']['renderer_ready'] = result['desktop']['ready']
     result['desktop']['live2d_first_frame'] = bool(desktop_state(entries.get('desktop')).get('live2d_first_frame'))
     result['desktop']['visual_desktop_verified'] = False

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "model": "gemma4:12b-it-qat",
+  "display_name": "Gemma 4 12B QAT（本地）",
+  "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+  "source": "https://ollama.com/library/gemma4:12b-it-qat",
+  "base_url": "http://127.0.0.1:11434/v1",
+  "chat_url": "http://127.0.0.1:11434/api/chat",
+  "num_ctx": 4096,
+  "num_predict": 768,
+  "num_predict_chat": 384,
+  "num_predict_work": 1024,
+  "temperature": 1.0,
+  "top_k": 64,
+  "top_p": 0.95,
+  "keep_alive": 300,
+  "think": false,
+  "flash_attention": "1",
+  "kv_cache_type": "q8_0",
+  "max_loaded_models": 1,
+  "num_parallel": 1,
+  "no_cloud": true,
+  "rollback": {
+    "model": "astra-qwen3:4b",
+    "digest": "1b1327d6ce6c184428b72159545dc5722083530ba43a3f5d3c05a354be5a3c33",
+    "checkpoint": ".runtime/g12/checkpoint"
+  }
+}

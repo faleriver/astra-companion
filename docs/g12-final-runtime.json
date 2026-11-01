@@ -1,0 +1,199 @@
+{
+  "backend": {
+    "ok": true,
+    "provider": "ollama",
+    "model": "gemma4:12b-it-qat",
+    "selected_model": "gemma4:12b-it-qat",
+    "display_name": "Gemma 4 12B QAT（本地）",
+    "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+    "runner_version": "0.40.13",
+    "load_state": "loaded",
+    "loaded_models": [
+      {
+        "name": "gemma4:12b-it-qat",
+        "model": "gemma4:12b-it-qat",
+        "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+        "size": 4421771589,
+        "size_vram": 4240724458,
+        "context_length": 4096,
+        "expires_at": "2026-11-01T17:19:39.230452193+08:00"
+      }
+    ],
+    "loaded_model": "gemma4:12b-it-qat",
+    "loaded_digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+    "loaded_context_length": 4096,
+    "error_code": null,
+    "source": "https://ollama.com/library/gemma4:12b-it-qat",
+    "cloud_enabled": false,
+    "chat_persistence": false,
+    "audio_persistence": false,
+    "content_logging": false,
+    "asr_available": true,
+    "tts_available": true,
+    "voice": "offline_cpu",
+    "microphone_auto_start": false,
+    "web_ready": true
+  },
+  "processes": {
+    "ollama": {
+      "owned_process": true,
+      "ready": true,
+      "model_available": true,
+      "model": "gemma4:12b-it-qat",
+      "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+      "identity": {
+        "ok": true,
+        "error_code": null,
+        "model": "gemma4:12b-it-qat",
+        "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+        "runner_version": "0.40.13",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "gemma4",
+          "families": [
+            "gemma4"
+          ],
+          "parameter_size": "11.9B",
+          "quantization_level": "Q4_0"
+        },
+        "capabilities": [
+          "completion",
+          "vision",
+          "audio",
+          "tools",
+          "thinking"
+        ],
+        "thinking": {
+          "values": [
+            false,
+            true
+          ],
+          "default": true
+        }
+      },
+      "loaded_models": [
+        {
+          "name": "gemma4:12b-it-qat",
+          "model": "gemma4:12b-it-qat",
+          "size": 4421771589,
+          "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "gemma4",
+            "families": [
+              "gemma4"
+            ],
+            "parameter_size": "11.9B",
+            "quantization_level": "Q4_0"
+          },
+          "expires_at": "2026-11-01T17:19:39.230452193+08:00",
+          "size_vram": 4240724458,
+          "context_length": 4096,
+          "runner": "llamacpp"
+        }
+      ]
+    },
+    "core": {
+      "owned_process": true,
+      "ready": true
+    },
+    "backend": {
+      "owned_process": true,
+      "ready": true
+    },
+    "desktop": {
+      "owned_process": true,
+      "ready": true,
+      "renderer_ready": true,
+      "live2d_first_frame": true,
+      "visual_desktop_verified": false
+    }
+  },
+  "later_idle_check": {
+    "captured_at": "2026-11-01T09:31:30.480742+00:00",
+    "backend": {
+      "ok": true,
+      "provider": "ollama",
+      "model": "gemma4:12b-it-qat",
+      "selected_model": "gemma4:12b-it-qat",
+      "display_name": "Gemma 4 12B QAT（本地）",
+      "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+      "runner_version": "0.40.13",
+      "load_state": "unloaded",
+      "loaded_models": [],
+      "loaded_model": null,
+      "loaded_digest": null,
+      "loaded_context_length": null,
+      "error_code": null,
+      "source": "https://ollama.com/library/gemma4:12b-it-qat",
+      "cloud_enabled": false,
+      "chat_persistence": false,
+      "audio_persistence": false,
+      "content_logging": false,
+      "asr_available": true,
+      "tts_available": true,
+      "voice": "offline_cpu",
+      "microphone_auto_start": false,
+      "web_ready": true
+    },
+    "processes": {
+      "ollama": {
+        "owned_process": true,
+        "ready": true,
+        "model_available": true,
+        "model": "gemma4:12b-it-qat",
+        "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+        "identity": {
+          "ok": true,
+          "error_code": null,
+          "model": "gemma4:12b-it-qat",
+          "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+          "runner_version": "0.40.13",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "gemma4",
+            "families": [
+              "gemma4"
+            ],
+            "parameter_size": "11.9B",
+            "quantization_level": "Q4_0"
+          },
+          "capabilities": [
+            "completion",
+            "vision",
+            "audio",
+            "tools",
+            "thinking"
+          ],
+          "thinking": {
+            "values": [
+              false,
+              true
+            ],
+            "default": true
+          }
+        },
+        "loaded_models": []
+      },
+      "core": {
+        "owned_process": true,
+        "ready": true
+      },
+      "backend": {
+        "owned_process": true,
+        "ready": true
+      },
+      "desktop": {
+        "owned_process": true,
+        "ready": true,
+        "renderer_ready": true,
+        "live2d_first_frame": true,
+        "visual_desktop_verified": false
+      }
+    },
+    "note": "Five-minute keep_alive elapsed after the actual voice request; unloaded is expected and does not select an old model."
+  }
+}

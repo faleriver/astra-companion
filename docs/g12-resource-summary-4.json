@@ -1,0 +1,18 @@
+{
+  "type": "summary",
+  "sample_count": 110,
+  "elapsed_seconds": 112.23,
+  "min_mem_available_mib": 6860.06,
+  "initial_swap_used_mib": 4028.85,
+  "pswpin_pages_delta": 742,
+  "pswpout_pages_delta": 17514,
+  "swap_counter_page_bytes": 4096,
+  "peak_device_vram_used_mib": {
+    "0": 6868.0
+  },
+  "peak_system_cpu_percent": 47.28,
+  "stop_requested": false,
+  "alerts": [],
+  "sampling_cancelled": true,
+  "scope_note": "Read-only observation during authorized checks, not a stress test or model comparison; exit 0 is not model-quality acceptance."
+}

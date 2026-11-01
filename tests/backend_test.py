@@ -132,10 +132,15 @@ class BackendSecurity(unittest.TestCase):
         import shutil,subprocess,json
         with tempfile.TemporaryDirectory() as temporary:
             directory=Path(temporary);(directory/'config_templates').mkdir()
+            installation=directory/'installation';(installation/'config').mkdir(parents=True)
+            shutil.copyfile(BACKEND.parents[1]/'model_runtime.py',installation/'model_runtime.py')
+            shutil.copyfile(BACKEND.parents[1]/'config/local-model.json',installation/'config/local-model.json')
+            (installation/'config/local-model.json').chmod(0o600)
             for source in ['generate_ac1_config.py','mcp_servers.ac1.json','config_templates/conf.AC1.local.yaml']:
                 shutil.copyfile(BACKEND/source,directory/source)
-            command=[sys.executable,str(directory/'generate_ac1_config.py'),'--root','/fixture/ac1','--model-dir','/fixture/models','--runtime-dir','/fixture/runtime','--uv-bin',shutil.which('uv')]
-            self.assertEqual(subprocess.run(command,capture_output=True).returncode,0)
+            command=[sys.executable,str(directory/'generate_ac1_config.py'),'--root',str(installation),'--model-dir','/fixture/models','--runtime-dir','/fixture/runtime','--uv-bin',shutil.which('uv')]
+            process=subprocess.run(command,capture_output=True,text=True)
+            self.assertEqual(process.returncode,0,process.stderr)
             generated=(directory/'conf.yaml').read_text()
             self.assertIn('/fixture/models',generated)
             self.assertNotIn('/home/s',generated)

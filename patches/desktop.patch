@@ -17445,7 +17445,7 @@ index 6bd2ca1..5d82049 100644
      }
    }
 diff --git a/package.json b/package.json
-index c77387a..4f9e2a1 100644
+index c77387a..4af696c 100644
 --- a/package.json
 +++ b/package.json
 @@ -1,72 +1,71 @@
@@ -17485,7 +17485,7 @@ index c77387a..4f9e2a1 100644
 +    "extract-translations": "i18next-scanner --config i18next-scanner.config.js",
 +    "typecheck:main": "tsc --noEmit -p tsconfig.main.json",
 +    "test:security": "node --test tests/security.test.mjs",
-+    "test": "node --test tests/security.test.mjs tests/websocket.test.mjs tests/pcm-worklet.test.mjs tests/audio-playback.test.mjs"
++    "test": "node --test tests/security.test.mjs tests/websocket.test.mjs tests/pcm-worklet.test.mjs tests/audio-playback.test.mjs tests/backend-model-status.test.mjs tests/audio-diagnostics.test.mjs"
    },
 -  "dependencies": {
 +  "dependencies": {},
@@ -19444,16 +19444,17 @@ index 0000000..9f850a8
 +.cs-message__text-content{white-space:pre-wrap;overflow-wrap:anywhere}
 diff --git a/src/renderer/src/components/astra/astra-panel.tsx b/src/renderer/src/components/astra/astra-panel.tsx
 new file mode 100644
-index 0000000..c0e66bb
+index 0000000..8b461c6
 --- /dev/null
 +++ b/src/renderer/src/components/astra/astra-panel.tsx
-@@ -0,0 +1,139 @@
+@@ -0,0 +1,141 @@
 +import { useCallback, useEffect, useState } from 'react';
 +import type { AstraState, Result, Row } from '../../../../shared/astra';
 +import { useVAD } from '@/context/vad-context';
 +import { useMode } from '@/context/mode-context';
 +import { wsService } from '@/services/websocket-service';
 +import './astra-panel.css';
++import ModelStatus from './model-status';
 +import { setVoiceOutputEnabled } from '@/utils/voice-output';
 +
 +const emptyState: AstraState = { projects: [], todos: [], reminders: [], memories: [], memory_proposals: [], approvals: [], settings: {}, study_sessions: [], audit: [], services: [], apps: [], focus: 'off' };
@@ -19543,8 +19544,9 @@ index 0000000..c0e66bb
 +          <section><h3>语音与隐私</h3><p>按下“开始录音”后才会请求麦克风。再次点击结束并发送，或在 60 秒后自动结束。</p>
 +            <div className="astra-row"><button className={micOn ? 'danger' : ''} onClick={(e) => click(e, () => { if (micOn) stopMic(); else void startMic(); })}>{micOn ? '● 结束并发送' : '开始录音'}</button><button onClick={(e) => click(e, () => { stopMic(); window.dispatchEvent(new Event('astra-stop-audio')); })}>停止全部语音</button></div>
 +            <label><input type="checkbox" checked={Boolean(state.settings.voice_enabled)} onChange={(e) => { if (e.nativeEvent.isTrusted) void run(api.updateSettings({ voice_enabled: e.target.checked })); }} />允许本地语音回复</label>
-+            <p className="astra-muted">摄像头与屏幕捕获关闭；云端模型和云端语音关闭。</p><pre>{pretty(backend)}</pre>
++            <p className="astra-muted">摄像头与屏幕捕获关闭；云端模型和云端语音关闭。</p>
 +          </section>
++          <ModelStatus status={backend} />
 +          <section><h3>系统状态</h3><button disabled={busy} onClick={(e) => click(e, () => { void api.systemSnapshot().then((r) => { if (r.ok) setSnapshot(r.data); else setNotice(r.error_code || '查询失败'); }); })}>读取 CPU / 内存 / GPU</button><pre>{pretty(snapshot)}</pre></section>
 +          <section><h3>窗口模式</h3><p>当前：{mode === 'window' ? '普通窗口（稳定）' : '桌宠实验视图'}</p><button onClick={() => setMode(mode === 'window' ? 'pet' : 'window')}>{mode === 'window' ? '尝试桌宠视图' : '返回普通窗口'}</button><small>Wayland 的置顶、全局定位、透明和穿透未作为可用功能。</small></section>
 +        </>}
@@ -19586,6 +19588,30 @@ index 0000000..c0e66bb
 +      <footer>本机数据 · 权限由代码校验 · AI 回答请结合证据核验</footer>
 +    </aside>}
 +  </div>;
++}
+diff --git a/src/renderer/src/components/astra/model-status.tsx b/src/renderer/src/components/astra/model-status.tsx
+new file mode 100644
+index 0000000..1b224fd
+--- /dev/null
++++ b/src/renderer/src/components/astra/model-status.tsx
+@@ -0,0 +1,18 @@
++import { backendModelView } from '@/utils/backend-model-status';
++export default function ModelStatus({ status }: { status: unknown }): JSX.Element {
++  const view = backendModelView(status);
++  return <section aria-label="本地模型状态">
++    <h3>本地模型</h3><strong>{view.displayName}</strong>
++    <p role="status" style={{ color: view.warning ? '#ffc3c8' : '#b8d8ef' }}>{view.loadLabel}</p>
++    <dl style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
++      <dt>配置所选模型</dt><dd>{view.selectedModel}</dd>
++      <dt>实际请求模型</dt><dd>{view.model}</dd>
++      <dt>所选模型锁摘要</dt><dd style={{ fontFamily: 'monospace', fontSize: 11 }}>{view.digest}</dd>
++      <dt>Ollama 版本</dt><dd>{view.runnerVersion}</dd>
++      <dt>实际驻留（{view.residents.length}）</dt><dd>{view.residents.length === 0 ? '当前未驻留 / 未报告' : view.residents.map((row, index) => <div key={index} style={{ marginBottom: 6 }}><div>{row.model}</div><div style={{ fontFamily: 'monospace', fontSize: 11 }}>{row.digest}</div><small>上下文：{row.context}</small></div>)}</dd>
++    </dl>
++    {view.errorCode && <small>后端状态码：{view.errorCode}</small>}
++    <small>{view.asrLabel} · {view.ttsLabel}</small>
++    <small>模型身份来自本机后端元数据；未驻留表示尚未加载。</small>
++  </section>;
 +}
 diff --git a/src/renderer/src/components/canvas/ws-status.tsx b/src/renderer/src/components/canvas/ws-status.tsx
 index 021ff80..3bc21ef 100644
@@ -21048,10 +21074,10 @@ index a89e1af..2ec478a 100644
  export const useSidebar = () => {
    const disclosure = useDisclosure();
 diff --git a/src/renderer/src/hooks/utils/use-audio-task.ts b/src/renderer/src/hooks/utils/use-audio-task.ts
-index 602097d..5245618 100644
+index 602097d..bf92b09 100644
 --- a/src/renderer/src/hooks/utils/use-audio-task.ts
 +++ b/src/renderer/src/hooks/utils/use-audio-task.ts
-@@ -1,306 +1,51 @@
+@@ -1,306 +1,52 @@
 -/* eslint-disable func-names */
 -/* eslint-disable no-underscore-dangle */
 -/* eslint-disable @typescript-eslint/ban-ts-comment */
@@ -21085,6 +21111,7 @@ index 602097d..5245618 100644
 - */
 +import { voiceOutputEnabled } from '@/utils/voice-output';
 +import { localAudioPlayback } from '@/utils/audio-playback';
++import { reportAudioDiagnostic } from '@/utils/audio-diagnostics';
 +import { toaster } from '@/components/ui/toaster';
 +interface AudioTaskOptions { audioBase64: string; volumes: number[]; sliceLength: number; displayText?: DisplayText | null; expressions?: string[] | number[] | null; speaker_uid?: string; forwarded?: boolean; }
  export const useAudioTask = () => {
@@ -21379,7 +21406,7 @@ index 602097d..5245618 100644
 +    if (adapter && expressions?.[0] !== undefined) setExpression(expressions[0], adapter);
 +    await localAudioPlayback.play(audioBase64, {
 +      enabled: voiceOutputEnabled,
-+      report: (event) => { void window.astra?.reportAudioStatus(event); },
++      report: reportAudioDiagnostic,
 +      onPlaying: (buffer) => Boolean(model?._wavFileHandler?.startBuffer(buffer)),
 +      onStop: () => { model?._wavFileHandler?.releasePcmData(); if (model?._wavFileHandler) model._wavFileHandler._lastRms = 0; },
 +      onError: (code) => toaster.create({ title: `本地语音播放失败（${code}）`, type: 'error', duration: 8000 }),
@@ -21884,6 +21911,40 @@ index ad2b79f..2831438 100644
    }
  
    getCurrentState() {
+diff --git a/src/renderer/src/utils/audio-diagnostics.ts b/src/renderer/src/utils/audio-diagnostics.ts
+new file mode 100644
+index 0000000..70f0e3a
+--- /dev/null
++++ b/src/renderer/src/utils/audio-diagnostics.ts
+@@ -0,0 +1,28 @@
++import type { PlaybackEvent } from './audio-playback';
++
++const stages = new Set(['starting', 'playing', 'ended', 'stopped', 'muted', 'error']);
++const codes = new Set(['OK', 'VOICE_DISABLED', 'BASE64_INVALID', 'MEDIA_UNSUPPORTED', 'MEDIA_DECODE_ERROR', 'MEDIA_ERROR', 'UNEXPECTED_ABORT', 'PLAYBACK_TIMEOUT', 'PLAY_START_TIMEOUT', 'USER_STOP', 'PLAY_REJECTED', 'NotAllowedError', 'NotSupportedError', 'AbortError', 'InvalidStateError', 'SecurityError', 'TypeError']);
++export interface AudioDiagnosticState {
++  stage: string; code: string; enabled: boolean; lipReady: boolean; playingCount: number; endedCount: number;
++}
++export const initialAudioDiagnosticState: AudioDiagnosticState = { stage: 'idle', code: 'OK', enabled: false, lipReady: false, playingCount: 0, endedCount: 0 };
++
++// Passive metadata only: no transcript, WAV, model internals or playback controls.
++export function publishAudioDiagnostic(target: Pick<HTMLElement, 'setAttribute'>, previous: AudioDiagnosticState, event: PlaybackEvent): AudioDiagnosticState {
++  const stage = stages.has(event.stage) ? event.stage : 'error';
++  const next = {
++    stage, code: codes.has(event.code) ? event.code : 'UNKNOWN_ERROR', enabled: event.enabled === true,
++    lipReady: stage === 'starting' ? false : typeof event.lip_ready === 'boolean' ? event.lip_ready : previous.lipReady,
++    playingCount: previous.playingCount + Number(stage === 'playing'),
++    endedCount: previous.endedCount + Number(stage === 'ended'),
++  };
++  const attributes = { stage: next.stage, code: next.code, enabled: String(next.enabled), 'lip-ready': String(next.lipReady), 'playing-count': String(next.playingCount), 'ended-count': String(next.endedCount) };
++  for (const [name, value] of Object.entries(attributes)) target.setAttribute(`data-astra-audio-${name}`, value);
++  return next;
++}
++
++let state = initialAudioDiagnosticState;
++export function reportAudioDiagnostic(event: PlaybackEvent): void {
++  state = publishAudioDiagnostic(document.documentElement, state, event);
++  void window.astra?.reportAudioStatus(event);
++}
 diff --git a/src/renderer/src/utils/audio-playback.ts b/src/renderer/src/utils/audio-playback.ts
 new file mode 100644
 index 0000000..60c573e
@@ -21945,6 +22006,46 @@ index 0000000..60c573e
 +  }
 +}
 +export const localAudioPlayback = new AudioPlaybackController();
+diff --git a/src/renderer/src/utils/backend-model-status.ts b/src/renderer/src/utils/backend-model-status.ts
+new file mode 100644
+index 0000000..8e774c4
+--- /dev/null
++++ b/src/renderer/src/utils/backend-model-status.ts
+@@ -0,0 +1,34 @@
++export interface BackendModelView {
++  displayName: string; selectedModel: string; model: string; digest: string; runnerVersion: string;
++  loadLabel: string; warning: boolean; loadedModel: string; loadedDigest: string;
++  loadedContext: string; residents: { model: string; digest: string; context: string }[]; errorCode: string; asrLabel: string; ttsLabel: string;
++}
++const labels: Record<string, string> = {
++  loaded: '已加载', unloaded: '未驻留（首次请求时加载）', not_ready: '模型未准备',
++  digest_mismatch: '摘要不匹配，模型不可用', error: '模型状态检查失败', loading: '正在加载',
++};
++const text = (value: unknown, max = 200): string | undefined => typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : undefined;
++const digest = (value: unknown) => {
++  const raw = text(value, 80);
++  if (!raw) return '未报告';
++  return /^(sha256:)?[a-f0-9]{64}$/i.test(raw) ? raw : '摘要格式异常';
++};
++export function backendModelView(input: unknown): BackendModelView {
++  const status = input && typeof input === 'object' && !Array.isArray(input) ? input as Record<string, unknown> : {};
++  const model = text(status.model) || '未报告';
++  const state = text(status.load_state, 32);
++  const residentRows = Array.isArray(status.loaded_models) ? status.loaded_models.slice(0, 8) : status.loaded_model ? [{ model: status.loaded_model, digest: status.loaded_digest, context_length: status.loaded_context_length }] : [];
++  const residents = residentRows.filter((row) => row && typeof row === 'object').map((row: Record<string, unknown>) => ({ model: text(row.name) || text(row.model) || '未报告', digest: digest(row.digest), context: typeof row.context_length === 'number' && Number.isInteger(row.context_length) && row.context_length > 0 ? String(row.context_length) : '未报告' }));
++  const context = status.loaded_context_length;
++  return {
++    displayName: text(status.display_name) || (model === '未报告' ? '等待后端模型状态' : model),
++    selectedModel: text(status.selected_model) || model, model, digest: digest(status.digest), runnerVersion: text(status.runner_version, 80) || '未报告',
++    loadLabel: state ? labels[state] || '后端状态未识别' : '后端尚未报告加载状态',
++    residents, errorCode: text(status.error_code, 80) || '',
++    warning: ['not_ready', 'digest_mismatch', 'error'].includes(state || ''),
++    loadedModel: text(status.loaded_model) || '无 / 未报告', loadedDigest: digest(status.loaded_digest),
++    loadedContext: typeof context === 'number' && Number.isInteger(context) && context > 0 ? String(context) : '未报告',
++    asrLabel: status.asr_available === true ? '本地识别可用' : status.asr_available === false ? '本地识别未就绪' : '识别状态未报告',
++    ttsLabel: status.tts_available === true ? '本地合成可用' : status.tts_available === false ? '本地合成未就绪' : '合成状态未报告',
++  };
++}
 diff --git a/src/renderer/src/utils/task-queue.ts b/src/renderer/src/utils/task-queue.ts
 index a475f2d..dc75e5e 100644
 --- a/src/renderer/src/utils/task-queue.ts
@@ -22075,6 +22176,32 @@ index 0000000..5cbd8da
 +  onSwitchCharacter(callback: (filename: string) => void): () => void;
 +  setMode(mode: Mode): void; getConfigFiles(): Promise<any[]>; updateConfigFiles(files: any[]): void;
 +}
+diff --git a/tests/audio-diagnostics.test.mjs b/tests/audio-diagnostics.test.mjs
+new file mode 100644
+index 0000000..00ae19b
+--- /dev/null
++++ b/tests/audio-diagnostics.test.mjs
+@@ -0,0 +1,20 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync } from 'node:fs';
++import vm from 'node:vm';
++import ts from 'typescript';
++const exports = {};
++vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../src/renderer/src/utils/audio-diagnostics.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports });
++test('passive DOM diagnostics record actual playing/end and retain buffer lip readiness', () => {
++  const attrs = {}; const target = { setAttribute: (k, v) => { attrs[k] = v; } };
++  let state = exports.initialAudioDiagnosticState;
++  for (const event of [{stage:'starting',code:'OK',enabled:true}, {stage:'playing',code:'OK',enabled:true,lip_ready:true}, {stage:'ended',code:'OK',enabled:true}]) state = exports.publishAudioDiagnostic(target, state, event);
++  assert.equal(attrs['data-astra-audio-stage'], 'ended'); assert.equal(attrs['data-astra-audio-playing-count'], '1'); assert.equal(attrs['data-astra-audio-ended-count'], '1'); assert.equal(attrs['data-astra-audio-lip-ready'], 'true');
++  state = exports.publishAudioDiagnostic(target, state, {stage:'starting',code:'OK',enabled:true}); assert.equal(state.lipReady, false);
++});
++test('DOM diagnostics expose only allowed enums, booleans and counts', () => {
++  const attrs = {}; const target = { setAttribute: (k, v) => { attrs[k] = v; } };
++  exports.publishAudioDiagnostic(target, exports.initialAudioDiagnosticState, {stage:'private text',code:'private audio content',enabled:'yes',lip_ready:'secret',duration_ms:123, transcript:'secret'});
++  assert.equal(attrs['data-astra-audio-stage'], 'error'); assert.equal(attrs['data-astra-audio-code'], 'UNKNOWN_ERROR'); assert.equal(attrs['data-astra-audio-enabled'], 'false');
++  assert.equal(Object.keys(attrs).length, 6); assert.equal(JSON.stringify(attrs).includes('secret'), false); assert.equal(JSON.stringify(attrs).includes('private'), false);
++});
 diff --git a/tests/audio-playback.test.mjs b/tests/audio-playback.test.mjs
 new file mode 100644
 index 0000000..adae901
@@ -22148,6 +22275,44 @@ index 0000000..adae901
 +});
 +test('truncated or unsupported WAV is rejected with no allocation beyond its bounds', () => {
 +  assert.throws(() => parseWavPCM(new ArrayBuffer(12)), /WAV_SIZE/); const bytes = wav(); bytes.writeUInt32LE(999999, 40); const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length); assert.throws(() => parseWavPCM(buffer), /WAV_CHUNK/);
++});
+diff --git a/tests/backend-model-status.test.mjs b/tests/backend-model-status.test.mjs
+new file mode 100644
+index 0000000..63dbdf6
+--- /dev/null
++++ b/tests/backend-model-status.test.mjs
+@@ -0,0 +1,32 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync } from 'node:fs';
++import vm from 'node:vm';
++import ts from 'typescript';
++const exports = {};
++vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../src/renderer/src/utils/backend-model-status.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports });
++const view = exports.backendModelView;
++test('model identity and full locked/resident digests are independent backend values', () => {
++  const locked = 'sha256:' + 'a'.repeat(64); const resident = 'b'.repeat(64);
++  const result = view({ selected_model: 'gemma4:12b-it-qat', model: 'gemma4:12b-it-qat', display_name: 'Gemma 4 12B QAT（本地）', digest: locked, runner_version: 'fixture-version', load_state: 'loaded', loaded_model: 'gemma4:12b-it-qat', loaded_digest: resident, loaded_context_length: 4096 });
++  assert.equal(result.displayName, 'Gemma 4 12B QAT（本地）'); assert.equal(result.model, 'gemma4:12b-it-qat'); assert.equal(result.digest, locked); assert.equal(result.loadedDigest, resident); assert.equal(result.runnerVersion, 'fixture-version'); assert.equal(result.loadedContext, '4096'); assert.equal(result.loadLabel, '已加载');
++});
++test('an unloaded selected model is never presented as resident or assigned its locked digest', () => {
++  const result = view({ model: 'fixture:selected', digest: 'c'.repeat(64), load_state: 'unloaded', loaded_model: null, loaded_digest: null });
++  assert.match(result.loadLabel, /未驻留/); assert.equal(result.loadedModel, '无 / 未报告'); assert.equal(result.loadedDigest, '未报告');
++});
++test('rollback and unknown status show the actual backend identity without a hardcoded 12B label', () => {
++  const fallback = view({ model: 'fixture:fallback', display_name: 'Fallback fixture', load_state: 'loaded' });
++  assert.equal(fallback.model, 'fixture:fallback'); assert.equal(fallback.displayName, 'Fallback fixture');
++  assert.equal(view(null).displayName, '等待后端模型状态'); assert.match(view({}).loadLabel, /尚未报告/);
++});
++test('missing, invalid and mismatch metadata cannot be called a successfully loaded model', () => {
++  const result = view({ model: {}, digest: 'short-id-only', load_state: 'digest_mismatch', loaded_context_length: '4096' });
++  assert.equal(result.warning, true); assert.equal(result.digest, '摘要格式异常'); assert.match(result.loadLabel, /摘要不匹配/); assert.equal(result.loadedContext, '未报告');
++  assert.equal(view({ load_state: 'unexpected' }).loadLabel, '后端状态未识别');
++});
++
++test('selected and requested identities remain distinct and all actual residents are shown', () => {
++  const result = view({ selected_model: 'fixture:selected', model: 'fixture:actual-request', digest: 'a'.repeat(64), loaded_models: [{ name: 'fixture:resident', digest: 'b'.repeat(64), context_length: 4096 }], load_state: 'unloaded' });
++  assert.equal(result.selectedModel, 'fixture:selected'); assert.equal(result.model, 'fixture:actual-request'); assert.equal(result.residents.length, 1); assert.equal(result.residents[0].model, 'fixture:resident'); assert.equal(result.residents[0].digest, 'b'.repeat(64));
 +});
 diff --git a/tests/evidence/npm-audit.json b/tests/evidence/npm-audit.json
 new file mode 100644

@@ -1,42 +1,56 @@
 #!/usr/bin/env python3
-"""Pin the explicit Qwen3 Instruct variant under the stable local AC1 alias."""
-from pathlib import Path
+"""Enroll the official local model once, then verify its full identity; never import weights."""
+import argparse
+from datetime import datetime, timezone
+import hashlib
 import json
-import urllib.request
+import os
+from pathlib import Path
+import sys
 
 ROOT = Path(__file__).resolve().parent.parent
-BASE = 'qwen3:4b-instruct-2507-q4_K_M'
-ALIAS = 'astra-qwen3:4b'
-EXPECTED = '0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0'
-opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+sys.path.insert(0, str(ROOT))
+from model_runtime import TARGET, load_runtime, api_request, require_identity
 
-def request(path, data=None):
-    req = urllib.request.Request('http://127.0.0.1:11434' + path,
-                                 data=json.dumps(data).encode() if data is not None else None,
-                                 headers={'Content-Type':'application/json'})
-    with opener.open(req, timeout=180) as response: return json.load(response)
+def atomic_json(path, value):
+    temporary = path.with_suffix(path.suffix+'.tmp')
+    with temporary.open('x') as stream:
+        os.chmod(temporary,0o600)
+        stream.write(json.dumps(value,ensure_ascii=False,indent=2)+'\n')
+    temporary.replace(path)
 
-if __name__ == '__main__':
-    tags = request('/api/tags')['models']
-    base = next((m for m in tags if m['name'] == BASE), None)
-    if not base: raise SystemExit(f'Pull the explicit base {BASE} model first')
-    if base['digest'] != EXPECTED:
-        raise SystemExit('Base model digest changed; review the upstream model before proceeding')
-    show = request('/api/show', {'model': BASE})
-    template = show['template']
-    parameters = {'num_ctx':4096, 'num_predict':512, 'temperature':0.6, 'top_p':0.8, 'top_k':20}
-    # Inherit the upstream Jinja template through FROM. Sending Jinja through
-    # the legacy Go-template override is rejected by current Ollama.
-    request('/api/create', {'model': ALIAS, 'from': BASE,
-                            'parameters': parameters, 'stream': False})
-    modelfile = f'FROM {BASE}\n' + ''.join(f'PARAMETER {k} {v}\n' for k,v in parameters.items())
-    (ROOT / 'config/Modelfile.astra-qwen3').write_text(modelfile)
-    alias = next(m for m in request('/api/tags')['models'] if m['name'] == ALIAS)
-    (ROOT / 'docs/model-lock.json').write_text(json.dumps({
-        'base': BASE, 'base_digest': base['digest'], 'model': ALIAS,
-        'digest': alias['digest'], 'details': alias['details'],
-        'parameters': parameters,
-        'variant': 'Explicit non-thinking Instruct-2507; upstream template retained',
-        'source': 'https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507',
-    }, indent=2) + '\n')
-    print(f'Created {ALIAS} using existing Q4_K_M weights; no second model download')
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--enroll',action='store_true',help='Pin a not-yet-enrolled official model; never overwrite an existing digest')
+    args=parser.parse_args()
+    cfg=load_runtime(ROOT)
+    if cfg['model']!=TARGET:raise SystemExit('Only the requested official Gemma tag may be enrolled')
+    tags=api_request('/api/tags')['models']
+    selected=next((m for m in tags if m.get('name')==cfg['model']),None)
+    if selected is None:raise SystemExit('Official tag not installed; pull it with the project Ollama first')
+    show=api_request('/api/show',{'model':cfg['model']})
+    if cfg['digest'] is None:
+        if not args.enroll:raise SystemExit('Explicit --enroll required for first full-digest pin')
+        cfg['digest']=selected['digest']
+        require_identity(cfg)
+        atomic_json(ROOT/'config/local-model.json',cfg)
+    identity=require_identity(cfg)
+    lock={
+        'model':cfg['model'],'display_name':cfg['display_name'],'digest':cfg['digest'],
+        'source':cfg['source'],'runner_version':identity['runner_version'],
+        'details':show.get('details'),'capabilities':show.get('capabilities'),
+        'thinking':show.get('thinking'),'official_parameters':show.get('parameters'),
+        'renderer':show.get('renderer'),'parser':show.get('parser'),
+        'package_bytes':selected.get('size'),
+        'template_sha256':hashlib.sha256(show.get('template','').encode()).hexdigest(),
+        'license_sha256':hashlib.sha256(show.get('license','').encode()).hexdigest(),
+        'runtime':{k:cfg[k] for k in ('num_ctx','num_predict','num_predict_chat','num_predict_work','temperature','top_k','top_p','keep_alive','think','flash_attention','kv_cache_type','max_loaded_models','num_parallel')},
+        'rollback':cfg['rollback'],'verified_at':datetime.now(timezone.utc).isoformat(),
+        'note':'Official tag and template retained in full; text-only AC1 input; no model alias or component stripping.'}
+    atomic_json(ROOT/'docs/model-lock.json',lock)
+    evidence=ROOT/'.runtime/g12'
+    evidence.mkdir(mode=0o700,parents=True,exist_ok=True)
+    atomic_json(evidence/'official-show.json',show)
+    print(json.dumps(identity,ensure_ascii=False))
+
+if __name__=='__main__':main()

@@ -19,7 +19,7 @@ if __name__ == '__main__':
             result = subprocess.run(['curl', '--proxy', 'http://127.0.0.1:7897', '--fail',
                                      '--silent', '--show-error', '--connect-timeout', '10',
                                      '--max-time', '20', '--output', '/dev/null',
-                                     'https://registry.ollama.ai/v2/library/qwen3/manifests/4b'])
+                                     'https://registry.ollama.ai/v2/library/gemma4/manifests/12b-it-qat'])
             if result.returncode:
                 raise SystemExit('Existing local proxy did not pass HTTPS download check')
             TARGET.parent.mkdir(parents=True, exist_ok=True)
