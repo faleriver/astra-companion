@@ -94,6 +94,7 @@ class GenerationTurn:
     round_thinking: str = field(default="", repr=False)
     memory_bundle: dict = field(default_factory=dict, repr=False)
     budget_failure: dict = field(default_factory=dict, repr=False)
+    host_access_status: dict | None = field(default=None, repr=False)
 
     def identity(self):
         return {"request_id": self.request_id, "mode": self.mode,
@@ -149,6 +150,7 @@ class GenerationTurn:
         self.active = False
         self.round_thinking = ""
         self.memory_bundle.clear()
+        self.host_access_status = None
 
 
 @contextmanager

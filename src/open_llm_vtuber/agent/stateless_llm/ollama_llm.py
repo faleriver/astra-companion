@@ -13,6 +13,7 @@ from ...ac1_tool_policy import latest_user_text, turn_policy, tool_allowed
 from ...mcpp.types import ToolCallObject
 from ...ac1_generation import current_turn, GenerationError
 from ...ac1_budget import fit_messages, BudgetError
+from ...ac1_host_tools import HOST_TOOLS, selected_host_names, host_request
 
 
 def relevant_tools(tools, messages):
@@ -34,10 +35,17 @@ def relevant_tools(tools, messages):
     if any(k in text for k in ('学习', '测验', '题', 'quiz', 'study')): families += ['study_']
     if any(k in text for k in ('专注', '休闲', 'focus')): families += ['focus_']
     selected = [t for t in tools if any(f in t.get('function', {}).get('name', '') for f in families)]
+    # Full-host schemas are exposed only after a trusted Core status read for
+    # this turn. An absolute host path does not silently become a project grant.
+    host_names = selected_host_names(messages)
+    if host_request(messages)['tools'] and host_names - {'host_access_status'}:
+        selected = [t for t in selected if not t.get('function', {}).get('name', '').startswith('project_')]
+    selected = [t for t in selected if t.get('function', {}).get('name') not in HOST_TOOLS]
+    selected += [t for t in tools if t.get('function', {}).get('name') in host_names]
     if policy['reminder_intent']:
         permitted_reminder = 'reminder_cancel' if policy.get('reminder_action') == 'cancel' else 'reminder_create'
         selected = [t for t in selected if not t.get('function', {}).get('name', '').startswith('reminder_') or t['function']['name'] == permitted_reminder]
-    selected = [t for t in selected if tool_allowed(t.get('function', {}).get('name', ''), {}, {**policy, 'reminder_intent': False})[0]][:8]
+    selected = [t for t in selected if tool_allowed(t.get('function', {}).get('name', ''), {}, {**policy, 'reminder_intent': False, 'host_root_required': False})[0]][:8]
     if current_turn():
         selected = deepcopy(selected)
         for item in selected:

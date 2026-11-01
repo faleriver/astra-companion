@@ -24,6 +24,7 @@ class MCPClient:
         server_registery: ServerRegistry,
         send_text: Callable = None,
         client_uid: str = None,
+        operation_timeout: timedelta | None = None,
     ) -> None:
         """Initialize the MCP Client."""
         self.exit_stack: AsyncExitStack = AsyncExitStack()
@@ -31,6 +32,7 @@ class MCPClient:
         self._list_tools_cache: Dict[str, List[Tool]] = {}  # Cache for list_tools
         self._send_text: Callable = send_text
         self._client_uid: str = client_uid
+        self._operation_timeout = operation_timeout
 
         if isinstance(server_registery, ServerRegistry):
             self.server_registery = server_registery
@@ -54,7 +56,7 @@ class MCPClient:
                 f"MCPC: Server '{server_name}' not found in available servers."
             )
 
-        timeout = server.timeout if server.timeout else DEFAULT_TIMEOUT
+        timeout = self._operation_timeout or server.timeout or DEFAULT_TIMEOUT
 
         server_params = StdioServerParameters(
             command=server.command, args=server.args, env=server.env, cwd=server.cwd
@@ -108,7 +110,8 @@ class MCPClient:
         """
         # Keep AnyIO stdio/client enter and exit in this same task. The upstream
         # persistent connection crossed WebSocket-generation task boundaries.
-        async with MCPClient(self.server_registery) as isolated:
+        options = {'operation_timeout': timedelta(seconds=340)} if server_name == 'astra-safe-tools' and tool_name in {'host_exec', 'host_write'} else {}
+        async with MCPClient(self.server_registery, **options) as isolated:
             session = await isolated._ensure_server_running_and_get_session(server_name)
             response = await session.call_tool(tool_name, tool_args)
 

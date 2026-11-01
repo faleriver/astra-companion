@@ -13,7 +13,7 @@ def local_now():
         return datetime.now().astimezone()
 
 REMINDER_WRITES = {'reminder_create', 'reminder_cancel'}
-SIDE_EFFECTS = REMINDER_WRITES | {'todo_create', 'todo_complete', 'todo_delete', 'focus_set', 'app_launch', 'memory_propose', 'memory_delete', 'study_quiz', 'study_submit'}
+SIDE_EFFECTS = REMINDER_WRITES | {'todo_create', 'todo_complete', 'todo_delete', 'focus_set', 'app_launch', 'memory_propose', 'memory_delete', 'study_quiz', 'study_submit', 'host_write', 'host_exec'}
 
 
 def latest_user_text(messages):
@@ -30,7 +30,8 @@ def turn_policy(messages, now=None):
         raise ValueError('LOCAL_TIMEZONE_REQUIRED')
     reminder = '提醒' in text or ('叫我' in text and any(x in text for x in ('点', ':', '：', '活动', '起来')))
     denied = bool(reminder and (re.search(r'(先别|不要|别|不必|不需要|暂不|禁止).{0,12}(创建|设|建|提醒|叫我)', text) or any(x in text for x in ('只聊', '只讨论', '仅讨论', '聊怎么设计', '讨论怎么设计'))))
-    result = {'reminder_intent': reminder, 'deny_side_effects': denied, 'reminder_at': None, 'clarification': None, 'context': '', 'reminder_action': 'create'}
+    result = {'reminder_intent': reminder, 'deny_side_effects': denied, 'reminder_at': None, 'clarification': None, 'context': '', 'reminder_action': 'create',
+              'host_root_required': bool(re.search(r'(?:root|管理员|超级用户)(?:权限|身份)?(?:执行|运行|读取|写入)|(?:使用|用|以)(?:root|管理员|超级用户)(?:权限|身份)', text, re.I))}
     if not reminder or denied:
         return result
     if '提醒' in text and any(word in text for word in ('取消', '删除', '撤销')):
@@ -83,6 +84,8 @@ def turn_policy(messages, now=None):
 def tool_allowed(name, arguments, policy):
     if policy.get('deny_side_effects') and name in SIDE_EFFECTS:
         return False, 'USER_DENIED_SIDE_EFFECT'
+    if name in {'host_list', 'host_read', 'host_write', 'host_exec'} and policy.get('host_root_required') and arguments.get('as_root') is not True:
+        return False, 'HOST_ROOT_REQUEST_REQUIRED'
     if name == 'reminder_create' and policy.get('reminder_intent'):
         if policy.get('clarification') or not policy.get('reminder_at'):
             return False, 'REMINDER_TIME_CLARIFICATION_REQUIRED'

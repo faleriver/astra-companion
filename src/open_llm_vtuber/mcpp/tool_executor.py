@@ -327,6 +327,11 @@ class ToolExecutor:
         logger.info(f"Executing tool: {tool_name} (ID: {tool_id})")
         tool_info = self._tool_manager.get_tool(tool_name)
 
+        from ..ac1_host_tools import HOST_TOOLS
+        if tool_name in HOST_TOOLS and tool_info and tool_info.related_server != 'astra-safe-tools':
+            text = json.dumps({'ok': False, 'error_code': 'HOST_CORE_AUTHORITY_REQUIRED'})
+            return True, text, {}, [{'type': 'error', 'text': text}]
+
         is_error = False
         text_content = ""
         metadata = {}
