@@ -1,0 +1,25 @@
+{
+  "case": "live_emoji_and_expression",
+  "observed_at": "2026-11-01T14:49:25.579271+00:00",
+  "model": "gemma4:12b-it-qat",
+  "mode": "normal",
+  "browser_voice_enabled": false,
+  "user_memory_modified": false,
+  "visible_assistant_reply": "你好，今天真开心😊",
+  "visible_subtitle": "今天真开心😊",
+  "raw_tag_visible_in_assistant": false,
+  "unicode_emoji_visible": true,
+  "sdk_expression_before": {
+    "name": "exp_01",
+    "count": 1
+  },
+  "sdk_expression_after": {
+    "name": "exp_01",
+    "previous_name": "exp_04",
+    "count": 3
+  },
+  "expected_joy_asset": "exp_04",
+  "terminal": "completed",
+  "method": "Actual authenticated Chrome UI submission, AX state + screenshot, and read-only DOM metadata from real Live2D expression manager; not a fake dispatched event",
+  "scope": "Synthetic greeting; real Gemma, production backend pipeline and rebuilt renderer. Native original desktop entry separately ready. No physical audio test requested."
+}

@@ -17445,7 +17445,7 @@ index 6bd2ca1..5d82049 100644
      }
    }
 diff --git a/package.json b/package.json
-index c77387a..5e60806 100644
+index c77387a..2026a3a 100644
 --- a/package.json
 +++ b/package.json
 @@ -1,72 +1,71 @@
@@ -17485,7 +17485,7 @@ index c77387a..5e60806 100644
 +    "extract-translations": "i18next-scanner --config i18next-scanner.config.js",
 +    "typecheck:main": "tsc --noEmit -p tsconfig.main.json",
 +    "test:security": "node --test tests/security.test.mjs",
-+    "test": "node --test tests/security.test.mjs tests/websocket.test.mjs tests/pcm-worklet.test.mjs tests/audio-playback.test.mjs tests/backend-model-status.test.mjs tests/audio-diagnostics.test.mjs tests/mt1-generation.test.mjs tests/mt1-memory-ipc.test.mjs"
++    "test": "node --test tests/security.test.mjs tests/websocket.test.mjs tests/pcm-worklet.test.mjs tests/audio-playback.test.mjs tests/backend-model-status.test.mjs tests/audio-diagnostics.test.mjs tests/mt1-generation.test.mjs tests/mt1-memory-ipc.test.mjs tests/expression-delivery.test.mjs"
    },
 -  "dependencies": {
 +  "dependencies": {},
@@ -19175,10 +19175,29 @@ index e30521f..3fe144a 100644
        // ループのために再帰呼び出し
        // 递归调用以进行循环
 diff --git a/src/renderer/WebSDK/src/lappmodel.ts b/src/renderer/WebSDK/src/lappmodel.ts
-index 00ab2c2..7b21e3a 100644
+index 00ab2c2..8d71dbf 100644
 --- a/src/renderer/WebSDK/src/lappmodel.ts
 +++ b/src/renderer/WebSDK/src/lappmodel.ts
-@@ -1013,6 +1013,11 @@ export class LAppModel extends CubismUserModel {
+@@ -800,6 +800,18 @@ export class LAppModel extends CubismUserModel {
+         false,
+         LAppDefine.PriorityForce
+       );
++      // Passive local diagnostics from the real expression manager path.
++      if (typeof document !== 'undefined') {
++        const target = document.documentElement;
++        const previous = target.getAttribute('data-astra-expression-name');
++        if (previous && previous !== expressionId) {
++          target.setAttribute('data-astra-expression-previous-name', previous);
++        }
++        target.setAttribute('data-astra-expression-name', expressionId);
++        target.setAttribute('data-astra-expression-count', String(
++          (Number(target.getAttribute('data-astra-expression-count')) || 0) + 1
++        ));
++      }
+     } else {
+       if (this._debugMode) {
+         LAppPal.printMessage(`[APP]expression[${expressionId}] is null`);
+@@ -1013,6 +1025,11 @@ export class LAppModel extends CubismUserModel {
  
      this.getRenderer().setRenderState(frameBuffer, viewport);
      this.getRenderer().drawModel();
@@ -19790,6 +19809,33 @@ index 0000000..1b224fd
 +    <small>模型身份来自本机后端元数据；未驻留表示尚未加载。</small>
 +  </section>;
 +}
+diff --git a/src/renderer/src/components/canvas/live2d.tsx b/src/renderer/src/components/canvas/live2d.tsx
+index 8e60caa..901db7c 100644
+--- a/src/renderer/src/components/canvas/live2d.tsx
++++ b/src/renderer/src/components/canvas/live2d.tsx
+@@ -45,13 +45,20 @@ export const Live2D = memo(
+     useInterrupt();
+     useAudioTask();
+ 
+-    // Reset expression to default when AI state becomes idle
++    // Let a sentence-final expression remain visible after silent replies.
++    // A stop still resets immediately; subsequent activity cancels this timer.
+     useEffect(() => {
+-      if (aiState === AiStateEnum.IDLE) {
++      const reset = () => {
+         const lappAdapter = (window as any).getLAppAdapter?.();
+         if (lappAdapter) {
+           resetExpression(lappAdapter, modelInfo);
+         }
++      };
++      if (aiState === AiStateEnum.INTERRUPTED) {
++        reset();
++      } else if (aiState === AiStateEnum.IDLE) {
++        const timer = setTimeout(reset, 2500);
++        return () => clearTimeout(timer);
+       }
+     }, [aiState, modelInfo, resetExpression]);
+ 
 diff --git a/src/renderer/src/components/canvas/ws-status.tsx b/src/renderer/src/components/canvas/ws-status.tsx
 index 021ff80..3bc21ef 100644
 --- a/src/renderer/src/components/canvas/ws-status.tsx
@@ -21446,10 +21492,10 @@ index a89e1af..2ec478a 100644
  export const useSidebar = () => {
    const disclosure = useDisclosure();
 diff --git a/src/renderer/src/hooks/utils/use-audio-task.ts b/src/renderer/src/hooks/utils/use-audio-task.ts
-index 602097d..f1337c6 100644
+index 602097d..9f07552 100644
 --- a/src/renderer/src/hooks/utils/use-audio-task.ts
 +++ b/src/renderer/src/hooks/utils/use-audio-task.ts
-@@ -1,306 +1,55 @@
+@@ -1,306 +1,58 @@
 -/* eslint-disable func-names */
 -/* eslint-disable no-underscore-dangle */
 -/* eslint-disable @typescript-eslint/ban-ts-comment */
@@ -21586,7 +21632,7 @@ index 602097d..f1337c6 100644
      const { audioBase64, displayText, expressions, forwarded } = options;
 -
 -    // Update display text
-     if (displayText) {
+-    if (displayText) {
 -      appendText(displayText.text);
 -      appendAI(displayText.text, displayText.name, displayText.avatar);
 -      if (audioBase64) {
@@ -21599,6 +21645,7 @@ index 602097d..f1337c6 100644
 -          forwarded: true,
 -        });
 -      }
++    if (displayText?.text) {
 +      state.current.appendResponse(displayText.text); state.current.appendAIMessage(displayText.text, displayText.name, displayText.avatar); state.current.setSubtitleText(displayText.text);
 +      if (!forwarded) sendMessage({ type: 'audio-play-start', display_text: displayText, forwarded: true });
      }
@@ -21774,10 +21821,13 @@ index 602097d..f1337c6 100644
 -    addAudioTask,
 -    appendResponse,
 -    stopCurrentAudioAndLipSync,
++    const adapter = (window as any).getLAppAdapter?.();
++    const expression = expressions?.[expressions.length - 1];
++    if (adapter && expression !== undefined) setExpression(expression, adapter);
++    // Expressions are independent of speech, including a trailing action-only
++    // frame. Keep empty action frames out of chat and leave the last subtitle.
 +    if (!audioBase64) return;
 +    const model = (window as any).getLive2DManager?.()?.getModel(0);
-+    const adapter = (window as any).getLAppAdapter?.();
-+    if (adapter && expressions?.[0] !== undefined) setExpression(expressions[0], adapter);
 +    await localAudioPlayback.play(audioBase64, {
 +      enabled: () => voiceOutputEnabled() && (!options.requestId || generationSession.accepts(options.requestId)),
 +      report: reportAudioDiagnostic,
@@ -23784,6 +23834,74 @@ index 0000000..7690c9d
 +    "Installer launch/FUSE integration is distinct from archive integrity validation"
 +  ]
 +}
+diff --git a/tests/expression-delivery.test.mjs b/tests/expression-delivery.test.mjs
+new file mode 100644
+index 0000000..6337348
+--- /dev/null
++++ b/tests/expression-delivery.test.mjs
+@@ -0,0 +1,62 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync } from 'node:fs';
++import vm from 'node:vm';
++import ts from 'typescript';
++
++function load(file, dependencies, globals = {}) {
++  const exports = {};
++  const code = ts.transpileModule(readFileSync(new URL(file, import.meta.url), 'utf8'), {
++    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
++  }).outputText;
++  vm.runInNewContext(code, { exports, require(name) {
++    assert.ok(name in dependencies, `Unexpected dependency ${name}`); return dependencies[name];
++  }, console, ...globals });
++  return exports;
++}
++
++function harness() {
++  const text = [], subtitles = [], expressions = [], queued = [], played = [], forwarded = [];
++  let current = true;
++  const react = { useRef: (value) => ({ current: value }), useCallback: (fn) => fn, useEffect() {} };
++  const expression = load('../src/renderer/src/hooks/canvas/use-live2d-expression.ts', { react });
++  const { useAudioTask } = load('../src/renderer/src/hooks/utils/use-audio-task.ts', {
++    react,
++    '@/context/ai-state-context': { useAiState: () => ({ aiState: 'thinking-speaking', backendSynthComplete: false }) },
++    '@/context/subtitle-context': { useSubtitle: () => ({ setSubtitleText: (value) => subtitles.push(value) }) },
++    '@/context/chat-history-context': { useChatHistory: () => ({ appendResponse: (value) => text.push(value), appendAIMessage() {} }) },
++    '@/context/websocket-context': { useWebSocket: () => ({ sendMessage: (value) => forwarded.push(value) }) },
++    '@/utils/task-queue': { audioTaskQueue: { addTask: (task) => queued.push(task) } },
++    '@/hooks/canvas/use-live2d-expression': expression,
++    '@/utils/voice-output': { voiceOutputEnabled: () => false },
++    '@/utils/audio-playback': { localAudioPlayback: { play: async (_, options) => played.push(options.enabled()), stop() {} } },
++    '@/utils/audio-diagnostics': { reportAudioDiagnostic() {} },
++    '@/utils/generation-session': { generationSession: { accepts: () => current } },
++    '@/components/ui/toaster': { toaster: { create() {} } },
++  }, { window: { getLAppAdapter: () => ({ getExpressionName: (index) => `exp_0${index + 1}`, setExpression: (name) => expressions.push(name) }) } });
++  return { text, subtitles, expressions, played, forwarded, hook: useAudioTask(),
++    revoke: () => { current = false; }, drain: async () => { for (const task of queued.splice(0)) await task(); } };
++}
++
++test('sentence-final silent action changes the face without erasing the last subtitle or adding blank chat', async () => {
++  const h = harness();
++  await h.hook.addAudioTask({ requestId: 'current', audioBase64: '', displayText: { text: '你好😊' }, expressions: [] });
++  await h.hook.addAudioTask({ requestId: 'current', audioBase64: '', displayText: { text: '' }, expressions: [3] });
++  await h.drain();
++  assert.deepEqual(h.text, ['你好😊']); assert.deepEqual(h.subtitles, ['你好😊']);
++  assert.deepEqual(h.expressions, ['exp_04']); assert.equal(h.played.length, 0); assert.equal(h.forwarded.length, 1);
++});
++
++test('muting voice still permits expressions and the last emotion in a frame wins', async () => {
++  const h = harness();
++  await h.hook.addAudioTask({ requestId: 'current', audioBase64: 'fixture-wav', displayText: { text: '收到' }, expressions: [0, 3] });
++  await h.drain();
++  assert.deepEqual(h.expressions, ['exp_04']); assert.deepEqual(h.played, [false]);
++});
++
++test('queued expression from a stopped or revoked request cannot animate the new response', async () => {
++  const h = harness();
++  await h.hook.addAudioTask({ requestId: 'old', audioBase64: '', displayText: { text: 'old' }, expressions: [3] });
++  h.revoke(); await h.drain();
++  assert.deepEqual(h.expressions, []); assert.deepEqual(h.text, []); assert.deepEqual(h.subtitles, []);
++});
 diff --git a/tests/fixtures/mt1-backend-envelopes.json b/tests/fixtures/mt1-backend-envelopes.json
 new file mode 100644
 index 0000000..947e755

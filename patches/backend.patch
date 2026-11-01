@@ -2218,6 +2218,36 @@ index dac26bd..e1249f7 100644
 +                turn.round_thinking = ''
 +            # Never propagate raw NDJSON/response/exception text to WS or logs.
 +            raise GenerationError('LOCAL_PROTOCOL_OR_TRANSPORT_ERROR') from None
+diff --git a/src/open_llm_vtuber/agent/transformers.py b/src/open_llm_vtuber/agent/transformers.py
+index 4a218ea..46364af 100644
+--- a/src/open_llm_vtuber/agent/transformers.py
++++ b/src/open_llm_vtuber/agent/transformers.py
+@@ -6,6 +6,7 @@ from ..live2d_model import Live2dModel
+ from ..config_manager import TTSPreprocessorConfig
+ from ..utils.sentence_divider import SentenceDivider
+ from ..utils.sentence_divider import SentenceWithTags, TagState
++from ..utils.emotion_tags import EmotionTagProcessor
+ from loguru import logger
+ 
+ 
+@@ -74,6 +75,7 @@ def actions_extractor(live2d_model: Live2dModel):
+             Union[Tuple[SentenceWithTags, Actions], Dict[str, Any]]
+         ]:  # Yield type hint
+             stream = func(*args, **kwargs)
++            emotion_tags = EmotionTagProcessor(live2d_model.emo_map)
+             async for item in stream:
+                 if isinstance(item, SentenceWithTags):
+                     sentence = item
+@@ -83,7 +85,8 @@ def actions_extractor(live2d_model: Live2dModel):
+                         tag.state in [TagState.START, TagState.END]
+                         for tag in sentence.tags
+                     ):
+-                        expressions = live2d_model.extract_emotion(sentence.text)
++                        clean_text, expressions = emotion_tags.process(sentence.text)
++                        sentence = SentenceWithTags(text=clean_text, tags=sentence.tags)
+                         if expressions:
+                             actions.expressions = expressions
+                     yield sentence, actions  # Yield the tuple
 diff --git a/src/open_llm_vtuber/chat_history_manager.py b/src/open_llm_vtuber/chat_history_manager.py
 index f02c84d..33cfa53 100644
 --- a/src/open_llm_vtuber/chat_history_manager.py
@@ -3453,6 +3483,65 @@ index e73dd4a..a2c8c87 100644
  
              if prompt_name == "mcp_prompt":
                  continue
+diff --git a/src/open_llm_vtuber/utils/emotion_tags.py b/src/open_llm_vtuber/utils/emotion_tags.py
+new file mode 100644
+index 0000000..b78e68b
+--- /dev/null
++++ b/src/open_llm_vtuber/utils/emotion_tags.py
+@@ -0,0 +1,53 @@
++"""Separate known Live2D controls from prose, preserving literal code/links.
++
++An instance belongs to one output stream. Code delimiters can span sentence
++boundaries, but never survive cancellation or a new user turn.
++"""
++import re
++
++
++class EmotionTagProcessor:
++    def __init__(self, emotion_map):
++        self.emotion_map = {key.lower(): value for key, value in emotion_map.items()}
++        names = "|".join(re.escape(key) for key in self.emotion_map)
++        self.pattern = re.compile(r"\[(" + names + r")\]", re.IGNORECASE) if names else None
++        self.code = None
++
++    def process(self, text):
++        output, expressions, at = [], [], 0
++        last_control_end = -1
++        while at < len(text):
++            char = text[at]
++            if char == "\\" and not self.code:
++                # Escaped brackets/backticks are text, including the escape.
++                output.append(text[at:at + 2]); at += 2; continue
++            if char in "`~":
++                end = at + 1
++                while end < len(text) and text[end] == char:
++                    end += 1
++                delimiter = text[at:end]
++                if self.code:
++                    opening = self.code
++                    if char == opening[0] and (len(delimiter) == len(opening) or len(opening) >= 3 and len(delimiter) >= len(opening)):
++                        self.code = None
++                elif char == "`" or len(delimiter) >= 3:
++                    self.code = delimiter
++                output.append(delimiter); at = end; continue
++            match = self.pattern.match(text, at) if self.pattern and not self.code else None
++            if match:
++                before = text[at - 1] if at else ""
++                tail = text[match.end():]
++                following = tail.lstrip()
++                # Keep links/references, quoted literals and common unfenced
++                # code such as names[joy], [joy]int and nested brackets.
++                adjacent_control = before == "]" and at == last_control_end
++                literal = bool(before and before.isascii() and (before.isalnum() or before in "_$[]") and not adjacent_control)
++                next_is_control = bool(self.pattern.match(following))
++                literal = literal or following.startswith(("(", ":")) or (following.startswith("[") and not next_is_control)
++                literal = literal or bool(before in ("'", '"') and tail.startswith(before))
++                literal = literal or bool(re.match(r"(?:u?int(?:8|16|32|64|ptr)?|float(?:32|64)|complex(?:64|128)|string|bool|byte|rune|struct|map|chan|func)\b", tail))
++                if not literal:
++                    expressions.append(self.emotion_map[match.group(1).lower()])
++                    at = last_control_end = match.end(); continue
++            output.append(char); at += 1
++        return "".join(output), expressions
 diff --git a/src/open_llm_vtuber/websocket_handler.py b/src/open_llm_vtuber/websocket_handler.py
 index 41368a6..0ff5ea0 100644
 --- a/src/open_llm_vtuber/websocket_handler.py

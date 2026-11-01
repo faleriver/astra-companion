@@ -1,0 +1,14 @@
+[
+  {
+    "name": "backend",
+    "local_commit": "ac9cd91d0fbca1a9731a4d8a61b3a171d2dd1cb4",
+    "patch_sha256": "e3357b2f2b59f9937c8912543874c1173d8edcf40305bd1e59aae0d1354657f8",
+    "exact_base_apply_check": true
+  },
+  {
+    "name": "desktop",
+    "local_commit": "6a5eddcdbd4f496b72ff906f0262a0fc90bb5b48",
+    "patch_sha256": "dc223613db5e1c5b4dacf99baf0897c9f05202adb92f2abcdc1520db8b43cb70",
+    "exact_base_apply_check": true
+  }
+]

@@ -10,6 +10,9 @@ MT1 固定现有 Gemma，增加经采纳的相关记忆召回、跨会话使用�
 和[关闭新特性](docs/MT1_RECOVERY.md)。[Q9](docs/Q9_DEPLOY_REPORT.md)
 与 [G12](docs/G12_DEPLOY_REPORT.md)报告保留为历史记录。
 
+表情维护已修复`[joy]`泄漏、无音频帧不触发表情及完成后立即复位；
+真实emoji和代码语义保留，见[表情修复记录](docs/EXPRESSION_FIX.md)。
+
 ## 启动和停止
 
 本机工程目录：`/home/s/Projects/astra-companion`。
