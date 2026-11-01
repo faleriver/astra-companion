@@ -1,0 +1,88 @@
+{
+  "source": "Actual WebSocketHandler._reject_generation/_send_initial_messages, synthetic metadata only",
+  "initial_status": {
+    "type": "ac1-status",
+    "asr_available": false,
+    "tts_available": false,
+    "chat_persistence": false,
+    "mt1": {
+      "enabled": true,
+      "memory_enabled": true,
+      "thinking_enabled": true,
+      "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20"
+    }
+  },
+  "cases": [
+    {
+      "name": "deep_busy",
+      "request": {
+        "type": "text-input",
+        "mode": "deep",
+        "request_id": "fixture_deep_busy"
+      },
+      "events": [
+        {
+          "type": "error",
+          "message": "GENERATION_BUSY",
+          "request_id": "fixture_deep_busy"
+        },
+        {
+          "type": "generation-state",
+          "request_id": "fixture_deep_busy",
+          "mode": "deep",
+          "final_content_seen": false,
+          "state": "error",
+          "elapsed_seconds": 0,
+          "reason_code": "GENERATION_BUSY"
+        }
+      ]
+    },
+    {
+      "name": "deep_invalid_fields",
+      "request": {
+        "type": "text-input",
+        "mode": "deep",
+        "request_id": "fixture_deep_invalid"
+      },
+      "events": [
+        {
+          "type": "error",
+          "message": "INVALID_GENERATION_FIELDS",
+          "request_id": "fixture_deep_invalid"
+        },
+        {
+          "type": "generation-state",
+          "request_id": "fixture_deep_invalid",
+          "mode": "deep",
+          "final_content_seen": false,
+          "state": "error",
+          "elapsed_seconds": 0,
+          "reason_code": "INVALID_GENERATION_FIELDS"
+        }
+      ]
+    },
+    {
+      "name": "summary_invalid_selection",
+      "request": {
+        "type": "summary-input",
+        "request_id": "fixture_summary_invalid"
+      },
+      "events": [
+        {
+          "type": "error",
+          "message": "TRANSCRIPT_SELECTION_EXPIRED",
+          "request_id": "fixture_summary_invalid"
+        },
+        {
+          "type": "generation-state",
+          "request_id": "fixture_summary_invalid",
+          "mode": "summary",
+          "final_content_seen": false,
+          "state": "error",
+          "elapsed_seconds": 0,
+          "reason_code": "TRANSCRIPT_SELECTION_EXPIRED"
+        }
+      ]
+    }
+  ]
+}

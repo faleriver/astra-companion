@@ -120,6 +120,10 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
       case 'transcript-entry':
         generationSession.receiveTranscript(value);
         break;
+      case 'transcript-reset':
+        generationSession.resetSession();
+        window.dispatchEvent(new Event('astra-stop-audio'));clearResponse();setBackendSynthComplete(false);setSubtitleText('会话已切换，未发送草稿保留');
+        break;
       case 'summary-candidate':
       case 'memory-candidate':
         generationSession.receiveCandidate(value);
@@ -206,8 +210,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         });
         break;
       case 'new-history-created':
-        generationSession.resetSession();
-        window.dispatchEvent(new Event('astra-stop-audio'));
         setAiState('idle');
         setSubtitleText(t('notification.newConversation'));
         // No need to open mic here

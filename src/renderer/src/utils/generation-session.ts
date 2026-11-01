@@ -38,7 +38,7 @@ export class GenerationSession {
     this.change({ selection:mode });
   }
   begin(requestId: string, kind: 'chat' | 'summary' = 'chat'): GenerationRequest {
-    if (!id(requestId) || this.known.has(requestId)) throw new Error('INVALID_OR_REUSED_REQUEST_ID');
+    if (!id(requestId) || this.known.has(requestId) || this.revoked.has(requestId)) throw new Error('INVALID_OR_REUSED_REQUEST_ID');
     if (this.isBusy()) throw new Error('GENERATION_BUSY');
     if (kind === 'summary' && (!this.snapshot.features.enabled || !this.snapshot.features.memory_enabled)) throw new Error('MEMORY_FEATURE_DISABLED');
     if (this.snapshot.active) this.revoke(this.snapshot.active.request_id);
@@ -133,7 +133,7 @@ export class GenerationSession {
     this.change({selection:'normal',active:active ? {...active,state:'error',stopping:false} : null,bundle:null,candidate:null,transcript:[],notice:code});
   }
   resetSession(): void {
-    if (this.snapshot.active) this.revoke(this.snapshot.active.request_id);
+    this.known.forEach((requestId) => this.revoke(requestId));this.known.clear();
     this.candidateOperations.forEach((requestId) => this.revoke(requestId)); this.candidateOperations.clear();
     this.change({selection:'normal',active:null,bundle:null,transcript:[],candidate:null,notice:''});
   }

@@ -7,6 +7,7 @@ const exports = {};
 vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../src/renderer/src/utils/generation-session.ts', import.meta.url), 'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports});
 const enabled={enabled:true,memory_enabled:true,thinking_enabled:true};
 const session=()=>{const s=new exports.GenerationSession();s.setFeatures(enabled);return s;};
+const backendCapture=JSON.parse(readFileSync(new URL('./fixtures/mt1-backend-envelopes.json',import.meta.url),'utf8'));
 test('T02 mode defaults normal, deep is one-shot and untrusted enums cannot become options',()=>{
   const s=session();assert.equal(s.getSnapshot().selection,'normal');s.select('deep');
   const first=s.begin('request-one');assert.equal(first.mode,'deep');assert.equal(s.getSnapshot().selection,'normal');
@@ -79,4 +80,27 @@ test('T09 no-final budget outcome is backend metadata, not guessed from answer w
   s.receiveState({request_id:'thinking',mode:'deep',state:'thinking',memory_revision:3});
   s.receiveState({request_id:'thinking',mode:'deep',state:'budget_exceeded',final_content_seen:false,elapsed_seconds:71});
   assert.equal(s.getSnapshot().active.final_content_seen,false);assert.equal(s.getSnapshot().active.state,'budget_exceeded');assert.equal(s.isBusy(),false);
+});
+test('cross-end actual initial WS status enables deep without changing SQLite user consent',()=>{
+  assert.equal(backendCapture.initial_status.type,'ac1-status');
+  const s=new exports.GenerationSession();assert.throws(()=>s.select('deep'),/THINKING_DISABLED/);
+  s.setFeatures(backendCapture.initial_status.mt1);assert.equal(s.getSnapshot().selection,'normal');s.select('deep');
+  assert.equal(s.getSnapshot().selection,'deep');assert.equal('enable_memory' in s.getSnapshot(),false);
+});
+test('cross-end actual BUSY and invalid-fields envelopes release only the bound controlled mode',()=>{
+  for(const captured of backendCapture.cases){
+    const s=session();const request=captured.request;
+    if(request.mode==='deep')s.select('deep');
+    s.begin(request.request_id,request.type==='summary-input'?'summary':'chat');
+    const terminal=captured.events.find((event)=>event.type==='generation-state');
+    assert.ok(terminal.mode);assert.equal(s.receiveState({...terminal,mode:'forged'}),false);assert.equal(s.isBusy(),true);
+    assert.equal(s.receiveState(terminal),true);assert.equal(s.isBusy(),false);assert.equal(s.getSnapshot().active.state,'error');
+    assert.equal(s.getSnapshot().active.final_content_seen,false);assert.equal(s.begin(request.request_id+'_next').mode,'normal');
+  }
+});
+test('session transcript reset rejects old source IDs and leaves unsent editor ownership unchanged',()=>{
+  const s=session();s.begin('old_session');s.receiveTranscript({request_id:'old_session',message_id:'old_user',role:'user',source_kind:'user_statement',content:'old user selection'});
+  s.resetSession();assert.equal(s.getSnapshot().transcript.length,0);assert.equal(s.getSnapshot().active,null);
+  assert.equal(s.receiveTranscript({request_id:'old_session',message_id:'late_old_user',role:'user',source_kind:'user_statement',content:'late'}),false);
+  assert.equal('inputText' in s.getSnapshot(),false);s.begin('new_session');assert.equal(s.getSnapshot().transcript.length,0);
 });
