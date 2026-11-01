@@ -1,13 +1,18 @@
 """Host intent and Core metadata only; user text never becomes a command."""
 import re
 
-HOST_TOOLS = frozenset({'host_access_status', 'host_list', 'host_read', 'host_write', 'host_exec'})
+HOST_TOOLS = frozenset({'host_access_status', 'host_last_result', 'host_list', 'host_read', 'host_write', 'host_exec'})
 HOST_MUTATIONS = frozenset({'host_write', 'host_exec'})
 
 
 def host_request(messages):
     from .ac1_tool_policy import latest_user_text
     text = latest_user_text(messages).casefold()
+    result_query = (bool(re.search(r'(?:刚才|刚刚|上次|上一条|此前).{0,35}(?:结果|输出|回执|退出码|跑完|执行完|运行完|成功了吗|执行了吗|运行了吗|跑了吗)', text)) or
+                    bool(re.fullmatch(r'(?:请|帮我)?(?:查看|看看|获取|查一下|告诉我)?(?:一下)?(?:执行|运行|命令)(?:的)?结果(?:呢|是什么|怎么样|如何)?[？?。!！\s]*', text)) or
+                    bool(re.fullmatch(r'(?:刚才)?(?:执行完|运行完|跑完)了吗[？?。\s]*', text)))
+    if result_query:
+        return {'intent': True, 'tools': {'host_last_result'}, 'read_only': True, 'discussion': False, 'result_query': True}
     # These flags choose available structured schemas. No path, command or
     # content is extracted from a user sentence for execution.
     discussion = bool(re.search(r'(?:只|仅)(?:解释|讲解|讨论|分析|学习|举例)|(?:不要|不必|不用|先别|暂不|禁止|不需要).{0,12}(?:执行|运行|操作|修改|写入|创建|删除|安装)|不执行', text))
@@ -40,7 +45,7 @@ def host_request(messages):
         if local and any(word in text for word in ('安装', '卸载')):
             requested.add('host_exec')
     return {'intent': bool(requested) or status, 'tools': requested,
-            'read_only': not bool(requested & HOST_MUTATIONS), 'discussion': discussion}
+            'read_only': not bool(requested & HOST_MUTATIONS), 'discussion': discussion, 'result_query': False}
 
 
 def safe_status(value):
@@ -64,7 +69,70 @@ def selected_host_names(messages):
     status = turn_status()
     if not status:
         return frozenset()
+    if requested['result_query']:
+        return frozenset({'host_last_result'}) if status['enabled'] else frozenset()
     return frozenset({'host_access_status'} | (requested['tools'] if status['enabled'] else set()))
+
+
+def last_result_reply(content):
+    """Present the attested latest receipt without upgrading unknown outcomes.
+
+    This is invoked only after a new explicit user query and a read-only Core
+    call. It does not rerun a command or synthesize an answer after approval.
+    """
+    import json
+    try:
+        prefix = '待用户在可信界面单次审批；动作尚未执行，不能报告成功。\n'
+        if isinstance(content, str) and content.startswith(prefix):
+            content = content[len(prefix):]
+        envelope = json.loads(content)
+        if envelope.get('ok') is not True:
+            return 'Core没有本机操作结果记录。' if envelope.get('error_code') == 'NO_RESULT' else '暂时无法从Core读取本机操作结果，不能确认已经完成。'
+        data = envelope.get('data')
+        if not isinstance(data, dict) or not data.get('request_id') or data.get('action') not in ('host.exec', 'host.write'):
+            return 'Core结果缺少完整执行回执，不能确认已经完成。'
+        state = data.get('status')
+        request = str(data['request_id'])[:100]
+        lines = [f"最近本机操作：{data['action']}；回执ID：{request}。"]
+        digest = data.get('params_hash')
+        if isinstance(digest, str) and re.fullmatch(r'[0-9a-f]{64}', digest):
+            lines.append('参数校验：' + digest)
+        result = data.get('result') if isinstance(data.get('result'), dict) else {}
+        if state == 'pending':
+            lines.append('状态：待审批，尚未执行。不会自动批准或重新执行。')
+        elif state == 'denied':
+            lines.append('状态：已拒绝，尚未执行。')
+        elif state == 'executing':
+            lines.append('状态：仍在执行，不能确认完成。')
+        elif state == 'unknown':
+            lines.append('状态：未知，不能确认完成；不会自动重试。')
+        elif state == 'failed':
+            lines.append('状态：失败，不能报告操作成功。')
+        elif state == 'executed':
+            success = data.get('success') is True and not result.get('timed_out') and not result.get('cancelled')
+            if data['action'] == 'host.exec':
+                success = success and result.get('exit_code') == 0
+            lines.append('状态：Core记录该次操作已成功执行（历史回执，不保证当前系统状态）。' if success else '状态：该次操作已执行，但没有成功完成。')
+        else:
+            lines.append('状态：无法确认，不能报告已经完成。')
+        if 'exit_code' in result:
+            lines.append(f"退出码：{result['exit_code']}；超时：{result.get('timed_out') is True}；已取消：{result.get('cancelled') is True}。")
+        if data.get('output_unavailable') is True:
+            lines.append('输出正文已不可用；这里只能展示执行元数据，不能复原输出或据此推断当前系统状态。')
+        elif state in ('executed', 'failed') and isinstance(result.get('output'), str):
+            output = result['output']
+            shown = output[:4096]
+            # A dynamically sized code fence preserves literal expression tags
+            # and prevents arbitrary command output from becoming control text.
+            fence = '`' * max(3, 1 + max((len(x) for x in re.findall(r'`+', shown)), default=0))
+            lines.append('实际输出：\n' + fence + 'text\n' + shown + '\n' + fence)
+            if len(output) > len(shown) or result.get('truncated') is True:
+                lines.append('输出已明确省略或受采集上限限制；完整可用回执见工具结果，不能当作完整输出。')
+        elif result.get('error_code'):
+            lines.append('Core错误码：' + str(result['error_code'])[:100])
+        return '\n'.join(lines)
+    except (TypeError, ValueError, AttributeError):
+        return 'Core结果无法验证，不能确认已经完成。'
 
 
 def host_receipt(content):

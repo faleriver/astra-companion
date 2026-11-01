@@ -38,7 +38,12 @@ def relevant_tools(tools, messages):
     # Full-host schemas are exposed only after a trusted Core status read for
     # this turn. An absolute host path does not silently become a project grant.
     host_names = selected_host_names(messages)
-    if host_request(messages)['tools'] and host_names - {'host_access_status'}:
+    host_intent = host_request(messages)
+    if host_intent['result_query']:
+        # An old command mentioned in a result query is not a new execution
+        # request, including old app-launch or service words.
+        selected = []
+    elif host_intent['tools'] and host_names - {'host_access_status'}:
         selected = [t for t in selected if not t.get('function', {}).get('name', '').startswith('project_')]
     selected = [t for t in selected if t.get('function', {}).get('name') not in HOST_TOOLS]
     selected += [t for t in tools if t.get('function', {}).get('name') in host_names]
