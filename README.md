@@ -3,9 +3,11 @@
 Ubuntu 上的本地 Live2D AI 伴侣。基于可追溯的 Open-LLM-VTuber v1.2.1，
 增加独立安全核心、中文助手面板、离线语音及本地数据管理。
 
-当前默认已接入 Gemma 4 12B QAT。工具、安全及语音和窗口软件链路通过；
-Java/Go 技术题未通过本次准确性验收，**完整验收未达标**。
-实测与完整回退见 [G12 接入报告](docs/G12_DEPLOY_REPORT.md)。
+本轮 Q9 候选 `qwen3.5:9b-q4_K_M` 未通过固定技术题和提醒提案验收，
+已实际增量恢复 Gemma 4 12B QAT，保留工程与新增安全检查。
+Gemma 的既有技术准确性验收失败状态仍保留。
+详见 [Q9 实测与恢复报告](docs/Q9_DEPLOY_REPORT.md)；
+[G12 报告](docs/G12_DEPLOY_REPORT.md)为上一阶段记录。
 
 ## 启动和停止
 
@@ -65,7 +67,7 @@ Web 版本只提供本机对话；完整助手中心在 Electron 桌面版。后
 
 ## 验收与边界
 
-本次换模结果记录在 `docs/G12_DEPLOY_REPORT.md`；原阶段历史结果在
+本次换模结果记录在 `docs/Q9_DEPLOY_REPORT.md`；原阶段历史结果在
 `TASK_STATUS.md`、`docs/TEST_REPORT.md`、`docs/model-smoke.json`
 和 `docs/UPSTREAM_PATCHES_BACKEND.md`。运行中的进程或构建成功不等于全部功能
 通过；原生窗口可见性、音频设备与 Wayland 能力分别记录。

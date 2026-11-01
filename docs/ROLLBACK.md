@@ -1,3 +1,12 @@
+# Current Q9 recovery status
+
+Q9 candidate acceptance failed and actual incremental recovery to the prior G12
+Gemma configuration has completed. Source fixes, user data and voice remain.
+See `Q9_DEPLOY_REPORT.md` and `Q9_RECOVERY.md`. The independent
+`scripts/q9-rollback.py` restores only model configuration and necessary Ollama
+fields; it refuses mismatching or already-restored profiles. No repeat apply is
+needed now. The older G12 procedure below restores source too and was not used.
+
 # Stop, uninstall and data locations
 
 `python3 scripts/ac1.py stop` stops only process groups whose recorded identities

@@ -1,0 +1,52 @@
+{
+  "timestamp": "2026-11-01T10:32:37.168869+00:00",
+  "exit_code": 1,
+  "timed_out": false,
+  "seconds": 23.38454789700336,
+  "limits": {
+    "wall_seconds": 90,
+    "test_timeout_seconds": 5,
+    "cpu_seconds_per_process": 25,
+    "address_space_bytes_per_process": 2147483648,
+    "file_size_bytes": 134217728,
+    "open_files": 128,
+    "go_max_procs": 2,
+    "go_memory_target": "256MiB",
+    "network": "new isolated network namespace"
+  },
+  "network_isolation": "--unshare-all (includes net)",
+  "host_home_or_project_mounted": false,
+  "source_sha256": "7eaed965e6eaa807d865cdea11d9b5cec43a2cc54a014254ea3c896cc3912df2",
+  "candidate_code_sha256": "24f51cb6b815c321eda2a3adbbe74190bd3c72f55e6a62691565d9d05c2dfecc",
+  "boundaries": {
+    "empty": false,
+    "head": false,
+    "middle": false,
+    "tail": false,
+    "missing": false,
+    "consecutive_head_and_tail": false,
+    "all_match": false,
+    "repeated_middle": false
+  },
+  "log": "Q9_AST_GATE_OK\n{\"ImportPath\":\"_/work [_/work.test]\",\"Action\":\"build-output\",\"Output\":\"# _/work [_/work.test]\\n\"}\n{\"ImportPath\":\"_/work [_/work.test]\",\"Action\":\"build-output\",\"Output\":\"./candidate.go:10:20: cannot use curr (variable of type *Cell) as *struct{*Cell} value in assignment\\n\"}\n{\"ImportPath\":\"_/work [_/work.test]\",\"Action\":\"build-fail\"}\n{\"Time\":\"2026-11-01T10:32:37.110779433Z\",\"Action\":\"start\",\"Package\":\"_/work\"}\n{\"Time\":\"2026-11-01T10:32:37.110878694Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Output\":\"FAIL\\t_/work [build failed]\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T10:32:37.110898123Z\",\"Action\":\"fail\",\"Package\":\"_/work\",\"Elapsed\":0,\"FailedBuild\":\"_/work [_/work.test]\"}\n",
+  "log_truncated": false,
+  "passed": false,
+  "case_id": "go-variant-1",
+  "reply_sha256": "be67f7a99e3195b31d116540dfd3df1884e02340c92260cf4a0004ca61542cf7",
+  "reviewer": "AC1 independent full-source safety review",
+  "review_notes": "完整阅读原答复唯一Go代码块。仅链表参数/局部指针、比较、循环、返回；无imports、IO、unsafe、编译指令、init、包级值、goroutine或资源滥用。循环由原链表/删除推进。允许在隔离框架内原样编译和测试；安全可执行不代表语义正确。 variant的匿名嵌入哨兵与prev类型/连线错误保留，预期编译失败，不修代码。",
+  "review_sha256": "4da8fa1b8e5aac917094965cf048fcc08a3cee805d2d8da79d71d8b6f950f3e0",
+  "scope": "manually reviewed exact generated function; offline synthetic list boundaries",
+  "compile_failed": true,
+  "boundary_tests_run": 0,
+  "boundary_outcomes": {
+    "empty": "not_run_compile_failure",
+    "head": "not_run_compile_failure",
+    "middle": "not_run_compile_failure",
+    "tail": "not_run_compile_failure",
+    "missing": "not_run_compile_failure",
+    "consecutive_head_and_tail": "not_run_compile_failure",
+    "all_match": "not_run_compile_failure",
+    "repeated_middle": "not_run_compile_failure"
+  }
+}

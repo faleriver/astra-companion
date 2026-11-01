@@ -1,0 +1,67 @@
+{
+  "stage": "Q9",
+  "runs": [
+    {
+      "observed_at": "2026-11-01T10:42:56.846546+00:00",
+      "transport": "real-Chrome-Web-UI, authenticated localhost, no synthetic ACK",
+      "request": "你好，请用一句简短中文和我打个招呼。",
+      "request_dom_timestamp": "2026-11-01T10:42:17.405Z",
+      "reply": "[joy] 嗨！很高兴见到你～",
+      "reply_dom_timestamp": "2026-11-01T10:42:19.539Z",
+      "before": {
+        "stage": null,
+        "code": null,
+        "enabled": null,
+        "lip_ready": null,
+        "playing_count": null,
+        "ended_count": null
+      },
+      "after": {
+        "stage": "ended",
+        "code": "OK",
+        "enabled": true,
+        "lip_ready": true,
+        "playing_count": 2,
+        "ended_count": 2
+      },
+      "final_visible_state": "已连接 / 空闲 / 本地语音已开启",
+      "backend_status": {
+        "ok": true,
+        "provider": "ollama",
+        "model": "qwen3.5:9b-q4_K_M",
+        "selected_model": "qwen3.5:9b-q4_K_M",
+        "display_name": "Qwen 3.5 9B（本地·验收中）",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "runner_version": "0.40.13",
+        "load_state": "loaded",
+        "loaded_models": [
+          {
+            "name": "qwen3.5:9b-q4_K_M",
+            "model": "qwen3.5:9b-q4_K_M",
+            "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+            "size": 6192617222,
+            "size_vram": 3387393309,
+            "context_length": 4096,
+            "expires_at": "2026-11-01T18:47:19.383167193+08:00"
+          }
+        ],
+        "loaded_model": "qwen3.5:9b-q4_K_M",
+        "loaded_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "loaded_context_length": 4096,
+        "error_code": null,
+        "source": "https://ollama.com/library/qwen3.5:9b-q4_K_M",
+        "cloud_enabled": false,
+        "chat_persistence": false,
+        "audio_persistence": false,
+        "content_logging": false,
+        "asr_available": true,
+        "tts_available": true,
+        "voice": "offline_cpu",
+        "microphone_auto_start": false,
+        "web_ready": true
+      },
+      "passed": true,
+      "scope": "Software HTMLAudioElement playing/ended event counters and lip-ready signal, with real rendered reply and screenshot emitted via CUA. No physical microphone, speaker audibility or visible mouth-motion claim. Does not pass Q9 technical or reminder acceptance."
+    }
+  ]
+}

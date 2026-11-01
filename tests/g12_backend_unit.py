@@ -18,7 +18,13 @@ from src.open_llm_vtuber.ac1_tool_policy import turn_policy,tool_allowed
 from src.open_llm_vtuber.ac1_model_config import model_diagnostics
 from src.open_llm_vtuber.mcpp.tool_executor import ToolExecutor
 
-CFG={**load_runtime(BASE),'digest':'a'*64}
+# Immutable G12 payload fixture, independent of the currently selected profile.
+# This keeps the old safety assertions valid without treating them as Q9 quality.
+CFG={**load_runtime(BASE),'model':'gemma4:12b-it-qat','display_name':'Gemma 4 12B QAT（fixture）',
+     'source':'https://ollama.com/library/gemma4:12b-it-qat','digest':'a'*64,
+     'num_ctx':4096,'num_predict':768,'temperature':1.0,'top_k':64,'top_p':0.95,'keep_alive':300,'think':False}
+for optional in ('min_p','presence_penalty','repeat_penalty'):
+    CFG.pop(optional,None)
 NOW=datetime.fromisoformat('2026-11-01T19:00:00+08:00')
 TOOLS=[{'type':'function','function':{'name':name,'parameters':{'type':'object','properties':{}}}} for name in ('system_snapshot','reminder_create','reminder_cancel','app_launch')]
 

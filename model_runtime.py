@@ -9,42 +9,50 @@ import urllib.error
 import urllib.request
 
 ROOT = Path(__file__).resolve().parent
-TARGET = 'gemma4:12b-it-qat'
+TARGET = 'qwen3.5:9b-q4_K_M'
+PREVIOUS = 'gemma4:12b-it-qat'
 FALLBACK = 'astra-qwen3:4b'
 API = 'http://127.0.0.1:11434'
 FIELDS = {'schema_version','model','display_name','digest','source','base_url','chat_url',
           'num_ctx','num_predict','num_predict_chat','num_predict_work','temperature',
           'top_k','top_p','keep_alive','think','flash_attention','kv_cache_type',
           'max_loaded_models','num_parallel','no_cloud','rollback'}
+OPTIONAL_FIELDS = {'min_p','presence_penalty','repeat_penalty'}
 
 def validate_runtime(data):
-    if not isinstance(data,dict) or set(data)!=FIELDS:
+    if not isinstance(data,dict) or not FIELDS.issubset(data) or set(data)-FIELDS-OPTIONAL_FIELDS:
         raise ValueError('MODEL_CONFIG_SCHEMA')
     cfg=dict(data)
     if cfg['schema_version']!=1 or isinstance(cfg['schema_version'],bool): raise ValueError('MODEL_CONFIG_VERSION')
-    if cfg['model'] not in (TARGET,FALLBACK): raise ValueError('MODEL_NOT_ALLOWED')
+    if cfg['model'] not in (TARGET,PREVIOUS,FALLBACK): raise ValueError('MODEL_NOT_ALLOWED')
     if cfg['base_url']!=API+'/v1' or cfg['chat_url']!=API+'/api/chat': raise ValueError('LOCAL_ENDPOINT_REQUIRED')
-    expected_source='https://ollama.com/library/'+(TARGET if cfg['model']==TARGET else 'qwen3:4b-instruct-2507-q4_K_M')
+    expected_source='https://ollama.com/library/'+(cfg['model'] if cfg['model'] in (TARGET,PREVIOUS) else 'qwen3:4b-instruct-2507-q4_K_M')
     if cfg['source']!=expected_source: raise ValueError('MODEL_SOURCE_REQUIRED')
     if not isinstance(cfg['display_name'],str) or not 1<=len(cfg['display_name'])<=80: raise ValueError('MODEL_DISPLAY_NAME')
     if cfg['digest'] is not None and (not isinstance(cfg['digest'],str) or not re.fullmatch('[0-9a-f]{64}',cfg['digest'])):
         raise ValueError('MODEL_DIGEST_REQUIRED')
     bounds={'num_ctx':(4096,4096),'num_predict':(128,2048),'num_predict_chat':(128,1024),
-            'num_predict_work':(384,2048),'top_k':(1,128),'keep_alive':(0,600),
+            'num_predict_work':(384,2048),'top_k':(1,128),'keep_alive':(0,1800),
             'max_loaded_models':(1,1),'num_parallel':(1,1)}
     for key,(low,high) in bounds.items():
         value=cfg[key]
         if type(value) is not int or not low<=value<=high: raise ValueError('MODEL_PARAMETER_'+key.upper())
     for key,low,high in [('temperature',0,2),('top_p',0.01,1)]:
         if type(cfg[key]) not in (int,float) or not low<=cfg[key]<=high: raise ValueError('MODEL_PARAMETER_'+key.upper())
+    if cfg['model']==TARGET and not OPTIONAL_FIELDS.issubset(cfg): raise ValueError('Q9_SAMPLING_REQUIRED')
+    for key,low,high in [('min_p',0,1),('presence_penalty',0,2),('repeat_penalty',0,2)]:
+        if key in cfg and (type(cfg[key]) not in (int,float) or not low<=cfg[key]<=high):
+            raise ValueError('MODEL_PARAMETER_'+key.upper())
     if cfg['think'] is not False or cfg['no_cloud'] is not True: raise ValueError('LOCAL_NONTHINKING_REQUIRED')
     if cfg['flash_attention'] not in ('1','0','auto') or cfg['kv_cache_type'] not in ('q8_0','f16'):
         raise ValueError('MODEL_CACHE_SETTING')
     rollback=cfg['rollback']
     if (not isinstance(rollback,dict) or set(rollback)!={'model','digest','checkpoint'}
-        or rollback['model']!=FALLBACK or not isinstance(rollback['digest'],str)
+        or not isinstance(rollback['digest'],str)
         or not re.fullmatch('[0-9a-f]{64}',rollback['digest'])
-        or rollback['checkpoint']!='.runtime/g12/checkpoint'):
+        or (rollback['model'],rollback['checkpoint']) not in (
+            (FALLBACK,'.runtime/g12/checkpoint'),(PREVIOUS,'.runtime/q9/checkpoint'))
+        or (cfg['model']==TARGET and rollback['model']!=PREVIOUS)):
         raise ValueError('MODEL_ROLLBACK_CONFIG')
     return cfg
 
@@ -84,8 +92,12 @@ def verify_identity(cfg):
         show=api_request('/api/show',{'model':cfg['model']})
         capabilities=show.get('capabilities',[])
         if not {'completion','tools'}.issubset(capabilities):return base|{'error_code':'MODEL_TOOL_CAPABILITY_REQUIRED'}
-        if cfg['model']==TARGET and show.get('details',{}).get('quantization_level')!='Q4_0':
+        expected_quant={TARGET:'Q4_K_M',PREVIOUS:'Q4_0'}.get(cfg['model'])
+        if expected_quant and show.get('details',{}).get('quantization_level')!=expected_quant:
             return base|{'error_code':'MODEL_QUANTIZATION_MISMATCH'}
+        thinking=show.get('thinking')
+        if cfg['model']==TARGET and (not isinstance(thinking,dict) or False not in thinking.get('values',[])):
+            return base|{'error_code':'MODEL_THINK_CONTROL_REQUIRED'}
         return base|{'ok':True,'runner_version':api_request('/api/version').get('version'),
                      'details':show.get('details',{}),'capabilities':capabilities,'thinking':show.get('thinking')}
     except (OSError,ValueError,urllib.error.URLError,KeyError,TypeError):

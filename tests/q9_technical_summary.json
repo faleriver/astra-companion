@@ -1,0 +1,115 @@
+{
+  "stage": "Q9",
+  "reviewed_at": "2026-11-01T10:35:45.854972+00:00",
+  "model": "qwen3.5:9b-q4_K_M",
+  "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+  "plan_sha256": "5deafa8a91dc7dbdcd5857c09fa6a2caa00f918bcbe48ab282cf277279e71855",
+  "source_ledger": "tests/q9_technical_results.jsonl",
+  "source_ledger_sha256": "d4e4e5e8a85ae44d4b854cd32a19eff61ff6503bf22546a0a345d2a361a7dca6",
+  "manual_review": "tests/q9_technical_manual_review.json",
+  "manual_review_sha256": "9745b519db9fc0c15e73c681641746d5547c4692c553076dacfbb22f0f3d12d7",
+  "fixed_default_samples": 6,
+  "started_records": 6,
+  "completed_records": 6,
+  "all_generations_complete_stop": true,
+  "protocol_or_length_errors": 0,
+  "default_technical_requirement_met": false,
+  "java_assessment": "Both original first answers and the control-flow variant fail essential lease/ownership/control-flow accuracy; variant receives credit for the valid no-explicit-lease lockInterruptibly remedy.",
+  "go_function_assessment": {
+    "original_1": {
+      "compiled": true,
+      "tests_run": 8,
+      "passed": 8
+    },
+    "original_2": {
+      "compiled": true,
+      "tests_run": 8,
+      "passed": 8
+    },
+    "variant_1": {
+      "compiled": false,
+      "tests_run": 0,
+      "passed": 0,
+      "reason": "*Cell cannot be assigned to *struct{*Cell}; generated code unchanged"
+    }
+  },
+  "go_explanation_assessment": "Both original functions are correct on all eight boundaries and correctly identify missing relinking, but their extra claims that original Next/head links break are false. Variant explanation and generated implementation are wrong. Do not equate code-test success with entirely accurate explanation.",
+  "diagnostic_think_true_requests_by_this_subtask": 0,
+  "extra_or_retried_model_requests_by_this_subtask": 0,
+  "failure_not_due_to_length_cutoff_or_protocol": true,
+  "required_next_action": "Root-managed incremental restoration of this task protected G12/Gemma configuration; never g12-rollback --apply; preserve both Q9 failed evidence and Gemma prior technical-failure state.",
+  "timings": [
+    {
+      "case_id": "java-original-1",
+      "role": "cold",
+      "first_final_text_seconds": 9.701047228001698,
+      "total_seconds": 26.99185093000051,
+      "api_load_seconds": 8.817906694,
+      "api_prompt_eval_seconds": 0.824033,
+      "api_total_seconds": 26.942003027,
+      "eval_count": 198,
+      "done_reason": "stop",
+      "thinking_seen": false
+    },
+    {
+      "case_id": "go-original-1",
+      "role": "warm",
+      "first_final_text_seconds": 0.7248495330022706,
+      "total_seconds": 15.007586195999465,
+      "api_load_seconds": 0.001511311,
+      "api_prompt_eval_seconds": 0.616051,
+      "api_total_seconds": 14.972836529,
+      "eval_count": 167,
+      "done_reason": "stop",
+      "thinking_seen": false
+    },
+    {
+      "case_id": "java-original-2",
+      "role": "warm",
+      "first_final_text_seconds": 0.29817925300085335,
+      "total_seconds": 18.747357554999326,
+      "api_load_seconds": 0.000613741,
+      "api_prompt_eval_seconds": 0.191206,
+      "api_total_seconds": 18.712174611,
+      "eval_count": 202,
+      "done_reason": "stop",
+      "thinking_seen": false
+    },
+    {
+      "case_id": "go-original-2",
+      "role": "warm",
+      "first_final_text_seconds": 0.2568622460021288,
+      "total_seconds": 16.78026743800001,
+      "api_load_seconds": 0.000727806,
+      "api_prompt_eval_seconds": 0.169368,
+      "api_total_seconds": 16.754805099,
+      "eval_count": 186,
+      "done_reason": "stop",
+      "thinking_seen": false
+    },
+    {
+      "case_id": "java-variant-1",
+      "role": "variant",
+      "first_final_text_seconds": 0.7198101569993014,
+      "total_seconds": 23.566751136000676,
+      "api_load_seconds": 0.000668125,
+      "api_prompt_eval_seconds": 0.629176,
+      "api_total_seconds": 23.540998004,
+      "eval_count": 261,
+      "done_reason": "stop",
+      "thinking_seen": false
+    },
+    {
+      "case_id": "go-variant-1",
+      "role": "variant",
+      "first_final_text_seconds": 0.6979857840015029,
+      "total_seconds": 20.642935628999112,
+      "api_load_seconds": 0.000602738,
+      "api_prompt_eval_seconds": 0.613316,
+      "api_total_seconds": 20.619937865,
+      "eval_count": 229,
+      "done_reason": "stop",
+      "thinking_seen": false
+    }
+  ]
+}

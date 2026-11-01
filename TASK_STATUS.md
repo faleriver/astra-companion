@@ -3,7 +3,27 @@
 Implementation started 2026-11-01, Asia/Shanghai. User authorized installation and
 local implementation. NVIDIA/system Python/proxy/desktop configuration retained.
 
-## G12 current state — integration deployed, full acceptance NOT MET
+## Q9 current state — candidate FAILED, actual incremental restoration complete
+
+2026-11-01: qwen3.5:9b-q4_K_M full digest
+56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90
+was tested with exactly six fixed default first answers. Both Java originals and
+its variant fail; both Go original functions pass8/8 boundaries, with explanation
+errors separately recorded; Go variant does not compile. One independent think
+true diagnostic exhausted768 tokens with no final answer. No quality retries.
+
+Qwen snapshot retrieval/cancel/CPU speech/Web playback worked; its no-call reminder
+falsely claimed a pending proposal and the required proposal check failed. Core
+never executed a reminder. The independent no-call-success guard is retained.
+
+Q9 incremental recovery really ran, restoring the original Gemma profile/lock and
+Ollama fields while retaining engineering/source fixes and user data. No full G12
+rollback was run. Original GNOME entry starts restored Gemma; its previous G3
+failure remains. Current keep_alive is the restored300 seconds, not an unverified
+30-minute product promise. Final229 engineering regressions pass with no skips;
+this does not turn model-quality failures into acceptance. See Q9_DEPLOY_REPORT.
+
+## G12 baseline — historical integration / full acceptance NOT MET
 
 2026-11-01: default `gemma4:12b-it-qat`, full digest
 `38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3`.

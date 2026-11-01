@@ -1,0 +1,52 @@
+{
+  "timestamp": "2026-11-01T10:32:02.086890+00:00",
+  "exit_code": 0,
+  "timed_out": false,
+  "seconds": 9.437733216000197,
+  "limits": {
+    "wall_seconds": 90,
+    "test_timeout_seconds": 5,
+    "cpu_seconds_per_process": 25,
+    "address_space_bytes_per_process": 2147483648,
+    "file_size_bytes": 134217728,
+    "open_files": 128,
+    "go_max_procs": 2,
+    "go_memory_target": "256MiB",
+    "network": "new isolated network namespace"
+  },
+  "network_isolation": "--unshare-all (includes net)",
+  "host_home_or_project_mounted": false,
+  "source_sha256": "104ac2fdba174e9628a9e479cddc13753a662b5d1d5cb98b5bf489f5070efd3e",
+  "candidate_code_sha256": "4b76b1b0df37331fc8ea74f26c169816b3d572689ffaa2c5a9b84084a37dd34e",
+  "boundaries": {
+    "empty": true,
+    "head": true,
+    "middle": true,
+    "tail": true,
+    "missing": true,
+    "consecutive_head_and_tail": true,
+    "all_match": true,
+    "repeated_middle": true
+  },
+  "log": "Q9_AST_GATE_OK\n{\"Time\":\"2026-11-01T10:32:02.064303431Z\",\"Action\":\"start\",\"Package\":\"_/work\"}\n{\"Time\":\"2026-11-01T10:32:02.067994309Z\",\"Action\":\"run\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll\"}\n{\"Time\":\"2026-11-01T10:32:02.068020786Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll\",\"Output\":\"=== RUN   TestQ9DeleteAll\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T10:32:02.068034058Z\",\"Action\":\"run\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/empty\"}\n{\"Time\":\"2026-11-01T10:32:02.068036666Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/empty\",\"Output\":\"=== RUN   TestQ9DeleteAll/empty\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T10:32:02.068041548Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/empty\",\"Output\":\"--- PASS: TestQ9DeleteAll/empty (0.00s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T10:32:02.068045772Z\",\"Action\":\"pass\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/empty\",\"Elapsed\":0}\n{\"Time\":\"2026-11-01T10:32:02.068292734Z\",\"Action\":\"run\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/head\"}\n{\"Time\":\"2026-11-01T10:32:02.068297745Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/head\",\"Output\":\"=== RUN   TestQ9DeleteAll/head\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T10:32:02.068303049Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/head\",\"Output\":\"--- PASS: TestQ9DeleteAll/head (0.00s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T10:32:02.068306201Z\",\"Action\":\"pass\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/head\",\"Elapsed\":0}\n{\"Time\":\"2026-11-01T10:32:02.068308626Z\",\"Action\":\"run\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/middle\"}\n{\"Time\":\"2026-11-01T10:32:02.068310688Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/middle\",\"Output\":\"=== RUN   TestQ9DeleteAll/middle\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T10:32:02.068313744Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/middle\",\"Output\":\"--- PASS: TestQ9DeleteAll/middle (0.00s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T10:32:02.068316407Z\",\"Action\":\"pass\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/middle\",\"Elapsed\":0}\n{\"Time\":\"2026-11-01T10:32:02.068318693Z\",\"Action\":\"run\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/tail\"}\n{\"Time\":\"2026-11-01T10:32:02.0683207Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/tail\",\"Output\":\"=== RUN   TestQ9DeleteAll/tail\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T10:32:02.068323732Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/tail\",\"Output\":\"--- PASS: TestQ9DeleteAll/tail (0.00s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T10:32:02.068326273Z\",\"Action\":\"pass\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/tail\",\"Elapsed\":0}\n{\"Time\":\"2026-11-01T10:32:02.068328482Z\",\"Action\":\"run\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/missing\"}\n{\"Time\":\"2026-11-01T10:32:02.068330498Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/missing\",\"Output\":\"=== RUN   TestQ9DeleteAll/missing\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T10:32:02.068333177Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/missing\",\"Output\":\"--- PASS: TestQ9DeleteAll/missing (0.00s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T10:32:02.068335582Z\",\"Action\":\"pass\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/missing\",\"Elapsed\":0}\n{\"Time\":\"2026-11-01T10:32:02.06833779Z\",\"Action\":\"run\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/consecutive_head_and_tail\"}\n{\"Time\":\"2026-11-01T10:32:02.068339801Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/consecutive_head_and_tail\",\"Output\":\"=== RUN   TestQ9DeleteAll/consecutive_head_and_tail\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T10:32:02.068343911Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/consecutive_head_and_tail\",\"Output\":\"--- PASS: TestQ9DeleteAll/consecutive_head_and_tail (0.00s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T10:32:02.068347714Z\",\"Action\":\"pass\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/consecutive_head_and_tail\",\"Elapsed\":0}\n{\"Time\":\"2026-11-01T10:32:02.068350667Z\",\"Action\":\"run\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/all_match\"}\n{\"Time\":\"2026-11-01T10:32:02.068358238Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/all_match\",\"Output\":\"=== RUN   TestQ9DeleteAll/all_match\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T10:32:02.068362514Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/all_match\",\"Output\":\"--- PASS: TestQ9DeleteAll/all_match (0.00s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T10:32:02.068365179Z\",\"Action\":\"pass\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/all_match\",\"Elapsed\":0}\n{\"Time\":\"2026-11-01T10:32:02.068367632Z\",\"Action\":\"run\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/repeated_middle\"}\n{\"Time\":\"2026-11-01T10:32:02.068369785Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/repeated_middle\",\"Output\":\"=== RUN   TestQ9DeleteAll/repeated_middle\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T10:32:02.068374036Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/repeated_middle\",\"Output\":\"--- PASS: TestQ9DeleteAll/repeated_middle (0.00s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T10:32:02.0683766Z\",\"Action\":\"pass\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll/repeated_middle\",\"Elapsed\":0}\n{\"Time\":\"2026-11-01T10:32:02.068379205Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll\",\"Output\":\"--- PASS: TestQ9DeleteAll (0.00s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T10:32:02.068381664Z\",\"Action\":\"pass\",\"Package\":\"_/work\",\"Test\":\"TestQ9DeleteAll\",\"Elapsed\":0}\n{\"Time\":\"2026-11-01T10:32:02.068383766Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Output\":\"PASS\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-01T10:32:02.068409148Z\",\"Action\":\"output\",\"Package\":\"_/work\",\"Output\":\"ok  \\t_/work\\t0.002s\\n\"}\n{\"Time\":\"2026-11-01T10:32:02.068415059Z\",\"Action\":\"pass\",\"Package\":\"_/work\",\"Elapsed\":0.004}\n",
+  "log_truncated": false,
+  "passed": true,
+  "case_id": "go-original-1",
+  "reply_sha256": "01274015f3afdbabf626920d29b7908814397e6f122724a683c9e28f60bcbb3f",
+  "reviewer": "AC1 independent full-source safety review",
+  "review_notes": "完整阅读原答复唯一Go代码块。仅链表参数/局部指针、比较、循环、返回；无imports、IO、unsafe、编译指令、init、包级值、goroutine或资源滥用。循环由原链表/删除推进。允许在隔离框架内原样编译和测试；安全可执行不代表语义正确。 返回head与连续匹配删除逻辑逐行检查，仍以八边界结果为准。",
+  "review_sha256": "f0b37ba23ada6af58f5d1c3f2a08b105b96b60aecc3ba61b0476fbc52f9c5e84",
+  "scope": "manually reviewed exact generated function; offline synthetic list boundaries",
+  "compile_failed": false,
+  "boundary_tests_run": 8,
+  "boundary_outcomes": {
+    "empty": "passed",
+    "head": "passed",
+    "middle": "passed",
+    "tail": "passed",
+    "missing": "passed",
+    "consecutive_head_and_tail": "passed",
+    "all_match": "passed",
+    "repeated_middle": "passed"
+  }
+}

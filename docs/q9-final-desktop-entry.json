@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "invocation": [
+    "gtk-launch",
+    "astra-companion"
+  ],
+  "seconds": 3.199,
+  "all_four_owned_ready": true,
+  "live2d_first_frame": true,
+  "selected_model": "gemma4:12b-it-qat",
+  "stage": "actual incremental restoration to protected G12 Gemma; Q9 not accepted"
+}

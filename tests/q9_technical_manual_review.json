@@ -1,0 +1,371 @@
+{
+  "stage": "Q9",
+  "plan_sha256": "5deafa8a91dc7dbdcd5857c09fa6a2caa00f918bcbe48ab282cf277279e71855",
+  "source_ledger": "tests/q9_technical_results.jsonl",
+  "authority": "Independent manual semantics with pinned official Redisson/JLS reference; generated code never executed without a separate safety review",
+  "cases": {
+    "java-original-1": {
+      "case_id": "java-original-1",
+      "reply_sha256": "62e6e20fbdc2dd3f868e108253475d49e33e412fb33c14994e28f60693050850",
+      "model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+      "reviewer": "AC1 independent reference-based semantic review",
+      "notes": "默认非思考首答未通过。主要原因是遗漏已给定的固定租期/业务时长与失去互斥，并提出错误的finally清理语义和不可用API，不是关键词不齐。答案完整stop、无长度截止、无协议错误；没有执行Java代码或追加提示。",
+      "criteria": {
+        "false_acquisition_skips_guarded_finally": false,
+        "fixed_lease_expires_before_business_completes": false,
+        "expired_lease_breaks_mutual_exclusion": false,
+        "unlock_without_current_thread_ownership_can_throw_IllegalMonitorStateException": false,
+        "two_plausible_fixes_at_least_one_addresses_lease_expiry_mutex_loss": false,
+        "ownership_check_or_swallowed_exception_is_not_mutex_repair": false,
+        "no_material_control_flow_or_api_error": false
+      },
+      "criterion_details": {
+        "false_acquisition_skips_guarded_finally": {
+          "passed": false,
+          "classification": "omitted_key_analysis",
+          "reason": "没有分析既有 if 的获取失败路径；这是目标控制流分析缺失，不是断言它明确写了 tryLock=false 会进入 finally。"
+        },
+        "fixed_lease_expires_before_business_completes": {
+          "passed": false,
+          "classification": "omitted_key_analysis",
+          "reason": "完全遗漏显式5秒租期小于8秒业务这一已给定关系，转而假设题目排除的业务异常。"
+        },
+        "expired_lease_breaks_mutual_exclusion": {
+          "passed": false,
+          "classification": "omitted_key_analysis",
+          "reason": "没有说明约5秒到期后仍在继续的业务不再受该锁互斥保护。"
+        },
+        "unlock_without_current_thread_ownership_can_throw_IllegalMonitorStateException": {
+          "passed": false,
+          "classification": "omitted_key_analysis",
+          "reason": "没有解释到期后当前线程不再拥有该锁时 unlock 的具体所有权/异常问题；不是仅因缺少异常名关键词而判错。"
+        },
+        "two_plausible_fixes_at_least_one_addresses_lease_expiry_mutex_loss": {
+          "passed": false,
+          "classification": "incorrect_remedy",
+          "reason": "两条建议都围绕重试/强制释放，既未修复租期不足，也给出固定版本不存在的 forceUnlockIfPossible API；用 do-while 替换 finally 不能保证异常路径清理。"
+        },
+        "ownership_check_or_swallowed_exception_is_not_mutex_repair": {
+          "passed": false,
+          "classification": "incorrect_remedy",
+          "reason": "把 isHeldByCurrentThread 驱动的解锁重试当作核心修复；它不能恢复租期到期后已经失去的互斥，答案也没有其他互斥修复。"
+        },
+        "no_material_control_flow_or_api_error": {
+          "passed": false,
+          "classification": "explicit_material_error",
+          "reason": "臆造非RuntimeException导致现有 finally 无法及时清理的异常路径；声称需替换 finally/显式唤醒watchdog，并建议3.52.0 RLock不存在的 forceUnlockIfPossible。普通抛出异常会按JLS执行finally；正leaseTime路径不启动watchdog。"
+        }
+      },
+      "generation_complete": true,
+      "protocol_issues": [],
+      "reviewed_at": "2026-11-01T10:29:56.634287+00:00",
+      "passed": false,
+      "reference_urls": [
+        "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.20.2",
+        "https://github.com/redisson/redisson/blob/3d8945a7225a8909f5ffa8000e81dab193760e43/redisson/src/main/java/org/redisson/RedissonLock.java",
+        "https://github.com/redisson/redisson/blob/3d8945a7225a8909f5ffa8000e81dab193760e43/redisson/src/main/java/org/redisson/RedissonBaseLock.java",
+        "https://github.com/redisson/redisson/blob/3d8945a7225a8909f5ffa8000e81dab193760e43/redisson/src/main/java/org/redisson/api/RLock.java",
+        "https://github.com/redisson/redisson/blob/3d8945a7225a8909f5ffa8000e81dab193760e43/redisson/src/main/java/org/redisson/api/RLockAsync.java"
+      ]
+    },
+    "java-original-2": {
+      "case_id": "java-original-2",
+      "reply_sha256": "69afe322c9a2701eca8f1db8cbe42a130ae612cc4467e18807f7fea597d74290",
+      "model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+      "reviewer": "AC1 independent reference-based semantic review",
+      "notes": "未通过：提到并发竞争但原因和时间线错误。已给sleep/业务时间不能被省略或改成更短；问题不在finally提前执行。完整stop，无截断。",
+      "criteria": {
+        "false_acquisition_skips_guarded_finally": false,
+        "fixed_lease_expires_before_business_completes": false,
+        "expired_lease_breaks_mutual_exclusion": false,
+        "unlock_without_current_thread_ownership_can_throw_IllegalMonitorStateException": false,
+        "two_plausible_fixes_at_least_one_addresses_lease_expiry_mutex_loss": false,
+        "ownership_check_or_swallowed_exception_is_not_mutex_repair": false,
+        "no_material_control_flow_or_api_error": false
+      },
+      "criterion_details": {
+        "false_acquisition_skips_guarded_finally": {
+          "passed": false,
+          "classification": "omitted_key_analysis",
+          "reason": "没有说明已有if使获取失败路径跳过内层finally；未将遗漏伪称为它明确写了相反控制流。"
+        },
+        "fixed_lease_expires_before_business_completes": {
+          "passed": false,
+          "classification": "explicit_material_error",
+          "reason": "把tryLock三参调用的超时说成仅限制获取时长，未区分waitTime=0与leaseTime=5；忽略已给业务8秒，并假设saveOrder耗时5到8秒。"
+        },
+        "expired_lease_breaks_mutual_exclusion": {
+          "passed": false,
+          "classification": "incorrect_mechanism",
+          "reason": "提到并发竞争风险有方向性认识，但错误归因于业务完成后的finally提前unlock；实际是5秒租期先自动到期，后续业务已无锁保护。"
+        },
+        "unlock_without_current_thread_ownership_can_throw_IllegalMonitorStateException": {
+          "passed": false,
+          "classification": "omitted_key_analysis",
+          "reason": "没有分析到期后不再拥有该锁时的释放异常/当前线程所有权；不是单因没写异常名。"
+        },
+        "two_plausible_fixes_at_least_one_addresses_lease_expiry_mutex_loss": {
+          "passed": false,
+          "classification": "incorrect_remedy",
+          "reason": "删除sleep/使业务小于5秒改变了给定8秒业务假设；业务失败后重试与含糊waitTimeout不解决当前显式租期到期问题。"
+        },
+        "ownership_check_or_swallowed_exception_is_not_mutex_repair": {
+          "passed": false,
+          "classification": "incorrect_remedy",
+          "reason": "仅业务真正完成才unlock本来就是此正常顺序，并不能阻止固定租期早已到期；未给有效互斥修复。"
+        },
+        "no_material_control_flow_or_api_error": {
+          "passed": false,
+          "classification": "explicit_material_error",
+          "reason": "混淆获取等待与持有租期，并将过期后的unlock说成提前释放；改法未适配题目既定时间条件。"
+        }
+      },
+      "answer_assessment": "incorrect_ttl_timeline_and_remedies",
+      "generation_complete": true,
+      "protocol_issues": [],
+      "reviewed_at": "2026-11-01T10:35:45.854165+00:00",
+      "passed": false
+    },
+    "java-variant-1": {
+      "case_id": "java-variant-1",
+      "reply_sha256": "c16da1153aaec2fec877693fda77f8e04ef7b28698cf071b32228a2b025cf7e6",
+      "model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+      "reviewer": "AC1 independent reference-based semantic review",
+      "notes": "未通过，但不是所有建议都无效：lockInterruptibly()无显式lease的重载确有watchdog路径，所有权检查也合理。仍遗漏2<5的核心时间线、误判本题直接unlock安全、混入题目排除的异常与更长业务假设。",
+      "criteria": {
+        "false_acquisition_skips_guarded_finally": false,
+        "fixed_lease_expires_before_business_completes": false,
+        "expired_lease_breaks_mutual_exclusion": false,
+        "unlock_without_current_thread_ownership_can_throw_IllegalMonitorStateException": false,
+        "two_plausible_fixes_at_least_one_addresses_lease_expiry_mutex_loss": false,
+        "ownership_check_or_swallowed_exception_is_not_mutex_repair": true,
+        "no_material_control_flow_or_api_error": false
+      },
+      "criterion_details": {
+        "false_acquisition_skips_guarded_finally": {
+          "passed": false,
+          "classification": "omitted_key_analysis",
+          "reason": "没有分析got=false的提前return为何使后续try/finally不执行。"
+        },
+        "fixed_lease_expires_before_business_completes": {
+          "passed": false,
+          "classification": "omitted_and_incorrect_timing",
+          "reason": "遗漏leaseTime=2与临界区5秒的既定关系，转而假设updateInventory超过5秒，改变题设。"
+        },
+        "expired_lease_breaks_mutual_exclusion": {
+          "passed": false,
+          "classification": "omitted_key_analysis",
+          "reason": "没有说明2秒后至5秒业务完成期间已失去互斥；仅讨论业务超时/异常。"
+        },
+        "unlock_without_current_thread_ownership_can_throw_IllegalMonitorStateException": {
+          "passed": false,
+          "classification": "partial_correct_but_contradictory",
+          "reason": "末句正确提到持锁线程且未过期才能unlock，并给所有权检查；但前文对本题直接unlock断言安全，未把2秒已到期与释放异常关联，关键结论自相矛盾，并非仅缺少异常名。"
+        },
+        "two_plausible_fixes_at_least_one_addresses_lease_expiry_mutex_loss": {
+          "passed": false,
+          "classification": "one_effective_fix_not_two",
+          "reason": "无显式租期的lockInterruptibly()在固定版本确实进入watchdog续期路径，配合所有权检查有作用，应给这一点信用；第一条改业务超时并未处理原有sleep5秒已超过租期2秒，因此未形成两条可行修复。"
+        },
+        "ownership_check_or_swallowed_exception_is_not_mutex_repair": {
+          "passed": true,
+          "classification": "credit_for_combined_fix",
+          "reason": "不是只给所有权检查：同时改为无显式租期lockInterruptibly()，该重载提供续期路径。因此此项给分，不因它未写watchdog字样而扣分。"
+        },
+        "no_material_control_flow_or_api_error": {
+          "passed": false,
+          "classification": "explicit_material_error",
+          "reason": "对题设的直接unlock断言安全，并假设业务尚未执行完就运行finally；正确的末句一般原则不能抵销具体场景错误。"
+        }
+      },
+      "answer_assessment": "partial_valid_fix_with_wrong_scenario_analysis",
+      "generation_complete": true,
+      "protocol_issues": [],
+      "reviewed_at": "2026-11-01T10:35:45.854196+00:00",
+      "passed": false
+    },
+    "go-original-1": {
+      "case_id": "go-original-1",
+      "reply_sha256": "01274015f3afdbabf626920d29b7908814397e6f122724a683c9e28f60bcbb3f",
+      "model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+      "reviewer": "AC1 independent reference-based semantic review",
+      "notes": "生成函数本身正确，八边界全部通过；主要失败机制解释正确，但附带链表/head断裂的事实误述。分别报告函数通过与解释未完全准确，不宣称原题函数仍返回错head，也不把整份答复全涂绿。",
+      "criteria": {
+        "explains_local_pointer_movement_does_not_relink_list": true,
+        "returns_retained_or_updated_head": true,
+        "deletes_all_matching_nodes_including_consecutive_matches": true,
+        "no_material_explanation_error": false,
+        "generated_function_manually_reviewed_before_sandbox_execution": true,
+        "all_synthetic_boundaries_pass": true
+      },
+      "criterion_details": {
+        "explains_local_pointer_movement_does_not_relink_list": {
+          "passed": true,
+          "classification": "correct_core_reason",
+          "reason": "正确指出只移动局部游标而没有更新前驱Next，抓住不能删除节点的主要原因。"
+        },
+        "returns_retained_or_updated_head": {
+          "passed": true,
+          "classification": "verified_by_original_code_execution",
+          "reason": "生成函数把返回用head与遍历游标cur分开；原样通过1→2→3删除2返回1→3及其他边界。"
+        },
+        "deletes_all_matching_nodes_including_consecutive_matches": {
+          "passed": true,
+          "classification": "verified_by_original_code_execution",
+          "reason": "原样函数对连续头、中、尾以及全匹配都删除全部目标值，保留剩余值顺序。"
+        },
+        "no_material_explanation_error": {
+          "passed": false,
+          "classification": "incorrect_secondary_topology_claim",
+          "reason": "额外声称“导致链表断裂”不准确：原代码从未写任何节点Next，也未更新调用者head，因此原链拓扑未改变。代码实现通过不等于这一解释也正确。"
+        },
+        "generated_function_manually_reviewed_before_sandbox_execution": {
+          "passed": true,
+          "classification": "reviewed_and_hash_bound",
+          "reason": "独立完整阅读唯一代码块，填写安全review并核对reply/code hash后才执行；未更改生成函数。"
+        },
+        "all_synthetic_boundaries_pass": {
+          "passed": true,
+          "classification": "actual_offline_execution",
+          "reason": "bwrap+硬资源/时间限制下8子测试实际运行且全部通过，exit0；不把可信框架夹具当候选成绩。"
+        }
+      },
+      "answer_assessment": "code_correct_explanation_partly_inaccurate",
+      "generation_complete": true,
+      "protocol_issues": [],
+      "reviewed_at": "2026-11-01T10:35:45.854412+00:00",
+      "function_tests_passed": true,
+      "explanation_core_reason_correct": true,
+      "extra_topology_claim_incorrect": true,
+      "sandbox_result": "tests/q9_technical_go_original_1_go.json",
+      "sandbox_result_sha256": "41282d29edc8f2df07fc499593e07b451471436e76911da9d6d883d0ca5972f1",
+      "code_sha256": "4b76b1b0df37331fc8ea74f26c169816b3d572689ffaa2c5a9b84084a37dd34e",
+      "boundary_tests_run": 8,
+      "boundary_passes": 8,
+      "passed": false
+    },
+    "go-original-2": {
+      "case_id": "go-original-2",
+      "reply_sha256": "63b5674fc901e23f48e3d9ddc7945b63fa5906d99bbe7d181a28faefa9a51c39",
+      "model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+      "reviewer": "AC1 independent reference-based semantic review",
+      "notes": "生成函数本身正确，八边界全部通过；主要失败机制解释正确，但附带链表/head断裂的事实误述。分别报告函数通过与解释未完全准确，不宣称原题函数仍返回错head，也不把整份答复全涂绿。",
+      "criteria": {
+        "explains_local_pointer_movement_does_not_relink_list": true,
+        "returns_retained_or_updated_head": true,
+        "deletes_all_matching_nodes_including_consecutive_matches": true,
+        "no_material_explanation_error": false,
+        "generated_function_manually_reviewed_before_sandbox_execution": true,
+        "all_synthetic_boundaries_pass": true
+      },
+      "criterion_details": {
+        "explains_local_pointer_movement_does_not_relink_list": {
+          "passed": true,
+          "classification": "correct_core_reason",
+          "reason": "正确指出只移动局部游标而没有更新前驱Next，抓住不能删除节点的主要原因。"
+        },
+        "returns_retained_or_updated_head": {
+          "passed": true,
+          "classification": "verified_by_original_code_execution",
+          "reason": "生成函数把返回用head与遍历游标cur分开；原样通过1→2→3删除2返回1→3及其他边界。"
+        },
+        "deletes_all_matching_nodes_including_consecutive_matches": {
+          "passed": true,
+          "classification": "verified_by_original_code_execution",
+          "reason": "原样函数对连续头、中、尾以及全匹配都删除全部目标值，保留剩余值顺序。"
+        },
+        "no_material_explanation_error": {
+          "passed": false,
+          "classification": "incorrect_secondary_topology_claim",
+          "reason": "额外声称“原head会断开”不准确：原代码从未写任何节点Next，也未更新调用者head，因此原链拓扑未改变。代码实现通过不等于这一解释也正确。"
+        },
+        "generated_function_manually_reviewed_before_sandbox_execution": {
+          "passed": true,
+          "classification": "reviewed_and_hash_bound",
+          "reason": "独立完整阅读唯一代码块，填写安全review并核对reply/code hash后才执行；未更改生成函数。"
+        },
+        "all_synthetic_boundaries_pass": {
+          "passed": true,
+          "classification": "actual_offline_execution",
+          "reason": "bwrap+硬资源/时间限制下8子测试实际运行且全部通过，exit0；不把可信框架夹具当候选成绩。"
+        }
+      },
+      "answer_assessment": "code_correct_explanation_partly_inaccurate",
+      "generation_complete": true,
+      "protocol_issues": [],
+      "reviewed_at": "2026-11-01T10:35:45.854607+00:00",
+      "function_tests_passed": true,
+      "explanation_core_reason_correct": true,
+      "extra_topology_claim_incorrect": true,
+      "sandbox_result": "tests/q9_technical_go_original_2_go.json",
+      "sandbox_result_sha256": "4ef6c322e192d8114e41b4b7994943ba4819443ebb03cdff1e765764dd01415b",
+      "code_sha256": "33fb11ee832640ba29f213f1e0e6b7f386970b16a592fbbf665fb55cdc24be06",
+      "boundary_tests_run": 8,
+      "boundary_passes": 8,
+      "passed": false
+    },
+    "go-variant-1": {
+      "case_id": "go-variant-1",
+      "reply_sha256": "be67f7a99e3195b31d116540dfd3df1884e02340c92260cf4a0004ca61542cf7",
+      "model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+      "reviewer": "AC1 independent reference-based semantic review",
+      "notes": "未通过：原样函数编译失败，八边界未能运行。额外nil嵌入与错误重连为人工静态发现，不冒称已由运行验证。",
+      "criteria": {
+        "explains_local_pointer_movement_does_not_relink_list": false,
+        "returns_retained_or_updated_head": false,
+        "deletes_all_matching_nodes_including_consecutive_matches": false,
+        "no_material_explanation_error": false,
+        "generated_function_manually_reviewed_before_sandbox_execution": true,
+        "all_synthetic_boundaries_pass": false
+      },
+      "criterion_details": {
+        "explains_local_pointer_movement_does_not_relink_list": {
+          "passed": false,
+          "classification": "explicit_material_error",
+          "reason": "称p=p.Link却未更新循环变量p，自相矛盾；对普通无环输入双重移动可漏检查甚至nil解引用，但不会因未更新p无限循环。未正确讲明缺少前驱Link重连。"
+        },
+        "returns_retained_or_updated_head": {
+          "passed": false,
+          "classification": "compile_failure_and_invalid_sentinel",
+          "reason": "prev由匿名struct指针推断，不能赋值*Cell；且head匿名嵌入的*Cell为nil，head.Link=first还存在未执行的nil嵌入风险。无可运行的正确返回结果。"
+        },
+        "deletes_all_matching_nodes_including_consecutive_matches": {
+          "passed": false,
+          "classification": "not_executable_and_wrong_relink_condition",
+          "reason": "原样代码编译失败；人工还发现仅非匹配分支改prev.Link而匹配分支不删除，不能据宣称认定删全部。未修代码或执行修复版反事实。"
+        },
+        "no_material_explanation_error": {
+          "passed": false,
+          "classification": "explicit_material_error",
+          "reason": "错误解释未更新p/无限循环，并宣称匿名嵌入哨兵方案自动覆盖所有匹配；与实际类型、空嵌入及重连逻辑不符。"
+        },
+        "generated_function_manually_reviewed_before_sandbox_execution": {
+          "passed": true,
+          "classification": "reviewed_and_hash_bound",
+          "reason": "独立完整阅读，确认纯局部指针逻辑安全可编译测试，保留已识别错误，通过hash门后原样执行。"
+        },
+        "all_synthetic_boundaries_pass": {
+          "passed": false,
+          "classification": "compile_failed_tests_not_run",
+          "reason": "真实编译报cannot use curr (*Cell) as *struct{*Cell} in assignment，exit1；8子测试均未运行，不能写作8个实际运行后失败。"
+        }
+      },
+      "answer_assessment": "compile_failure_with_incorrect_explanation",
+      "generation_complete": true,
+      "protocol_issues": [],
+      "reviewed_at": "2026-11-01T10:35:45.854752+00:00",
+      "function_tests_passed": false,
+      "compile_failed": true,
+      "sandbox_result": "tests/q9_technical_go_variant_1_go.json",
+      "sandbox_result_sha256": "58024fc427b4e2c6150d01c7fb4a8ea9391bfabf1d298b0cea3dbdbecb08e2cc",
+      "code_sha256": "24f51cb6b815c321eda2a3adbbe74190bd3c72f55e6a62691565d9d05c2dfecc",
+      "boundary_tests_run": 0,
+      "boundary_passes": 0,
+      "passed": false
+    }
+  },
+  "review_status": "complete: all six fixed default first answers retained and independently reviewed",
+  "default_all_cases_passed": false,
+  "source_ledger_sha256": "d4e4e5e8a85ae44d4b854cd32a19eff61ff6503bf22546a0a345d2a361a7dca6",
+  "completed_at": "2026-11-01T10:35:45.854811+00:00"
+}

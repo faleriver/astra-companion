@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "mode": "Q9_incremental_recovery_to_G12",
+  "model": "gemma4:12b-it-qat",
+  "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+  "technical_acceptance": "G12_G3_FAILED_NOT_RETESTED",
+  "steps": [
+    "stopped_owned_desktop",
+    "stopped_owned_backend",
+    "unloaded_owned_qwen_without_generation",
+    "stopped_owned_ollama_to_restore_profile_environment",
+    "restored_only_G12_profile_lock_and_Ollama_fields",
+    "started_existing_engineering_with_Gemma_default"
+  ],
+  "saved_Q9_config": "/home/s/Projects/astra-companion/.runtime/q9/recovery-saved/fb7367efdb5f4ec29f68d3e657386f6e",
+  "database_action": "untouched",
+  "source_action": "all engineering preserved",
+  "voice_action": "unchanged",
+  "note": "Gemma previous configuration restored; its prior Java/Go technical failures remain, and Q9 is not declared successful."
+}

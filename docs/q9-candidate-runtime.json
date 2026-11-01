@@ -1,0 +1,92 @@
+{
+  "backend": {
+    "ok": true,
+    "provider": "ollama",
+    "model": "qwen3.5:9b-q4_K_M",
+    "selected_model": "qwen3.5:9b-q4_K_M",
+    "display_name": "Qwen 3.5 9B（本地·验收中）",
+    "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+    "runner_version": "0.40.13",
+    "load_state": "loaded",
+    "loaded_models": [
+      {
+        "name": "qwen3.5:9b-q4_K_M",
+        "model": "qwen3.5:9b-q4_K_M",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "size": 6192617222,
+        "size_vram": 3387393309,
+        "context_length": 4096,
+        "expires_at": "2026-11-01T18:47:19.383167193+08:00"
+      }
+    ],
+    "loaded_model": "qwen3.5:9b-q4_K_M",
+    "loaded_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+    "loaded_context_length": 4096,
+    "error_code": null,
+    "source": "https://ollama.com/library/qwen3.5:9b-q4_K_M",
+    "cloud_enabled": false,
+    "chat_persistence": false,
+    "audio_persistence": false,
+    "content_logging": false,
+    "asr_available": true,
+    "tts_available": true,
+    "voice": "offline_cpu",
+    "microphone_auto_start": false,
+    "web_ready": true
+  },
+  "ps": {
+    "models": [
+      {
+        "name": "qwen3.5:9b-q4_K_M",
+        "model": "qwen3.5:9b-q4_K_M",
+        "size": 6192617222,
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen35",
+          "families": [
+            "qwen35"
+          ],
+          "parameter_size": "9.0B",
+          "quantization_level": "Q4_K_M"
+        },
+        "expires_at": "2026-11-01T18:47:19.383167193+08:00",
+        "size_vram": 3387393309,
+        "context_length": 4096,
+        "runner": "llamacpp"
+      }
+    ]
+  },
+  "profile": {
+    "schema_version": 1,
+    "model": "qwen3.5:9b-q4_K_M",
+    "display_name": "Qwen 3.5 9B（本地·验收中）",
+    "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+    "source": "https://ollama.com/library/qwen3.5:9b-q4_K_M",
+    "base_url": "http://127.0.0.1:11434/v1",
+    "chat_url": "http://127.0.0.1:11434/api/chat",
+    "num_ctx": 4096,
+    "num_predict": 768,
+    "num_predict_chat": 384,
+    "num_predict_work": 1024,
+    "temperature": 0.7,
+    "top_k": 20,
+    "top_p": 0.8,
+    "keep_alive": 300,
+    "think": false,
+    "flash_attention": "1",
+    "kv_cache_type": "q8_0",
+    "max_loaded_models": 1,
+    "num_parallel": 1,
+    "no_cloud": true,
+    "rollback": {
+      "model": "gemma4:12b-it-qat",
+      "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+      "checkpoint": ".runtime/q9/checkpoint"
+    },
+    "min_p": 0.0,
+    "presence_penalty": 1.5,
+    "repeat_penalty": 1.0
+  }
+}

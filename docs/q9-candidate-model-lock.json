@@ -1,0 +1,62 @@
+{
+  "model": "qwen3.5:9b-q4_K_M",
+  "display_name": "Qwen 3.5 9B（本地·验收中）",
+  "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+  "source": "https://ollama.com/library/qwen3.5:9b-q4_K_M",
+  "runner_version": "0.40.13",
+  "details": {
+    "parent_model": "model.gguf",
+    "format": "gguf",
+    "family": "qwen35",
+    "families": [
+      "qwen35"
+    ],
+    "parameter_size": "9.0B",
+    "quantization_level": "Q4_K_M",
+    "runner": "llamacpp"
+  },
+  "capabilities": [
+    "completion",
+    "vision",
+    "tools",
+    "thinking"
+  ],
+  "thinking": {
+    "values": [
+      false,
+      true
+    ],
+    "default": true
+  },
+  "official_parameters": "presence_penalty               1.5\ntemperature                    1\ntop_k                          20\ntop_p                          0.95",
+  "renderer": "qwen3.5",
+  "parser": "qwen3.5",
+  "package_bytes": 6550825550,
+  "template_sha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+  "license_sha256": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+  "runtime": {
+    "num_ctx": 4096,
+    "num_predict": 768,
+    "num_predict_chat": 384,
+    "num_predict_work": 1024,
+    "temperature": 0.7,
+    "top_k": 20,
+    "top_p": 0.8,
+    "min_p": 0.0,
+    "presence_penalty": 1.5,
+    "repeat_penalty": 1.0,
+    "keep_alive": 300,
+    "think": false,
+    "flash_attention": "1",
+    "kv_cache_type": "q8_0",
+    "max_loaded_models": 1,
+    "num_parallel": 1
+  },
+  "rollback": {
+    "model": "gemma4:12b-it-qat",
+    "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+    "checkpoint": ".runtime/q9/checkpoint"
+  },
+  "verified_at": "2026-11-01T10:22:29.826897+00:00",
+  "note": "Official tag and template retained in full; text-only AC1 input; no model alias or component stripping."
+}

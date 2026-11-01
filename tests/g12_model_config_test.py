@@ -48,5 +48,5 @@ def test_llm_environment_not_limited_by_cpu_speech(config,monkeypatch):
     env=launcher.environment('ollama')
     assert 'OMP_NUM_THREADS' not in env and 'MKL_NUM_THREADS' not in env
     assert env['OLLAMA_NUM_PARALLEL']=='1' and env['OLLAMA_MAX_LOADED_MODELS']=='1'
-    assert env['OLLAMA_KEEP_ALIVE']=='300s'
+    assert env['OLLAMA_KEEP_ALIVE']==str(config['keep_alive'])+'s'
     assert launcher.environment('backend')['OMP_NUM_THREADS']=='2'

@@ -881,7 +881,7 @@ index 0000000..f7d6214
 +<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>AC1 — Astra Companion</title><style>body{font:18px system-ui;max-width:600px;margin:12vh auto;background:#101827;color:#dae3ee;padding:24px}h1{font-size:30px}p{line-height:1.7}</style><h1>Astra Companion</h1><p>后端已启动。安全版 Web 前端尚未完成构建，请通过项目启动器完成构建并重启后端。</p><p>本页面不会采集麦克风、摄像头或屏幕，也不会连接云端模型。</p></html>
 \ No newline at end of file
 diff --git a/src/open_llm_vtuber/agent/agents/basic_memory_agent.py b/src/open_llm_vtuber/agent/agents/basic_memory_agent.py
-index 403b559..caa0c9b 100644
+index 403b559..5243e73 100644
 --- a/src/open_llm_vtuber/agent/agents/basic_memory_agent.py
 +++ b/src/open_llm_vtuber/agent/agents/basic_memory_agent.py
 @@ -8,6 +8,8 @@ from typing import (
@@ -901,7 +901,7 @@ index 403b559..caa0c9b 100644
  
      def set_memory_from_history(self, conf_uid: str, history_uid: str) -> None:
          """Load memory from chat history."""
-@@ -400,183 +403,120 @@ class BasicMemoryAgent(AgentInterface):
+@@ -400,183 +403,138 @@ class BasicMemoryAgent(AgentInterface):
                      self._add_message(current_turn_text, "assistant")
                  return
  
@@ -913,6 +913,17 @@ index 403b559..caa0c9b 100644
 -        """Handle OpenAI interaction with tool support."""
 +    async def _openai_tool_interaction_loop(self, initial_messages, tools):
 +        """Only complete structured tool_calls can enter the Core executor."""
++        from ...ac1_tool_policy import turn_policy
++
++        policy = turn_policy(initial_messages)
++        requires_reminder_proposal = (
++            policy.get("reminder_intent")
++            and policy.get("reminder_action") == "create"
++            and not policy.get("deny_side_effects")
++            and not policy.get("clarification")
++            and bool(policy.get("reminder_at"))
++            and any(tool.get("function", {}).get("name") == "reminder_create" for tool in tools)
++        )
          messages = initial_messages.copy()
 -        current_turn_text = ""
 -        pending_tool_calls: Union[List[ToolCallObject], List[Dict[str, Any]]] = []
@@ -983,6 +994,13 @@ index 403b559..caa0c9b 100644
 +                yield "工具请求未完整生成，操作尚未执行；可以重新说明后重试。"
 +                return
 +            if not calls:
++                if requires_reminder_proposal:
++                    # Text is not evidence that Core received a proposal. Do not
++                    # parse it into a call or retry the model to manufacture one.
++                    notice = "这项提醒尚未提交，也尚未执行；需要结构化提醒提案才能进入待审批流程。"
++                    self._add_message(notice, "assistant")
++                    yield notice
++                    return
 +                if text:
 +                    self._add_message(text, "assistant")
 +                    if tools:
@@ -1194,7 +1212,7 @@ index 403b559..caa0c9b 100644
  
      def _chat_function_factory(
          self,
-@@ -598,7 +538,15 @@ class BasicMemoryAgent(AgentInterface):
+@@ -598,7 +556,15 @@ class BasicMemoryAgent(AgentInterface):
              self.reset_interrupt()
              self.prompt_mode_flag = False
  
@@ -1210,7 +1228,7 @@ index 403b559..caa0c9b 100644
              tools = None
              tool_mode = None
              llm_supports_native_tools = False
-@@ -623,6 +571,16 @@ class BasicMemoryAgent(AgentInterface):
+@@ -623,6 +589,16 @@ class BasicMemoryAgent(AgentInterface):
                          f"No tools available/formatted for '{tool_mode}' mode, despite MCP being enabled."
                      )
  
@@ -1227,7 +1245,7 @@ index 403b559..caa0c9b 100644
              if self._use_mcpp and tool_mode == "Claude":
                  logger.debug(
                      f"Starting Claude tool interaction loop with {len(tools)} tools."
-@@ -647,6 +605,9 @@ class BasicMemoryAgent(AgentInterface):
+@@ -647,6 +623,9 @@ class BasicMemoryAgent(AgentInterface):
                  complete_response = ""
                  async for event in token_stream:
                      text_chunk = ""
@@ -1238,10 +1256,10 @@ index 403b559..caa0c9b 100644
                          text_chunk = event.get("text", "")
                      elif isinstance(event, str):
 diff --git a/src/open_llm_vtuber/agent/stateless_llm/ollama_llm.py b/src/open_llm_vtuber/agent/stateless_llm/ollama_llm.py
-index dac26bd..298c67a 100644
+index dac26bd..87bb9ba 100644
 --- a/src/open_llm_vtuber/agent/stateless_llm/ollama_llm.py
 +++ b/src/open_llm_vtuber/agent/stateless_llm/ollama_llm.py
-@@ -1,73 +1,196 @@
+@@ -1,73 +1,201 @@
 -import atexit
 -import requests
 -from loguru import logger
@@ -1457,6 +1475,11 @@ index dac26bd..298c67a 100644
 +        data = {'model': cfg['model'], 'messages': bounded_messages(messages, system, selected, cfg),
 +                'stream': True, 'think': cfg['think'], 'keep_alive': cfg['keep_alive'],
 +                'options': {key: cfg[key] for key in ('num_ctx', 'num_predict', 'temperature', 'top_k', 'top_p')}}
++        # These optional Ollama fields are validated by the trusted root loader.
++        # Legacy profiles omit them and retain their original request defaults.
++        for key in ('min_p', 'presence_penalty', 'repeat_penalty'):
++            if key in cfg:
++                data['options'][key] = cfg[key]
 +        if selected:
 +            data['tools'] = selected
 +        buffer = ToolCallBuffer()

@@ -1,0 +1,13 @@
+{
+  "windows": 2,
+  "sample_count": 871,
+  "observed_seconds": 900.0,
+  "min_mem_available_mib": 5631.41,
+  "peak_device_vram_used_mib": 6915.0,
+  "pswpin_pages_delta_observed": 34397,
+  "pswpout_pages_delta_observed": 23343,
+  "page_bytes": 4096,
+  "any_stop_requested": false,
+  "alerts": [],
+  "scope": "Actual candidate checks with ordinary desktop, source/type regression and reviewed Go sandbox; read-only observation, no stress generator or model ranking; no rollback/restart-induced false crash alerts."
+}

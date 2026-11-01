@@ -35,14 +35,14 @@ task_model_state="$(python3 - "$task_root" <<'PY_MODEL'
 from pathlib import Path
 import sys
 sys.path.insert(0, sys.argv[1])
-from model_runtime import TARGET, load_runtime, api_request, require_identity
+from model_runtime import TARGET, PREVIOUS, load_runtime, api_request, require_identity
 cfg = load_runtime(Path(sys.argv[1]))
 tags = api_request('/api/tags').get('models', [])
 present = any(row.get('name') == cfg['model'] for row in tags)
 if present and cfg['digest'] is not None:
     require_identity(cfg)  # Never pull over a present pinned tag or silently repin it.
-if not present and cfg['model'] != TARGET:
-    raise SystemExit('Rollback model is absent; restore its existing backup rather than downloading another model')
+if not present and cfg['model'] not in (TARGET, PREVIOUS):
+    raise SystemExit('Historical local alias is absent; restore its existing backup rather than downloading another model')
 print(cfg['model'])
 print('present' if present else 'missing')
 PY_MODEL
