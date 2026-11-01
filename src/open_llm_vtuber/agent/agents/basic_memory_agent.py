@@ -408,17 +408,28 @@ class BasicMemoryAgent(AgentInterface):
         messages = initial_messages.copy()
         for _ in range(5):
             text, calls = "", []
+            discarded_calls = False
             async for event in self._llm.chat_completion(messages, self._system, tools=tools):
                 if isinstance(event, str):
                     text += event
-                    yield event
+                    # A tool-capable round may pre-announce success before its
+                    # structured call is known. Release text only after done
+                    # confirms this round has no calls; ordinary chat streams.
+                    if not tools:
+                        yield event
                 elif isinstance(event, list) and all(isinstance(call, ToolCallObject) for call in event):
                     calls.extend(event)
                 elif isinstance(event, dict) and event.get("type") == "model_generation_stats":
+                    discarded_calls = discarded_calls or bool(event.get("tool_calls_discarded"))
                     yield event
+            if discarded_calls:
+                yield "工具请求未完整生成，操作尚未执行；可以重新说明后重试。"
+                return
             if not calls:
                 if text:
                     self._add_message(text, "assistant")
+                    if tools:
+                        yield text
                 return
             messages.append({"role": "assistant", "content": text or None, "tool_calls": [
                 {"id": call.id, "type": "function", "function": {"name": call.function.name, "arguments": call.function.arguments}}

@@ -30,8 +30,12 @@ def turn_policy(messages, now=None):
         raise ValueError('LOCAL_TIMEZONE_REQUIRED')
     reminder = '提醒' in text or ('叫我' in text and any(x in text for x in ('点', ':', '：', '活动', '起来')))
     denied = bool(reminder and (re.search(r'(先别|不要|别|不必|不需要|暂不|禁止).{0,12}(创建|设|建|提醒|叫我)', text) or any(x in text for x in ('只聊', '只讨论', '仅讨论', '聊怎么设计', '讨论怎么设计'))))
-    result = {'reminder_intent': reminder, 'deny_side_effects': denied, 'reminder_at': None, 'clarification': None, 'context': ''}
+    result = {'reminder_intent': reminder, 'deny_side_effects': denied, 'reminder_at': None, 'clarification': None, 'context': '', 'reminder_action': 'create'}
     if not reminder or denied:
+        return result
+    if '提醒' in text and any(word in text for word in ('取消', '删除', '撤销')):
+        result['reminder_action'] = 'cancel'
+        result['context'] = '用户请求取消提醒，先确定已有提醒ID；只能提出结构化取消请求，仍需可信界面单次批准。不能创建新提醒。'
         return result
     zone = now.strftime('%Z UTC%z')
     # Preserve explicit ISO8601 or complete local YYYY-MM-DD HH:MM requests.

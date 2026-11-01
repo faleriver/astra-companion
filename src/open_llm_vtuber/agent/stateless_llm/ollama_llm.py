@@ -30,6 +30,9 @@ def relevant_tools(tools, messages):
     if any(k in text for k in ('学习', '测验', '题', 'quiz', 'study')): families += ['study_']
     if any(k in text for k in ('专注', '休闲', 'focus')): families += ['focus_']
     selected = [t for t in tools if any(f in t.get('function', {}).get('name', '') for f in families)]
+    if policy['reminder_intent']:
+        permitted_reminder = 'reminder_cancel' if policy.get('reminder_action') == 'cancel' else 'reminder_create'
+        selected = [t for t in selected if not t.get('function', {}).get('name', '').startswith('reminder_') or t['function']['name'] == permitted_reminder]
     return [t for t in selected if tool_allowed(t.get('function', {}).get('name', ''), {}, {**policy, 'reminder_intent': False})[0]][:8]
 
 
@@ -175,6 +178,8 @@ class OllamaLLM(AsyncLLM):
                         done = True
                         self.last_generation = {'type': 'model_generation_stats', 'model': cfg['model'], 'digest': cfg['digest'],
                             'done_reason': item.get('done_reason'), 'thinking_seen': thinking_seen,
+                            'tool_calls_buffered': len(buffer.calls),
+                            'tool_calls_discarded': bool(buffer.calls and item.get('done_reason') == 'length'),
                             'first_content_seconds': first_content, 'first_thinking_seconds': first_thinking,
                             'duration_seconds': time.monotonic() - started,
                             'request': {'model': data['model'], 'digest': cfg['digest'], 'options': data['options'],
