@@ -1,0 +1,28 @@
+{
+  "base": "qwen3:4b-instruct-2507-q4_K_M",
+  "base_digest": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0",
+  "model": "astra-qwen3:4b",
+  "digest": "1b1327d6ce6c184428b72159545dc5722083530ba43a3f5d3c05a354be5a3c33",
+  "details": {
+    "parent_model": "qwen3:4b-instruct-2507-q4_K_M",
+    "format": "gguf",
+    "family": "qwen3",
+    "families": [
+      "qwen3"
+    ],
+    "parameter_size": "4.0B",
+    "quantization_level": "Q4_K_M",
+    "context_length": 262144,
+    "embedding_length": 2560,
+    "runner": "llamacpp"
+  },
+  "parameters": {
+    "num_ctx": 4096,
+    "num_predict": 512,
+    "temperature": 0.6,
+    "top_p": 0.8,
+    "top_k": 20
+  },
+  "variant": "Explicit non-thinking Instruct-2507; upstream template retained",
+  "source": "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507"
+}

@@ -1,0 +1,55 @@
+{
+  "verified_on": "2026-11-01",
+  "model": "astra-qwen3:4b",
+  "variant": "Qwen3 4B Instruct-2507 Q4_K_M",
+  "context": 4096,
+  "cases": [
+    {
+      "case": "chinese_chat",
+      "passed": true,
+      "first_display_seconds": 1.519,
+      "total_seconds": 2.044,
+      "offline_audio_chunks": 2,
+      "evidence": "Astra introduced itself in Chinese; no thinking stream"
+    },
+    {
+      "case": "system_snapshot",
+      "passed": true,
+      "first_display_seconds": 2.529,
+      "total_seconds": 2.793,
+      "offline_audio_chunks": 2,
+      "model_tools": [
+        "system_snapshot"
+      ],
+      "evidence": "Actual tool read, answer NVIDIA GeForce RTX 5060 Laptop GPU, 8GB"
+    },
+    {
+      "case": "fixture_java_project",
+      "passed": true,
+      "first_display_seconds": 3.706,
+      "total_seconds": 7.647,
+      "offline_audio_chunks": 7,
+      "context_tools": [
+        "project_roots",
+        "project_list"
+      ],
+      "model_tools": [
+        "project_read"
+      ],
+      "evidence": "PriceService.java:5 quantity unboxing null -> NullPointerException; source unchanged and fixture grant revoked"
+    },
+    {
+      "case": "accepted_memory_real_model",
+      "passed": true,
+      "transport": "isolated temporary Core -> UDS -> MCP -> backend memory context -> actual local Instruct model",
+      "evidence": "User-approved preference for Go examples caused an unqualified addition-function request to return func add(a, b int) int. Memory disabled afterwards excluded the preference and cleared prior context.",
+      "user_data_changed": false
+    }
+  ],
+  "earlier_failures": [
+    "P3 model initially guessed a Spring-style file path and invalid line count, then reported the read failure honestly",
+    "Prompt guidance alone caused model to ask for root_id without calling discovery tool"
+  ],
+  "fix": "Provide current Core-authorized opaque root IDs/labels and observed root names as bounded reference context; model still chooses actual project_read. Tool temperature 0.1.",
+  "scope": "Synthetic fixture only. Audio generated but not played in this script; no physical microphone assertion."
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "name": "backend",
+    "path": "upstream/Open-LLM-VTuber",
+    "upstream_tag": "v1.2.1",
+    "base_commit": "3afa41014b4548a0842e9ee2f576f4b164b48886",
+    "local_commit": "16c79d8ae4994fae12d04025c6d29d0e1e235cbd",
+    "patch_sha256": "493ace76ce5190f4c596695eef04fc8722196665744b87afe9b88ea01c4836e4",
+    "submodules": "06a659b114fff788cf0daaa86e484576db4975bf frontend (06a659b)",
+    "mcp_seed_sha256": "2b7bafeefb318e2709f8cb8c4d311b2d82e6b92bcfd6346566c5f88e63334a72"
+  },
+  {
+    "name": "desktop",
+    "path": "apps/desktop",
+    "upstream_tag": "v1.2.1",
+    "base_commit": "7a2e214c3f266c294541127520dab7fce46787e7",
+    "local_commit": "0681c28f6b450e342dd05831ab12dde9011ba216",
+    "patch_sha256": "21b0c22e92353fed799dd666ccaa3c95d2d448d109bec84dfb0583317f4c6c8d"
+  }
+]

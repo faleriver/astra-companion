@@ -1,0 +1,61 @@
+
+===== OS / KERNEL / ARCH =====
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+VERSION_ID="26.04"
+ID=ubuntu
+kernel=7.0.0-38-generic
+machine=x86_64
+
+===== DESKTOP SESSION =====
+XDG_SESSION_TYPE=wayland
+XDG_CURRENT_DESKTOP=ubuntu:GNOME
+GNOME Shell 50.1
+WAYLAND_DISPLAY=wayland-0
+
+===== GPU (READ ONLY) =====
+NVIDIA GeForce RTX 5060 Laptop GPU, 595.99.02, 8151 MiB
+
+===== DEVELOPMENT BINARIES =====
+git                /usr/bin/git
+curl               /usr/bin/curl
+ffmpeg             /usr/bin/ffmpeg
+uv                 /home/s/.local/bin/uv
+python3            /usr/bin/python3
+node               /home/s/.local/opt/node/bin/node
+npm                /home/s/.local/opt/node/bin/npm
+ollama             NOT_FOUND
+notify-send        /usr/bin/notify-send
+systemctl          /usr/bin/systemctl
+git version 2.53.0
+uv 0.13.1 (x86_64-unknown-linux-gnu)
+Python 3.14.4
+v24.22.0
+11.19.1
+ffmpeg version 8.0.1-3ubuntu2+esm5 Copyright (c) 2000-2025 the FFmpeg developers
+ollama: NOT_FOUND
+
+===== MEMORY AND DISK =====
+               total        used        free      shared  buff/cache   available
+Mem:            14Gi       8.8Gi       194Mi       506Mi       6.4Gi       6.0Gi
+Swap:          4.0Gi        55Mi       3.9Gi
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p5  394G   38G  336G  10% /
+
+===== LOCALE / TIMEZONE =====
+LANG=zh_CN.UTF-8
+Asia/Shanghai
+
+===== PROXY PRESENCE (VALUES REDACTED) =====
+HTTP_PROXY=UNSET
+HTTPS_PROXY=UNSET
+ALL_PROXY=UNSET
+http_proxy=UNSET
+https_proxy=UNSET
+all_proxy=UNSET
+NO_PROXY=UNSET
+no_proxy=UNSET
+Check that localhost, 127.0.0.1 and ::1 are bypassed in process proxy settings.
+
+===== REPORT NOTES =====
+This check did not install software, download models, change drivers, start services, or modify settings.
+Before sharing this output, review hostnames/paths and other device metadata.

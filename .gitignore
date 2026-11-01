@@ -1,0 +1,13 @@
+upstream/
+apps/desktop/
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.egg-info/
+.runtime/
+models/
+dist/
+*.log
+.env
+conf.yaml

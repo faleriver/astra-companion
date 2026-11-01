@@ -1,0 +1,39 @@
+# AC1 — Astra Companion
+
+Implementation started 2026-11-01, Asia/Shanghai. User authorized installation and
+local implementation. NVIDIA/system Python/proxy/desktop configuration retained.
+
+| Phase | Status | Evidence |
+|---|---|---|
+| P0 environment / baseline | DONE | Exact upstream v1.2.1, isolated Python 3.12, pinned Instruct-2507 Q4 model, live GPU chat |
+| P1 window / Live2D / voice | DONE | User confirmed native character, text, physical microphone, audible reply and mouth motion after fixes |
+| P2 policy / approvals / MCP | DONE | Separate role tokens, safe paths, hash/nonce approvals, 42 Core regressions and actual MCP transport |
+| P3 read-only programming | DONE | Actual model read synthetic Java and cited PriceService.java:5; temporary grant revoked |
+| P4 system assistant | DONE | Real GPU snapshot answered via model; service/app allowlists tested with fixtures; no real user allowlist added |
+| P5 study / tasks / reminders | DONE | SQLite reference quizzes, tasks/reminders/focus; function/restart tests passed; no adaptive model-generated curriculum |
+| P6 consented memory | DONE | Actual model honored accepted Go preference in isolated Core; disable removed context; real memory stays off |
+| P7 desktop / packaging | DONE (window delivery) | Native visual/audio USER_CONFIRMED; AppImage/deb built and contents validated; unsupported overlay capabilities remain false |
+
+Private roots, cloud data transfer, and login autostart are disabled by default.
+The task package is retained in `task-package/`; runtime changes follow the reviewed
+implementation contract in `docs/IMPLEMENTATION_CONTRACT.md`.
+
+## Actual acceptance and open findings
+
+- Automated regression snapshot: 99 passed, 0 failed, 0 skipped; type checks pass
+  (55 Core/launcher + 18 backend + 26 desktop, including playback regressions).
+- Actual model chat, GPU tool, authorized fixture read, consented-memory answer and
+  synthetic WS speech round-trip passed. See `tests/backend_*_results.json`.
+- Native user confirmed Live2D/assistant button, text chat and physical microphone.
+- Initial no-sound/no-mouth failure was fixed with a visible, Core-confirmed voice
+  switch, ordered media events, explicit playback diagnostics and in-memory WAV
+  lip parsing. The user then confirmed both sound and mouth movement work. Voice
+  quality tuning was explicitly deferred by the user. Native diagnostics showed
+  enabled=true, playing/ended success and lip_ready=true; recording stopped after send.
+- Work/rest mode propagation observed, stable target frame rates unverified. Early
+  failed/mixed sampling evidence is retained, not relabeled as passing.
+- Global Wayland placement/always-on-top/transparency/click-through are not promised;
+  ordinary window remains the stable delivery. No GNOME extension installed.
+- User data/grants audit: empty project/app/service lists and memory disabled;
+  voice output is now explicitly enabled by the user's test. Tests use fixtures
+  and isolated instances. No autostart enabled and no driver/global-proxy changes.

@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "scope": "Synthetic local TTS input; real WS/ASR/LLM/TTS; no physical microphone or playback",
+  "sample_rate": 16000,
+  "channels": 1,
+  "wire_samples": "normalized float32 JSON arrays",
+  "input_samples": 29536,
+  "input_seconds": 1.846,
+  "wire_chunk_samples": 4096,
+  "input_chunks": 8,
+  "transcript": "请用一句话介绍自己。",
+  "reply": "你好呀！[joy] 我是Astra，一个温柔又懂技术的AI助手，很高兴为你服务！✨",
+  "reply_audio_chunks": 2,
+  "reply_wav_bytes": 245848,
+  "playback_acknowledgements": 2,
+  "first_reply_seconds": 1.467,
+  "total_seconds": 2.198
+}

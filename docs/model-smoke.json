@@ -1,0 +1,49 @@
+{
+  "model": "astra-qwen3:4b",
+  "cases": [
+    {
+      "question": "用一句话说明Java的finally块通常用来做什么。",
+      "answer": "Java的finally块通常用来执行无论是否发生异常都一定会执行的清理代码。",
+      "thinking": "",
+      "seconds": 4.371,
+      "done_reason": "stop",
+      "load_seconds": 4.082,
+      "output_tokens": 19,
+      "tokens_per_second": 106.01
+    },
+    {
+      "question": "你叫什么名字？请用一句中文回答。",
+      "answer": "我叫Astra。",
+      "thinking": "",
+      "seconds": 0.073,
+      "done_reason": "stop",
+      "load_seconds": 0.001,
+      "output_tokens": 6,
+      "tokens_per_second": 122.22
+    }
+  ],
+  "loaded_models": {
+    "models": [
+      {
+        "name": "astra-qwen3:4b",
+        "model": "astra-qwen3:4b",
+        "size": 2897215487,
+        "digest": "1b1327d6ce6c184428b72159545dc5722083530ba43a3f5d3c05a354be5a3c33",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen3",
+          "families": [
+            "qwen3"
+          ],
+          "parameter_size": "4.0B",
+          "quantization_level": "Q4_K_M"
+        },
+        "expires_at": "2026-11-01T15:05:03.340867621+08:00",
+        "size_vram": 2897215487,
+        "context_length": 4096,
+        "runner": "llamacpp"
+      }
+    ]
+  }
+}

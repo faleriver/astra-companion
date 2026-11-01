@@ -1,0 +1,76 @@
+{
+  "recorded_at": "2026-11-01T07:10:49.809059+00:00",
+  "method": "One authorized repeat using real Core UDS UI API; no simulated UI clicks, model calls or manual GUI claim",
+  "first_attempt": "focus-smoke.json preserved unchanged",
+  "original_focus": "rest",
+  "before": {
+    "pid": 125665,
+    "updated_at": "2026-11-01T07:10:47.815Z",
+    "renderer_loaded": true,
+    "react_mounted": true,
+    "ready": true,
+    "live2d_first_frame": true,
+    "load_failure": null,
+    "frame_stats": {
+      "frames": 56,
+      "interval_ms": 2023,
+      "mode": "rest",
+      "fps": 27.7
+    }
+  },
+  "samples": [
+    {
+      "pid": 125665,
+      "updated_at": "2026-11-01T07:10:52.437Z",
+      "renderer_loaded": true,
+      "react_mounted": true,
+      "ready": true,
+      "live2d_first_frame": true,
+      "load_failure": null,
+      "frame_stats": {
+        "frames": 40,
+        "interval_ms": 2016,
+        "mode": "work",
+        "fps": 19.8
+      },
+      "requested_focus": "work",
+      "target_fps": 15,
+      "wait_seconds": 3,
+      "passed": false
+    },
+    {
+      "pid": 125665,
+      "updated_at": "2026-11-01T07:10:53.874Z",
+      "renderer_loaded": true,
+      "react_mounted": true,
+      "ready": true,
+      "live2d_first_frame": true,
+      "load_failure": null,
+      "frame_stats": {
+        "frames": 32,
+        "interval_ms": 2012,
+        "mode": "rest",
+        "fps": 15.9
+      },
+      "requested_focus": "rest",
+      "target_fps": 30,
+      "wait_seconds": 3,
+      "passed": false
+    }
+  ],
+  "restored": true,
+  "restored_focus": "rest",
+  "private_state": {
+    "project_roots": 0,
+    "apps": 0,
+    "services": 0,
+    "memory_enabled": false,
+    "memories": 0,
+    "memory_proposals": 0,
+    "todos": 0,
+    "reminders": 0,
+    "study_sessions": 0
+  },
+  "passed": false,
+  "limitation": "Timing/background rendering not verified by this bounded repeat; no further repeated attempts."
+}

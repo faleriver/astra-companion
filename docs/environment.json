@@ -1,0 +1,36 @@
+{
+  "os": {
+    "exit_code": 0,
+    "stdout": "Linux s-JIGUANG-Series 7.0.0-38-generic #38-Ubuntu SMP PREEMPT_DYNAMIC Fri Sep  4 09:10:14 UTC 2026 x86_64 GNU/Linux"
+  },
+  "gpu": {
+    "exit_code": 0,
+    "stdout": "name, driver_version, memory.total [MiB], memory.free [MiB], compute_cap\nNVIDIA GeForce RTX 5060 Laptop GPU, 595.99.02, 8151 MiB, 5902 MiB, 12.0"
+  },
+  "gnome": {
+    "exit_code": 0,
+    "stdout": "GNOME Shell 50.1"
+  },
+  "memory": {
+    "exit_code": 0,
+    "stdout": "total        used        free      shared  buff/cache   available\nMem:            14Gi       8.7Gi       217Mi       585Mi       6.5Gi       6.1Gi\nSwap:          4.0Gi       640Ki       4.0Gi"
+  },
+  "disk": {
+    "exit_code": 0,
+    "stdout": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/nvme0n1p5  394G   35G  339G  10% /"
+  },
+  "node": {
+    "exit_code": 0,
+    "stdout": "v24.22.0"
+  },
+  "uv": {
+    "exit_code": 0,
+    "stdout": "uv 0.13.1 (x86_64-unknown-linux-gnu)"
+  },
+  "session": {
+    "XDG_SESSION_TYPE": "wayland",
+    "XDG_CURRENT_DESKTOP": "ubuntu:GNOME",
+    "WAYLAND_DISPLAY": "wayland-0",
+    "DISPLAY": ":0"
+  }
+}

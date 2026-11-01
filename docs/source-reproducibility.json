@@ -1,0 +1,16 @@
+[
+  {
+    "repository": "backend",
+    "pristine_tag": "v1.2.1",
+    "patch_applies": true,
+    "source_tree_matches": true,
+    "tree": "6ba0bb13841374573f8fb0420b09b14b6a463797"
+  },
+  {
+    "repository": "desktop",
+    "pristine_tag": "v1.2.1",
+    "patch_applies": true,
+    "source_tree_matches": true,
+    "tree": "b02c075f72742557bf440d1d3508e05bce5448b6"
+  }
+]

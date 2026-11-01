@@ -1,0 +1,75 @@
+{
+  "recorded_at": "2026-11-01T07:02:36.687818+00:00",
+  "method": "Authenticated Core UDS UI API invoked by authorized integration test; no simulated UI clicks or manual GUI claim",
+  "original_focus": "rest",
+  "before": {
+    "pid": 125665,
+    "updated_at": "2026-11-01T07:02:32.320Z",
+    "renderer_loaded": true,
+    "react_mounted": true,
+    "ready": true,
+    "live2d_first_frame": true,
+    "load_failure": null,
+    "frame_stats": {
+      "frames": 28,
+      "interval_ms": 4317,
+      "mode": "rest",
+      "fps": 6.5
+    }
+  },
+  "samples": [
+    {
+      "pid": 125665,
+      "updated_at": "2026-11-01T07:02:37.322Z",
+      "renderer_loaded": true,
+      "react_mounted": true,
+      "ready": true,
+      "live2d_first_frame": true,
+      "load_failure": null,
+      "frame_stats": {
+        "frames": 28,
+        "interval_ms": 4317,
+        "mode": "rest",
+        "fps": 6.5
+      },
+      "requested_focus": "work",
+      "target_fps": 15,
+      "wait_seconds": 4,
+      "passed": false
+    },
+    {
+      "pid": 125665,
+      "updated_at": "2026-11-01T07:02:42.323Z",
+      "renderer_loaded": true,
+      "react_mounted": true,
+      "ready": true,
+      "live2d_first_frame": true,
+      "load_failure": null,
+      "frame_stats": {
+        "frames": 28,
+        "interval_ms": 4317,
+        "mode": "rest",
+        "fps": 6.5
+      },
+      "requested_focus": "rest",
+      "target_fps": 30,
+      "wait_seconds": 4,
+      "passed": false
+    }
+  ],
+  "restored": true,
+  "restored_focus": "rest",
+  "private_state": {
+    "project_roots": 0,
+    "apps": 0,
+    "services": 0,
+    "memory_enabled": false,
+    "memories": 0,
+    "memory_proposals": 0,
+    "todos": 0,
+    "reminders": 0,
+    "study_sessions": 0
+  },
+  "possible_test_rows": [],
+  "passed": false
+}

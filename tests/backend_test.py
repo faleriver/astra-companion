@@ -1,0 +1,189 @@
+"""Meaningful AC1 backend boundary regressions; no real user content or network."""
+import asyncio
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+BACKEND = Path(__file__).resolve().parents[1] / 'upstream/Open-LLM-VTuber'
+sys.path.insert(0, str(BACKEND))
+from starlette.applications import Starlette
+from starlette.responses import JSONResponse
+from starlette.routing import Route, WebSocketRoute
+from starlette.testclient import TestClient
+from src.open_llm_vtuber.ac1_runtime import LocalAuthMiddleware, optional_asr, optional_tts, DisabledTTS, enforce_local_config
+from src.open_llm_vtuber.config_manager import validate_config, read_yaml
+from src.open_llm_vtuber import chat_history_manager as history
+
+TOKEN = 'test-only-token-abcdefghijklmnopqrstuvwxyz-0123456789'
+CODE = 'test-only-bootstrap-code'
+
+class BackendSecurity(unittest.TestCase):
+    def setUp(self):
+        async def ok(request): return JSONResponse({'ok': True})
+        async def ws(websocket):
+            await websocket.accept()
+            await websocket.send_json({'ok': True})
+            await websocket.close()
+        app = Starlette(routes=[Route('/', ok), Route('/change', ok, methods=['POST']), WebSocketRoute('/client-ws', ws)])
+        self.tmp = tempfile.TemporaryDirectory()
+        self.app = LocalAuthMiddleware(app, token=TOKEN, bootstrap_code=CODE, directory=Path(self.tmp.name))
+        self.client = TestClient(self.app, base_url='http://127.0.0.1:12393',client=('127.0.0.1',51000))
+        self.headers = {'Authorization': 'Bearer ' + TOKEN}
+    def tearDown(self): self.tmp.cleanup()
+    def test_auth_required_including_static_equivalent(self):
+        self.assertEqual(self.client.get('/').status_code, 401)
+        self.assertEqual(self.client.get('/', headers=self.headers).status_code, 200)
+        self.assertEqual(self.client.get('/', headers={'Authorization': 'Bearer wrong'}).status_code, 401)
+    def test_body_limit_runs_before_multipart_parser(self):
+        response=self.client.post('/change',headers=self.headers,content=b'x'*(2*1024*1024+65537))
+        self.assertEqual(response.status_code,413)
+
+    def test_bad_origin_denied_even_with_token(self):
+        self.assertEqual(self.client.get('/', headers={**self.headers,'Origin':'https://attacker.example'}).status_code,403)
+        self.assertEqual(self.client.get('/', headers={**self.headers,'Origin':'null'}).status_code,403)
+    def test_host_rebinding_denied(self):
+        self.assertEqual(self.client.get('/', headers={**self.headers,'Host':'attacker.example:12393'}).status_code,403)
+    def test_one_time_bootstrap_cookie_and_csrf(self):
+        response=self.client.get('/ac1/bootstrap?code='+CODE, follow_redirects=False)
+        self.assertEqual(response.status_code,303)
+        self.assertIn('HttpOnly',response.headers['set-cookie'])
+        self.assertIn('SameSite=Strict',response.headers['set-cookie'])
+        self.assertEqual(self.client.get('/').status_code,200)
+        self.assertEqual(self.client.get('/ac1/bootstrap?code='+CODE).status_code,403)
+        self.assertEqual(self.client.post('/change').status_code,403)
+        self.assertEqual(self.client.post('/change',headers={'Origin':'http://127.0.0.1:12393'}).status_code,200)
+    def test_authenticated_ws(self):
+        with self.client.websocket_connect('ws://127.0.0.1:12393/client-ws',headers={**self.headers,'Origin':'http://astra.localhost'}) as ws:
+            self.assertTrue(ws.receive_json()['ok'])
+    def test_forged_ws_rejected(self):
+        from starlette.websockets import WebSocketDisconnect
+        with self.assertRaises(WebSocketDisconnect):
+            with self.client.websocket_connect('ws://127.0.0.1:12393/client-ws',headers={**self.headers,'Origin':'https://attacker.example'}): pass
+    def test_missing_asr_never_downloads(self):
+        config=validate_config(read_yaml(str(BACKEND/'conf.yaml')))
+        with patch.dict(os.environ, {'AC1_ASR_ENABLED':'1','AC1_TTS_ENABLED':'1'}):
+            config.character_config.asr_config.sherpa_onnx_asr.sense_voice='/not/exist/model.onnx'
+            config.character_config.tts_config.sherpa_onnx_tts.vits_model='/not/exist/model.onnx'
+            self.assertIsNone(optional_asr(config.character_config.asr_config))
+            self.assertIsInstance(optional_tts(config.character_config.tts_config),DisabledTTS)
+    def test_cloud_config_rejected(self):
+        config=validate_config(read_yaml(str(BACKEND/'conf.yaml')))
+        enforce_local_config(config)
+        config.character_config.agent_config.llm_configs.ollama_llm.base_url='https://cloud.example/v1'
+        with self.assertRaises(ValueError): enforce_local_config(config)
+    def test_history_is_ephemeral_and_bounded(self):
+        before=set(BACKEND.glob('chat_history/**/*'))
+        uid=history.create_new_history('fixture')
+        for i in range(120): history.store_message('fixture',uid,'human','fixture '+str(i))
+        self.assertLessEqual(len(history.get_history('fixture',uid)),100)
+        self.assertEqual(before,set(BACKEND.glob('chat_history/**/*')))
+        self.assertTrue(history.delete_history('fixture',uid))
+        self.assertEqual(history.get_history('fixture',uid),[])
+    def test_tool_schema_keeps_nullable_and_nested_constraints(self):
+        from src.open_llm_vtuber.mcpp.tool_adapter import ToolAdapter
+        from src.open_llm_vtuber.mcpp.types import FormattedTool
+        schema={'type':'object','properties':{'name':{'anyOf':[{'type':'string','maxLength':20},{'type':'null'}]}},'additionalProperties':False}
+        adapter=object.__new__(ToolAdapter)
+        tools,_=adapter.format_tools_for_api({'fixture':FormattedTool(schema,'astra-safe-tools')})
+        self.assertEqual(tools[0]['function']['parameters'],schema)
+    def test_ollama_tool_roundtrip_uses_native_arguments(self):
+        from src.open_llm_vtuber.agent.stateless_llm.ollama_llm import bounded_messages,relevant_tools
+        messages=[{'role':'user','content':'查看系统显卡'}, {'role':'assistant','content':None,'tool_calls':[{'id':'a','type':'function','function':{'name':'system_snapshot','arguments':'{}'}}]}, {'role':'tool','tool_call_id':'a','content':'fixture'}]
+        result=bounded_messages(messages,'system',[])
+        self.assertEqual(result[2]['tool_calls'][0]['function']['arguments'],{})
+        self.assertEqual(result[3]['tool_name'],'system_snapshot')
+        tools=[{'function':{'name':'system_snapshot'}},{'function':{'name':'project_read'}}]
+        self.assertEqual(len(relevant_tools(tools,messages)),1)
+
+    def test_only_accepted_enabled_memory_enters_prompt_and_revocation_clears_context(self):
+        from types import SimpleNamespace
+        from unittest.mock import AsyncMock
+        import json
+        from src.open_llm_vtuber.agent.agents.basic_memory_agent import BasicMemoryAgent
+        agent=object.__new__(BasicMemoryAgent)
+        agent._use_mcpp=True
+        client=SimpleNamespace(call_tool=AsyncMock())
+        agent._tool_executor=SimpleNamespace(_mcp_client=client)
+        client.call_tool.return_value={'content_items':[{'type':'text','text':json.dumps({'ok':True,'data':{'memories':[{'type':'preference','content':'Prefer Go examples','consent_at':'fixture'},{'type':'preference','content':'UNACCEPTED_SECRET'}]}})}]}
+        context=asyncio.run(agent._accepted_memory_context())
+        self.assertIn('Prefer Go examples',context)
+        self.assertNotIn('UNACCEPTED_SECRET',context)
+        agent._memory=[{'role':'assistant','content':'Previous reply used preference'}]
+        client.call_tool.return_value={'content_items':[{'type':'text','text':'{"ok":true,"data":{"memories":[]}}'}]}
+        self.assertEqual(asyncio.run(agent._accepted_memory_context()),'')
+        self.assertEqual(agent._memory,[])
+
+    def test_core_envelope_denial_and_pending_are_not_success(self):
+        from types import SimpleNamespace
+        from unittest.mock import AsyncMock
+        from src.open_llm_vtuber.mcpp.tool_executor import ToolExecutor
+        client=SimpleNamespace(call_tool=AsyncMock())
+        manager=SimpleNamespace(get_tool=lambda _:SimpleNamespace(related_server='astra-safe-tools'))
+        executor=ToolExecutor(client,manager)
+        client.call_tool.return_value={'content_items':[{'type':'text','text':'{"ok":false,"error_code":"DENIED"}'}]}
+        result=asyncio.run(executor.run_single_tool('fixture','a',{}));self.assertTrue(result[0])
+        client.call_tool.return_value={'content_items':[{'type':'text','text':'{"ok":true,"data":{"status":"pending"}}'}]}
+        result=asyncio.run(executor.run_single_tool('fixture','a',{}));self.assertIn('尚未执行',result[1])
+
+    def test_config_generator_is_portable_and_preserves_existing_edits(self):
+        import shutil,subprocess,json
+        with tempfile.TemporaryDirectory() as temporary:
+            directory=Path(temporary);(directory/'config_templates').mkdir()
+            for source in ['generate_ac1_config.py','mcp_servers.ac1.json','config_templates/conf.AC1.local.yaml']:
+                shutil.copyfile(BACKEND/source,directory/source)
+            command=[sys.executable,str(directory/'generate_ac1_config.py'),'--root','/fixture/ac1','--model-dir','/fixture/models','--runtime-dir','/fixture/runtime','--uv-bin',shutil.which('uv')]
+            self.assertEqual(subprocess.run(command,capture_output=True).returncode,0)
+            generated=(directory/'conf.yaml').read_text()
+            self.assertIn('/fixture/models',generated)
+            self.assertNotIn('/home/s',generated)
+            original_mcp=(directory/'mcp_servers.json').read_text()
+            (directory/'conf.yaml').write_text('user-edited: true')
+            self.assertNotEqual(subprocess.run(command,capture_output=True).returncode,0)
+            self.assertEqual((directory/'conf.yaml').read_text(),'user-edited: true')
+            self.assertEqual((directory/'mcp_servers.json').read_text(),original_mcp)
+
+    def test_generation_busy_is_global_across_ui_connections(self):
+        from types import SimpleNamespace
+        from unittest.mock import AsyncMock
+        from src.open_llm_vtuber.websocket_handler import WebSocketHandler
+        async def verify():
+            handler=object.__new__(WebSocketHandler)
+            active=asyncio.get_running_loop().create_future()
+            handler.current_conversation_tasks={'another-ui':active}
+            ws=SimpleNamespace(send_json=AsyncMock())
+            await handler._handle_conversation_trigger(ws,'this-ui',{'type':'text-input','text':'fixture'})
+            ws.send_json.assert_awaited_once_with({'type':'error','message':'GENERATION_BUSY'})
+            active.cancel()
+        asyncio.run(verify())
+    def test_project_context_uses_only_granted_ids_and_observed_names(self):
+        from types import SimpleNamespace
+        from unittest.mock import AsyncMock
+        import json
+        from src.open_llm_vtuber.agent.agents.basic_memory_agent import BasicMemoryAgent
+        from src.open_llm_vtuber.agent.input_types import BatchInput,TextData,TextSource
+        client=SimpleNamespace(call_tool=AsyncMock(side_effect=[
+            {'content_items':[{'type':'text','text':json.dumps({'ok':True,'data':{'roots':[{'root_id':'fixture-id','label':'Fixture'}]}})}]},
+            {'content_items':[{'type':'text','text':json.dumps({'ok':True,'data':{'entries':[{'name':'Actual.java','type':'file'}]}})}]}]))
+        agent=object.__new__(BasicMemoryAgent);agent._use_mcpp=True
+        agent._tool_executor=SimpleNamespace(_mcp_client=client)
+        context,events=asyncio.run(agent._project_context(BatchInput(texts=[TextData(source=TextSource.INPUT,content='分析Fixture项目')],images=[])))
+        self.assertIn('fixture-id',context);self.assertIn('Actual.java',context)
+        self.assertNotIn('/home/',context)
+        self.assertEqual([e['tool_name'] for e in events],['project_roots','project_list'])
+        self.assertEqual(client.call_tool.await_count,2)
+
+    def test_metadata_only_logging(self):
+        import io
+        from loguru import logger
+        from run_server import init_logger
+        stream=io.StringIO()
+        with patch('sys.stderr',stream):
+            init_logger()
+            logger.info('SYNTHETIC_SECRET_TEST')
+        self.assertNotIn('SYNTHETIC_SECRET_TEST',stream.getvalue())
+        logger.remove()
+
+if __name__ == '__main__': unittest.main(verbosity=2)

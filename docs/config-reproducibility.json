@@ -1,0 +1,10 @@
+[
+  {
+    "case": "fresh_checkout_with_different_path_and_spaces",
+    "passed": true
+  },
+  {
+    "case": "existing_user_mcp_edit_preserved_without_partial_config_write",
+    "passed": true
+  }
+]
