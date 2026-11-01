@@ -188,6 +188,15 @@ class OllamaLLM(AsyncLLM):
             async with asyncio.timeout(remaining) if turn else nullcontext():
                 async with httpx.AsyncClient(trust_env=False, timeout=httpx.Timeout(600, connect=5)) as client:
                     async with client.stream('POST', cfg['chat_url'], json=data) as response:
+                        if turn and response.status_code == 400:
+                            raw = await response.aread()
+                            try:
+                                error = str(json.loads(raw).get('error', '')).casefold() if len(raw) <= 8192 else ''
+                            except (ValueError, TypeError, AttributeError):
+                                error = ''
+                            if 'context' in error and any(word in error for word in ('length', 'exceed', 'truncat', 'shift')):
+                                raise GenerationError('NATIVE_CONTEXT_BUDGET_REJECTED')
+                            raise GenerationError('LOCAL_MODEL_REQUEST_REJECTED')
                         response.raise_for_status()
                         async for line in response.aiter_lines():
                             if not line:

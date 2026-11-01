@@ -11,7 +11,10 @@ import re
 
 
 class BudgetError(ValueError):
-    def __init__(self, code="CONTEXT_BUDGET_EXCEEDED"):
+    def __init__(self, code="CONTEXT_BUDGET_EXCEEDED", *, estimated=None, limit=None, breakdown=None):
+        self.details = {"input_tokens_estimated": estimated, "input_tokens_limit": limit,
+                        "method":"estimated-conservative-calibrated-v2", "calibration_factor":0.6,
+                        "v1_breakdown":breakdown}
         super().__init__(code)
 
 
@@ -36,9 +39,29 @@ def estimate_tokens(value):
     return count
 
 
-def input_estimate(messages, tools):
+def input_estimate_v1(messages, tools):
     # Fixed allocation for runner template, BOS/EOS and message delimiters.
     return 64 + 12 * len(messages) + estimate_tokens(messages) + (estimate_tokens(tools) if tools else 0)
+
+
+def input_estimate(messages, tools):
+    # Fixed once against the 11 recorded Chinese/code/backend samples. This
+    # remains an estimate, not a tokenizer or a universal Unicode upper bound.
+    return math.ceil(input_estimate_v1(messages, tools) * 0.6)
+
+
+def input_breakdown(messages, tools):
+    """Content-free diagnostics; thinking is represented only by counts."""
+    return {"v1_total": input_estimate_v1(messages, tools),
+            "template_overhead": 64 + 12 * len(messages),
+            "system_messages_v1": sum(estimate_tokens(x) for x in messages if x.get("role") == "system"),
+            "user_messages_v1": sum(estimate_tokens(x) for x in messages if x.get("role") == "user"),
+            "assistant_messages_v1": sum(estimate_tokens(x) for x in messages if x.get("role") == "assistant"),
+            "tool_messages_v1": sum(estimate_tokens(x) for x in messages if x.get("role") == "tool"),
+            "tool_schema_v1": estimate_tokens(tools) if tools else 0,
+            "thinking_string_v1": sum(estimate_tokens(x["thinking"]) for x in messages if x.get("thinking")),
+            "thinking_characters": sum(len(x["thinking"]) for x in messages if x.get("thinking")),
+            "tool_result_bytes": sum(len(x.get("content", "").encode()) for x in messages if x.get("role") == "tool")}
 
 
 def native_messages(messages, system=None):
@@ -74,15 +97,16 @@ def fit_messages(messages, system, tools, profile):
     while input_estimate(items, tools) > limit:
         users = [index for index, item in enumerate(items) if item.get("role") == "user"]
         if len(users) < 2:
-            raise BudgetError()
+            raise BudgetError(estimated=input_estimate(items, tools), limit=limit, breakdown=input_breakdown(items,tools))
         first, following = users[0], users[1]
         # Same-turn thinking is never removable even if a malformed source
         # placed it in an older-looking block.
         if any(item.get("thinking") for item in items[first:following]):
-            raise BudgetError()
+            raise BudgetError(estimated=input_estimate(items, tools), limit=limit, breakdown=input_breakdown(items,tools))
         del items[first:following]
         removed_turns += 1
-    return items, {"method": "estimated-conservative-v1", "input_tokens_estimated": input_estimate(items, tools),
+    return items, {"method": "estimated-conservative-calibrated-v2", "input_tokens_estimated": input_estimate(items, tools),
+                   "calibration_factor":0.6,
                    "input_tokens_limit": limit, "removed_old_turns": removed_turns,
                    "num_ctx": profile["num_ctx"], "num_predict": profile["num_predict"],
-                   "reserve_tokens": profile["reserve_tokens"]}
+                   "reserve_tokens": profile["reserve_tokens"], "breakdown": input_breakdown(items, tools)}

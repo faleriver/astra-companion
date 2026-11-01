@@ -93,6 +93,7 @@ class GenerationTurn:
     revision_checker: object = field(default=None, repr=False)
     round_thinking: str = field(default="", repr=False)
     memory_bundle: dict = field(default_factory=dict, repr=False)
+    budget_failure: dict = field(default_factory=dict, repr=False)
 
     def identity(self):
         return {"request_id": self.request_id, "mode": self.mode,
@@ -114,6 +115,7 @@ class GenerationTurn:
             self.state = state
             await self.emit({"type": "generation-state", "state": state,
                              "final_content_seen": self.final_content_seen,
+                             "budget_failure": self.budget_failure or None,
                              "elapsed_seconds": round(time.monotonic() - self.started, 3)})
 
     async def ensure_current(self):

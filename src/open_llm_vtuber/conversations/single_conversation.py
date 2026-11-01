@@ -19,6 +19,7 @@ from ..chat_history_manager import store_message
 from ..service_context import ServiceContext
 from ..ac1_generation import current_turn, turn_scope, GenerationError
 from ..ac1_transcript import add_entry, summarize
+from ..ac1_budget import BudgetError
 
 # Import necessary types from agent outputs
 from ..agent.output_types import SentenceOutput, AudioOutput
@@ -129,6 +130,10 @@ async def _process_single_conversation(
                     )
                     logger.debug(f"Unexpected item content: {output_item}")
 
+        except BudgetError as error:
+            if turn:
+                turn.budget_failure = error.details
+            raise GenerationError(str(error)) from None
         except GenerationError:
             raise
         except Exception:
@@ -219,8 +224,10 @@ async def process_single_conversation(context, websocket_send, client_uid, user_
                         user_input, images, session_emoji, metadata)
             await turn.ensure_current()
             terminal = turn.completion_state
-        except (asyncio.CancelledError, TimeoutError, GenerationError) as error:
-            error_code = turn.cancel_reason or (error.code if isinstance(error, GenerationError) else
+        except (asyncio.CancelledError, TimeoutError, GenerationError, BudgetError) as error:
+            if isinstance(error, BudgetError):
+                turn.budget_failure = error.details
+            error_code = turn.cancel_reason or (error.code if isinstance(error, GenerationError) else str(error) if isinstance(error, BudgetError) else
                 "GENERATION_TIMEOUT" if isinstance(error, TimeoutError) else "USER_CANCELLED")
             context.agent_engine._memory = []
             terminal = "cancelled" if error_code in {"USER_CANCELLED","MEMORY_REVISION_CHANGED","CLIENT_DISCONNECTED"} else "timeout" if error_code == "GENERATION_TIMEOUT" else "budget_exceeded" if "BUDGET" in error_code or "ROUND_LIMIT" in error_code else "error"
