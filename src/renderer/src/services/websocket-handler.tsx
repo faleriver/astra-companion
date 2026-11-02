@@ -21,6 +21,7 @@ import { useGroup } from '@/context/group-context';
 import { useInterrupt } from '@/hooks/utils/use-interrupt';
 import { useBrowser } from '@/context/browser-context';
 import { generationSession } from '@/utils/generation-session';
+import { sessionMemoryControls } from '@/utils/session-memory';
 
 function WebSocketHandler({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
@@ -98,6 +99,16 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
     if(message.type === 'full-text' && generationSession.getSnapshot().active && !generationSession.accepts(message.request_id)) return;
 
     switch (message.type) {
+      case 'session-memory-settings': {
+        const wasChanging=sessionMemoryControls.getSnapshot().pending;
+        const replay=sessionMemoryControls.receive(value);
+        if(wasChanging && sessionMemoryControls.getSnapshot().confirmed)generationSession.memoryPolicyConfirmed();
+        if(replay && !wsService.sendMessage({type:'session-memory-settings',...replay}))sessionMemoryControls.failed('BACKEND_OFFLINE');
+        break;
+      }
+      case 'session-memory-settings-error':
+        sessionMemoryControls.failed(typeof value.error_code==='string'?value.error_code:'MEMORY_SETTINGS_UNCONFIRMED');
+        break;
       case 'ac1-status':
         generationSession.setFeatures(message.mt1);
         window.dispatchEvent(new CustomEvent('astra-backend-status', { detail: message }));
@@ -332,10 +343,13 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
       clearPending();
       setMessages((previous) => previous.map((row) => row.role === 'ai' ? {...row,memory_invalidated:true} : row));
     };
-    const offline = () => {generationSession.failed();clearPending();};
+    const offline = () => {generationSession.failed();sessionMemoryControls.disconnected();clearPending();};
+    const newSession = () => sessionMemoryControls.newChat();
+    window.addEventListener('astra-session-changing',newSession);
+    window.addEventListener('astra-memory-policy-changing',clearPending);
     window.addEventListener('astra-memory-invalidated',invalidate);
     window.addEventListener('astra-backend-offline',offline);
-    return () => {window.removeEventListener('astra-memory-invalidated',invalidate);window.removeEventListener('astra-backend-offline',offline);};
+    return () => {window.removeEventListener('astra-session-changing',newSession);window.removeEventListener('astra-memory-policy-changing',clearPending);window.removeEventListener('astra-memory-invalidated',invalidate);window.removeEventListener('astra-backend-offline',offline);};
   }, [setSubtitleText,clearResponse,setBackendSynthComplete,setMessages]);
 
   useEffect(() => {

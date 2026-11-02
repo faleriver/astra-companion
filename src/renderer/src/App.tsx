@@ -21,6 +21,9 @@ import TitleBar from "./components/electron/title-bar";
 import ChatHistoryPanel from "./components/sidebar/chat-history-panel";
 import { useMicToggle } from "./hooks/utils/use-mic-toggle";
 import { useInterrupt } from "./hooks/utils/use-interrupt";
+import { useWebSocket } from "./context/websocket-context";
+import { useCompanionStatus } from "./hooks/utils/use-session-memory";
+import "./product.css";
 import "./pet.css";
 import { ProactiveSpeakProvider } from "./context/proactive-speak-context";
 import { ScreenCaptureProvider } from "./context/screen-capture-context";
@@ -40,6 +43,7 @@ function AppContent(): JSX.Element {
   const { mode, setMode, chatOpen, setChatOpen, pinned } = useMode();
   const { handleMicToggle, micOn } = useMicToggle();
   const { interrupt } = useInterrupt();
+  const {sendMessage}=useWebSocket();const companion=useCompanionStatus();
   const { isThinkingSpeaking } = useAiState();
   const isElectron = Boolean(window.astra);
   const isPet = mode === "pet";
@@ -81,14 +85,15 @@ function AppContent(): JSX.Element {
     </>}
     {isPet && <section className="pet-chat" aria-label="Astra 聊天面板" hidden={!chatOpen}>
       <header className="pet-chat-header">
-        <div><strong>✦ Astra</strong><span>一起聊聊，也一起把事情做好</span></div>
+        <div><strong>✦ Astra</strong><span>本地对话 · 由你掌控</span></div>
         <div className="pet-header-actions">
-          <button onClick={openAssistant} title="权限、记忆与审批">助手中心</button>
+          <button title="开始新的聊天，已保存记忆不变" onClick={()=>{interrupt(true,false);sendMessage({type:"create-new-history"});}}>＋ 新聊天</button>
+          <button onClick={openAssistant} title="记忆、权限和偏好">设置</button>
           <button onClick={() => setMode('window')} title="打开完整窗口">窗口</button>
           <button onClick={() => setChatOpen(false)} aria-label="收起聊天面板">×</button>
         </div>
       </header>
-      <div className="pet-chat-connection"><WebSocketStatus /><small>写文件和运行命令仍需逐次确认</small></div>
+      <div className="pet-chat-connection"><WebSocketStatus /><small>{companion.pendingCount>0?`${companion.pendingCount} 项操作待审核`:"本地模型 · CPU 语音"}</small></div>
       <div className="pet-chat-history"><ChatHistoryPanel /></div>
       <div className="pet-chat-footer-space" />
     </section>}
@@ -103,7 +108,7 @@ function AppContent(): JSX.Element {
       {(!isPet || isThinkingSpeaking) && <Subtitle />}
     </div>
     {isPet && <div className="pet-controls" aria-label="桌宠控制">
-      <button title={chatOpen ? '收起聊天' : '打开聊天'} aria-label={chatOpen ? '收起聊天' : '打开聊天'} onClick={() => setChatOpen(!chatOpen)}>✦</button>
+      <button title={chatOpen ? '收起聊天' : '打开聊天'} aria-label={chatOpen ? '收起聊天' : '打开聊天'} onClick={() => setChatOpen(!chatOpen)}>✦{(companion.pendingCount>0||companion.memoryPendingCount>0)&&<i className="pet-notification-dot" />}</button>
       <button className={micOn ? 'recording' : ''} title={micOn ? '结束录音并发送' : '语音输入'} aria-label={micOn ? '结束录音并发送' : '语音输入'} onClick={() => void handleMicToggle()}>{micOn ? '●' : '🎙'}</button>
       <button title="停止生成、语音和本机命令" aria-label="停止生成、语音和本机命令" onClick={() => interrupt(true,true)}>■</button>
       <button title={pinned ? '桌宠菜单 · 已置顶' : '桌宠菜单'} aria-label="桌宠菜单" onClick={() => void window.astra?.petMenu()}>⋯</button>

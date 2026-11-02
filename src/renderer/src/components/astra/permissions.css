@@ -1,0 +1,48 @@
+.permissions-panel{--permission-line:#38465a;--permission-muted:#aebbcf;color:#edf2fa;font-size:13px;line-height:1.55}
+.permissions-panel .permission-section-heading,.permissions-panel .permission-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.permissions-panel h3{font-size:17px;letter-spacing:.1px;margin:0 0 5px}
+.permissions-panel h4{font-size:14px;font-weight:650;margin:0 0 4px}
+.permissions-panel p{margin:5px 0;color:var(--permission-muted)}
+.permissions-panel .permission-section-heading{margin-bottom:18px}
+.permissions-panel .permission-section-heading p{font-size:12px}
+.permissions-panel .permission-badge{display:inline-flex;align-items:center;flex-shrink:0;white-space:nowrap;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;background:#ffffff0b;border:1px solid #ffffff16;color:#bfcadb}
+.permissions-panel .permission-badge.positive{color:#a3ead1;background:#174d3d66;border-color:#4c9b7b66}
+.permissions-panel .permission-badge.warning{color:#f0d8aa;background:#64471844;border-color:#bb93514a}
+.permissions-panel .permission-badge.danger{color:#ffc3c9;background:#662d3944;border-color:#af63724a}
+.permissions-panel .permission-access-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.permissions-panel .permission-access-card{padding:15px;border:1px solid var(--permission-line);border-radius:12px;background:#ffffff03}
+.permissions-panel .permission-eyebrow{display:block;color:#9cacbf;font-size:11px;margin-bottom:7px}
+.permissions-panel .permission-access-card strong{display:block;font-size:14px;color:#f3f5fd}
+.permissions-panel .permission-access-card p{font-size:12px;margin-top:6px}
+.permissions-panel .permission-admin-card{border:1px solid var(--permission-line);background:#ffffff03;padding:16px;border-radius:12px;margin-top:14px}
+.permissions-panel .permission-description,.permissions-panel .permission-admin-card p{font-size:12px}
+.permissions-panel .permission-admin-card small{display:block;margin-top:10px}
+.permissions-panel .permission-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin:14px 0 5px}
+.permissions-panel .permission-primary{background:#7764bc!important;border-color:#a594dc!important;color:#fff!important;font-weight:600}
+.permissions-panel .permission-primary:hover{background:#8a76cc!important}
+.permissions-panel .permission-running{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0;padding:14px 0;border-top:1px solid var(--permission-line);border-bottom:1px solid var(--permission-line)}
+.permissions-panel .permission-running p{font-size:12px;margin:3px 0 0}
+.permissions-panel .permission-inline-note{padding:10px 12px;background:#222f45;border:1px solid #53647a66;border-radius:9px;font-size:12px;margin-top:12px;overflow-wrap:anywhere}
+.permissions-panel .permission-technical,.permissions-panel .permission-audit{margin-top:14px;color:#9daec5;font-size:11px}
+.permissions-panel details>summary{cursor:pointer;user-select:none}
+.permissions-panel .permission-technical dl,.permissions-panel .permission-preview dl,.permissions-panel .permission-receipt dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 12px;margin:10px 0;font-size:11px}
+.permissions-panel dt{color:#9eacc2}
+.permissions-panel dd{margin:0;overflow-wrap:anywhere;color:#dbe3ef}
+.permissions-panel pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;background:#101827;border-radius:8px;padding:12px;font-size:11px;line-height:1.6;max-height:240px;overflow:auto;margin:8px 0}
+.permissions-panel .permission-segments{display:flex;gap:4px;padding:4px;background:#0f1929;border:1px solid #344157;border-radius:10px;margin-bottom:16px}
+.permissions-panel .permission-segments button{flex:1;background:transparent;border-color:transparent;padding:8px;font-size:12px}
+.permissions-panel .permission-segments button[aria-selected=true]{background:#334359;border-color:#64758d55;color:white}
+.permissions-panel .permission-segments span{display:inline-block;min-width:18px;text-align:center;margin-left:4px;font-size:10px;opacity:.8}
+.permissions-panel .permission-empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:36px 20px;border:1px dashed #46566f;border-radius:12px;color:#d8e3f2}
+.permissions-panel .permission-empty>span{font-size:23px;color:#a8d8ca;margin-bottom:8px}
+.permissions-panel .permission-empty p{max-width:290px;font-size:12px;margin-top:7px}
+.permissions-panel .permission-request,.permissions-panel .permission-history-item{margin:12px 0;padding:16px;border:1px solid var(--permission-line);background:#ffffff03;border-radius:12px}
+.permissions-panel .permission-identity{font-size:11px;color:#a9b8ce}
+.permissions-panel .permission-preview{margin:14px 0 10px}
+.permissions-panel .permission-field-label{display:block;color:#b3c0d4;font-size:11px;margin-bottom:5px}
+.permissions-panel .permission-path{font-family:ui-monospace,SFMono-Regular,Consolas,monospace!important;color:#e4eafb;overflow-wrap:anywhere;font-size:12px}
+.permissions-panel .permission-expiry{color:#c4b38e;font-size:11px;margin:10px 0}
+.permissions-panel .permission-filter{display:flex;align-items:center;gap:10px;color:#b4c1d5;font-size:12px;margin-bottom:12px}
+.permissions-panel .permission-filter select{margin:0!important;width:auto!important;flex:1;background:#101a2c!important}
+.permissions-panel .permission-footnote{font-size:11px;color:#98a9c0;margin-top:16px}
+@media(max-width:560px){.permissions-panel .permission-access-grid{grid-template-columns:1fr}.permissions-panel .permission-request,.permissions-panel .permission-history-item{padding:12px}.permissions-panel .permission-running{align-items:flex-start}.permissions-panel .permission-actions{justify-content:flex-start}}

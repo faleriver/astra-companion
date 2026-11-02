@@ -133,6 +133,8 @@ class WebSocketService {
 
   private stateSubject = new BehaviorSubject<'CONNECTING' | 'OPEN' | 'CLOSING' | 'CLOSED'>('CLOSED');
 
+  private initializing=false;
+
   private lastError = '';
 
   getLastError() { return this.lastError; }
@@ -147,6 +149,7 @@ class WebSocketService {
   }
 
   private initializeConnection() {
+    this.initializing=true;
     this.sendMessage({
       type: 'fetch-backgrounds',
     });
@@ -159,6 +162,7 @@ class WebSocketService {
     this.sendMessage({
       type: 'create-new-history',
     });
+    this.initializing=false;
   }
 
   connect(url: string) {
@@ -202,6 +206,8 @@ class WebSocketService {
 
   sendMessage(message: object) {
     if (this.ws?.readyState === WebSocket.OPEN) {
+      const kind=(message as {type?:unknown}).type;
+      if(!this.initializing && ['create-new-history','fetch-and-set-history'].includes(String(kind)))window.dispatchEvent(new Event('astra-session-changing'));
       this.ws.send(JSON.stringify(message));
       return true;
     } else {

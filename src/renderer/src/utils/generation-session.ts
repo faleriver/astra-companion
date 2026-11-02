@@ -2,7 +2,7 @@ export type GenerationMode = 'normal' | 'deep';
 export type GenerationPhase = 'submitted' | 'queued' | 'preparing' | 'thinking' | 'answering' | 'waiting_tool' | 'waiting_approval' | 'completed' | 'cancelled' | 'timeout' | 'budget_exceeded' | 'incomplete' | 'error';
 export interface FeatureFlags { enabled: boolean; memory_enabled: boolean; thinking_enabled: boolean; }
 export interface BundleItem { id: string; version: number; content: string; type:string; source_kind: string; source_status:string; scope: string; reason: string; }
-export interface MemoryBundle { request_id: string; memory_revision: number; items: BundleItem[]; invalidated: boolean; enabled: boolean; error_code?: string; budget?: {limit:number;estimated_tokens:number;estimated:boolean}; }
+export interface MemoryBundle { request_id: string; memory_revision: number|null; session_memory_disabled?:boolean; items: BundleItem[]; invalidated: boolean; enabled: boolean; error_code?: string; budget?: {limit:number;estimated_tokens:number;estimated:boolean}; }
 export interface TranscriptEntry { message_id: string; request_id: string; role: 'user' | 'assistant'; content: string; source_kind: 'user_statement' | 'assistant_final_unverified'; memory_revision?: number; }
 export interface CandidateNotice { request_id: string; proposal_id: string; content_hash: string; version: number; content: string; memory_revision:number; received_at_ms:number; }
 export interface GenerationRequest { request_id: string; mode: GenerationMode | 'summary'; state: GenerationPhase; elapsed_seconds: number; memory_revision?: number; profile_revision?: number | string; final_content_seen?:boolean; stopping: boolean; invalidated: boolean; }
@@ -71,7 +71,19 @@ export class GenerationSession {
     this.revoke(active.request_id); this.change({ active:{...active,stopping:true},bundle:null,candidate:null });
     return active.request_id;
   }
+  memoryPolicyChanging(): void {
+    const active=this.snapshot.active;
+    if(active && !terminal.has(active.state))this.revoke(active.request_id);
+    this.candidateOperations.forEach(requestId=>this.revoke(requestId));this.candidateOperations.clear();
+    this.change({bundle:this.snapshot.bundle?{...this.snapshot.bundle,items:[],invalidated:true}:null,candidate:null,
+      active:active && !terminal.has(active.state)?{...active,stopping:true,invalidated:true}:active,
+      notice:'正在更新本聊天记忆设置，已清理旧引用与待播内容。草稿保留。'});
+  }
+  memoryPolicyConfirmed(): void {this.change({notice:'本聊天记忆设置已更新。已显示聊天保留，后续从新的上下文继续。'});}
   receiveBundle(value: Record<string, unknown>): boolean {
+    if(this.accepts(value.request_id) && value.session_memory_disabled===true && value.enabled===false && Array.isArray(value.items) && value.items.length===0){
+      this.change({bundle:{request_id:value.request_id as string,memory_revision:null,items:[],invalidated:false,enabled:false,session_memory_disabled:true}});return true;
+    }
     if (!this.accepts(value.request_id) || !integer(value.memory_revision) || !Array.isArray(value.items)) return false;
     if (this.snapshot.memory_revision !== null && value.memory_revision < this.snapshot.memory_revision) return false;
     const items: BundleItem[] = [];

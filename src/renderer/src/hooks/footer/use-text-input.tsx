@@ -6,6 +6,7 @@ import { useVAD } from '@/context/vad-context';
 import { generationSession } from '@/utils/generation-session';
 import { wsService } from '@/services/websocket-service';
 import { toaster } from '@/components/ui/toaster';
+import { sessionMemoryControls } from '@/utils/session-memory';
 
 export function useTextInput() {
   const [inputText, setInputText] = useState('');
@@ -22,6 +23,7 @@ export function useTextInput() {
   const handleSend = async () => {
     if (!inputText.trim() || !wsContext) return;
     if(wsService.getCurrentState() !== 'OPEN') {toaster.create({title:'请先连接本机对话服务；草稿已保留',type:'error'});return;}
+    if(sessionMemoryControls.getSnapshot().blocked){toaster.create({title:'请先确认本聊天记忆设置；草稿已保留',type:'info'});return;}
     if(generationSession.isBusy()) {toaster.create({title:'本轮仍在进行，请先停止并等待后端确认释放；草稿已保留',type:'info'});return;}
     const request=generationSession.begin(crypto.randomUUID());
     window.dispatchEvent(new Event('astra-stop-audio'));
