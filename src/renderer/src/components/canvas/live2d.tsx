@@ -12,6 +12,7 @@ import { useAiState, AiStateEnum } from "@/context/ai-state-context";
 import { useLive2DExpression } from "@/hooks/canvas/use-live2d-expression";
 import { useForceIgnoreMouse } from "@/hooks/utils/use-force-ignore-mouse";
 import { useMode } from "@/context/mode-context";
+import { useCharacterBehavior } from '@/hooks/canvas/use-character-behavior';
 
 interface Live2DProps {
   showSidebar?: boolean;
@@ -44,6 +45,7 @@ export const Live2D = memo(
     useIpcHandlers();
     useInterrupt();
     useAudioTask();
+    useCharacterBehavior();
 
     // Let a sentence-final expression remain visible after silent replies.
     // A stop still resets immediately; subsequent activity cancels this timer.
@@ -113,6 +115,7 @@ export const Live2D = memo(
       >
         <canvas
           id="canvas"
+          data-astra-gesture-owner="react"
           ref={canvasRef}
           style={{
             width: "100%",

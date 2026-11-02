@@ -1,34 +1,68 @@
 html, body, #root { width:100%; height:100%; margin:0; overflow:hidden; }
 body[data-mode="pet"] { background:transparent !important; }
 button { -webkit-app-region:no-drag; }
-.pet-chat { position:fixed; left:12px; top:12px; bottom:12px; width:calc(100% - 344px); display:flex; flex-direction:column; overflow:hidden; border:1px solid #5d65846b; border-radius:20px; color:#eef1fa; background:#151b2afa; box-shadow:0 10px 36px #0005; z-index:20; font-family:system-ui,"Noto Sans CJK SC",sans-serif; }
+.pet-chat {
+  --composer-height:var(--astra-composer-height,198px);
+  position:fixed; left:12px; top:12px; bottom:12px; width:calc(100% - 344px);
+  display:flex; flex-direction:column; overflow:hidden; z-index:20;
+  border:1px solid #7e87a52b; border-radius:18px; color:#e8eaf3;
+  background:linear-gradient(155deg,#1b2030,#151923 70%); box-shadow:0 10px 34px #0005;
+  font-family:system-ui,"Noto Sans CJK SC",sans-serif;
+}
 .pet-chat[hidden] { display:none; }
-.pet-chat-header { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:16px; background:linear-gradient(115deg,#2d2d48,#202c42); }
-.pet-chat-header strong { display:block; font-size:21px; letter-spacing:1px; }
-.pet-chat-header span { display:block; margin-top:3px; color:#bdc6db; font-size:11px; }
-.pet-header-actions { display:flex; gap:5px; }
-.pet-header-actions button { color:#e7eaf8; background:#ffffff0c; border:1px solid #ffffff20; border-radius:8px; padding:5px 9px; cursor:pointer; font-size:12px; }
-.pet-chat-connection { display:flex; align-items:center; justify-content:space-between; padding:8px 12px; gap:8px; }
-.pet-chat-connection small { font-size:10px; color:#a7b4c7; }
-.pet-chat-connection>div { font-size:11px; padding:3px 9px; }
+.pet-chat-header { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:74px; padding:15px 18px 12px; }
+.pet-brand { display:flex; align-items:center; gap:11px; min-width:0; }
+.pet-brand-mark { width:35px; height:35px; flex-shrink:0; display:flex; justify-content:center; align-items:center; border-radius:12px; color:#d5c5ff; background:linear-gradient(145deg,#8c72bd33,#5c6e9d18); border:1px solid #cbb4f329; }
+.pet-brand-mark svg { width:19px; height:19px; }
+.pet-brand strong { display:flex; align-items:center; gap:9px; font-size:18px; font-weight:650; letter-spacing:.3px; }
+.pet-brand .pet-brand-caption { display:inline; margin:0; padding:2px 5px; border:1px solid #9088a526; border-radius:4px; color:#7d839b; font-size:7px; font-weight:500; letter-spacing:1.3px; }
+.pet-brand>div>span { display:block; margin-top:3px; color:#8994ab; font-size:10px; }
+.pet-header-actions { display:flex; align-items:center; gap:3px; }
+.pet-header-actions button { display:inline-flex; justify-content:center; align-items:center; gap:5px; flex-shrink:0; width:28px; height:29px; padding:0; border:0; border-radius:7px; color:#929db4; background:transparent; cursor:pointer; }
+.pet-header-actions button:hover { background:#ffffff0a; color:#e3d8ff; }
+.pet-header-actions button svg { width:14px; height:14px; }
+.pet-header-actions .pet-new-chat { width:auto; padding:0 8px; color:#c1b5df; font-size:10px; margin-right:5px; background:#9c86c212; border:1px solid #9c86c21c; }
+.pet-chat-connection { display:flex; align-items:center; justify-content:space-between; padding:0 19px 10px; gap:8px; border-bottom:1px solid #ffffff07; min-height:28px; }
+.pet-chat-connection small { font-size:9px; color:#63728a; }
+.pet-chat-connection>div { display:flex; align-items:center; gap:5px; font-size:10px!important; font-weight:400!important; padding:0!important; color:#8fbaad!important; border-radius:0!important; background:transparent!important; }
+.pet-chat-connection>div::before { content:""; width:4px; height:4px; border-radius:50%; background:currentColor; }
 .pet-chat-history { min-height:0; flex:1; }
-.pet-chat-footer-space { height:250px; flex-shrink:0; }
+.pet-chat-footer-space { height:min(var(--composer-height),65vh); flex-shrink:0; }
 .astra-footer { position:fixed; bottom:0; z-index:30; color:white; }
 .window-footer { right:0; }
-.pet-footer { left:13px; bottom:13px; width:calc(100% - 346px); height:250px; overflow:auto; border-radius:0 0 18px 18px; }
-.pet-footer>div>div:first-child { display:none; }
-.pet-footer>div { padding-top:12px; }
+.pet-footer { left:13px; bottom:13px; width:calc(100% - 346px); height:min(var(--astra-composer-height,198px),65vh); overflow:hidden; border-radius:0 0 17px 17px; }
+.pet-footer .composer-collapse { display:none; }
 .pet-subtitle { position:fixed; right:16px; bottom:374px; width:288px; z-index:50; pointer-events:none; max-height:78px; overflow:hidden; border-radius:12px; }
 .pet-subtitle p { font-size:13px !important; line-height:1.6 !important; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
 .pet-subtitle>div { padding:8px 12px !important; background:#1b243cdb !important; border-radius:12px !important; }
 .window-subtitle { position:fixed; right:0; margin:auto; width:45%; z-index:10; pointer-events:none; }
-.pet-controls { position:fixed; right:38px; bottom:8px; display:flex; gap:7px; z-index:60; }
-.pet-controls button { width:34px; height:30px; padding:0; color:#f1edff; background:#212b42d9; border:1px solid #a9afce55; border-radius:12px; box-shadow:0 3px 12px #0003; cursor:pointer; font-size:17px; }
-.pet-controls button:hover { background:#4a4a72; }
-.pet-controls button.recording { background:#ab405d; color:#fff; }
-.astra-send-message { flex-shrink:0; min-height:50px; padding:8px 12px; border:0; border-radius:10px; background:#7060c4; color:white; cursor:pointer; }
-.astra-send-message:disabled { opacity:.4; cursor:default; }
-body[data-mode="pet"] .astra-shell { top:22px; right:340px; }
+.pet-controls { position:fixed; right:38px; bottom:8px; display:flex; gap:7px; z-index:60; padding:3px; border:1px solid #9da9c628; background:#182032f0; border-radius:12px; box-shadow:0 4px 16px #0003; }
+.pet-controls button { position:relative; display:flex; align-items:center; justify-content:center; width:34px; height:30px; padding:0; color:#b7c1d8; background:transparent; border:0; border-radius:8px; cursor:pointer; }
+.pet-controls button svg { width:16px; height:16px; stroke-width:1.7; }
+.pet-controls button:hover,.pet-controls button.selected { color:#e4d6ff; background:#8d7cac26; }
+.pet-controls button.recording { background:#a8465d44; color:#ffb7bf; }
+.pet-controls button.recording::after { content:""; position:absolute; width:4px; height:4px; right:5px; top:4px; border-radius:50%; background:currentColor; }
+.pet-notification-dot { position:absolute; width:6px; height:6px; right:3px; top:3px; background:#e8ba64; border-radius:50%; }
+body[data-mode="pet"] .astra-shell { top:20px; right:340px; }
 body[data-mode="pet"] .astra-launch { display:none; }
-body[data-mode="pet"] .astra-panel { height:calc(100vh - 100px); max-width:calc(100vw - 360px); }
+body[data-mode="pet"] .astra-panel { width:min(660px,calc(100vw - 360px)); height:calc(100vh - 40px); max-width:none; top:0; }
 body[data-mode="pet"][data-pet-chat="closed"] .astra-shell { display:none; }
+@media(max-width:760px) {
+  body[data-mode="pet"][data-pet-chat="open"] #astra-character-stage { opacity:.18; pointer-events:none; }
+  .pet-chat { right:12px; width:auto; }
+  .pet-footer { right:13px; width:auto; }
+  body[data-mode="pet"] .astra-shell { left:20px; right:20px; }
+  body[data-mode="pet"] .astra-panel { width:100%; max-width:none; }
+  body[data-mode="pet"][data-pet-chat="open"] .pet-controls { display:none; }
+}
+@media(max-width:560px) {
+  .pet-chat { --composer-height:var(--astra-composer-height,214px); }
+  .pet-chat-header { padding:13px 14px 10px; min-height:66px; }
+  .pet-brand .pet-brand-caption { display:none; }
+  .pet-header-actions .pet-new-chat span { display:none; }
+  .pet-header-actions .pet-new-chat { width:28px; padding:0; margin-right:0; }
+  .pet-chat-connection { padding-left:14px; padding-right:14px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .pet-chat,.pet-controls,.pet-controls button { transition:none!important; animation:none!important; }
+}

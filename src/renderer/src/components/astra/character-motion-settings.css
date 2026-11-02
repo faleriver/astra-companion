@@ -1,0 +1,10 @@
+.character-motion-heading { display:flex; justify-content:space-between; align-items:center; gap:16px; }
+.character-motion-heading p { margin:2px 0 12px!important; font-size:12px; }
+.character-motion-heading>button { flex-shrink:0; }
+.character-motion-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:8px 0 12px; }
+.character-motion-options>button { display:flex; flex-direction:column; align-items:flex-start; text-align:left; gap:6px; padding:12px!important; min-width:0; background:#ffffff03; border:1px solid #ffffff12; }
+.character-motion-options>button[aria-pressed=true] { background:#a99cf014; border-color:#a99cf074; color:#eeeafb; }
+.character-motion-options strong { font-size:13px; font-weight:600; }
+.character-motion-options span { font-size:11px; line-height:1.65; color:#a9b2c5; }
+.character-motion-options>button:focus-visible,.character-motion-heading>button:focus-visible { outline:2px solid #b8abf0; outline-offset:3px; }
+@media(max-width:620px){.character-motion-options{grid-template-columns:1fr;}.character-motion-options>button{padding:10px 12px!important;gap:2px;}}

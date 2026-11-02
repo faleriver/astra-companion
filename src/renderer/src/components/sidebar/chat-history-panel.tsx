@@ -14,15 +14,14 @@ import { Global } from '@emotion/react';
 import { useConfig } from '@/context/character-config-context';
 import { useWebSocket } from '@/context/websocket-context';
 import { FaTools, FaCheck, FaTimes } from 'react-icons/fa';
-import { useTranslation } from 'react-i18next';
+import { FiStar } from 'react-icons/fi';
 
 // Main component
 function ChatHistoryPanel(): JSX.Element {
-  const { t } = useTranslation();
   const { messages } = useChatHistory(); // Get messages directly from context
   const { confName } = useConfig();
   const { baseUrl } = useWebSocket();
-  const userName = "Me";
+  const userName = "你";
 
   const validMessages = messages.filter((msg) => msg.content || // Keep messages with content
      (msg.type === 'tool_call_status' && msg.status === 'running') || // Keep running tools
@@ -34,23 +33,20 @@ function ChatHistoryPanel(): JSX.Element {
     <Box
       h="full"
       overflow="hidden"
-      bg="gray.900"
+      bg="transparent"
+      className="astra-chat-history"
     >
       <Global styles={chatPanelStyles} />
       <MainContainer>
         <ChatContainer>
           <ChatMessageList>
             {validMessages.length === 0 ? (
-              <Box
-                display="flex"
-                alignItems="center"
-                justifyContent="center"
-                height="100%"
-                color="whiteAlpha.500"
-                fontSize="sm"
-              >
-                {t('sidebar.noMessages')}
-              </Box>
+              <div className="astra-chat-empty">
+                <span className="astra-empty-symbol" aria-hidden="true"><FiStar /></span>
+                <strong>Astra 在这里</strong>
+                <p>输入消息，或点击麦克风开始交流。</p>
+                <small>记忆与操作权限，始终由你决定。</small>
+              </div>
             ) : (
               validMessages.map((msg) => {
                 // Check if it's a tool call message
@@ -68,7 +64,7 @@ function ChatHistoryPanel(): JSX.Element {
                       />
                       <Text {...sidebarStyles.toolCallIndicator.text}>
                         {/* {msg.tool_name}: {msg.status === 'running' ? 'Running...' : msg.content} */}
-                        {msg.status === "running" ? `${msg.name} is using tool ${msg.tool_name}` : `${msg.name} used tool ${msg.tool_name}`}
+                        {msg.status === "running" ? `正在调用工具：${msg.tool_name}` : msg.status === "error" ? `工具调用失败：${msg.tool_name}` : `工具已返回：${msg.tool_name}（操作结果以回执为准）`}
                       </Text>
                       {/* Show spinner if running, checkmark if completed, maybe error icon? */}
                       {msg.status === "running" && (

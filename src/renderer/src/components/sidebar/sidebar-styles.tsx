@@ -444,14 +444,14 @@ export const sidebarStyles = {
   // Add styles for the Tool Call Indicator
   toolCallIndicator: {
     container: {
-      pl: '44px', // Indent to align with message content (avatar width + gap)
-      my: '1', // Reduced vertical margin (e.g., 4px if theme space 1 = 4px)
+      pl: '34px',
+      my: '1',
       gap: 2,
       width: '100%',
       minHeight: '24px', // Ensure minimum height
       display: 'flex', // Ensure display is flex
       alignItems: 'center', // Keep vertical alignment
-      justifyContent: 'center', // Center items horizontally
+      justifyContent: 'flex-start',
     },
     icon: {
       color: 'blue.300',
@@ -460,7 +460,7 @@ export const sidebarStyles = {
     text: {
       fontSize: 'xs',
       color: 'whiteAlpha.700',
-      fontStyle: 'italic',
+      lineHeight: '1.5',
     },
     spinner: {
       size: 'xs',
@@ -468,7 +468,7 @@ export const sidebarStyles = {
       ml: 0,
     },
     completedIcon: {
-      color: 'green.300',
+      color: '#94a6bd',
       boxSize: '14px',
       ml: 0,
     },
@@ -481,81 +481,85 @@ export const sidebarStyles = {
 };
 
 export const chatPanelStyles = css`
+  .astra-chat-history { font-family:system-ui,"Noto Sans CJK SC","Noto Color Emoji",sans-serif; }
   .cs-message-list {
-    background: var(--chakra-colors-gray-900) !important;
-    padding: var(--chakra-space-4);
+    background: transparent !important;
+    padding: 14px 17px 18px !important;
   }
-  
+  .cs-message-list__scroll-wrapper { padding:0!important; }
+  .cs-message-list__scroll-wrapper::-webkit-scrollbar { width:4px; }
+  .cs-message-list__scroll-wrapper::-webkit-scrollbar-thumb { background:#72809740; border-radius:4px; }
   .cs-message {
-    margin: 12px 0;
-    // padding-top: 20px !important;
+    margin: 17px 0!important;
   }
-
   .cs-message__content {
-    background-color: var(--chakra-colors-gray-700) !important;
-    border-radius: var(--chakra-radii-md);
-    padding: 8px !important;
-    color: var(--chakra-colors-white) !important;
-    font-size: 0.95rem !important;
-    line-height: 1.5 !important;
-    margin-top: 4px !important;
+    background:transparent!important;
+    border:0!important;
+    border-radius:11px!important;
+    padding:2px 1px!important;
+    color:#d8ddec!important;
+    font-size:13px!important;
+    line-height:1.85!important;
+    margin-top:0!important;
+    overflow-wrap:anywhere;
   }
-
   .cs-message__text {
-    padding: 8px 0 !important;
+    padding:0!important;
+    white-space:pre-wrap;
   }
-
   .cs-message--outgoing .cs-message__content {
-    background-color: var(--chakra-colors-gray-600) !important;
+    background:#8473ab22!important;
+    padding:9px 13px!important;
+    color:#e5dff5!important;
+    border:1px solid #b69ad31a!important;
+    border-radius:13px 13px 4px 13px!important;
   }
-
   .cs-chat-container {
-    background: transparent !important;
-    border: 1px solid var(--chakra-colors-whiteAlpha-200);
-    border-radius: var(--chakra-radii-lg);
-    padding: var(--chakra-space-2);
+    background:transparent!important;
+    border:0!important;
+    border-radius:0!important;
+    padding:0!important;
   }
-
   .cs-main-container {
-    border: none !important;
-    background: transparent !important;
-    width: calc(100% - 24px) !important;
-    margin-left: 0 !important;
+    border:none!important;
+    background:transparent!important;
+    width:100%!important;
+    margin:0!important;
   }
-
   .cs-message__sender {
-    position: absolute !important;
-    top: 0 !important;
-    left: 36px !important;
-    font-size: 0.875rem !important;
-    font-weight: 600 !important;
-    color: var(--chakra-colors-whiteAlpha-900) !important;
+    font-size:10px!important;
+    font-weight:500!important;
+    color:#8c99b2!important;
   }
-
   .cs-message__content-wrapper {
-    max-width: 80%;
-    margin: 0 8px;
+    max-width:calc(100% - 38px)!important;
+    margin:0 8px!important;
+    min-width:0;
   }
-
   .cs-avatar {
-    background-color: var(--chakra-colors-blue-500) !important;
-    color: white !important;
-    width: 28px !important;
-    height: 28px !important;
-    font-size: 14px !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    border-radius: 50% !important;
+    background:#6c5a913b!important;
+    color:#cfbcf2!important;
+    width:25px!important;
+    height:25px!important;
+    min-width:25px;
+    font-size:11px!important;
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    border-radius:9px!important;
+    margin-top:3px!important;
   }
-
-  .cs-message--outgoing .cs-avatar {
-    background-color: var(--chakra-colors-green-500) !important;
-  }
-
+  .cs-message--outgoing .cs-avatar { display:none!important; }
+  .cs-message--outgoing .cs-message__content-wrapper { margin-right:0!important; }
   .cs-message__header {
     display: block !important;
     visibility: visible !important;
     opacity: 1 !important;
   }
+  .astra-chat-empty { height:100%; min-height:170px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; }
+  .astra-empty-symbol { display:flex; align-items:center; justify-content:center; width:48px; height:48px; margin-bottom:17px; color:#b8a3e2; border-radius:17px; border:1px solid #a187ce20; background:radial-gradient(circle at 35% 20%,#8a6fb329,#5b6b9020); }
+  .astra-empty-symbol svg { width:23px; height:23px; stroke-width:1.35; }
+  .astra-chat-empty strong { color:#b8bfd1; font-size:16px; font-weight:500; letter-spacing:.3px; }
+  .astra-chat-empty p { margin:9px 0 0; font-size:12px; line-height:1.7; color:#7e8aa1; }
+  .astra-chat-empty small { margin-top:23px; font-size:10px; line-height:1.6; color:#596780; }
 `;

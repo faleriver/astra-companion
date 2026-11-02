@@ -2,6 +2,7 @@
 // import { StrictMode } from 'react';
 import { Box, Flex, ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import { useState, useEffect, useRef } from "react";
+import { FiStar, FiPlus, FiSettings, FiMaximize2, FiX, FiMessageCircle, FiMic, FiSquare, FiMoreHorizontal } from "react-icons/fi";
 // import Canvas from './components/canvas/canvas'; // Likely unused now
 import Sidebar from "./components/sidebar/sidebar";
 import Footer from "./components/footer/footer";
@@ -85,33 +86,33 @@ function AppContent(): JSX.Element {
     </>}
     {isPet && <section className="pet-chat" aria-label="Astra 聊天面板" hidden={!chatOpen}>
       <header className="pet-chat-header">
-        <div><strong>✦ Astra</strong><span>本地对话 · 由你掌控</span></div>
+        <div className="pet-brand"><div className="pet-brand-mark" aria-hidden="true"><FiStar /></div><div><strong>Astra<span className="pet-brand-caption">COMPANION</span></strong><span>在这里，陪你把事情做好</span></div></div>
         <div className="pet-header-actions">
-          <button title="开始新的聊天，已保存记忆不变" onClick={()=>{interrupt(true,false);sendMessage({type:"create-new-history"});}}>＋ 新聊天</button>
-          <button onClick={openAssistant} title="记忆、权限和偏好">设置</button>
-          <button onClick={() => setMode('window')} title="打开完整窗口">窗口</button>
-          <button onClick={() => setChatOpen(false)} aria-label="收起聊天面板">×</button>
+          <button className="pet-new-chat" title="开始新的聊天，已保存记忆不变" aria-label="开始新聊天" onClick={()=>{interrupt(true,false);sendMessage({type:"create-new-history"});}}><FiPlus /><span>新聊天</span></button>
+          <button onClick={openAssistant} title="设置、记忆与权限" aria-label="打开设置"><FiSettings /></button>
+          <button onClick={() => setMode('window')} title="打开完整窗口" aria-label="打开完整窗口"><FiMaximize2 /></button>
+          <button onClick={() => setChatOpen(false)} title="收起聊天面板" aria-label="收起聊天面板"><FiX /></button>
         </div>
       </header>
-      <div className="pet-chat-connection"><WebSocketStatus /><small>{companion.pendingCount>0?`${companion.pendingCount} 项操作待审核`:"本地模型 · CPU 语音"}</small></div>
+      <div className="pet-chat-connection"><WebSocketStatus /><small>{companion.pendingCount>0?`${companion.pendingCount} 项操作待审核`:"本地运行 · 数据由你掌控"}</small></div>
       <div className="pet-chat-history"><ChatHistoryPanel /></div>
       <div className="pet-chat-footer-space" />
     </section>}
     {/* Only one Footer/input/microphone controller, retained when the panel is hidden. */}
     <div className={isPet ? 'astra-footer pet-footer' : 'astra-footer window-footer'}
       style={{display:isPet && !chatOpen ? 'none' : undefined,
-        ...(!isPet ? {left:showSidebar ? '440px' : '24px',height:isFooterCollapsed ? 24 : 235} : {})}}>
+        ...(!isPet ? {left:showSidebar ? '440px' : '24px',height:isFooterCollapsed ? 24 : 'min(calc(var(--astra-composer-height,198px) + 22px),65vh)'} : {})}}>
       <Footer isCollapsed={isPet ? false : isFooterCollapsed} onToggle={() => setIsFooterCollapsed(!isFooterCollapsed)} />
     </div>
     <div className={isPet ? 'pet-subtitle' : 'window-subtitle'}
-      style={!isPet ? {left:showSidebar ? '440px' : '24px',bottom:isFooterCollapsed ? 44 : 250} : {}}>
+      style={!isPet ? {left:showSidebar ? '440px' : '24px',bottom:isFooterCollapsed ? 44 : 'calc(min(calc(var(--astra-composer-height,198px) + 22px),65vh) + 15px)'} : {}}>
       {(!isPet || isThinkingSpeaking) && <Subtitle />}
     </div>
     {isPet && <div className="pet-controls" aria-label="桌宠控制">
-      <button title={chatOpen ? '收起聊天' : '打开聊天'} aria-label={chatOpen ? '收起聊天' : '打开聊天'} onClick={() => setChatOpen(!chatOpen)}>✦{(companion.pendingCount>0||companion.memoryPendingCount>0)&&<i className="pet-notification-dot" />}</button>
-      <button className={micOn ? 'recording' : ''} title={micOn ? '结束录音并发送' : '语音输入'} aria-label={micOn ? '结束录音并发送' : '语音输入'} onClick={() => void handleMicToggle()}>{micOn ? '●' : '🎙'}</button>
-      <button title="停止生成、语音和本机命令" aria-label="停止生成、语音和本机命令" onClick={() => interrupt(true,true)}>■</button>
-      <button title={pinned ? '桌宠菜单 · 已置顶' : '桌宠菜单'} aria-label="桌宠菜单" onClick={() => void window.astra?.petMenu()}>⋯</button>
+      <button className={chatOpen ? 'selected' : ''} title={chatOpen ? '收起聊天' : '打开聊天'} aria-label={chatOpen ? '收起聊天' : '打开聊天'} onClick={() => setChatOpen(!chatOpen)}><FiMessageCircle />{(companion.pendingCount>0||companion.memoryPendingCount>0)&&<i className="pet-notification-dot" />}</button>
+      <button className={micOn ? 'recording' : ''} title={micOn ? '结束录音并发送' : '语音输入'} aria-label={micOn ? '结束录音并发送' : '语音输入'} onClick={() => void handleMicToggle()}><FiMic /></button>
+      <button title="停止生成、语音和本机命令" aria-label="停止生成、语音和本机命令" onClick={() => interrupt(true,true)}><FiSquare /></button>
+      <button title={pinned ? '桌宠菜单 · 已置顶' : '桌宠菜单'} aria-label="桌宠菜单" onClick={() => void window.astra?.petMenu()}><FiMoreHorizontal /></button>
     </div>}
     <AstraPanel />
   </>;

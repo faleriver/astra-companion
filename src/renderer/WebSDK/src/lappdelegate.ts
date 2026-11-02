@@ -89,7 +89,12 @@ export class LAppDelegate {
 
     const supportTouch: boolean = 'ontouchend' in canvas!;
 
-    if (supportTouch) {
+    // The React wrapper has the validated triangle hit/drag/tap gesture path.
+    // The sample SDK handlers would independently trigger a random expression
+    // or large motion on mouseup, including after dragging the pet window.
+    if (canvas?.dataset?.astraGestureOwner === 'react') {
+      // Standalone SDK canvases below continue to own their native input.
+    } else if (supportTouch) {
       // タッチ関連コールバック関数登録
       // 注册触摸相关回调函数
       canvas!.addEventListener('touchstart', onTouchBegan, { passive: true });

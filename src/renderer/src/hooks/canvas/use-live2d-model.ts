@@ -300,6 +300,15 @@ export const useLive2DModel = ({
   }, [canvasRef, modelInfo, isPet]);
 
   const handleMouseMove = useCallback((e: React.MouseEvent) => {
+    const hoveredModel = (window as any).getLAppAdapter?.()?.getModel?.();
+    const hoveredCanvas = canvasRef.current;
+    if (hoveredCanvas && !isDragging && !petGestureRef.current.active && !isPotentialTapRef.current) {
+      const rect = hoveredCanvas.getBoundingClientRect();
+      if (rect.width && rect.height) hoveredModel?.setCompanionPointer?.(
+        (e.clientX - rect.left) / rect.width * 2 - 1,
+        1 - (e.clientY - rect.top) / rect.height * 2,
+      );
+    }
     if (isPet) {
       const gesture = petGestureRef.current;
       if (!gesture.active) return;
@@ -312,6 +321,7 @@ export const useLive2DModel = ({
       const distance = Math.hypot(e.screenX - gesture.startX, e.screenY - gesture.startY);
       if (!gesture.moved && distance < DRAG_DISTANCE_THRESHOLD_PX) return;
       gesture.moved = true;
+      hoveredModel?.clearCompanionPointer?.();
       setIsDragging(true);
       const dx = e.screenX - gesture.lastX;
       const dy = e.screenY - gesture.lastY;
@@ -398,7 +408,10 @@ export const useLive2DModel = ({
       const openChat = e.button === 0 && gesture.active && !gesture.moved && Math.hypot(e.screenX - gesture.startX, e.screenY - gesture.startY) < DRAG_DISTANCE_THRESHOLD_PX;
       gesture.active = false;
       setIsDragging(false);
-      if (openChat) void window.astra?.setPetChatOpen(true);
+      if (openChat) {
+        (window as any).getLAppAdapter?.()?.getModel?.()?.reactToCompanionTap?.();
+        void window.astra?.setPetChatOpen(true);
+      }
       return;
     }
     const adapter = (window as any).getLAppAdapter?.();
@@ -452,6 +465,7 @@ export const useLive2DModel = ({
   }, [isPet, isDragging, canvasRef, modelInfo]);
 
   const handleMouseLeave = useCallback(() => {
+    (window as any).getLAppAdapter?.()?.getModel?.()?.clearCompanionPointer?.();
     if (isPet) {
       // Focus/enter/leave transitions can occur during a normal click. Only a
       // real drag leaving the surface is cancelled; mouseup owns click state.

@@ -8,10 +8,6 @@
 
 import { CubismDefaultParameterId } from "@framework/cubismdefaultparameterid";
 import { CubismModelSettingJson } from "@framework/cubismmodelsettingjson";
-import {
-  BreathParameterData,
-  CubismBreath,
-} from "@framework/effect/cubismbreath";
 import { CubismEyeBlink } from "@framework/effect/cubismeyeblink";
 import { ICubismModelSetting } from "@framework/icubismmodelsetting";
 import { CubismIdHandle } from "@framework/id/cubismid";
@@ -44,6 +40,7 @@ import { LAppPal } from "./lapppal";
 import { TextureInfo } from "./lapptexturemanager";
 import { LAppWavFileHandler } from "./lappwavfilehandler";
 import { CubismMoc } from "@framework/model/cubismmoc";
+import { CompanionMotionController, companionMotionRuntime, neutralIdleMotion } from './companionmotion';
 
 enum LoadStep {
   LoadAssets,
@@ -76,6 +73,13 @@ enum LoadStep {
  * モデル生成、機能コンポーネント生成、更新処理とレンダリングの呼び出しを行う。
  */
 export class LAppModel extends CubismUserModel {
+  private _companionMotion = new CompanionMotionController();
+  private _companionIdleActive = true;
+  private _companionPreviewRevision = companionMotionRuntime.getPreviewRevision();
+
+  public setCompanionPointer(x: number, y: number): void { this._companionMotion.point(x, y); }
+  public clearCompanionPointer(): void { this._companionMotion.releasePointer(); }
+  public reactToCompanionTap(): void { this._companionMotion.tap(companionMotionRuntime.getProfile()); }
   /**
    * model3.jsonが置かれたディレクトリとファイルパスからモデルを生成する
    * @param dir
@@ -275,6 +279,8 @@ export class LAppModel extends CubismUserModel {
     const setupEyeBlink = (): void => {
       if (this._modelSetting.getEyeBlinkParameterCount() > 0) {
         this._eyeBlink = CubismEyeBlink.create(this._modelSetting);
+        this._eyeBlink.setBlinkingInterval(4.8);
+        this._eyeBlink.setBlinkingSetting(.09, .055, .18);
         this._state = LoadStep.SetupBreath;
       }
 
@@ -284,34 +290,9 @@ export class LAppModel extends CubismUserModel {
 
     // Breath
     const setupBreath = (): void => {
-      this._breath = CubismBreath.create();
-
-      const breathParameters: csmVector<BreathParameterData> = new csmVector();
-      breathParameters.pushBack(
-        new BreathParameterData(this._idParamAngleX, 0.0, 15.0, 6.5345, 0.5)
-      );
-      breathParameters.pushBack(
-        new BreathParameterData(this._idParamAngleY, 0.0, 8.0, 3.5345, 0.5)
-      );
-      breathParameters.pushBack(
-        new BreathParameterData(this._idParamAngleZ, 0.0, 10.0, 5.5345, 0.5)
-      );
-      breathParameters.pushBack(
-        new BreathParameterData(this._idParamBodyAngleX, 0.0, 4.0, 15.5345, 0.5)
-      );
-
-      // Add null check for CubismFramework.getIdManager()
-      const idManager = CubismFramework.getIdManager();
-      if (idManager) {
-        const breathParameterId = idManager.getId(CubismDefaultParameterId.ParamBreath);
-        if (breathParameterId) {
-          breathParameters.pushBack(
-            new BreathParameterData(breathParameterId, 0.5, 0.5, 3.2345, 1)
-          );
-        }
-      }
-
-      this._breath.setParameters(breathParameters);
+      // A single companion layer now owns subtle breathing and head motion.
+      // Do not add the sample's large breath angles to the authored Idle clip.
+      this._breath = null;
       this._state = LoadStep.LoadUserData;
 
       // callback
@@ -543,7 +524,8 @@ export class LAppModel extends CubismUserModel {
   public update(): void {
     if (this._state != LoadStep.CompleteSetup) return;
 
-    const deltaTimeSeconds: number = LAppPal.getDeltaTime();
+    const rawDelta: number = LAppPal.getDeltaTime();
+    const deltaTimeSeconds = Number.isFinite(rawDelta) ? Math.max(0, Math.min(.1, rawDelta)) : 0;
     this._userTimeSeconds += deltaTimeSeconds;
 
     this._dragManager.update(deltaTimeSeconds);
@@ -571,7 +553,7 @@ export class LAppModel extends CubismUserModel {
     //--------------------------------------------------------------------------
 
     // まばたき
-    if (!motionUpdated) {
+    if (!motionUpdated || this._companionIdleActive) {
       if (this._eyeBlink != null) {
         // メインモーションの更新がないとき
         this._eyeBlink.updateParameters(this._model, deltaTimeSeconds); // 目パチ
@@ -582,28 +564,22 @@ export class LAppModel extends CubismUserModel {
       this._expressionManager.updateMotion(this._model, deltaTimeSeconds); // 表情でパラメータ更新（相対変化）
     }
 
-    // ドラッグによる変化
-    // ドラッグによる顔の向きの調整
-    this._model.addParameterValueById(this._idParamAngleX, this._dragX * 30); // -30から30の値を加える
-    this._model.addParameterValueById(this._idParamAngleY, this._dragY * 30);
-    this._model.addParameterValueById(
-      this._idParamAngleZ,
-      this._dragX * this._dragY * -30
-    );
-
-    // ドラッグによる体の向きの調整
-    this._model.addParameterValueById(
-      this._idParamBodyAngleX,
-      this._dragX * 10
-    ); // -10から10の値を加える
-
-    // ドラッグによる目の向きの調整
-    this._model.addParameterValueById(this._idParamEyeBallX, this._dragX); // -1から1の値を加える
-    this._model.addParameterValueById(this._idParamEyeBallY, this._dragY);
-
-    // 呼吸など
-    if (this._breath != null) {
-      this._breath.updateParameters(this._model, deltaTimeSeconds);
+    const preview = companionMotionRuntime.getPreviewRevision();
+    if (preview !== this._companionPreviewRevision) {
+      this._companionPreviewRevision = preview;
+      this.reactToCompanionTap();
+    }
+    const pose = this._companionMotion.sample(deltaTimeSeconds, companionMotionRuntime.getProfile());
+    // Optional authored non-idle motions retain ownership while playing.
+    // This also avoids accumulating a procedural pose in saved parameters.
+    if (this._companionIdleActive || this._motionManager.isFinished()) {
+      this._model.addParameterValueById(this._idParamAngleX, pose.angleX);
+      this._model.addParameterValueById(this._idParamAngleY, pose.angleY);
+      this._model.addParameterValueById(this._idParamAngleZ, pose.angleZ);
+      this._model.addParameterValueById(this._idParamBodyAngleX, pose.bodyX);
+      this._model.addParameterValueById(this._idParamEyeBallX, pose.eyeX);
+      this._model.addParameterValueById(this._idParamEyeBallY, pose.eyeY);
+      if (this._idParamBreath) this._model.addParameterValueById(this._idParamBreath, pose.breath);
     }
 
     // 物理演算の設定
@@ -688,6 +664,7 @@ export class LAppModel extends CubismUserModel {
           }
         })
         .then((arrayBuffer) => {
+          if (group === LAppDefine.MotionGroupIdle) arrayBuffer = neutralIdleMotion(arrayBuffer);
           motion = this.loadMotion(
             arrayBuffer,
             arrayBuffer.byteLength,
@@ -723,6 +700,7 @@ export class LAppModel extends CubismUserModel {
           if (LAppDefine.DebugLogEnable) {
             console.log(`[APP] startMotion: Starting fetched motion '${name}'`);
           }
+          this._companionIdleActive = group === LAppDefine.MotionGroupIdle;
           this._motionManager.startMotionPriority(
             motion,
             autoDelete,
@@ -739,6 +717,7 @@ export class LAppModel extends CubismUserModel {
       }
       motion.setFinishedMotionHandler(onFinishedMotionHandler);
       // Start the motion if found in cache
+      this._companionIdleActive = group === LAppDefine.MotionGroupIdle;
       return this._motionManager.startMotionPriority(
           motion,
           autoDelete, // Should be false for cached motions? Let's assume true based on original code.
@@ -946,6 +925,7 @@ export class LAppModel extends CubismUserModel {
             return;
           }
 
+          if (group === LAppDefine.MotionGroupIdle) arrayBuffer = neutralIdleMotion(arrayBuffer);
           const tmpMotion: CubismMotion = this.loadMotion(
             arrayBuffer,
             arrayBuffer.byteLength,
@@ -1178,95 +1158,9 @@ export class LAppModel extends CubismUserModel {
    * @param tapMotionsConfig The tap motion configuration from modelInfo
    */
   public startTapMotion(hitAreaName: string | null, tapMotionsConfig: any): void {
-    if (LAppDefine.DebugLogEnable) {
-      console.log(`[APP] startTapMotion called. Hit area: ${hitAreaName}`);
-    }
-
-    if (!tapMotionsConfig || Object.keys(tapMotionsConfig).length === 0) {
-      if (LAppDefine.DebugLogEnable) {
-        console.log('[APP] No tap motions configured.');
-      }
-      return;
-    }
-
-    let motionsToConsider: { [key: string]: number } = {};
-    let areaSpecificHit = false;
-
-    // 1. Check if a specific, configured hit area was tapped
-    if (hitAreaName && tapMotionsConfig[hitAreaName]) {
-      motionsToConsider = tapMotionsConfig[hitAreaName];
-      areaSpecificHit = true;
-      if (LAppDefine.DebugLogEnable) {
-        console.log(`[APP] startTapMotion: Using motions for specific area: ${hitAreaName}`, motionsToConsider);
-      }
-    }
-
-    // 2. If no specific area hit OR the hit area has no config, combine all motions with weight summation
-    if (!areaSpecificHit) {
-      motionsToConsider = {};
-      Object.values(tapMotionsConfig).forEach((areaMotions: any) => {
-        for (const [motionName, weight] of Object.entries(areaMotions)) {
-          if (motionsToConsider[motionName]) {
-            motionsToConsider[motionName] += Number(weight);
-          } else {
-            motionsToConsider[motionName] = Number(weight);
-          }
-        }
-      });
-      if (LAppDefine.DebugLogEnable) {
-        console.log('[APP] startTapMotion: Using combined motions:', motionsToConsider);
-      }
-    }
-
-    // 3. Check if there are any motions to play
-    if (Object.keys(motionsToConsider).length === 0) {
-      if (LAppDefine.DebugLogEnable) {
-        console.log('[APP] startTapMotion: No motions found to consider.');
-      }
-      return;
-    }
-
-    // 4. Weighted random selection
-    const motionGroups = Object.keys(motionsToConsider);
-    const weights = Object.values(motionsToConsider).map(Number);
-    const totalWeight = weights.reduce((sum, w) => sum + (isNaN(w) ? 0 : w), 0);
-
-    if (LAppDefine.DebugLogEnable) {
-      console.log(`[APP] startTapMotion: Motion groups: ${motionGroups}, Weights: ${weights}, Total weight: ${totalWeight}`);
-    }
-
-    if (totalWeight <= 0) {
-      if (LAppDefine.DebugLogEnable) {
-        console.log('[APP] startTapMotion: Total weight is zero or invalid.');
-      }
-      return;
-    }
-
-    let random = Math.random() * totalWeight;
-    let selectedGroupName: string | null = null;
-
-    for (let i = 0; i < motionGroups.length; i++) {
-      const weight = isNaN(weights[i]) ? 0 : weights[i];
-      if (random < weight) {
-        selectedGroupName = motionGroups[i];
-        break;
-      }
-      random -= weight;
-    }
-
-    if (LAppDefine.DebugLogEnable) {
-      console.log(`[APP] startTapMotion: Selected group: ${selectedGroupName}`);
-    }
-
-    // 5. Play the selected motion group
-    if (selectedGroupName !== null) {
-      // Use PriorityForce (3) to ensure the motion plays
-      this.startRandomMotion(selectedGroupName, 3);
-    } else {
-      if (LAppDefine.DebugLogEnable) {
-        console.log('[APP] startTapMotion: Could not select a motion group.');
-      }
-    }
+    // A short acknowledged nod replaces the sample's random magic/whole-body
+    // animations. It never sets a model emotion or interrupts lip playback.
+    this.reactToCompanionTap();
   }
 
   /**
@@ -1309,6 +1203,7 @@ export class LAppModel extends CubismUserModel {
       this._idParamBodyAngleX = idManager.getId(
         CubismDefaultParameterId.ParamBodyAngleX
       );
+      this._idParamBreath = idManager.getId(CubismDefaultParameterId.ParamBreath);
     } else {
       // Initialize handles with null to avoid undefined errors
       this._idParamAngleX = null;
@@ -1317,6 +1212,7 @@ export class LAppModel extends CubismUserModel {
       this._idParamEyeBallX = null;
       this._idParamEyeBallY = null;
       this._idParamBodyAngleX = null;
+      this._idParamBreath = null;
     }
 
     if (LAppDefine.MOCConsistencyValidationEnable) {
@@ -1351,6 +1247,7 @@ export class LAppModel extends CubismUserModel {
   _idParamEyeBallX: CubismIdHandle; // パラメータID: ParamEyeBallX
   _idParamEyeBallY: CubismIdHandle; // パラメータID: ParamEyeBAllY
   _idParamBodyAngleX: CubismIdHandle; // パラメータID: ParamBodyAngleX
+  _idParamBreath: CubismIdHandle;
 
   _state: LoadStep; // 現在のステータス管理用
   _expressionCount: number; // 表情データカウント

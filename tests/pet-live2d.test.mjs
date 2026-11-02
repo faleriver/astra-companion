@@ -21,7 +21,7 @@ const react = {
 };
 
 function interaction(mode = 'pet') {
-  const moved = [], opened = [], taps = [], matrixWrites = [];
+  const moved = [], opened = [], taps = [], matrixWrites = [], reactions = [], gaze = [];
   let hit = true, visible = true, opacity = 1;
   const matrix = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
   const core = {
@@ -33,6 +33,8 @@ function interaction(mode = 'pet') {
     anyhitTest: () => hit ? 'body' : null, isHitOnModel: () => hit,
     getModel: () => core, getRenderer: () => ({getMvpMatrix:() => ({getArray:() => matrix})}), getOpacity:() => .6,
     startTapMotion: (...args) => taps.push(args),
+    reactToCompanionTap: () => reactions.push('nod'),
+    setCompanionPointer: (...args) => gaze.push(args), clearCompanionPointer: () => gaze.push('released'),
     _modelMatrix: { getArray: () => Array(16).fill(0), setMatrix: (value) => matrixWrites.push(value) },
   };
   const canvas = { width: 640, height: 920, clientWidth: 320,
@@ -54,7 +56,7 @@ function interaction(mode = 'pet') {
     setTimeout: () => 1, clearTimeout() {},
   }).useLive2DModel({ modelInfo: { pointerInteractive: true, tapMotions: { body: 'fixture' } }, canvasRef: { current: canvas } });
   const event = (x = 20, y = 20, button = 0) => ({ clientX: x, clientY: y, screenX: x + 1000, screenY: y + 500, button });
-  return { ...hook.handlers, moved, opened, taps, matrixWrites, event,
+  return { ...hook.handlers, moved, opened, taps, matrixWrites, reactions, gaze, event,
     miss: () => {hit = false;visible = false;}, missSdk:() => {hit = false;}, transparent:() => {opacity = 0;} };
 }
 
@@ -63,6 +65,7 @@ test('a model click opens pet chat once without moving the model or requiring ra
   h.onMouseMove(h.event()); // The previous hover path crashed on the narrow preload.
   h.onMouseDown(h.event()); h.onMouseUp(h.event(22, 21)); h.onMouseUp(h.event(22, 21));
   assert.deepEqual(h.opened, [true]); assert.deepEqual(h.moved, []); assert.deepEqual(h.matrixWrites, []);
+  assert.deepEqual(h.reactions, ['nod']);
 });
 
 test('transparent canvas space and right-click never open chat', () => {
@@ -92,6 +95,18 @@ test('pet drag uses screen deltas after its threshold and never opens chat even 
   h.onMouseMove(h.event(30, 25)); h.onMouseMove(h.event(35, 28)); h.onMouseMove(h.event()); h.onMouseUp(h.event());
   assert.deepEqual(h.moved, [{ dx: 10, dy: 5 }, { dx: 5, dy: 3 }, { dx: -15, dy: -8 }]);
   assert.deepEqual(h.opened, []); assert.deepEqual(h.matrixWrites, []);
+  assert.deepEqual(h.reactions, []);
+});
+
+test('passive hover follows local canvas coordinates and leaving releases gaze without moving the pet', () => {
+  const h=interaction();h.onMouseMove(h.event(240,115));
+  assert.deepEqual(h.gaze,[[.5,.5]]);assert.deepEqual(h.moved,[]);assert.deepEqual(h.opened,[]);
+  h.onMouseLeave();assert.equal(h.gaze.at(-1),'released');
+});
+
+test('a transparent-space click never produces a character acknowledgement', () => {
+  const h=interaction();h.miss();h.onMouseDown(h.event());h.onMouseUp(h.event());
+  assert.deepEqual(h.reactions,[]);assert.deepEqual(h.opened,[]);
 });
 
 test('focus-related leave preserves a normal click; leaving a real drag cancels it', () => {

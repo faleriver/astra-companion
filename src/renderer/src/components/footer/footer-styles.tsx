@@ -19,14 +19,14 @@ export const footerStyles: {
 } = {
   footer: {
     container: (isCollapsed) => ({
-      bg: isCollapsed ? 'transparent' : 'gray.800',
-      borderTopRadius: isCollapsed ? 'none' : 'lg',
+      bg: isCollapsed ? 'transparent' : '#171b29',
+      borderTopRadius: 'none',
       transform: isCollapsed ? 'translateY(calc(100% - 24px))' : 'translateY(0)',
-      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+      transition: 'transform 0.2s ease',
       height: '100%',
       position: 'relative',
-      overflow: isCollapsed ? 'visible' : 'hidden',
-      pb: '4',
+      overflow: isCollapsed ? 'visible' : 'auto',
+      pb: 0,
     }),
     toggleButton: {
       height: '24px',
@@ -85,19 +85,21 @@ export const footerStyles: {
   },
   aiIndicator: {
     container: {
-      bg: '#7C5CFF',
-      color: 'white',
-      width: '110px',
-      height: '30px',
-      borderRadius: '12px',
+      bg: 'transparent',
+      color: '#8d96ad',
+      width: 'auto',
+      maxWidth: '170px',
+      minWidth: 0,
+      flexShrink: 1,
+      height: '22px',
+      borderRadius: 0,
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      boxShadow: '0 2px 6px rgba(0,0,0,0.1)',
       overflow: 'hidden',
     },
     text: {
-      fontSize: '12px',
+      fontSize: '10px',
       whiteSpace: 'nowrap',
       overflow: 'hidden',
       textOverflow: 'ellipsis',
