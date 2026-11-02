@@ -95,6 +95,9 @@ class GenerationTurn:
     memory_bundle: dict = field(default_factory=dict, repr=False)
     budget_failure: dict = field(default_factory=dict, repr=False)
     host_access_status: dict | None = field(default=None, repr=False)
+    use_memory: bool = True
+    allow_memory_proposals: bool = True
+    memory_policy_checker: object = field(default=None, repr=False)
 
     def identity(self):
         return {"request_id": self.request_id, "mode": self.mode,
@@ -122,6 +125,8 @@ class GenerationTurn:
     async def ensure_current(self):
         if not self.active:
             raise GenerationError(self.cancel_reason or "REQUEST_CANCELLED")
+        if self.memory_policy_checker and not self.memory_policy_checker():
+            raise GenerationError("SESSION_MEMORY_CHANGED")
         if time.monotonic() - self.started >= self.profile["deadline_seconds"]:
             raise GenerationError("GENERATION_TIMEOUT")
         if self.memory_revision is not None and self.revision_checker:
@@ -151,6 +156,7 @@ class GenerationTurn:
         self.round_thinking = ""
         self.memory_bundle.clear()
         self.host_access_status = None
+        self.memory_policy_checker = None
 
 
 @contextmanager

@@ -319,6 +319,11 @@ class ToolExecutor:
         """
         from ..ac1_generation import ensure_current
         await ensure_current()
+        from ..ac1_generation import current_turn
+        turn = current_turn()
+        if tool_name == "memory_propose" and turn and not turn.allow_memory_proposals:
+            text = json.dumps({"ok": False, "error_code": "SESSION_MEMORY_PROPOSALS_DISABLED"})
+            return True, text, {}, [{"type": "error", "text": text}]
         allowed = getattr(self, "_turn_allowed", None)
         permit, error = tool_allowed(tool_name, tool_input or {}, getattr(self, "_turn_policy", {}))
         if (allowed is not None and tool_name not in allowed) or not permit:

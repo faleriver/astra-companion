@@ -97,6 +97,7 @@ class WebSocketHandler:
             "text-input": self._handle_conversation_trigger,
             "summary-input": self._handle_conversation_trigger,
             "remember-input": self._handle_remember_input,
+            "session-memory-settings": self._handle_session_memory_settings,
             "ai-speak-signal": self._handle_conversation_trigger,
             "fetch-configs": self._handle_fetch_configs,
             "switch-config": self._handle_config_switch,
@@ -152,6 +153,9 @@ class WebSocketHandler:
         """Store client data and initialize group status"""
         self.client_connections[client_uid] = websocket
         self.client_contexts[client_uid] = session_service_context
+        from .ac1_session_memory import reset
+        session_service_context._ac1_session_id = uuid4().hex
+        reset(session_service_context)
         self.received_data_buffers[client_uid] = np.array([])
 
         self.chat_group_manager.client_group_map[client_uid] = ""
@@ -188,6 +192,7 @@ class WebSocketHandler:
         await websocket.send_text(json.dumps({"type": "ac1-status", "asr_available": session_service_context.asr_engine is not None,
             "tts_available": not getattr(session_service_context.tts_engine, "disabled", False), "chat_persistence": False,
             "mt1":feature_status()}))
+        await self._send_session_memory_settings(websocket, session_service_context)
 
     async def _init_service_context(
         self, send_text: Callable, client_uid: str
@@ -450,6 +455,48 @@ class WebSocketHandler:
                 heard_response=heard_response,
             )
 
+    async def _send_session_memory_settings(self, websocket, context):
+        from .ac1_session_memory import settings
+        event = {"type": "session-memory-settings", **settings(context)}
+        if callable(getattr(websocket, "send_json", None)):
+            await websocket.send_json(event)
+        else:
+            await websocket.send_text(json.dumps(event))
+
+    async def _handle_session_memory_settings(self, websocket, client_uid, data):
+        from .ac1_session_memory import settings, validate
+        context = self.client_contexts[client_uid]
+        current = settings(context)
+        try:
+            choices = validate(data)
+        except GenerationError as error:
+            await websocket.send_text(json.dumps({"type": "session-memory-settings-error",
+                "error_code": error.code, "session_id": current['session_id'], "revision": current['revision']}))
+            return
+        if all(current[key] == value for key, value in choices.items()):
+            await self._send_session_memory_settings(websocket, context)
+            return
+        # Publish the new generation before any await, so old emit/tool/source
+        # work immediately loses its policy lease. This changes no Core setting.
+        context._ac1_memory_settings = {**current, **choices, "revision": current['revision'] + 1}
+        context._ac1_memory_settings_changing = True
+        try:
+            turn = self.current_turns.get(client_uid)
+            if turn and turn.active:
+                turn.cancel_reason = 'SESSION_MEMORY_CHANGED'
+            task = self.current_conversation_tasks.get(client_uid)
+            if task is not None and not task.done():
+                if not task.cancelling(): task.cancel()
+                # The conversation finalizer closes native inference/TTS before
+                # terminal state and this ACK allow the next request to start.
+                await asyncio.gather(task, return_exceptions=True)
+            context.agent_engine._memory = []
+            await websocket.send_text(json.dumps({"type": "memory-invalidated",
+                "reason_code": "SESSION_MEMORY_CHANGED", "session_id": current['session_id']}))
+            await self._send_session_memory_settings(websocket, context)
+        finally:
+            context._ac1_memory_settings_changing = False
+
     async def _handle_history_list_request(
         self, websocket: WebSocket, client_uid: str, data: WSMessage
     ) -> None:
@@ -529,6 +576,9 @@ class WebSocketHandler:
         context.agent_engine._memory = []
         context._ac1_session_id = uuid4().hex
         await websocket.send_json({"type":"transcript-reset", "session_id":context._ac1_session_id})
+        from .ac1_session_memory import reset
+        reset(context)
+        await self._send_session_memory_settings(websocket, context)
 
     async def _handle_delete_history(
         self, websocket: WebSocket, client_uid: str, data: dict
@@ -607,6 +657,9 @@ class WebSocketHandler:
         if not isinstance(text, str) or len(text) > 12000:
             await self._reject_generation(websocket, data, "INPUT_LIMIT")
             return
+        if getattr(getattr(self, "client_contexts", {}).get(client_uid), "_ac1_memory_settings_changing", False):
+            await self._reject_generation(websocket, data, "SESSION_MEMORY_SETTINGS_BUSY")
+            return
         turns = getattr(self, "current_turns", {})
         active = any(task is not None and not task.done() and (uid not in turns or turns[uid].active)
                      for uid, task in self.current_conversation_tasks.items()) or any(turn.active for turn in turns.values())
@@ -618,11 +671,15 @@ class WebSocketHandler:
             return
         turn = None
         try:
+            from .ac1_session_memory import bind_turn, settings
             is_summary = data.get("type") == "summary-input"
+            if is_summary and not settings(self.client_contexts[client_uid])["allow_proposals"]:
+                raise GenerationError("SESSION_MEMORY_PROPOSALS_DISABLED")
             if is_summary:
                 from .ac1_transcript import selection
                 selection(self.client_contexts[client_uid], data.get("selected_message_ids"))
             turn = request_identity(data, getattr(getattr(self, "client_contexts", {}).get(client_uid), "_ac1_session_id", client_uid), summary=is_summary)
+            bind_turn(self.client_contexts[client_uid], turn)
             seen = self.seen_request_ids.setdefault(client_uid, set())
             if turn.request_id in seen or len(seen) >= 200:
                 raise GenerationError("REQUEST_ID_REUSED_OR_LIMIT")
@@ -671,6 +728,10 @@ class WebSocketHandler:
     async def _handle_remember_input(self, websocket, client_uid, data):
         from .ac1_generation import feature_status
         from .ac1_transcript import remember
+        from .ac1_session_memory import bind_turn, settings
+        if not settings(self.client_contexts[client_uid])["allow_proposals"]:
+            await self._reject_generation(websocket, data, "SESSION_MEMORY_PROPOSALS_DISABLED")
+            return
         if set(data) - {"type", "request_id", "selected_message_id"} or not feature_status()["memory_enabled"]:
             await self._reject_generation(websocket, data, "MT1_MEMORY_DISABLED_OR_INVALID_FIELDS")
             return
@@ -678,6 +739,7 @@ class WebSocketHandler:
         error_code = None
         try:
             turn = request_identity({"type":"text-input", "request_id":data.get("request_id")}, getattr(self.client_contexts[client_uid], "_ac1_session_id", client_uid))
+            bind_turn(self.client_contexts[client_uid], turn)
             seen = self.seen_request_ids.setdefault(client_uid, set())
             if turn.request_id in seen or len(seen) >= 200:
                 raise GenerationError("REQUEST_ID_REUSED_OR_LIMIT")

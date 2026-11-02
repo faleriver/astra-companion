@@ -527,6 +527,15 @@ class BasicMemoryAgent(AgentInterface):
         from ...ac1_generation import current_turn
         turn = current_turn()
         if turn:
+            if not turn.use_memory:
+                # Clear any previously recalled assistant context. The visible
+                # chat remains separate and is never replayed from the UI.
+                if getattr(self, "_mt1_bundle_fingerprint", None) != "session-memory-off":
+                    self._memory = []
+                self._mt1_bundle_fingerprint = "session-memory-off"
+                turn.memory_bundle = {"items": [], "enabled": False, "session_memory_disabled": True}
+                await turn.emit({"type": "memory-bundle", **turn.memory_bundle})
+                return ""
             from ...ac1_memory_client import MemoryClient
             from ...ac1_budget import estimate_tokens, memory_prompt
             client = MemoryClient()
@@ -703,6 +712,10 @@ class BasicMemoryAgent(AgentInterface):
                 messages.insert(0, {"role": "system", "content": project_context})
             if memory_context:
                 messages.insert(0, {"role": "system", "content": memory_context})
+            from ...ac1_session_memory import prompt_note
+            memory_choices = prompt_note(active_turn)
+            if memory_choices:
+                messages.insert(0, {"role": "system", "content": memory_choices})
             tools = None
             tool_mode = None
             llm_supports_native_tools = False
@@ -731,6 +744,8 @@ class BasicMemoryAgent(AgentInterface):
                 from ..stateless_llm.ollama_llm import relevant_tools
                 from ...ac1_tool_policy import turn_policy
                 selected = relevant_tools(tools or [], messages)
+                if active_turn and not active_turn.allow_memory_proposals:
+                    selected = [tool for tool in selected if tool["function"]["name"] != "memory_propose"]
                 self._tool_executor.set_turn_policy(
                     [tool["function"]["name"] for tool in selected], turn_policy(messages)
                 )

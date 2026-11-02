@@ -46,6 +46,9 @@ def selection(context, ids, *, user_only=False):
 
 
 async def source_ticket(turn, selected, kind):
+    from .ac1_session_memory import require_proposals
+    require_proposals(turn)
+    await turn.ensure_current()
     client = MemoryClient()
     serial = json.dumps(selected, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     payload = {"source_kind": kind, "session_id": turn.session_id, "request_id": turn.request_id,
@@ -70,6 +73,8 @@ async def source_ticket(turn, selected, kind):
 
 
 async def draft(turn, client, ticket_id, content, event_type):
+    from .ac1_session_memory import require_proposals
+    require_proposals(turn)
     await turn.ensure_current()
     proposal = await client.request("POST", "/api/memory/draft", {"ticket_id": ticket_id, "content": content})
     await turn.ensure_current()

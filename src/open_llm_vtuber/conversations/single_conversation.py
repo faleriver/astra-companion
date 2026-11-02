@@ -225,7 +225,7 @@ async def process_single_conversation(context, websocket_send, client_uid, user_
             error_code = turn.cancel_reason or (error.code if isinstance(error, GenerationError) else str(error) if isinstance(error, BudgetError) else
                 "GENERATION_TIMEOUT" if isinstance(error, TimeoutError) else "USER_CANCELLED")
             context.agent_engine._memory = []
-            terminal = "cancelled" if error_code in {"USER_CANCELLED","MEMORY_REVISION_CHANGED","CLIENT_DISCONNECTED"} else "timeout" if error_code == "GENERATION_TIMEOUT" else "budget_exceeded" if "BUDGET" in error_code or "ROUND_LIMIT" in error_code else "error"
+            terminal = "cancelled" if error_code in {"USER_CANCELLED","MEMORY_REVISION_CHANGED","CLIENT_DISCONNECTED","SESSION_MEMORY_CHANGED"} else "timeout" if error_code == "GENERATION_TIMEOUT" else "budget_exceeded" if "BUDGET" in error_code or "ROUND_LIMIT" in error_code else "error"
         except Exception:
             context.agent_engine._memory = []
             error_code, terminal = "CONVERSATION_ERROR", "error"
