@@ -1,0 +1,16 @@
+{
+  "status": "not_verified",
+  "scope": "Native input automation only; no model-quality claim.",
+  "reason": "Synthetic keyboard input was not confirmed by backend; the test window later changed or closed before a real voice response was recorded. No audio success is claimed.",
+  "physical_microphone_retested": false,
+  "physical_hearing_retested": false,
+  "retained_regressions": "CPU voice, audio ordering, WAV lip sync and microphone native consent passed in pet_regression_summary.json.",
+  "preference_restored": true,
+  "original_voice_enabled": false,
+  "final_voice_enabled": false,
+  "phase": "Initial automation attempt before user-confirmed final acceptance",
+  "superseded_by": [
+    "pet_user_acceptance.json",
+    "pet_audio_live_results.json"
+  ]
+}

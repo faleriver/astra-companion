@@ -17445,7 +17445,7 @@ index 6bd2ca1..5d82049 100644
      }
    }
 diff --git a/package.json b/package.json
-index c77387a..e4a7626 100644
+index c77387a..a1ec13a 100644
 --- a/package.json
 +++ b/package.json
 @@ -1,72 +1,71 @@
@@ -17454,7 +17454,7 @@ index c77387a..e4a7626 100644
 +  "name": "astra-companion",
    "version": "1.2.1",
 -  "description": "An Electron application with React and TypeScript",
-+  "description": "Astra Companion AC1 \u2014 private local AI desktop companion, based on Open-LLM-VTuber",
++  "description": "Astra Companion AC1 — private local AI desktop companion, based on Open-LLM-VTuber",
    "main": "./out/main/index.js",
 -  "author": "example.com",
 -  "homepage": "https://electron-vite.org",
@@ -17485,7 +17485,7 @@ index c77387a..e4a7626 100644
 +    "extract-translations": "i18next-scanner --config i18next-scanner.config.js",
 +    "typecheck:main": "tsc --noEmit -p tsconfig.main.json",
 +    "test:security": "node --test tests/security.test.mjs",
-+    "test": "node --test tests/security.test.mjs tests/websocket.test.mjs tests/pcm-worklet.test.mjs tests/audio-playback.test.mjs tests/backend-model-status.test.mjs tests/audio-diagnostics.test.mjs tests/mt1-generation.test.mjs tests/mt1-memory-ipc.test.mjs tests/expression-delivery.test.mjs tests/host-access-ipc.test.mjs"
++    "test": "node --test tests/security.test.mjs tests/websocket.test.mjs tests/pcm-worklet.test.mjs tests/audio-playback.test.mjs tests/backend-model-status.test.mjs tests/audio-diagnostics.test.mjs tests/mt1-generation.test.mjs tests/mt1-memory-ipc.test.mjs tests/expression-delivery.test.mjs tests/host-access-ipc.test.mjs tests/pet-window.test.mjs tests/pet-live2d.test.mjs"
    },
 -  "dependencies": {
 +  "dependencies": {},
@@ -17724,10 +17724,10 @@ index 0000000..c626b43
 +writeFileSync('tests/evidence/package-validation.json', `${JSON.stringify({ passed: true, package_name: manifest.name, license: manifest.license, packaged_assets_verified: needed, latest_playback_fix_verified: true, live2d_core_bytes: 222574, packages }, null, 2)}\n`);
 +console.log(JSON.stringify({ assets_verified: needed.length, latest_playback_fix_verified: true, packages }, null, 2));
 diff --git a/src/main/index.ts b/src/main/index.ts
-index 148da79..2a2b841 100644
+index 148da79..8c25103 100644
 --- a/src/main/index.ts
 +++ b/src/main/index.ts
-@@ -1,146 +1,262 @@
+@@ -1,146 +1,408 @@
 -/* eslint-disable no-shadow */
 -import { app, ipcMain, globalShortcut, desktopCapturer } from "electron";
 -import { electronApp, optimizer } from "@electron-toolkit/utils";
@@ -17737,20 +17737,127 @@ index 148da79..2a2b841 100644
 -let windowManager: WindowManager;
 -let menuManager: MenuManager;
 -let isQuitting = false;
-+import { app, BrowserWindow, dialog, ipcMain, session, type IpcMainInvokeEvent } from 'electron';
++import { app, BrowserWindow, dialog, ipcMain, Menu, screen, session, type IpcMainInvokeEvent, type Rectangle } from 'electron';
 +import { readFileSync, statSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
 +import { request } from 'node:http';
 +import { join, dirname, sep } from 'node:path';
 +import { fileURLToPath } from 'node:url';
-+import type { Result, Mode } from '../shared/astra';
++import type { Result, Mode, PetState, PetCorner } from '../shared/astra';
  
 +const runtime = join(process.env.XDG_RUNTIME_DIR || `/run/user/${process.getuid?.()}`, 'astra-companion');
 +const rendererFile = join(__dirname, '../renderer/index.html');
 +let mainWindow: BrowserWindow | null = null;
 +let microphoneAllowed = false;
++// XWayland is scoped to this Electron process. GNOME/global display settings and
++// other applications retain their existing Wayland backend.
++const useXWayland = process.platform === 'linux' && Boolean(process.env.DISPLAY);
++if (useXWayland) app.commandLine?.appendSwitch('ozone-platform', 'x11');
++const pet: PetState = { mode: 'pet', chatOpen: false, pinned: true, corner: 'bottom-right' };
++const corners: PetCorner[] = ['bottom-right', 'bottom-left', 'top-right', 'top-left'];
++let petAnchor: Rectangle | null = null;
++let normalBounds: Rectangle | null = null;
++let lastAppliedBounds: Rectangle | null = null;
++let previewTimer: ReturnType<typeof setTimeout> | null = null;
++let previewGeneration = 0;
++function workArea(bounds?: Rectangle | null): Rectangle {
++  const display = bounds ? screen?.getDisplayMatching(bounds) : screen?.getPrimaryDisplay();
++  return display?.workArea || { x: 0, y: 0, width: 1920, height: 1080 };
++}
++function clampBounds(bounds: Rectangle, area = workArea(bounds)): Rectangle {
++  const width = Math.min(Math.max(1, Math.round(bounds.width)), area.width);
++  const height = Math.min(Math.max(1, Math.round(bounds.height)), area.height);
++  return { width, height, x: Math.round(Math.min(Math.max(bounds.x, area.x), area.x + area.width - width)),
++    y: Math.round(Math.min(Math.max(bounds.y, area.y), area.y + area.height - height)) };
++}
++function cornerBounds(corner: PetCorner, area = workArea(petAnchor)): Rectangle {
++  const width = Math.min(320, area.width); const height = Math.min(460, area.height);
++  const margin = Math.min(16, Math.max(0, (area.width - width) / 2), Math.max(0, (area.height - height) / 2));
++  return clampBounds({ width, height, x: corner.endsWith('right') ? area.x + area.width - width - margin : area.x + margin,
++    y: corner.startsWith('bottom') ? area.y + area.height - height - margin : area.y + margin }, area);
++}
++function petSnapshot(): PetState { return { ...pet }; }
++function publishPet(): Result<PetState> {
++  const state = petSnapshot();
++  mainWindow?.webContents.send('astra:pet-state-changed', state);
++  mainWindow?.webContents.send('astra:mode-changed', state.mode);
++  writeStatus();
++  scheduleOwnWindowPreview();
++  return { ok: true, data: state };
++}
++function scheduleOwnWindowPreview(): void {
++  // Explicit local diagnostics only: this captures our own renderer, never the
++  // desktop, microphone or other windows.
++  if (process.env.AC1_PET_CAPTURE !== '1') return;
++  if (previewTimer) clearTimeout(previewTimer);
++  const generation = ++previewGeneration;
++  previewTimer = setTimeout(async () => {
++    const window = mainWindow; if (!window || window.isDestroyed()) return;
++    try {
++      const picture = await window.webContents.capturePage();
++      if (generation !== previewGeneration || window !== mainWindow) return;
++      const temporary = join(runtime, `desktop.pet.preview.${process.pid}.tmp`);
++      writeFileSync(temporary, picture.toPNG(), { mode: 0o600 });
++      renameSync(temporary, join(runtime, 'desktop.pet.preview.png'));
++      writeStatus({ own_window_preview_saved: true });
++    } catch { writeStatus({ own_window_preview_saved: false }); }
++  }, 600);
++}
++function nativePetStatus(): Record<string, unknown> {
++  const window = mainWindow && !mainWindow.isDestroyed?.() ? mainWindow : null;
++  return { ...petSnapshot(), requested_window_backend: useXWayland ? 'x11' : 'native', transparent_window: true,
++    transparency_requested: pet.mode === 'pet', click_through: false,
++    always_on_top: window?.isAlwaysOnTop?.() ?? false,
++    native_window_id: process.platform === 'linux' ? window?.getNativeWindowHandle?.().readUInt32LE(0) : undefined,
++    requested_bounds: lastAppliedBounds, actual_bounds: window?.getBounds?.() || lastAppliedBounds };
++}
++function applyPresentation(): void {
++  if (!mainWindow) return;
++  if (mainWindow.isMaximized()) mainWindow.unmaximize();
++  if (pet.mode === 'pet') {
++    mainWindow.setMinimumSize?.(1, 1); mainWindow.setResizable?.(false);
++    mainWindow.setBackgroundColor('#00000000'); mainWindow.setAlwaysOnTop?.(pet.pinned, 'floating');
++    petAnchor = clampBounds(petAnchor || cornerBounds(pet.corner));
++    const area = workArea(petAnchor);
++    const width = pet.chatOpen ? Math.min(1020, area.width) : petAnchor.width;
++    const height = pet.chatOpen ? Math.min(720, area.height) : petAnchor.height;
++    lastAppliedBounds = clampBounds({ width, height, x: petAnchor.x + petAnchor.width - width, y: petAnchor.y + petAnchor.height - height }, area);
++  } else {
++    mainWindow.setAlwaysOnTop?.(false); mainWindow.setBackgroundColor('#111827');
++    const area = workArea(petAnchor);
++    lastAppliedBounds = clampBounds(normalBounds || { x: area.x + (area.width - Math.min(1360, area.width)) / 2,
++      y: area.y + (area.height - Math.min(860, area.height)) / 2, width: 1360, height: 860 }, area);
++    mainWindow.setResizable?.(true);
++    mainWindow.setMinimumSize?.(Math.min(900, area.width), Math.min(650, area.height));
++  }
++  mainWindow.setBounds?.(lastAppliedBounds);
++}
++function changeMode(mode: Mode): Result<PetState> {
++  if (pet.mode === 'window' && mode === 'pet') normalBounds = mainWindow?.getBounds?.() || normalBounds;
++  pet.mode = mode; pet.chatOpen = false;
++  applyPresentation(); return publishPet();
++}
++function setPetChat(open: boolean): Result<PetState> {
++  if (pet.mode === 'pet') { pet.chatOpen = open; applyPresentation(); }
++  return publishPet();
++}
++function snapPet(corner: PetCorner): Result<PetState> {
++  pet.corner = corner; petAnchor = cornerBounds(corner);
++  applyPresentation(); return publishPet();
++}
++function showPetMenu(): void {
++  if (!mainWindow) return;
++  Menu.buildFromTemplate([
++    { label: pet.mode === 'pet' && pet.chatOpen ? '收起聊天面板' : '打开聊天面板', click: () => { if (pet.mode !== 'pet') changeMode('pet'); setPetChat(!pet.chatOpen); mainWindow?.show(); } },
++    { label: pet.mode === 'pet' ? '切回普通窗口' : '切换为桌宠', click: () => changeMode(pet.mode === 'pet' ? 'window' : 'pet') },
++    { type: 'separator' },
++    { label: '放在角落', submenu: corners.map((corner, index) => ({ label: ['右下角', '左下角', '右上角', '左上角'][index], click: () => { if (pet.mode !== 'pet') changeMode('pet'); snapPet(corner); } })) },
++    { label: '桌宠置顶', type: 'checkbox', checked: pet.pinned, click: () => { pet.pinned = !pet.pinned; applyPresentation(); publishPet(); } },
++    { type: 'separator' }, { label: '退出 Astra', click: () => app.quit() },
++  ]).popup({ window: mainWindow });
++}
 +const status: Record<string, unknown> = { pid: process.pid, started_at: new Date().toISOString(), renderer_loaded: false, react_mounted: false, ready: false, ready_to_show: false, live2d_first_frame: false, load_failure: null, closed: false };
 +function writeStatus(patch: Record<string, unknown> = {}): void {
-+  Object.assign(status, patch, { updated_at: new Date().toISOString() });
++  Object.assign(status, patch, { updated_at: new Date().toISOString(), pet: nativePetStatus() });
 +  status.ready = Boolean(status.renderer_loaded && status.react_mounted && status.ready_to_show && !status.load_failure && !status.closed);
 +  try {
 +    mkdirSync(runtime, { recursive: true, mode: 0o700 });
@@ -17898,6 +18005,7 @@ index 148da79..2a2b841 100644
 +  handle('astra:live2d-frame', (p) => {
 +    if (p?.webgl !== true || !Number.isInteger(p.width) || p.width < 1 || p.width > 16384 || !Number.isInteger(p.height) || p.height < 1 || p.height > 16384) return { ok: false, error_code: 'INVALID_PARAMS' };
 +    writeStatus({ live2d_first_frame: true, webgl_frame: { width: p.width, height: p.height }, live2d_ready_at: new Date().toISOString() });
++    scheduleOwnWindowPreview();
 +    return { ok: true };
 +  });
 +  handle('astra:project-grant', async () => {
@@ -17987,22 +18095,48 @@ index 148da79..2a2b841 100644
 -    menuManager.updateConfigFiles(files);
 +  handle('astra:mode', async (mode: Mode) => {
 +    if (mode !== 'window' && mode !== 'pet') return { ok: false, error_code: 'INVALID_PARAMS' };
-+    if (mode === 'pet') {
-+      const choice = await dialog.showMessageBox(mainWindow!, { type: 'info', message: '桌宠模式是实验功能', detail: 'Wayland 无法保证全局置顶、定位或鼠标穿透。窗口保持可点击，可通过右上角“返回窗口”恢复。', buttons: ['取消', '进入实验模式'], defaultId: 0, cancelId: 0 });
-+      if (choice.response !== 1) return { ok: false, error_code: 'CANCELLED' };
-+    }
-+    mainWindow?.setBackgroundColor(mode === 'pet' ? '#18202b' : '#111827');
-+    mainWindow?.webContents.send('astra:mode-changed', mode);
-+    return { ok: true, data: { mode, transparency: false, always_on_top: false, click_through: false } };
++    return changeMode(mode);
    });
 -
 -  ipcMain.handle('get-screen-capture', async () => {
 -    const sources = await desktopCapturer.getSources({ types: ['screen'] });
 -    return sources[0].id;
++  handle('astra:pet-state', (p) => {
++    if (p !== undefined && !exactKeys(p, [])) return { ok: false, error_code: 'INVALID_PARAMS' };
++    return { ok: true, data: petSnapshot() };
++  });
++  handle('astra:pet-chat', (open) => {
++    if (typeof open !== 'boolean') return { ok: false, error_code: 'INVALID_PARAMS' };
++    return setPetChat(open);
++  });
++  handle('astra:pet-move', (delta) => {
++    if (!exactKeys(delta, ['dx','dy']) || !['dx','dy'].every((key) => typeof delta[key] === 'number' && Number.isFinite(delta[key]) && Math.abs(delta[key]) <= 2000)) return { ok: false, error_code: 'INVALID_PARAMS' };
++    if (pet.mode !== 'pet') return { ok: false, error_code: 'NOT_PET_MODE' };
++    const anchor = petAnchor || cornerBounds(pet.corner);
++    if (pet.chatOpen && lastAppliedBounds) {
++      // Expansion may have shifted the role to keep the chat on-screen (e.g.
++      // from a left corner). A drag starts from its displayed position.
++      const moved = clampBounds({ ...lastAppliedBounds, x: lastAppliedBounds.x + delta.dx, y: lastAppliedBounds.y + delta.dy });
++      petAnchor = { ...anchor, x: moved.x + moved.width - anchor.width, y: moved.y + moved.height - anchor.height };
++    } else petAnchor = clampBounds({ ...anchor, x: anchor.x + delta.dx, y: anchor.y + delta.dy });
++    applyPresentation(); return publishPet();
++  });
++  handle('astra:pet-snap', (corner) => {
++    if (!corners.includes(corner)) return { ok: false, error_code: 'INVALID_PARAMS' };
++    return snapPet(corner);
++  });
++  handle('astra:pet-pin', (pinned) => {
++    if (typeof pinned !== 'boolean') return { ok: false, error_code: 'INVALID_PARAMS' };
++    pet.pinned = pinned; applyPresentation(); return publishPet();
++  });
++  handle('astra:pet-menu', (p) => {
++    if (p !== undefined && !exactKeys(p, [])) return { ok: false, error_code: 'INVALID_PARAMS' };
++    showPetMenu(); return { ok: true };
++  });
 +  for (const name of ['minimize', 'maximize', 'close']) ipcMain.on(`astra:window-${name}`, (event) => {
 +    if (!trusted(event)) return;
 +    if (name === 'minimize') mainWindow?.minimize();
-+    if (name === 'maximize') mainWindow?.isMaximized() ? mainWindow.unmaximize() : mainWindow?.maximize();
++    if (name === 'maximize' && pet.mode === 'window') mainWindow?.isMaximized() ? mainWindow.unmaximize() : mainWindow?.maximize();
 +    if (name === 'close') mainWindow?.close();
    });
  }
@@ -18088,7 +18222,8 @@ index 148da79..2a2b841 100644
 +    try { callback({ requestHeaders: { ...details.requestHeaders, Authorization: `Bearer ${readToken('backend.token')}`, Origin: 'http://astra.localhost' } }); }
 +    catch { callback({ cancel: true }); }
    });
-+  mainWindow = new BrowserWindow({ width: 1360, height: 860, minWidth: 900, minHeight: 650, title: 'Astra Companion · AC1', frame: true, show: false, backgroundColor: '#111827', autoHideMenuBar: true,
++  petAnchor = cornerBounds(pet.corner);
++  mainWindow = new BrowserWindow({ ...petAnchor, title: 'Astra Companion · AC1', frame: false, transparent: true, hasShadow: false, resizable: false, show: false, backgroundColor: '#00000000', autoHideMenuBar: true,
 +    webPreferences: { preload: join(__dirname, '../preload/index.js'), sandbox: true, contextIsolation: true, nodeIntegration: false, webSecurity: true, allowRunningInsecureContent: false, spellcheck: false },
 +  });
 +  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -18100,7 +18235,18 @@ index 148da79..2a2b841 100644
 +  mainWindow.webContents.on('did-fail-load', (_event, code, _description, _url, isMainFrame) => { if (isMainFrame) writeStatus({ load_failure: { code }, renderer_loaded: false }); });
 +  mainWindow.webContents.on('render-process-gone', (_event, details) => writeStatus({ load_failure: { reason: details.reason }, ready_to_show: false }));
 +  mainWindow.on('closed', () => { microphoneAllowed = false; writeStatus({ closed: true, ready_to_show: false }); mainWindow = null; });
-+  mainWindow.once('ready-to-show', () => { writeStatus({ ready_to_show: true }); mainWindow?.show(); }); setupIPC();
++  mainWindow.on('move', () => {
++    const bounds = mainWindow?.getBounds?.();
++    if (pet.mode === 'window' && bounds) normalBounds = bounds;
++    if (pet.mode === 'pet' && bounds && petAnchor && lastAppliedBounds && (bounds.x !== lastAppliedBounds.x || bounds.y !== lastAppliedBounds.y)) {
++      petAnchor = clampBounds({ ...petAnchor, x: petAnchor.x + bounds.x - lastAppliedBounds.x, y: petAnchor.y + bounds.y - lastAppliedBounds.y });
++      lastAppliedBounds = bounds;
++    }
++    writeStatus();
++  });
++  const displayChanged = () => { if (pet.mode === 'pet') petAnchor = cornerBounds(pet.corner); applyPresentation(); publishPet(); };
++  screen?.on('display-removed', displayChanged); screen?.on('display-metrics-changed', displayChanged);
++  mainWindow.once('ready-to-show', () => { applyPresentation(); writeStatus({ ready_to_show: true }); mainWindow?.show(); publishPet(); }); setupIPC();
 +  if (process.env.ELECTRON_RENDERER_URL) mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL);
 +  else mainWindow.loadFile(rendererFile);
  });
@@ -18707,10 +18853,10 @@ index c227dbb..cb0ff5c 100644
 -}
 +export {};
 diff --git a/src/preload/index.ts b/src/preload/index.ts
-index f4c5dc8..3007cba 100644
+index f4c5dc8..5d50802 100644
 --- a/src/preload/index.ts
 +++ b/src/preload/index.ts
-@@ -1,97 +1,36 @@
+@@ -1,97 +1,40 @@
 -/* eslint-disable @typescript-eslint/ban-ts-comment */
 -import electron from 'electron';
 -const { contextBridge, ipcRenderer, desktopCapturer } = electron;
@@ -18832,10 +18978,14 @@ index f4c5dc8..3007cba 100644
 +  reportLive2DFrame: (p) => call('live2d-frame', p),
 +  microphoneConsent: (enabled) => call('microphone', enabled), windowMinimize: () => ipcRenderer.send('astra:window-minimize'), windowMaximize: () => ipcRenderer.send('astra:window-maximize'), windowClose: () => ipcRenderer.send('astra:window-close'),
 +  setMode: (mode) => call('mode', mode), onModeChanged: (cb) => subscribe('mode-changed', cb),
++  petState: () => call('pet-state'), setPetChatOpen: (open) => call('pet-chat', open),
++  movePet: (delta) => call('pet-move', delta), snapPet: (corner) => call('pet-snap', corner),
++  setPetPinned: (pinned) => call('pet-pin', pinned), petMenu: () => call('pet-menu'),
++  onPetStateChanged: (cb) => subscribe('pet-state-changed', cb),
 +};
 +const noop = () => {};
 +const api: LegacyAPI = {
-+  setIgnoreMouseEvents: noop, toggleForceIgnoreMouse: noop, onForceIgnoreMouseChanged: () => noop, showContextMenu: noop,
++  setIgnoreMouseEvents: noop, toggleForceIgnoreMouse: noop, onForceIgnoreMouseChanged: () => noop, showContextMenu: () => { void astra.petMenu(); },
 +  onModeChanged: astra.onModeChanged, onMicToggle: () => noop, onInterrupt: () => noop, updateComponentHover: noop,
 +  onToggleInputSubtitle: () => noop, onToggleScrollToResize: () => noop, onSwitchCharacter: () => noop,
 +  setMode: (mode) => { void astra.setMode(mode); }, getConfigFiles: async () => [], updateConfigFiles: noop,
@@ -19171,7 +19321,7 @@ index b0109e3..dfc7fba 100644
  export let s_adapter_instance : LAppAdapter | null | undefined = null;
  
 diff --git a/src/renderer/WebSDK/src/lappdelegate.ts b/src/renderer/WebSDK/src/lappdelegate.ts
-index e30521f..3fe144a 100644
+index e30521f..662a889 100644
 --- a/src/renderer/WebSDK/src/lappdelegate.ts
 +++ b/src/renderer/WebSDK/src/lappdelegate.ts
 @@ -168,7 +168,18 @@ export class LAppDelegate {
@@ -19193,6 +19343,29 @@ index e30521f..3fe144a 100644
        // インスタンスの有無の確認
        // 检查实例是否存在
        if (s_instance == null) {
+@@ -189,7 +200,7 @@ export class LAppDelegate {
+ 
+       // 画面の初期化
+       // 屏幕初始化
+-      gl!.clearColor(0.0, 0.0, 0.0, 1.0);
++      gl!.clearColor(0.0, 0.0, 0.0, 0.0);
+ 
+       // 深度テストを有効化
+       // 启用深度测试
+@@ -201,10 +212,10 @@ export class LAppDelegate {
+ 
+       // カラーバッファや深度バッファをクリアする
+       // 清除颜色缓冲区和深度缓冲区
+-      // gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+-      gl!.clear(gl!.DEPTH_BUFFER_BIT);
+-
+       gl!.clearDepth(1.0);
++      // Clear old model pixels as well as depth: the desktop must remain
++      // visible around an animated transparent character, without trails.
++      gl!.clear(gl!.COLOR_BUFFER_BIT | gl!.DEPTH_BUFFER_BIT);
+ 
+       // 透過設定
+       gl!.enable(gl!.BLEND);
 @@ -212,6 +223,11 @@ export class LAppDelegate {
  
        // 描画更新
@@ -19205,6 +19378,21 @@ index e30521f..3fe144a 100644
  
        // ループのために再帰呼び出し
        // 递归调用以进行循环
+diff --git a/src/renderer/WebSDK/src/lappglmanager.ts b/src/renderer/WebSDK/src/lappglmanager.ts
+index 548c139..3e816b1 100644
+--- a/src/renderer/WebSDK/src/lappglmanager.ts
++++ b/src/renderer/WebSDK/src/lappglmanager.ts
+@@ -47,7 +47,9 @@ export class LAppGlManager {
+       return;
+     }
+ 
+-     gl = canvas.getContext("webgl2");
++     // The desktop remains visible around the model; geometric hit testing
++     // does not require retaining or reading back the GPU drawing buffer.
++     gl = canvas.getContext("webgl2", { alpha: true });
+ 
+      if (!gl) {
+        // gl初期化失敗
 diff --git a/src/renderer/WebSDK/src/lappmodel.ts b/src/renderer/WebSDK/src/lappmodel.ts
 index 00ab2c2..8d71dbf 100644
 --- a/src/renderer/WebSDK/src/lappmodel.ts
@@ -19486,10 +19674,31 @@ index 0000000..400c536
 +}
 +registerProcessor('astra-pcm', AstraPCMProcessor);
 diff --git a/src/renderer/src/App.tsx b/src/renderer/src/App.tsx
-index 9fb874e..9883a7f 100644
+index 9fb874e..3a0139f 100644
 --- a/src/renderer/src/App.tsx
 +++ b/src/renderer/src/App.tsx
-@@ -28,13 +28,15 @@ import "@chatscope/chat-ui-kit-styles/dist/default/styles.min.css";
+@@ -5,7 +5,7 @@ import { useState, useEffect, useRef } from "react";
+ // import Canvas from './components/canvas/canvas'; // Likely unused now
+ import Sidebar from "./components/sidebar/sidebar";
+ import Footer from "./components/footer/footer";
+-import { AiStateProvider } from "./context/ai-state-context";
++import { AiStateProvider, useAiState } from "./context/ai-state-context";
+ import { Live2DConfigProvider } from "./context/live2d-config-context";
+ import { SubtitleProvider } from "./context/subtitle-context";
+ import { BgUrlProvider } from "./context/bgurl-context";
+@@ -18,7 +18,10 @@ import { Toaster } from "./components/ui/toaster";
+ import { VADProvider } from "./context/vad-context";
+ import { Live2D } from "./components/canvas/live2d";
+ import TitleBar from "./components/electron/title-bar";
+-import { InputSubtitle } from "./components/electron/input-subtitle";
++import ChatHistoryPanel from "./components/sidebar/chat-history-panel";
++import { useMicToggle } from "./hooks/utils/use-mic-toggle";
++import { useInterrupt } from "./hooks/utils/use-interrupt";
++import "./pet.css";
+ import { ProactiveSpeakProvider } from "./context/proactive-speak-context";
+ import { ScreenCaptureProvider } from "./context/screen-capture-context";
+ import { GroupProvider } from "./context/group-context";
+@@ -28,131 +31,85 @@ import "@chatscope/chat-ui-kit-styles/dist/default/styles.min.css";
  import Background from "./components/canvas/background";
  import WebSocketStatus from "./components/canvas/ws-status";
  import Subtitle from "./components/canvas/subtitle";
@@ -19500,30 +19709,197 @@ index 9fb874e..9883a7f 100644
    const [showSidebar, setShowSidebar] = useState(true);
    const [isFooterCollapsed, setIsFooterCollapsed] = useState(false);
 -  const { mode } = useMode();
-+  const { mode, setMode } = useMode();
-   const isElectron = window.api !== undefined;
-+  useEffect(() => { void window.astra?.reportRendererReady(); }, []);
+-  const isElectron = window.api !== undefined;
++  const { mode, setMode, chatOpen, setChatOpen, pinned } = useMode();
++  const { handleMicToggle, micOn } = useMicToggle();
++  const { interrupt } = useInterrupt();
++  const { isThinkingSpeaking } = useAiState();
++  const isElectron = Boolean(window.astra);
++  const isPet = mode === "pet";
    const live2dContainerRef = useRef<HTMLDivElement>(null);
- 
+-
++  useEffect(() => { void window.astra?.reportRendererReady(); }, []);
++  useEffect(() => {
++    document.body.dataset.mode = mode;
++    document.body.dataset.petChat = chatOpen ? 'open' : 'closed';
++  }, [mode, chatOpen]);
    useEffect(() => {
-@@ -126,7 +128,7 @@ function AppContent(): JSX.Element {
-               </Box>
-               <Box
-                 position="absolute"
+-    const handleResize = () => {
+-      const vh = window.innerHeight * 0.01;
+-      document.documentElement.style.setProperty("--vh", `${vh}px`);
+-    };
+-    handleResize();
+-    window.addEventListener("resize", handleResize);
+-    return () => window.removeEventListener("resize", handleResize);
++    const update = () => document.documentElement.style.setProperty('--vh', `${window.innerHeight * .01}px`);
++    update();window.addEventListener('resize', update);
++    return () => window.removeEventListener('resize', update);
+   }, []);
+-
+-    
+-  document.documentElement.style.overflow = 'hidden';
+-  document.body.style.overflow = 'hidden';
+-  document.documentElement.style.height = '100%';
+-  document.body.style.height = '100%';
+-  document.documentElement.style.position = 'fixed';
+-  document.body.style.position = 'fixed';
+-  document.documentElement.style.width = '100%';
+-  document.body.style.width = '100%';
+-
+-  // Define base style properties shared across modes/breakpoints
+-  const live2dBaseStyle = {
+-    position: "absolute" as const,
+-    overflow: "hidden",
+-    transition: "all 0.3s ease-in-out", // Optional transition
+-    pointerEvents: "auto" as const,
+-  };
+-
+-  // Define styles specifically for the "window" mode, using responsive syntax
+-  const getResponsiveLive2DWindowStyle = (sidebarVisible: boolean) => ({
+-    ...live2dBaseStyle,
+-    top: isElectron ? "30px" : "0px",
+-    height: `calc(100% - ${isElectron ? "30px" : "0px"})`,
+-    zIndex: 5, // Ensure it's layered correctly below UI but above background
+-    left: {
+-      base: "0px", // Column layout (base): Start from left edge
+-      md: sidebarVisible ? "440px" : "24px", // Row layout (md+): Offset by sidebar width
+-    },
+-    width: {
+-      base: "100%", // Column layout (base): Full width
+-      md: `calc(100% - ${sidebarVisible ? "440px" : "24px"})`, // Row layout (md+): Adjust width based on sidebar
+-    },
+-  });
+-
+-  // Define styles specifically for the "pet" mode
+-  const live2dPetStyle = {
+-    ...live2dBaseStyle,
+-    top: 0, // Override position for pet mode
+-    left: 0,
+-    width: "100vw", // Full viewport
+-    height: "100vh",
+-    zIndex: 15, // Higher zIndex for pet mode overlay
++  const openAssistant = () => {
++    setChatOpen(true);
++    window.dispatchEvent(new CustomEvent('astra-open-assistant'));
+   };
+-
+-  return (
+-    <>
+-      <Box
+-        ref={live2dContainerRef}
+-        // Apply styles conditionally based on mode
+-        // Use the function to get dynamic responsive styles for window mode
+-        {...(mode === "window"
+-          ? getResponsiveLive2DWindowStyle(showSidebar)
+-          : live2dPetStyle)}
+-      >
+-        <Live2D />
+-      </Box>
+-
+-      {/* Conditional Rendering of Window UI */}
+-      {mode === "window" && (
+-        <>
+-          {isElectron && <TitleBar />}
+-          {/* Apply styles by spreading */}
+-          <Flex {...layoutStyles.appContainer}>
+-            <Box
+-              {...layoutStyles.sidebar}
+-              {...(!showSidebar && { width: "24px" })}
+-            >
+-              <Sidebar
+-                isCollapsed={!showSidebar}
+-                onToggle={() => setShowSidebar(!showSidebar)}
+-              />
+-            </Box>
+-            <Box {...layoutStyles.mainContent}>
+-              <Background />
+-              <Box position="absolute" top="20px" left="20px" zIndex={10}>
+-                <WebSocketStatus />
+-              </Box>
+-              <Box
+-                position="absolute"
 -                bottom={isFooterCollapsed ? "39px" : "135px"}
-+                bottom={isFooterCollapsed ? "39px" : "235px"}
-                 left="50%"
-                 transform="translateX(-50%)"
-                 zIndex={10}
-@@ -149,6 +151,8 @@ function AppContent(): JSX.Element {
-         </>
-       )}
+-                left="50%"
+-                transform="translateX(-50%)"
+-                zIndex={10}
+-                width="60%"
+-              >
+-                <Subtitle />
+-              </Box>
+-              <Box
+-                {...layoutStyles.footer}
+-                zIndex={10}
+-                {...(isFooterCollapsed && layoutStyles.collapsedFooter)}
+-              >
+-                <Footer
+-                  isCollapsed={isFooterCollapsed}
+-                  onToggle={() => setIsFooterCollapsed(!isFooterCollapsed)}
+-                />
+-              </Box>
+-            </Box>
+-          </Flex>
+-        </>
+-      )}
+-
+-      {/* Conditional Rendering of Pet Mode UI */}
+-      {mode === "pet" && <InputSubtitle />}
+-    </>
+-  );
++  return <>
++    {/* This instance remains mounted across chat/mode changes: it owns audio/lip sync. */}
++    <Box ref={live2dContainerRef} id="astra-character-stage" position="absolute" overflow="hidden"
++      top={isPet ? 'auto' : isElectron ? '30px' : '0'} bottom={0} right={0}
++      left={isPet ? 'auto' : {base:'0',md:showSidebar ? '440px' : '24px'}}
++      width={isPet ? 'min(320px, 100vw)' : {base:'100%',md:`calc(100% - ${showSidebar ? '440px' : '24px'})`}}
++      height={isPet ? 'min(460px, 100vh)' : `calc(100% - ${isElectron ? '30px' : '0px'})`} zIndex={5}>
++      <Live2D />
++    </Box>
++    {!isPet && <>
++      {isElectron && <TitleBar />}
++      <Flex {...layoutStyles.appContainer}>
++        <Box {...layoutStyles.sidebar} {...(!showSidebar && {width:'24px'})}>
++          <Sidebar isCollapsed={!showSidebar} onToggle={() => setShowSidebar(!showSidebar)} />
++        </Box>
++        <Box {...layoutStyles.mainContent}>
++          <Background />
++          <Box position="absolute" top="20px" left="20px" zIndex={10}><WebSocketStatus /></Box>
++        </Box>
++      </Flex>
++    </>}
++    {isPet && <section className="pet-chat" aria-label="Astra 聊天面板" hidden={!chatOpen}>
++      <header className="pet-chat-header">
++        <div><strong>✦ Astra</strong><span>一起聊聊，也一起把事情做好</span></div>
++        <div className="pet-header-actions">
++          <button onClick={openAssistant} title="权限、记忆与审批">助手中心</button>
++          <button onClick={() => setMode('window')} title="打开完整窗口">窗口</button>
++          <button onClick={() => setChatOpen(false)} aria-label="收起聊天面板">×</button>
++        </div>
++      </header>
++      <div className="pet-chat-connection"><WebSocketStatus /><small>写文件和运行命令仍需逐次确认</small></div>
++      <div className="pet-chat-history"><ChatHistoryPanel /></div>
++      <div className="pet-chat-footer-space" />
++    </section>}
++    {/* Only one Footer/input/microphone controller, retained when the panel is hidden. */}
++    <div className={isPet ? 'astra-footer pet-footer' : 'astra-footer window-footer'}
++      style={{display:isPet && !chatOpen ? 'none' : undefined,
++        ...(!isPet ? {left:showSidebar ? '440px' : '24px',height:isFooterCollapsed ? 24 : 235} : {})}}>
++      <Footer isCollapsed={isPet ? false : isFooterCollapsed} onToggle={() => setIsFooterCollapsed(!isFooterCollapsed)} />
++    </div>
++    <div className={isPet ? 'pet-subtitle' : 'window-subtitle'}
++      style={!isPet ? {left:showSidebar ? '440px' : '24px',bottom:isFooterCollapsed ? 44 : 250} : {}}>
++      {(!isPet || isThinkingSpeaking) && <Subtitle />}
++    </div>
++    {isPet && <div className="pet-controls" aria-label="桌宠控制">
++      <button title={chatOpen ? '收起聊天' : '打开聊天'} aria-label={chatOpen ? '收起聊天' : '打开聊天'} onClick={() => setChatOpen(!chatOpen)}>✦</button>
++      <button className={micOn ? 'recording' : ''} title={micOn ? '结束录音并发送' : '语音输入'} aria-label={micOn ? '结束录音并发送' : '语音输入'} onClick={() => void handleMicToggle()}>{micOn ? '●' : '🎙'}</button>
++      <button title="停止生成、语音和本机命令" aria-label="停止生成、语音和本机命令" onClick={() => interrupt(true,true)}>■</button>
++      <button title={pinned ? '桌宠菜单 · 已置顶' : '桌宠菜单'} aria-label="桌宠菜单" onClick={() => void window.astra?.petMenu()}>⋯</button>
++    </div>}
++    <AstraPanel />
++  </>;
+ }
  
-+      <AstraPanel />
-+      {mode === "pet" && <button style={{position:"fixed",top:12,left:12,zIndex:2000,padding:12,background:"#31476b",color:"white",borderRadius:8}} onClick={() => setMode("window")}>返回普通窗口</button>}
-       {/* Conditional Rendering of Pet Mode UI */}
-       {mode === "pet" && <InputSubtitle />}
-     </>
+ function App(): JSX.Element {
 diff --git a/src/renderer/src/components/astra/astra-panel.css b/src/renderer/src/components/astra/astra-panel.css
 new file mode 100644
 index 0000000..9f850a8
@@ -19535,10 +19911,10 @@ index 0000000..9f850a8
 +.cs-message__text-content{white-space:pre-wrap;overflow-wrap:anywhere}
 diff --git a/src/renderer/src/components/astra/astra-panel.tsx b/src/renderer/src/components/astra/astra-panel.tsx
 new file mode 100644
-index 0000000..a463330
+index 0000000..94c56a1
 --- /dev/null
 +++ b/src/renderer/src/components/astra/astra-panel.tsx
-@@ -0,0 +1,155 @@
+@@ -0,0 +1,157 @@
 +import { useCallback, useEffect, useState } from 'react';
 +import type { AstraState, Result, Row } from '../../../../shared/astra';
 +import { useVAD } from '@/context/vad-context';
@@ -19578,7 +19954,7 @@ index 0000000..a463330
 +  const [topic, setTopic] = useState('Java');
 +  const [answers, setAnswers] = useState<Record<string, string[]>>({});
 +  const { micOn, startMic, stopMic } = useVAD();
-+  const { mode, setMode } = useMode();
++  const { mode, setMode, setChatOpen } = useMode();
 +  const [wsState, setWsState] = useState(wsService.getCurrentState());
 +  const pending = state.approvals.filter((p) => p.status === 'pending');
 +  const generation = useGenerationSession();
@@ -19614,12 +19990,14 @@ index 0000000..a463330
 +    return () => { alive = false; clearInterval(timer); ws.unsubscribe(); };
 +  }, [api,applyCoreState]);
 +  useEffect(() => {
-+    const openMemory = () => {setOpen(true);setTab('记忆');};
++    const openMemory = () => {setOpen(true);setTab('记忆');setChatOpen(true);};
++    const openAssistant = () => {setOpen(true);setChatOpen(true);};
++    window.addEventListener('astra-open-assistant',openAssistant);
 +    window.addEventListener('astra-open-memory',openMemory);
-+    return () => window.removeEventListener('astra-open-memory',openMemory);
-+  }, []);
-+  useEffect(() => {if(generation.candidate){setOpen(true);setTab('记忆');void refresh();}}, [generation.candidate?.proposal_id,generation.candidate?.version,refresh]);
-+  useEffect(() => { if (pending.length) { setOpen(true); setTab('审批'); } }, [pending.map((p) => p.id).join(',')]);
++    return () => {window.removeEventListener('astra-open-memory',openMemory);window.removeEventListener('astra-open-assistant',openAssistant);};
++  }, [setChatOpen]);
++  useEffect(() => {if(generation.candidate){setOpen(true);setTab('记忆');setChatOpen(true);void refresh();}}, [generation.candidate?.proposal_id,generation.candidate?.version,refresh,setChatOpen]);
++  useEffect(() => { if (pending.length) { setOpen(true); setTab('审批'); setChatOpen(true); } }, [pending.map((p) => p.id).join(','),setChatOpen]);
 +  const run = async (promise: Promise<Result>, showDetails = false) => {
 +    setBusy(true); setNotice('处理中…');
 +    try {
@@ -19637,7 +20015,7 @@ index 0000000..a463330
 +  const click = (event: React.MouseEvent, task: () => void) => { if (event.isTrusted && !busy) task(); };
 +  if (!api) return <div className="astra-shell"><span className="astra-launch">权限、待办与记忆中心请使用 Astra 桌面版 · Web 仅提供本机对话</span></div>;
 +  return <div className="astra-shell">
-+    <button className="astra-launch" onClick={() => setOpen(!open)} aria-expanded={open}>✦ Astra 助手 {pending.length > 0 && <b>{pending.length}</b>}</button>
++    <button className="astra-launch" onClick={() => {setOpen(!open);if(!open)setChatOpen(true);}} aria-expanded={open}>✦ Astra 助手 {pending.length > 0 && <b>{pending.length}</b>}</button>
 +    {open && <aside className="astra-panel" aria-label="Astra 助手面板">
 +      <header><div><strong>Astra Companion</strong><small>本机优先 · AC1 · AI 桌面伴侣</small></div><button aria-label="关闭助手面板" onClick={() => setOpen(false)}>×</button></header>
 +      <nav>{names.map((name) => <button key={name} className={tab === name ? 'selected' : ''} onClick={() => setTab(name)}>{name}{name === '审批' && pending.length ? ` ${pending.length}` : ''}</button>)}</nav>
@@ -19658,7 +20036,7 @@ index 0000000..a463330
 +          </section>
 +          <ModelStatus status={backend} />
 +          <section><h3>系统状态</h3><button disabled={busy} onClick={(e) => click(e, () => { void api.systemSnapshot().then((r) => { if (r.ok) setSnapshot(r.data); else setNotice(r.error_code || '查询失败'); }); })}>读取 CPU / 内存 / GPU</button><pre>{pretty(snapshot)}</pre></section>
-+          <section><h3>窗口模式</h3><p>当前：{mode === 'window' ? '普通窗口（稳定）' : '桌宠实验视图'}</p><button onClick={() => setMode(mode === 'window' ? 'pet' : 'window')}>{mode === 'window' ? '尝试桌宠视图' : '返回普通窗口'}</button><small>Wayland 的置顶、全局定位、透明和穿透未作为可用功能。</small></section>
++          <section><h3>窗口模式</h3><p>当前：{mode === 'window' ? '普通窗口（稳定）' : '透明桌宠'}</p><button onClick={() => setMode(mode === 'window' ? 'pet' : 'window')}>{mode === 'window' ? '切换透明桌宠' : '返回普通窗口'}</button><small>桌宠通过应用内 XWayland 兼容运行；点击角色聊天，拖动角色移动，右键打开位置和置顶菜单。</small></section>
 +        </>}
 +        {tab === '权限' && <>
 +          <HostAccessPanel status={state.host_access} />
@@ -19914,7 +20292,7 @@ index 0000000..1b224fd
 +  </section>;
 +}
 diff --git a/src/renderer/src/components/canvas/live2d.tsx b/src/renderer/src/components/canvas/live2d.tsx
-index 8e60caa..901db7c 100644
+index 8e60caa..7442093 100644
 --- a/src/renderer/src/components/canvas/live2d.tsx
 +++ b/src/renderer/src/components/canvas/live2d.tsx
 @@ -45,13 +45,20 @@ export const Live2D = memo(
@@ -19940,6 +20318,25 @@ index 8e60caa..901db7c 100644
        }
      }, [aiState, modelInfo, resetExpression]);
  
+@@ -77,10 +84,6 @@ export const Live2D = memo(
+     //   };
+     // }, [setExpression]);
+ 
+-    const handlePointerDown = (e: React.PointerEvent) => {
+-      handlers.onMouseDown(e);
+-    };
+-
+     const handleContextMenu = (e: React.MouseEvent) => {
+       if (!isPet) {
+         return;
+@@ -105,7 +108,6 @@ export const Live2D = memo(
+           position: "relative",
+           cursor: isDragging ? "grabbing" : "default",
+         }}
+-        onPointerDown={handlePointerDown}
+         onContextMenu={handleContextMenu}
+         {...handlers}
+       >
 diff --git a/src/renderer/src/components/canvas/ws-status.tsx b/src/renderer/src/components/canvas/ws-status.tsx
 index 021ff80..3bc21ef 100644
 --- a/src/renderer/src/components/canvas/ws-status.tsx
@@ -19963,7 +20360,7 @@ index 021ff80..3bc21ef 100644
    );
  });
 diff --git a/src/renderer/src/components/electron/title-bar.tsx b/src/renderer/src/components/electron/title-bar.tsx
-index c79eded..4b4baf2 100644
+index c79eded..4d7fa56 100644
 --- a/src/renderer/src/components/electron/title-bar.tsx
 +++ b/src/renderer/src/components/electron/title-bar.tsx
 @@ -1,93 +1,7 @@
@@ -20060,8 +20457,8 @@ index c79eded..4b4baf2 100644
 +import { Box, Button } from '@chakra-ui/react';
 +export default function TitleBar(): JSX.Element {
 +  return <Box position="fixed" top={0} left={0} width="100vw" height="30px" bg="#172033" color="white" display="flex" alignItems="center" justifyContent="space-between" paddingX={3} zIndex={1000}>
-+    <Box fontSize="12px">✦ Astra Companion · 本机 AI 角色</Box>
-+    <Box display="flex" gap={1}><Button size="xs" onClick={() => window.astra?.windowMinimize()} aria-label="最小化">−</Button><Button size="xs" onClick={() => window.astra?.windowMaximize()} aria-label="最大化或还原">□</Button><Button size="xs" onClick={() => window.astra?.windowClose()} aria-label="退出应用">×</Button></Box>
++    <Box fontSize="12px" flex="1" css={{WebkitAppRegion:"drag"}}>✦ Astra Companion · 本机 AI 角色</Box>
++    <Box display="flex" gap={1} css={{WebkitAppRegion:"no-drag"}}><Button size="xs" onClick={() => window.astra?.windowMinimize()} aria-label="最小化">−</Button><Button size="xs" onClick={() => window.astra?.windowMaximize()} aria-label="最大化或还原">□</Button><Button size="xs" onClick={() => window.astra?.windowClose()} aria-label="退出应用">×</Button></Box>
 +  </Box>;
  }
 -
@@ -20095,7 +20492,7 @@ index 6d4192c..81d6db3 100644
    );
  }
 diff --git a/src/renderer/src/components/footer/footer.tsx b/src/renderer/src/components/footer/footer.tsx
-index 7c05861..21e6c9b 100644
+index 7c05861..98f3797 100644
 --- a/src/renderer/src/components/footer/footer.tsx
 +++ b/src/renderer/src/components/footer/footer.tsx
 @@ -2,15 +2,20 @@
@@ -20153,7 +20550,7 @@ index 7c05861..21e6c9b 100644
          <Textarea
            value={value}
            onChange={onChange}
-@@ -112,6 +112,34 @@ MessageInput.displayName = 'MessageInput';
+@@ -112,12 +112,41 @@ MessageInput.displayName = 'MessageInput';
  
  // Main component
  function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
@@ -20188,13 +20585,20 @@ index 7c05861..21e6c9b 100644
    const {
      inputValue,
      handleInputChange,
-@@ -128,6 +156,14 @@ function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
+     handleKeyPress,
+     handleCompositionStart,
+     handleCompositionEnd,
++    handleSend,
+     handleInterrupt,
+     handleMicToggle,
+     micOn,
+@@ -128,6 +157,14 @@ function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
        <ToggleButton isCollapsed={isCollapsed} onToggle={onToggle} />
  
        <Box pt="0" px="4">
 +        <button role="switch" aria-label="本地语音回复" aria-checked={voiceEnabled} disabled={voiceBusy} style={{fontSize:14,fontWeight:650,minHeight:34,padding:'5px 12px',marginBottom:6,borderRadius:8,border:`1px solid ${voiceEnabled ? '#72d8b4' : '#7a8ca6'}`,background:voiceEnabled ? '#215548' : '#25344b',color:'#f3f6fc'}} onClick={() => void toggleVoice()}>{voiceBusy ? '正在确认核心设置…' : voiceEnabled ? '🔊 本地语音已开启 · 点击静音' : '🔇 本地语音已关闭 · 点击开启'}</button>
 +        {voiceError && <Box role="alert" fontSize="12px" color="#ffbdc5">{voiceError}</Box>}
-+        <Box display="inline-flex" gap="8px" alignItems="center" ml="8px">
++        <Box display="inline-flex" flexWrap="wrap" gap="8px" alignItems="center" ml="8px">
 +          <label>本次发送 <select aria-label="本次生成模式" value={generation.selection} disabled={generationSession.isBusy()} onChange={(e) => {try{generationSession.select(e.target.value as GenerationMode);}catch{toaster.create({title:'此模式当前不可用',type:'error'});}}} style={{background:'#25344b',color:'#f3f6fc',padding:6,borderRadius:6}}><option value="normal">普通</option><option value="deep" disabled={!generation.features.enabled || !generation.features.thinking_enabled}>深入 · 仅本轮</option></select></label>
 +          <button disabled={!window.astra} title={window.astra ? '打开可信记忆管理与摘要预览' : '完整记忆中心请使用Electron普通窗口'} onClick={() => window.dispatchEvent(new Event('astra-open-memory'))} style={{background:'#25344b',padding:6,borderRadius:6,opacity:window.astra ? 1 : .6}}>{window.astra ? '记住这条 / 摘要 / 管理' : '记忆管理请用桌面版'}</button>
 +          <MemoryReferences />
@@ -20203,6 +20607,14 @@ index 7c05861..21e6c9b 100644
          <HStack width="100%" gap={4}>
            <Box>
              <Box mb="1.5">
+@@ -147,6 +184,7 @@ function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
+             onCompositionStart={handleCompositionStart}
+             onCompositionEnd={handleCompositionEnd}
+           />
++          <button className="astra-send-message" aria-label="发送消息" disabled={!inputValue.trim() || generationSession.isBusy()} onClick={() => void handleSend()}>发送</button>
+         </HStack>
+       </Box>
+     </Box>
 diff --git a/src/renderer/src/components/footer/memory-references.tsx b/src/renderer/src/components/footer/memory-references.tsx
 new file mode 100644
 index 0000000..c8d419e
@@ -20565,14 +20977,15 @@ index c5497ac..5f8a923 100644
    const [isLoading, setIsLoading] = useState(DEFAULT_CONFIG.isLoading);
  
 diff --git a/src/renderer/src/context/mode-context.tsx b/src/renderer/src/context/mode-context.tsx
-index 19755a8..b40f2cd 100644
+index 19755a8..0bb0395 100644
 --- a/src/renderer/src/context/mode-context.tsx
 +++ b/src/renderer/src/context/mode-context.tsx
-@@ -1,87 +1,11 @@
+@@ -1,87 +1,19 @@
 -import React, { createContext, useContext, useState, useEffect } from 'react';
 -import { toaster } from '../components/ui/toaster';
 -
-+import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
++import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
++import type { PetState } from '../../../shared/astra';
  export type ModeType = 'window' | 'pet';
 -
 -interface ModeContextType {
@@ -20581,12 +20994,11 @@ index 19755a8..b40f2cd 100644
 -  isElectron: boolean;
 -}
 -
-+interface ModeContextType { mode: ModeType; setMode: (mode: ModeType) => void; isElectron: boolean; }
++interface ModeContextType { mode: ModeType; setMode: (mode: ModeType) => void; isElectron: boolean; chatOpen: boolean; pinned: boolean; setChatOpen: (open: boolean) => void; }
  const ModeContext = createContext<ModeContextType | undefined>(undefined);
 -
 -export const ModeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-+export function ModeProvider({ children }: { children: ReactNode }) {
-   const [mode, setModeState] = useState<ModeType>('window');
+-  const [mode, setModeState] = useState<ModeType>('window');
 -  const isElectron = window.api !== undefined;
 -
 -  const setMode = (newMode: ModeType) => {
@@ -20609,7 +21021,9 @@ index 19755a8..b40f2cd 100644
 -  };
 -
 -  // Listen for mode changes from main process
--  useEffect(() => {
++export function ModeProvider({ children }: { children: ReactNode }) {
++  const [state, setState] = useState<PetState>({mode:window.astra ? 'pet' : 'window',chatOpen:false,pinned:true,corner:'bottom-right'});
+   useEffect(() => {
 -    if (isElectron && window.electron) {
 -      const handlePreModeChange = (_event: any, newMode: ModeType) => {
 -        // Use double requestAnimationFrame to ensure UI is ready
@@ -20660,11 +21074,17 @@ index 19755a8..b40f2cd 100644
 -  return context;
 -}; 
 \ No newline at end of file
-+  useEffect(() => window.astra?.onModeChanged(setModeState), []);
-+  const setMode = (next: ModeType) => { if (window.astra) void window.astra.setMode(next); else if (next === 'window') setModeState(next); };
-+  return <ModeContext.Provider value={{ mode, setMode, isElectron: Boolean(window.astra) }}>{children}</ModeContext.Provider>;
++    const api=window.astra;if(!api)return;
++    let live=true;let notified=false;
++    const unsubscribe=api.onPetStateChanged((next) => {notified=true;if(live)setState(next);});
++    void api.petState().then((result) => {if(live && !notified && result.ok && result.data)setState(result.data);});
++    return () => {live=false;unsubscribe();};
++  }, []);
++  const setMode=useCallback((mode:ModeType) => {if(window.astra)void window.astra.setMode(mode);else if(mode==='window')setState((old) => ({...old,mode}));},[]);
++  const setChatOpen=useCallback((open:boolean) => {if(window.astra)void window.astra.setPetChatOpen(open);},[]);
++  return <ModeContext.Provider value={{...state,setMode,setChatOpen,isElectron:Boolean(window.astra)}}>{children}</ModeContext.Provider>;
 +}
-+export function useMode() { const value = useContext(ModeContext); if (!value) throw new Error('ModeProvider missing'); return value; }
++export function useMode() {const value=useContext(ModeContext);if(!value)throw new Error('ModeProvider missing');return value;}
 diff --git a/src/renderer/src/context/proactive-speak-context.tsx b/src/renderer/src/context/proactive-speak-context.tsx
 index b8c2d87..e84b1d9 100644
 --- a/src/renderer/src/context/proactive-speak-context.tsx
@@ -21446,6 +21866,265 @@ index 727b292..66ca9f7 100644
 +  interface Window { astra?: AstraAPI; api?: LegacyAPI; electron?: { process: { platform: string } }; }
  }
 +export {};
+diff --git a/src/renderer/src/hooks/canvas/use-live2d-model.ts b/src/renderer/src/hooks/canvas/use-live2d-model.ts
+index 8d82060..2465e32 100644
+--- a/src/renderer/src/hooks/canvas/use-live2d-model.ts
++++ b/src/renderer/src/hooks/canvas/use-live2d-model.ts
+@@ -25,6 +25,49 @@ interface Position {
+ const TAP_DURATION_THRESHOLD_MS = 200; // Max duration for a tap
+ const DRAG_DISTANCE_THRESHOLD_PX = 5; // Min distance to be considered a drag
+ 
++/** Hit actual drawable triangles using the renderer's final view/projection/model matrix. */
++export function hitPetModelTriangles(canvas: HTMLCanvasElement, model: any, clientX: number, clientY: number): boolean {
++  const rect = canvas.getBoundingClientRect();
++  if (!rect.width || !rect.height || !canvas.width || !canvas.height) return false;
++  const rx = clientX - rect.left; const ry = clientY - rect.top;
++  if (rx < 0 || ry < 0 || rx >= rect.width || ry >= rect.height) return false;
++  try {
++    const core = model.getModel?.() || model._model;
++    const m = model.getRenderer?.()?.getMvpMatrix?.()?.getArray?.();
++    if (!core || !m || m.length !== 16 || !Array.from(m).every(Number.isFinite)) return false;
++    const opacity = model.getOpacity?.() ?? model._opacity ?? 1;
++    if (!Number.isFinite(opacity) || opacity <= 0) return false;
++    const nx = 2 * rx / rect.width - 1; const ny = 1 - 2 * ry / rect.height;
++    // Vertices lie on z=0. Invert the complete planar MVP, including rotation,
++    // translation, aspect ratio and perspective, instead of the old screen-only
++    // transform. Device pixel ratio cancels in CSS->NDC conversion.
++    const a = m[0] - nx * m[3]; const b = m[4] - nx * m[7]; const c = nx * m[15] - m[12];
++    const d = m[1] - ny * m[3]; const e = m[5] - ny * m[7]; const f = ny * m[15] - m[13];
++    const determinant = a * e - b * d;
++    if (!Number.isFinite(determinant) || Math.abs(determinant) < 1e-12) return false;
++    const x = (c * e - b * f) / determinant; const y = (a * f - c * d) / determinant;
++    if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
++    for (let drawable = 0; drawable < core.getDrawableCount(); drawable += 1) {
++      if (!core.getDrawableDynamicFlagIsVisible(drawable) || core.getDrawableOpacity(drawable) <= 0) continue;
++      const vertices = core.getDrawableVertices(drawable);
++      const indices = core.getDrawableVertexIndices(drawable);
++      for (let triangle = 0; triangle + 2 < indices.length; triangle += 3) {
++        const i = indices[triangle] * 2; const j = indices[triangle + 1] * 2; const k = indices[triangle + 2] * 2;
++        const ax = vertices[i]; const ay = vertices[i + 1]; const bx = vertices[j]; const by = vertices[j + 1];
++        const cx = vertices[k]; const cy = vertices[k + 1];
++        const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
++        if (!Number.isFinite(area) || Math.abs(area) < 1e-12) continue;
++        const u = ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / area;
++        const v = ((x - ax) * (cy - ay) - (y - ay) * (cx - ax)) / area;
++        if (u >= -1e-7 && v >= -1e-7 && u + v <= 1 + 1e-7) return true;
++      }
++    }
++    return false;
++  } catch {
++    return false; // Not-yet-ready or invalid geometry never makes the transparent canvas a button.
++  }
++}
++
+ function parseModelUrl(url: string): { baseUrl: string; modelDir: string; modelFileName: string } {
+   try {
+     const urlObj = new URL(url);
+@@ -100,8 +143,13 @@ export const useLive2DModel = ({
+   const modelStartPos = useRef<Position>({ x: 0, y: 0 }); // Model coordinates at drag start
+   const modelPositionRef = useRef<Position>({ x: 0, y: 0 });
+   const prevModelUrlRef = useRef<string | null>(null);
+-  const isHoveringModelRef = useRef(false);
+-  const electronApi = (window as any).electron;
++  const petGestureRef = useRef({ active: false, moved: false, startX: 0, startY: 0, lastX: 0, lastY: 0 });
++
++  useEffect(() => {
++    petGestureRef.current.active = false;
++    isPotentialTapRef.current = false;
++    setIsDragging(false);
++  }, [isPet]);
+ 
+   // --- State for Tap vs Drag ---
+   const mouseDownTimeRef = useRef<number>(0);
+@@ -203,6 +251,8 @@ export const useLive2DModel = ({
+   }, [getCanvasScale]);
+ 
+   const handleMouseDown = useCallback((e: React.MouseEvent) => {
++    if (e.button !== 0) return;
++    if (isPet) petGestureRef.current.active = false;
+     const adapter = (window as any).getLAppAdapter?.();
+     if (!adapter || !canvasRef.current) return;
+ 
+@@ -211,6 +261,14 @@ export const useLive2DModel = ({
+     if (!view || !model) return;
+ 
+     const canvas = canvasRef.current;
++    if (isPet) {
++      const hit = hitPetModelTriangles(canvas, model, e.clientX, e.clientY);
++      if (hit) {
++        petGestureRef.current = { active: true, moved: false, startX: e.screenX, startY: e.screenY, lastX: e.screenX, lastY: e.screenY };
++        setIsDragging(false);
++      }
++      return;
++    }
+     const rect = canvas.getBoundingClientRect();
+     const x = e.clientX - rect.left; // Screen X relative to canvas
+     const y = e.clientY - rect.top; // Screen Y relative to canvas
+@@ -239,9 +297,28 @@ export const useLive2DModel = ({
+         modelStartPos.current = { x: matrix[12], y: matrix[13] };
+       }
+     }
+-  }, [canvasRef, modelInfo]);
++  }, [canvasRef, modelInfo, isPet]);
+ 
+   const handleMouseMove = useCallback((e: React.MouseEvent) => {
++    if (isPet) {
++      const gesture = petGestureRef.current;
++      if (!gesture.active) return;
++      if (e.buttons === 0) {
++        // Focus transitions may report a passive move between press and release.
++        // Keep an undragged click for mouseup, but never move from that event.
++        if (gesture.moved) { gesture.active = false; setIsDragging(false); }
++        return;
++      }
++      const distance = Math.hypot(e.screenX - gesture.startX, e.screenY - gesture.startY);
++      if (!gesture.moved && distance < DRAG_DISTANCE_THRESHOLD_PX) return;
++      gesture.moved = true;
++      setIsDragging(true);
++      const dx = e.screenX - gesture.lastX;
++      const dy = e.screenY - gesture.lastY;
++      gesture.lastX = e.screenX; gesture.lastY = e.screenY;
++      if (dx || dy) void window.astra?.movePet({ dx, dy });
++      return;
++    }
+     const adapter = (window as any).getLAppAdapter?.();
+     const view = LAppDelegate.getInstance().getView();
+     const model = adapter?.getModel();
+@@ -311,29 +388,19 @@ export const useLive2DModel = ({
+     }
+     // --- End Continue Drag Logic ---
+ 
+-    // --- Pet Hover Logic (Unchanged) ---
+-    if (isPet && !isDragging && !isPotentialTapRef.current && electronApi && adapter && view && model && canvasRef.current) {
+-      const canvas = canvasRef.current;
+-      const rect = canvas.getBoundingClientRect();
+-      const x = e.clientX - rect.left;
+-      const y = e.clientY - rect.top;
+-      const scale = canvas.width / canvas.clientWidth;
+-      const scaledX = x * scale;
+-      const scaledY = y * scale;
+-      const modelX = view._deviceToScreen.transformX(scaledX);
+-      const modelY = view._deviceToScreen.transformY(scaledY);
+-
+-      const currentHitState = model.anyhitTest(modelX, modelY) !== null || model.isHitOnModel(modelX, modelY);
+-
+-      if (currentHitState !== isHoveringModelRef.current) {
+-        isHoveringModelRef.current = currentHitState;
+-        electronApi.ipcRenderer.send('update-component-hover', 'live2d-model', currentHitState);
+-      }
+-    }
+-    // --- End Pet Hover Logic ---
+-  }, [isPet, isDragging, electronApi, canvasRef]);
++  }, [isPet, isDragging, canvasRef]);
+ 
+   const handleMouseUp = useCallback((e: React.MouseEvent) => {
++    if (isPet) {
++      const gesture = petGestureRef.current;
++      // Only a press that started on the model can open chat. A drag never
++      // opens it, including when the cursor returns to the starting point.
++      const openChat = e.button === 0 && gesture.active && !gesture.moved && Math.hypot(e.screenX - gesture.startX, e.screenY - gesture.startY) < DRAG_DISTANCE_THRESHOLD_PX;
++      gesture.active = false;
++      setIsDragging(false);
++      if (openChat) void window.astra?.setPetChatOpen(true);
++      return;
++    }
+     const adapter = (window as any).getLAppAdapter?.();
+     const model = adapter?.getModel();
+     const view = LAppDelegate.getInstance().getView();
+@@ -382,9 +449,18 @@ export const useLive2DModel = ({
+ 
+     // Reset potential tap flag regardless of outcome
+     isPotentialTapRef.current = false;
+-  }, [isDragging, canvasRef, modelInfo]);
++  }, [isPet, isDragging, canvasRef, modelInfo]);
+ 
+   const handleMouseLeave = useCallback(() => {
++    if (isPet) {
++      // Focus/enter/leave transitions can occur during a normal click. Only a
++      // real drag leaving the surface is cancelled; mouseup owns click state.
++      if (petGestureRef.current.moved) {
++        petGestureRef.current.active = false;
++        setIsDragging(false);
++      }
++      return;
++    }
+     if (isDragging) {
+       // If dragging and mouse leaves, treat it like a mouse up to end drag
+       handleMouseUp({} as React.MouseEvent); // Pass a dummy event or adjust handleMouseUp signature
+@@ -393,18 +469,7 @@ export const useLive2DModel = ({
+     if (isPotentialTapRef.current) {
+       isPotentialTapRef.current = false;
+     }
+-    // --- Pet Hover Logic (Unchanged) ---
+-    if (isPet && electronApi && isHoveringModelRef.current) {
+-      isHoveringModelRef.current = false;
+-      electronApi.ipcRenderer.send('update-component-hover', 'live2d-model', false);
+-    }
+-  }, [isPet, isDragging, electronApi, handleMouseUp]);
+-
+-  useEffect(() => {
+-    if (!isPet && electronApi && isHoveringModelRef.current) {
+-      isHoveringModelRef.current = false;
+-    }
+-  }, [isPet, electronApi]);
++  }, [isPet, isDragging, handleMouseUp]);
+ 
+   return {
+     position,
+diff --git a/src/renderer/src/hooks/canvas/use-live2d-resize.ts b/src/renderer/src/hooks/canvas/use-live2d-resize.ts
+index 9f6619e..6493b58 100644
+--- a/src/renderer/src/hooks/canvas/use-live2d-resize.ts
++++ b/src/renderer/src/hooks/canvas/use-live2d-resize.ts
+@@ -5,7 +5,6 @@ import { useEffect, useCallback, RefObject, useRef } from 'react';
+ import { ModelInfo } from '@/context/live2d-config-context';
+ import { LAppDelegate } from '../../../WebSDK/src/lappdelegate';
+ import { LAppLive2DManager } from '../../../WebSDK/src/lapplive2dmanager';
+-import { useMode } from '@/context/mode-context';
+ 
+ // Constants for model scaling behavior
+ const MIN_SCALE = 0.1;
+@@ -48,8 +47,6 @@ export const useLive2DResize = ({
+   modelInfo,
+   showSidebar,
+ }: UseLive2DResizeProps) => {
+-  const { mode } = useMode();
+-  const isPet = mode === 'pet';
+   const animationFrameIdRef = useRef<number | null>(null);
+   const canvasRef = useRef<HTMLCanvasElement>(null);
+   const isResizingRef = useRef<boolean>(false);
+@@ -166,9 +163,9 @@ export const useLive2DResize = ({
+ 
+     try {
+       const containerBounds = containerRef.current?.getBoundingClientRect();
+-      const { width, height } = isPet
+-        ? { width: window.innerWidth, height: window.innerHeight }
+-        : containerBounds || { width: 0, height: 0 };
++      // The pet keeps its own canvas while the chat panel expands beside it.
++      // Using the whole window here stretches the model into the chat panel.
++      const { width, height } = containerBounds || { width: 0, height: 0 };
+ 
+       const lastDimensions = lastContainerDimensionsRef.current;
+       const sidebarChanged = prevSidebarStateRef.current !== showSidebar;
+@@ -183,8 +180,8 @@ export const useLive2DResize = ({
+       lastContainerDimensionsRef.current = { width, height };
+       prevSidebarStateRef.current = showSidebar;
+ 
+-      if (!containerBounds && !isPet) {
+-        console.warn('[Resize] Container bounds not available in window mode.');
++      if (!containerBounds) {
++        console.warn('[Resize] Live2D container bounds not available.');
+       }
+       if (width === 0 || height === 0) {
+         console.warn('[Resize] Width or Height is zero, skipping canvas/delegate update.');
+@@ -209,7 +206,7 @@ export const useLive2DResize = ({
+     } catch (error) {
+       isResizingRef.current = false;
+     }
+-  }, [isPet, containerRef, modelInfo?.kScale, modelInfo?.initialXshift, modelInfo?.initialYshift, showSidebar, beforeResize, canvasRef]);
++  }, [containerRef, modelInfo?.kScale, modelInfo?.initialXshift, modelInfo?.initialYshift, showSidebar, beforeResize, canvasRef]);
+ 
+   // Immediately respond to sidebar state changes
+   useEffect(() => {
 diff --git a/src/renderer/src/hooks/canvas/use-ws-status.ts b/src/renderer/src/hooks/canvas/use-ws-status.ts
 index 766194a..baf1091 100644
 --- a/src/renderer/src/hooks/canvas/use-ws-status.ts
@@ -21481,7 +22160,7 @@ index 766194a..baf1091 100644
    return statusInfo;
  };
 diff --git a/src/renderer/src/hooks/footer/use-footer.ts b/src/renderer/src/hooks/footer/use-footer.ts
-index 34865fa..15fc6c9 100644
+index 34865fa..4fe6046 100644
 --- a/src/renderer/src/hooks/footer/use-footer.ts
 +++ b/src/renderer/src/hooks/footer/use-footer.ts
 @@ -1,11 +1,8 @@
@@ -21496,7 +22175,11 @@ index 34865fa..15fc6c9 100644
  
  export const useFooter = () => {
    const {
-@@ -17,11 +14,8 @@ export const useFooter = () => {
+@@ -14,14 +11,12 @@ export const useFooter = () => {
+     handleKeyPress: handleKey,
+     handleCompositionStart,
+     handleCompositionEnd,
++    handleSend,
    } = useTextInput();
  
    const { interrupt } = useInterrupt();
@@ -21509,7 +22192,7 @@ index 34865fa..15fc6c9 100644
  
    const handleInputChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
      handleChange({ target: { value: e.target.value } } as ChangeEvent<HTMLInputElement>);
-@@ -33,14 +27,7 @@ export const useFooter = () => {
+@@ -33,14 +28,7 @@ export const useFooter = () => {
    };
  
    const handleInterrupt = () => {
@@ -21525,6 +22208,14 @@ index 34865fa..15fc6c9 100644
    };
  
    return {
+@@ -49,6 +37,7 @@ export const useFooter = () => {
+     handleKeyPress,
+     handleCompositionStart,
+     handleCompositionEnd,
++    handleSend,
+     handleInterrupt,
+     handleMicToggle,
+     micOn,
 diff --git a/src/renderer/src/hooks/footer/use-text-input.tsx b/src/renderer/src/hooks/footer/use-text-input.tsx
 index aba9315..acd89f6 100644
 --- a/src/renderer/src/hooks/footer/use-text-input.tsx
@@ -22235,6 +22926,46 @@ index ed32563..b0d1c40 100644
      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
      willChange: 'transform',
      position: 'relative',
+diff --git a/src/renderer/src/pet.css b/src/renderer/src/pet.css
+new file mode 100644
+index 0000000..5ed7690
+--- /dev/null
++++ b/src/renderer/src/pet.css
+@@ -0,0 +1,34 @@
++html, body, #root { width:100%; height:100%; margin:0; overflow:hidden; }
++body[data-mode="pet"] { background:transparent !important; }
++button { -webkit-app-region:no-drag; }
++.pet-chat { position:fixed; left:12px; top:12px; bottom:12px; width:calc(100% - 344px); display:flex; flex-direction:column; overflow:hidden; border:1px solid #5d65846b; border-radius:20px; color:#eef1fa; background:#151b2afa; box-shadow:0 10px 36px #0005; z-index:20; font-family:system-ui,"Noto Sans CJK SC",sans-serif; }
++.pet-chat[hidden] { display:none; }
++.pet-chat-header { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:16px; background:linear-gradient(115deg,#2d2d48,#202c42); }
++.pet-chat-header strong { display:block; font-size:21px; letter-spacing:1px; }
++.pet-chat-header span { display:block; margin-top:3px; color:#bdc6db; font-size:11px; }
++.pet-header-actions { display:flex; gap:5px; }
++.pet-header-actions button { color:#e7eaf8; background:#ffffff0c; border:1px solid #ffffff20; border-radius:8px; padding:5px 9px; cursor:pointer; font-size:12px; }
++.pet-chat-connection { display:flex; align-items:center; justify-content:space-between; padding:8px 12px; gap:8px; }
++.pet-chat-connection small { font-size:10px; color:#a7b4c7; }
++.pet-chat-connection>div { font-size:11px; padding:3px 9px; }
++.pet-chat-history { min-height:0; flex:1; }
++.pet-chat-footer-space { height:250px; flex-shrink:0; }
++.astra-footer { position:fixed; bottom:0; z-index:30; color:white; }
++.window-footer { right:0; }
++.pet-footer { left:13px; bottom:13px; width:calc(100% - 346px); height:250px; overflow:auto; border-radius:0 0 18px 18px; }
++.pet-footer>div>div:first-child { display:none; }
++.pet-footer>div { padding-top:12px; }
++.pet-subtitle { position:fixed; right:16px; bottom:374px; width:288px; z-index:50; pointer-events:none; max-height:78px; overflow:hidden; border-radius:12px; }
++.pet-subtitle p { font-size:13px !important; line-height:1.6 !important; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
++.pet-subtitle>div { padding:8px 12px !important; background:#1b243cdb !important; border-radius:12px !important; }
++.window-subtitle { position:fixed; right:0; margin:auto; width:45%; z-index:10; pointer-events:none; }
++.pet-controls { position:fixed; right:38px; bottom:8px; display:flex; gap:7px; z-index:60; }
++.pet-controls button { width:34px; height:30px; padding:0; color:#f1edff; background:#212b42d9; border:1px solid #a9afce55; border-radius:12px; box-shadow:0 3px 12px #0003; cursor:pointer; font-size:17px; }
++.pet-controls button:hover { background:#4a4a72; }
++.pet-controls button.recording { background:#ab405d; color:#fff; }
++.astra-send-message { flex-shrink:0; min-height:50px; padding:8px 12px; border:0; border-radius:10px; background:#7060c4; color:white; cursor:pointer; }
++.astra-send-message:disabled { opacity:.4; cursor:default; }
++body[data-mode="pet"] .astra-shell { top:22px; right:340px; }
++body[data-mode="pet"] .astra-launch { display:none; }
++body[data-mode="pet"] .astra-panel { height:calc(100vh - 100px); max-width:calc(100vw - 360px); }
++body[data-mode="pet"][data-pet-chat="closed"] .astra-shell { display:none; }
 diff --git a/src/renderer/src/services/websocket-handler.tsx b/src/renderer/src/services/websocket-handler.tsx
 index 5283617..99d3498 100644
 --- a/src/renderer/src/services/websocket-handler.tsx
@@ -22996,10 +23727,10 @@ index 0000000..29de4b1
 +}
 diff --git a/src/shared/astra.ts b/src/shared/astra.ts
 new file mode 100644
-index 0000000..0220c99
+index 0000000..3f02685
 --- /dev/null
 +++ b/src/shared/astra.ts
-@@ -0,0 +1,44 @@
+@@ -0,0 +1,53 @@
 +export type Result<T = any> = { ok: boolean; data?: T; error_code?: string; request_id?: string };
 +export type Row = Record<string, any>;
 +export type HostAccessState = { enabled: boolean; admin_active: boolean; approval_mode: 'per_action' | 'session_auto'; configured_approval_mode?: 'per_action' | 'session_auto'; root_helper_installed?: boolean; running_count?: number | null; error_code?: string; expires_at?: string; };
@@ -23008,6 +23739,8 @@ index 0000000..0220c99
 +export type MemoryFields = { content: string; scope?: MemoryScope; topic_tags?: string[]; expires_at?: string | null };
 +export type ProposalBinding = { proposal_id: string; expected_version: number; content_hash: string };
 +export type Mode = 'window' | 'pet';
++export type PetCorner = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
++export type PetState = { mode: Mode; chatOpen: boolean; pinned: boolean; corner: PetCorner };
 +export interface AstraAPI {
 +  state(): Promise<Result<AstraState>>; backendStatus(): Promise<Result>; systemSnapshot(): Promise<Result>;
 +  grantProject(): Promise<Result>; revokeProject(id: string): Promise<Result>;
@@ -23032,6 +23765,13 @@ index 0000000..0220c99
 +  reportLive2DFrame(p: { width: number; height: number; webgl: boolean }): Promise<Result>;
 +  windowMinimize(): void; windowMaximize(): void; windowClose(): void;
 +  setMode(mode: Mode): Promise<Result>; onModeChanged(callback: (mode: Mode) => void): () => void;
++  petState(): Promise<Result<PetState>>;
++  setPetChatOpen(open: boolean): Promise<Result<PetState>>;
++  movePet(delta: { dx: number; dy: number }): Promise<Result<PetState>>;
++  snapPet(corner: PetCorner): Promise<Result<PetState>>;
++  setPetPinned(pinned: boolean): Promise<Result<PetState>>;
++  petMenu(): Promise<Result>;
++  onPetStateChanged(callback: (state: PetState) => void): () => void;
 +}
 +export interface LegacyAPI {
 +  setIgnoreMouseEvents(ignore: boolean): void; toggleForceIgnoreMouse(): void;
@@ -24461,6 +25201,402 @@ index 0000000..4a3d853
 +  assert.equal(h.output.length, 0); h.processor.port.onmessage({ data: 'flush' });
 +  assert.deepEqual(h.output[0].samples, [0.5, -0.25, 0]); h.processor.port.onmessage({ data: 'flush' });
 +  assert.equal(h.output.filter((entry) => entry.type === 'pcm').length, 1);
++});
+diff --git a/tests/pet-live2d.test.mjs b/tests/pet-live2d.test.mjs
+new file mode 100644
+index 0000000..8e09dd0
+--- /dev/null
++++ b/tests/pet-live2d.test.mjs
+@@ -0,0 +1,220 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync } from 'node:fs';
++import vm from 'node:vm';
++import ts from 'typescript';
++
++function load(file, dependencies, globals = {}) {
++  const exports = {};
++  const code = ts.transpileModule(readFileSync(new URL(file, import.meta.url), 'utf8'), {
++    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
++  }).outputText;
++  vm.runInNewContext(code, { exports, require(name) {
++    assert.ok(name in dependencies, `Unexpected dependency ${name}`); return dependencies[name];
++  }, console, ...globals });
++  return exports;
++}
++
++const react = {
++  useRef: (value) => ({ current: value }), useCallback: (fn) => fn,
++  useEffect() {}, useState: (value) => [value, () => {}],
++};
++
++function interaction(mode = 'pet') {
++  const moved = [], opened = [], taps = [], matrixWrites = [];
++  let hit = true, visible = true, opacity = 1;
++  const matrix = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
++  const core = {
++    getDrawableCount: () => 1, getDrawableDynamicFlagIsVisible: () => visible, getDrawableOpacity: () => opacity,
++    getDrawableVertices: () => new Float32Array([-.95,-.95, .95,-.95, .95,.95, -.95,.95]),
++    getDrawableVertexIndices: () => new Uint16Array([0,1,2, 0,2,3]),
++  };
++  const model = {
++    anyhitTest: () => hit ? 'body' : null, isHitOnModel: () => hit,
++    getModel: () => core, getRenderer: () => ({getMvpMatrix:() => ({getArray:() => matrix})}), getOpacity:() => .6,
++    startTapMotion: (...args) => taps.push(args),
++    _modelMatrix: { getArray: () => Array(16).fill(0), setMatrix: (value) => matrixWrites.push(value) },
++  };
++  const canvas = { width: 640, height: 920, clientWidth: 320,
++    getBoundingClientRect: () => ({ left: 0, top: 0, width: 320, height: 460 }), getContext() {throw new Error('Click must not read a GPU framebuffer');} };
++  const view = { _deviceToScreen: { transformX: (x) => x, transformY: (y) => y } };
++  const hook = load('../src/renderer/src/hooks/canvas/use-live2d-model.ts', {
++    react, '@/context/mode-context': { useMode: () => ({ mode }) },
++    '../../../WebSDK/src/lappdefine': { updateModelConfig() {} },
++    '../../../WebSDK/src/lappdelegate': { LAppDelegate: { getInstance: () => ({ getView: () => view }) } },
++    '@cubismsdksamples/main': { initializeLive2D() {} },
++  }, {
++    window: {
++      getLAppAdapter: () => ({ getModel: () => model }),
++      // Deliberately no raw ipcRenderer: this is the real narrow preload shape.
++      electron: { process: { platform: 'linux' } },
++      astra: { movePet: (delta) => moved.push({ ...delta }), setPetChatOpen: (value) => opened.push(value) },
++    },
++    document: { getElementById: () => canvas },
++    setTimeout: () => 1, clearTimeout() {},
++  }).useLive2DModel({ modelInfo: { pointerInteractive: true, tapMotions: { body: 'fixture' } }, canvasRef: { current: canvas } });
++  const event = (x = 20, y = 20, button = 0) => ({ clientX: x, clientY: y, screenX: x + 1000, screenY: y + 500, button });
++  return { ...hook.handlers, moved, opened, taps, matrixWrites, event,
++    miss: () => {hit = false;visible = false;}, missSdk:() => {hit = false;}, transparent:() => {opacity = 0;} };
++}
++
++test('a model click opens pet chat once without moving the model or requiring raw IPC', () => {
++  const h = interaction();
++  h.onMouseMove(h.event()); // The previous hover path crashed on the narrow preload.
++  h.onMouseDown(h.event()); h.onMouseUp(h.event(22, 21)); h.onMouseUp(h.event(22, 21));
++  assert.deepEqual(h.opened, [true]); assert.deepEqual(h.moved, []); assert.deepEqual(h.matrixWrites, []);
++});
++
++test('transparent canvas space and right-click never open chat', () => {
++  const h = interaction(); h.miss();
++  h.onMouseDown(h.event()); h.onMouseUp(h.event());
++  assert.deepEqual(h.opened, []);
++  const right = interaction(); right.onMouseDown(right.event(20, 20, 2)); right.onMouseUp(right.event(20, 20, 2));
++  assert.deepEqual(right.opened, []);
++});
++
++test('a visible pet triangle still opens chat during model fade when old SDK hit tests miss', () => {
++  const h = interaction(); h.missSdk();
++  h.onMouseDown(h.event(160, 240)); h.onMouseUp(h.event(160, 240));
++  assert.deepEqual(h.opened, [true]);
++  assert.deepEqual(h.moved, []); // The context throws if any GPU readback is attempted.
++});
++
++test('SDK bounding-box hits cannot open the transparent gaps around the rendered pet', () => {
++  const h = interaction(); h.transparent();
++  h.onMouseDown(h.event(40, 240)); h.onMouseUp(h.event(40, 240));
++  assert.deepEqual(h.opened, []);
++});
++
++test('pet drag uses screen deltas after its threshold and never opens chat even after returning', () => {
++  const h = interaction(); h.onMouseDown(h.event());
++  h.onMouseMove(h.event(22, 21)); assert.deepEqual(h.moved, []);
++  h.onMouseMove(h.event(30, 25)); h.onMouseMove(h.event(35, 28)); h.onMouseMove(h.event()); h.onMouseUp(h.event());
++  assert.deepEqual(h.moved, [{ dx: 10, dy: 5 }, { dx: 5, dy: 3 }, { dx: -15, dy: -8 }]);
++  assert.deepEqual(h.opened, []); assert.deepEqual(h.matrixWrites, []);
++});
++
++test('focus-related leave preserves a normal click; leaving a real drag cancels it', () => {
++  const click = interaction(); click.onMouseDown(click.event()); click.onMouseLeave(); click.onMouseUp(click.event());
++  assert.deepEqual(click.opened, [true]);
++  const drag = interaction(); drag.onMouseDown(drag.event()); drag.onMouseMove(drag.event(30,30)); drag.onMouseLeave(); drag.onMouseUp(drag.event());
++  assert.deepEqual(drag.opened, []);
++  const moved = interaction(); moved.onMouseDown(moved.event()); moved.onMouseUp(moved.event(80,80));
++  assert.deepEqual(moved.opened, []);
++});
++
++test('a passive focus move cannot swallow an undragged model click or move the pet', () => {
++  const h = interaction(); h.onMouseDown(h.event());
++  h.onMouseMove({...h.event(9,35),buttons:0});h.onMouseMove({...h.event(50,50),buttons:0});h.onMouseUp(h.event());
++  assert.deepEqual(h.opened, [true]);assert.deepEqual(h.moved, []);
++});
++
++test('a released mouse cancels an existing drag and cannot keep moving or open chat', () => {
++  const h = interaction(); h.onMouseDown(h.event());h.onMouseMove({...h.event(30,30),buttons:1});
++  h.onMouseMove({...h.event(40,40),buttons:0});h.onMouseMove({...h.event(50,50),buttons:0});h.onMouseUp(h.event());
++  assert.deepEqual(h.moved, [{dx:10,dy:10}]);
++  assert.deepEqual(h.opened, []);
++});
++
++test('ordinary window model taps retain their existing motion and do not open pet chat', () => {
++  const h = interaction('window'); h.onMouseDown(h.event()); h.onMouseUp(h.event());
++  assert.equal(h.taps.length, 1); assert.equal(h.taps[0][0], 'body');
++  assert.deepEqual(h.opened, []); assert.deepEqual(h.moved, []);
++});
++
++test('expanded window dimensions cannot stretch the fixed pet canvas', () => {
++  let resized = 0;
++  const window = { innerWidth: 1100, innerHeight: 700, devicePixelRatio: 2 };
++  const hook = load('../src/renderer/src/hooks/canvas/use-live2d-resize.ts', {
++    react,
++    '../../../WebSDK/src/lappdelegate': { LAppDelegate: { getInstance: () => ({ onResize: () => resized++ }) } },
++    '../../../WebSDK/src/lapplive2dmanager': { LAppLive2DManager: { getInstance: () => ({ getModel() {} }) } },
++  }, { window, requestAnimationFrame: () => 1, cancelAnimationFrame() {} }).useLive2DResize({
++    containerRef: { current: { getBoundingClientRect: () => ({ width: 320, height: 460 }) } }, modelInfo: {},
++  });
++  const canvas = { width: 0, height: 0, style: {} }; hook.canvasRef.current = canvas;
++  hook.handleResize(); assert.equal(canvas.width, 640); assert.equal(canvas.height, 920);
++  window.innerWidth = 1500; window.innerHeight = 1000; hook.handleResize();
++  assert.equal(canvas.width, 640); assert.equal(canvas.height, 920); assert.equal(resized, 2);
++});
++
++test('each rendered frame clears color to zero alpha so desktop pixels and previous poses do not remain', () => {
++  const frames = [], pixels = new Set(), colors = [], clearMasks = []; let pose = 0, now = 100;
++  const gl = {
++    COLOR_BUFFER_BIT: 0x4000, DEPTH_BUFFER_BIT: 0x100, DEPTH_TEST: 0xb71, LEQUAL: 0x203, BLEND: 0xbe2,
++    SRC_ALPHA: 0x302, ONE_MINUS_SRC_ALPHA: 0x303,
++    clearColor: (...value) => colors.push(value), clearDepth() {}, enable() {}, depthFunc() {}, blendFunc() {},
++    clear(mask) { clearMasks.push(mask); if (mask & this.COLOR_BUFFER_BIT) pixels.clear(); },
++  };
++  const { LAppDelegate } = load('../src/renderer/WebSDK/src/lappdelegate.ts', {
++    '@framework/live2dcubismframework': { Option: class {}, CubismFramework: {} },
++    './lappdefine': { ENABLE_LIMITED_FRAME_RATE: false },
++    './lapplive2dmanager': { LAppLive2DManager: {} }, './lapppal': { LAppPal: { updateTime() {} } },
++    './lapptexturemanager': { LAppTextureManager: class {} },
++    './lappview': { LAppView: class { render() { pixels.add(++pose); } } }, './lappglmanager': { gl },
++  }, { window: { addEventListener() {} }, performance: { now: () => now }, requestAnimationFrame: (callback) => frames.push(callback) });
++  LAppDelegate.getInstance().run(); assert.deepEqual([...pixels], [1]);
++  now = 200; frames.shift()(); assert.deepEqual([...pixels], [2]);
++  assert.deepEqual(colors, [[0, 0, 0, 0], [0, 0, 0, 0]]);
++  assert.deepEqual(clearMasks, [0x4100, 0x4100]);
++});
++
++test('the actual SDK GL context keeps alpha without retaining GPU buffers for geometric hit testing', () => {
++  let options;
++  const canvas = { getContext(name, value) { assert.equal(name, 'webgl2'); options = value; return {}; } };
++  const { LAppGlManager } = load('../src/renderer/WebSDK/src/lappglmanager.ts', {}, {
++    document: { getElementById: () => canvas }, window: {},
++  });
++  LAppGlManager.getInstance();
++  assert.equal(options.alpha, true); assert.notEqual(options.preserveDrawingBuffer, true);
++});
++
++
++function geometry(matrix, {opacity=1,visible=true,globalOpacity=.5,rect={left:0,top:0,width:320,height:460}}={}) {
++  const core = {
++    getDrawableCount:() => 1, getDrawableDynamicFlagIsVisible:() => visible, getDrawableOpacity:() => opacity,
++    getDrawableVertices:() => new Float32Array([0,0, 1,0, 0,1]),getDrawableVertexIndices:() => new Uint16Array([0,1,2]),
++  };
++  const model={getModel:() => core,getOpacity:() => globalOpacity,getRenderer:() => ({getMvpMatrix:() => ({getArray:() => matrix})})};
++  const canvas={width:640,height:920,getBoundingClientRect:() => rect,getContext(){throw new Error('No GPU readback');}};
++  const {hitPetModelTriangles}=load('../src/renderer/src/hooks/canvas/use-live2d-model.ts',{
++    react,'@/context/mode-context':{},'../../../WebSDK/src/lappdefine':{},'../../../WebSDK/src/lappdelegate':{},'@cubismsdksamples/main':{},
++  },{window:{}});
++  return (x,y) => hitPetModelTriangles(canvas,model,x,y);
++}
++const identity=[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
++
++test('triangle interiors hit but bounding-box empty corners and transparent canvas corners do not',() => {
++  const hit=geometry(identity);
++  assert.equal(hit(192,184),true); // Model(.2,.2), inside triangle.
++  assert.equal(hit(288,46),false); // Model(.8,.8), inside its rectangle but outside triangle.
++  assert.equal(hit(0,0),false);assert.equal(hit(-1,0),false);assert.equal(hit(320,460),false);
++});
++
++test('the final MVP handles portrait aspect, scale, translation and rotation rather than screen-only coordinates',() => {
++  const scale=geometry([.5,0,0,0, 0,.25,0,0, 0,0,1,0, -.2,.1,0,1]);
++  assert.equal(scale(144,195.5),true); // Model(.2,.2) projected to NDC(-.1,.15).
++  assert.equal(scale(192,161),false); // Model(.8,.8), outside triangle despite screen bounding box.
++  const rotated=geometry([0,.5,0,0, -.25,0,0,0, 0,0,1,0, .3,-.2,0,1]);
++  assert.equal(rotated(200,253),true);assert.equal(rotated(176,184),false);
++});
++
++test('planar perspective and a CSS-offset high-DPI canvas map to the same rendered triangles',() => {
++  const perspective=geometry([1,0,0,.25, 0,1,0,-.1, 0,0,1,0, 0,0,0,1]);
++  assert.equal(perspective(191.37254901960785,162.35294117647058),true);
++  const shifted=geometry(identity,{rect:{left:100,top:80,width:320,height:460}});
++  assert.equal(shifted(292,264),true);assert.equal(shifted(388,126),false);
++});
++
++test('partially faded visible triangles remain clickable; invisible, zero-opacity and singular geometry are rejected',() => {
++  assert.equal(geometry(identity,{globalOpacity:.25})(192,184),true);
++  assert.equal(geometry(identity,{globalOpacity:0})(192,184),false);
++  assert.equal(geometry(identity,{opacity:0})(192,184),false);
++  assert.equal(geometry(identity,{visible:false})(192,184),false);
++  assert.equal(geometry(Array(16).fill(0))(192,184),false);
++});
++
++test('the Live2D wrapper has one mouse gesture path rather than duplicate pointer and mouse presses',() => {
++  const source=readFileSync(new URL('../src/renderer/src/components/canvas/live2d.tsx',import.meta.url),'utf8');
++  assert.equal(source.includes('onPointerDown='),false);assert.ok(source.includes('{...handlers}'));
++});
+diff --git a/tests/pet-window.test.mjs b/tests/pet-window.test.mjs
+new file mode 100644
+index 0000000..b3e9caa
+--- /dev/null
++++ b/tests/pet-window.test.mjs
+@@ -0,0 +1,164 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync } from 'node:fs';
++import { EventEmitter } from 'node:events';
++import vm from 'node:vm';
++import ts from 'typescript';
++import { resolve, dirname, sep } from 'node:path';
++import { pathToFileURL } from 'node:url';
++
++async function petHarness() {
++  const handlers = new Map(); const windowEvents = new Map(); const displayEvents = new Map();
++  const network = []; const dialogs = []; const switches = []; const sent = []; const status = [];
++  let window; let menu; let dialogResponse = 0;
++  const area = { x: 0, y: 0, width: 1920, height: 1040 };
++  const core = { approvals: [] };
++  const contents = { id: 8, mainFrame: { url: pathToFileURL(resolve('out/renderer/index.html')).href },
++    send: (...args) => sent.push(args), on: (name, fn) => windowEvents.set(name, fn), setWindowOpenHandler() {} };
++  class Window extends EventEmitter {
++    constructor(options) { super(); this.options = options; this.webContents = contents; this.bounds = { x: options.x, y: options.y, width: options.width, height: options.height }; this.pinned = false; this.loads = 0; window = this; }
++    loadFile() { this.loads++; } loadURL() { this.loads++; } show() { this.shown = true; }
++    close() { this.destroyed = true; this.emit('closed'); } isDestroyed() { return Boolean(this.destroyed); }
++    minimize() {} maximize() { this.maximized = true; }
++    unmaximize() { this.maximized = false; } isMaximized() { return Boolean(this.maximized); }
++    setBackgroundColor(value) { this.background = value; } setResizable(value) { this.resizable = value; }
++    setMinimumSize(width, height) { this.minimum = { width, height }; }
++    getBounds() { if (this.destroyed) throw new Error('Window destroyed'); return { ...this.bounds }; } setBounds(bounds) { this.bounds = { ...bounds }; this.emit('move'); }
++    setAlwaysOnTop(value) { this.pinned = value; } isAlwaysOnTop() { return this.pinned; }
++    getNativeWindowHandle() { const handle = Buffer.alloc(4); handle.writeUInt32LE(1234); return handle; }
++  }
++  const electron = {
++    app: { whenReady: () => Promise.resolve(), setName() {}, on() {}, quit() { window.quit = true; }, commandLine: { appendSwitch: (...args) => switches.push(args) } },
++    BrowserWindow: Window, Menu: { buildFromTemplate(template) { menu = template; return { popup() {} }; } },
++    screen: { getPrimaryDisplay: () => ({ workArea: area }), getDisplayMatching: () => ({ workArea: area }), on: (name, callback) => displayEvents.set(name, callback) },
++    dialog: { async showMessageBox(_parent, options) { dialogs.push(options); return { response: dialogResponse }; } },
++    ipcMain: { handle(name, callback) { handlers.set(name, callback); }, on(name, callback) { windowEvents.set(name, callback); } },
++    session: { defaultSession: { setPermissionRequestHandler(fn) { windowEvents.set('permission', fn); }, setPermissionCheckHandler() {}, setDisplayMediaRequestHandler() {}, webRequest: { onBeforeRequest() {}, onBeforeSendHeaders() {} } } },
++  };
++  const requireMock = (name) => {
++    if (name === 'electron') return electron;
++    if (name === 'node:fs') return { statSync: () => ({ isFile: () => true, uid: 1000, mode: 0o100600, size: 48 }), readFileSync: () => 'fixture_token_only_for_tests_012345678901234567890', mkdirSync() {}, renameSync() {}, writeFileSync(_path, data) { status.push(JSON.parse(data)); } };
++    if (name === 'node:path') return { join: (...parts) => resolve(...parts), dirname, sep };
++    if (name === 'node:url') return { fileURLToPath: (url) => decodeURIComponent(url.pathname) };
++    if (name === 'node:http') return { request(options, callback) {
++      const request = new EventEmitter(); let body = ''; request.write = (part) => { body += part; };
++      request.setTimeout = () => request; request.destroy = (error) => request.emit('error', error);
++      request.end = () => { network.push({ options, body: body ? JSON.parse(body) : null }); const response = new EventEmitter(); response.statusCode = 200; callback(response);
++        queueMicrotask(() => { response.emit('data', Buffer.from(JSON.stringify(options.path === '/api/state' ? { ok: true, data: core } : { ok: true, data: {} }))); response.emit('end'); }); };
++      return request;
++    } };
++    throw new Error(`Unexpected dependency ${name}`);
++  };
++  const source = readFileSync(new URL('../src/main/index.ts', import.meta.url), 'utf8');
++  const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
++  vm.runInNewContext(js, { require: requireMock, exports: {}, process: { platform: 'linux', env: { DISPLAY: ':99' }, getuid: () => 1000, pid: 999 }, Buffer, URL, __dirname: resolve('out/main'), queueMicrotask, setInterval: () => ({ unref() {} }) });
++  await new Promise((resolve) => setImmediate(resolve)); window.emit('ready-to-show');
++  const trusted = { sender: contents, senderFrame: contents.mainFrame };
++  return { window, handlers, network, dialogs, switches, sent, status, core, area, displayEvents, windowEvents,
++    invoke: (name, ...args) => handlers.get('astra:' + name)(trusted, ...args),
++    respond(value) { dialogResponse = value; }, get menu() { return menu; } };
++}
++
++test('pet starts transparent and frameless in the primary work-area corner with app-local X11', async () => {
++  const h = await petHarness(); const options = h.window.options;
++  assert.equal(options.transparent, true); assert.equal(options.frame, false); assert.equal(options.hasShadow, false);
++  assert.equal(options.resizable, false); assert.equal(options.backgroundColor, '#00000000');
++  assert.deepEqual(h.switches[0], ['ozone-platform', 'x11']);
++  assert.deepEqual(h.window.bounds, { width: 320, height: 460, x: 1584, y: 564 });
++  assert.equal(h.window.pinned, true); assert.equal(h.window.shown, true);
++  assert.equal(h.status.at(-1).pet.native_window_id, 1234);
++  assert.equal(h.status.at(-1).pet.actual_bounds.x, 1584);
++  assert.equal(h.status.at(-1).pet.click_through, false);
++});
++
++test('opening and collapsing chat keeps the same renderer/session and character bottom-right position', async () => {
++  const h = await petHarness(); const before = { ...h.window.bounds }; const contents = h.window.webContents;
++  let state = await h.invoke('pet-chat', true); assert.equal(state.data.chatOpen, true);
++  assert.equal(h.window.bounds.width, 1020); assert.equal(h.window.bounds.height, 720);
++  assert.equal(h.window.bounds.x + h.window.bounds.width, before.x + before.width);
++  assert.equal(h.window.bounds.y + h.window.bounds.height, before.y + before.height);
++  state = await h.invoke('pet-chat', false); assert.equal(state.data.chatOpen, false);
++  assert.deepEqual(h.window.bounds, before); assert.equal(h.window.webContents, contents); assert.equal(h.window.loads, 1);
++  assert.equal(h.network.length, 0); assert.equal(h.dialogs.length, 0);
++});
++
++test('dragging is bounded, supports negative display origins, and remembered when chat closes', async () => {
++  const h = await petHarness(); h.area.x = -1920; await h.invoke('pet-snap', 'bottom-left');
++  await h.invoke('pet-move', { dx: -2000, dy: 2000 });
++  assert.equal(h.window.bounds.x, -1920); assert.equal(h.window.bounds.y, 580);
++  const moved = { ...h.window.bounds }; await h.invoke('pet-chat', true); await h.invoke('pet-chat', false);
++  assert.deepEqual(h.window.bounds, moved);
++  assert.equal(h.window.bounds.x >= h.area.x, true);
++});
++
++test('geometry payloads cannot supply arbitrary rectangles, paths or non-finite movement', async () => {
++  const h = await petHarness(); const before = { ...h.window.bounds };
++  for (const input of [{ dx: NaN, dy: 0 }, { dx: Infinity, dy: 0 }, { dx: 2001, dy: 0 }, { dx: '1', dy: 0 }, { dx: 1 }, { dx: 1, dy: 2, command: 'id' }, null, []]) {
++    assert.equal((await h.invoke('pet-move', input)).error_code, 'INVALID_PARAMS');
++  }
++  assert.equal((await h.invoke('pet-snap', '/etc')).error_code, 'INVALID_PARAMS');
++  assert.equal((await h.invoke('pet-chat', { open: true })).error_code, 'INVALID_PARAMS');
++  assert.equal((await h.invoke('pet-pin', 'true')).error_code, 'INVALID_PARAMS');
++  assert.equal((await h.invoke('pet-menu', { command: 'id' })).error_code, 'INVALID_PARAMS');
++  assert.deepEqual(h.window.bounds, before); assert.equal(h.network.length, 0);
++});
++
++test('dragging an expanded left-corner panel starts from its displayed bounds', async () => {
++  const h = await petHarness(); await h.invoke('pet-snap', 'top-left'); await h.invoke('pet-chat', true);
++  const displayed = { ...h.window.bounds }; await h.invoke('pet-move', { dx: 50, dy: 20 });
++  assert.equal(h.window.bounds.x, displayed.x + 50); assert.equal(h.window.bounds.y, displayed.y + 20);
++  const right = h.window.bounds.x + h.window.bounds.width;
++  await h.invoke('pet-chat', false); assert.equal(h.window.bounds.x + h.window.bounds.width, right);
++});
++
++test('all presentation IPC still rejects subframes and foreign renderers', async () => {
++  const h = await petHarness();
++  for (const name of ['pet-state','pet-chat','pet-move','pet-snap','pet-pin','pet-menu']) {
++    const result = await h.handlers.get('astra:' + name)({ sender: h.window.webContents, senderFrame: { url: h.window.webContents.mainFrame.url } });
++    assert.equal(result.error_code, 'UNTRUSTED_SENDER');
++  }
++  assert.equal(h.network.length, 0);
++});
++
++test('ordinary window mode restores room for existing controls without replacing the renderer', async () => {
++  const h = await petHarness(); const contents = h.window.webContents;
++  const ordinary = await h.invoke('mode', 'window'); assert.equal(ordinary.data.mode, 'window');
++  assert.equal(h.window.bounds.width, 1360); assert.equal(h.window.bounds.height, 860);
++  assert.equal(h.window.resizable, true); assert.equal(h.window.pinned, false); assert.equal(h.window.background, '#111827');
++  await h.invoke('mode', 'pet'); assert.equal(h.window.bounds.width, 320); assert.equal(h.window.resizable, false);
++  assert.equal(h.window.webContents, contents); assert.equal(h.window.loads, 1); assert.equal(h.dialogs.length, 0);
++});
++
++test('menu offers chat, normal window, corner positioning, pinning and explicit exit', async () => {
++  const h = await petHarness(); await h.invoke('pet-menu');
++  h.menu.find((item) => item.label === '打开聊天面板').click(); assert.equal((await h.invoke('pet-state')).data.chatOpen, true);
++  await h.invoke('pet-menu'); h.menu.find((item) => item.label === '桌宠置顶').click(); assert.equal(h.window.pinned, false);
++  h.menu.find((item) => item.label === '放在角落').submenu[3].click();
++  await h.invoke('pet-chat', false); assert.equal(h.window.bounds.x, 16); assert.equal(h.window.bounds.y, 16);
++  h.menu.find((item) => item.label === '退出 Astra').click(); assert.equal(h.window.quit, true);
++});
++
++test('a removed display and small work area cannot strand the pet off-screen', async () => {
++  const h = await petHarness(); h.area.width = 280; h.area.height = 400;
++  h.displayEvents.get('display-removed')(); await h.invoke('pet-chat', true);
++  const bounds = h.window.bounds; assert.equal(bounds.width <= 280, true); assert.equal(bounds.height <= 400, true);
++  assert.equal(bounds.x >= 0 && bounds.y >= 0, true); assert.equal(bounds.x + bounds.width <= 280, true);
++});
++
++test('pet mode retains microphone consent and per-action native denial defaults', async () => {
++  const h = await petHarness(); let granted;
++  h.windowEvents.get('permission')(h.window.webContents, 'media', (value) => { granted = value; }, { mediaTypes: ['audio'] });
++  assert.equal(granted, false); h.respond(1); await h.invoke('microphone', true);
++  await h.invoke('pet-chat', true); h.windowEvents.get('permission')(h.window.webContents, 'media', (value) => { granted = value; }, { mediaTypes: ['audio'] });
++  assert.equal(granted, true);
++  h.core.approvals = [{ id: 'host-1', status: 'pending', action: 'host.exec', params_hash: 'hash-1', params: { command: 'id', as_root: true, timeout_seconds: 5 } }];
++  h.respond(0); await h.invoke('approval-resolve', 'host-1', true, 'hash-1');
++  assert.equal(h.dialogs.at(-1).defaultId, 0); assert.equal(h.network.at(-1).body.params.approve, false);
++  assert.equal(h.network.at(-1).body.params.params_hash, 'hash-1');
++});
++
++test('closing the native window records closed status without touching destroyed handles', async () => {
++  const h = await petHarness(); assert.doesNotThrow(() => h.window.close());
++  assert.equal(h.status.at(-1).closed, true); assert.equal(h.status.at(-1).ready_to_show, false);
++  assert.equal(h.status.at(-1).pet.always_on_top, false);
 +});
 diff --git a/tests/security.test.mjs b/tests/security.test.mjs
 new file mode 100644

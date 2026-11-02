@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "desktop_pid": 15186,
+  "audio": {
+    "stage": "ended",
+    "code": "OK",
+    "enabled": true,
+    "updated_at": "2026-11-02T10:37:02.034Z",
+    "lip_ready": true,
+    "duration_ms": 2276,
+    "last_playing_at": "2026-11-02T10:36:59.676Z",
+    "playing_count": 3,
+    "last_ended_at": "2026-11-02T10:37:02.034Z"
+  },
+  "scope": "Actual native DOM playing/ended and SDK WAV lip readiness during the user-confirmed desktop test. CPU ASR/TTS implementation retained; physical microphone was not retested."
+}

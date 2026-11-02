@@ -1,0 +1,33 @@
+{
+  "command": "bash scripts/test.sh",
+  "exit_code": 0,
+  "passed": 491,
+  "failed": 0,
+  "skipped": 0,
+  "groups": [
+    57,
+    57,
+    30,
+    72,
+    37,
+    12,
+    18,
+    16,
+    8,
+    20,
+    16,
+    2,
+    5,
+    2,
+    12,
+    18,
+    10,
+    5,
+    94
+  ],
+  "typecheck": "passed",
+  "desktop_passed": 94,
+  "previous_regression": 458,
+  "new_desktop_tests": 28,
+  "desktop_compat_tests": 5
+}

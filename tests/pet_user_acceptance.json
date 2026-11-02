@@ -1,0 +1,14 @@
+{
+  "status": "USER_CONFIRMED",
+  "timestamp_utc": "2026-11-02T10:37:50.331267+00:00",
+  "question": "Click the corner character, type hello and send; check enabled local voice and lip motion.",
+  "user_answer": "点击、文字和语音口型都正常",
+  "confirmed": [
+    "native_character_click_opens_chat",
+    "native_text_chat",
+    "audible_voice_reply",
+    "visible_lip_motion"
+  ],
+  "physical_microphone_retested": false,
+  "scope": "User reported actual native mouse, text, speaker and mouth-motion success after the startup and click fixes; this is separate from automated screenshot and audio diagnostics."
+}

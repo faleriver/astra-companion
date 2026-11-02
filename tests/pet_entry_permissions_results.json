@@ -1,0 +1,106 @@
+{
+  "passed": true,
+  "timestamp_utc": "2026-11-02T10:40:53.709420+00:00",
+  "entry_launch_command": "aa-exec -p unconfined -- gtk-launch astra-companion.desktop",
+  "main_apparmor_label": "astra-companion-electron (unconfined)",
+  "native": {
+    "mode": "pet",
+    "chatOpen": false,
+    "pinned": true,
+    "corner": "bottom-right",
+    "requested_window_backend": "x11",
+    "transparent_window": true,
+    "transparency_requested": true,
+    "click_through": false,
+    "always_on_top": true,
+    "native_window_id": 37748739,
+    "requested_bounds": {
+      "width": 320,
+      "height": 460,
+      "x": 1584,
+      "y": 724
+    },
+    "actual_bounds": {
+      "x": 1584,
+      "y": 724,
+      "width": 320,
+      "height": 460
+    }
+  },
+  "owned_Electron_processes": [
+    {
+      "pid": 16232,
+      "uid": 1000,
+      "seccomp": 0,
+      "no_new_privs": 0
+    },
+    {
+      "pid": 16235,
+      "uid": 1000,
+      "seccomp": 0,
+      "no_new_privs": 1
+    },
+    {
+      "pid": 16236,
+      "uid": 1000,
+      "seccomp": 0,
+      "no_new_privs": 1
+    },
+    {
+      "pid": 16238,
+      "uid": 1000,
+      "seccomp": 0,
+      "no_new_privs": 1
+    },
+    {
+      "pid": 16269,
+      "uid": 1000,
+      "seccomp": 2,
+      "no_new_privs": 1
+    },
+    {
+      "pid": 16271,
+      "uid": 1000,
+      "seccomp": 0,
+      "no_new_privs": 0
+    },
+    {
+      "pid": 16275,
+      "uid": 1000,
+      "seccomp": 2,
+      "no_new_privs": 1
+    },
+    {
+      "pid": 16306,
+      "uid": 1000,
+      "seccomp": 2,
+      "no_new_privs": 1
+    }
+  ],
+  "apparmor_profile": "/etc/apparmor.d/astra-companion-electron",
+  "apparmor_profile_sha256": "24db22e65417bc6e0c3a5c7c29277c1eb57755398f932b5fc7db215d86db077a",
+  "global_userns_restriction": "1",
+  "capture_diagnostics_enabled": false,
+  "host_access": {
+    "enabled": true,
+    "admin_active": false,
+    "admin_session_id": null,
+    "approval_mode": "per_action",
+    "configured_approval_mode": "per_action",
+    "broker_installed": true,
+    "root_helper_installed": true,
+    "running_user_commands": 0,
+    "scope": "all_absolute_local_paths",
+    "root_running_count": 0,
+    "running_count": 0,
+    "user_uid": 1000,
+    "root_uid": 0
+  },
+  "settings": {
+    "enable_memory": false,
+    "voice_enabled": true,
+    "cloud_enabled": false,
+    "allow_project_content_to_cloud": false
+  },
+  "scope": "Final normal desktop entry after removing diagnostic capture. Real own sandboxed children Seccomp=2/NoNewPrivs=1, all GUI/LLM processes remain ordinary user. No no-sandbox/setuid installation/global sysctl modification."
+}

@@ -4,6 +4,12 @@ Core settings, grants and data are actually stored in its local SQLite database,
 not in an unused illustrative YAML file. Change ordinary settings through the
 desktop assistant panel. Cloud settings are rejected in this version.
 
+The desktop defaults to a transparent corner pet with expandable chat. Linux
+passes `--ozone-platform=x11` only to this Electron process. Ubuntu's exact-path
+AppArmor userns compatibility profile is installed separately through
+`scripts/install-desktop-compat.py --apply`; no global sysctl is disabled.
+See [PET_MODE.md](PET_MODE.md) for controls, normal-window fallback and removal.
+
 Full-host access is separately controlled by `config/host-access.json`, currently
 `enabled:true`, `approval_mode:"per_action"` under explicit user authorization.
 Writes and commands always require individual native confirmation. The root

@@ -66,7 +66,10 @@ def commands(name):
     if name == 'backend':
         return [str(UV), 'run', '--no-sync', '--python', '3.12', 'run_server.py'], ROOT / 'upstream/Open-LLM-VTuber'
     if name == 'desktop':
-        return [str(ROOT / 'apps/desktop/node_modules/.bin/electron'), '.'], ROOT / 'apps/desktop'
+        # Ozone is initialized before main JS on recent Electron builds. Pass
+        # the app-only compatibility choice on argv, not only appendSwitch.
+        flags = ['--ozone-platform=x11'] if os.environ.get('DISPLAY') else []
+        return [str(ROOT / 'apps/desktop/node_modules/.bin/electron'), *flags, '.'], ROOT / 'apps/desktop'
     raise ValueError(name)
 
 def start_ticks(pid):

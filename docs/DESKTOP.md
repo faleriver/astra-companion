@@ -5,14 +5,19 @@ The desktop is a tracked fork of Open-LLM-VTuber-Web v1.2.1, upstream commit
 named `astra-companion`; version 1.2.1 records its upstream baseline. This is a
 personal local deployment, not an upstream release.
 
+The current default is the transparent corner pet with expandable shared chat;
+see [PET_MODE.md](PET_MODE.md) for current behavior, Ubuntu startup compatibility
+and final native acceptance. Original AC1 implementation details below are the
+historical baseline where they describe the former experimental pet view.
+
 ## Running and building
 
 Start the AC1 Core, backend and Ollama using the project launcher described in
 README. To open the already-built desktop from source:
 
 ```bash
-cd /home/s/Projects/astra-companion/apps/desktop
-npm start
+cd /home/s/Projects/astra-companion
+python3 scripts/ac1.py start desktop
 ```
 
 The desktop needs the same user's `$XDG_RUNTIME_DIR/astra-companion` credentials
@@ -20,6 +25,7 @@ as the running Core/backend. The Linux client installer does not bundle the
 separate Core, model, ASR/TTS weights or backend. No login autostart is enabled.
 
 ```bash
+cd /home/s/Projects/astra-companion/apps/desktop
 npm ci
 npm run typecheck
 npm test

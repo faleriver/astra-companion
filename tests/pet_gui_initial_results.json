@@ -1,0 +1,79 @@
+{
+  "passed": true,
+  "scope": "Native X11 XSendEvent only to the owned renderer; real capturePage alpha; no physical human verification, no production commands/writes approved.",
+  "records": [
+    {
+      "case": "real_X11_32bit_above",
+      "passed": true,
+      "xprop": "_NET_WM_STATE(ATOM) = _NET_WM_STATE_ABOVE, _NET_WM_STATE_FOCUSED",
+      "pet": {
+        "mode": "pet",
+        "chatOpen": false,
+        "pinned": true,
+        "corner": "bottom-right",
+        "requested_window_backend": "x11",
+        "transparent_window": true,
+        "transparency_requested": true,
+        "click_through": false,
+        "always_on_top": true,
+        "native_window_id": 25165827,
+        "requested_bounds": {
+          "width": 320,
+          "height": 460,
+          "x": 1584,
+          "y": 724
+        },
+        "actual_bounds": {
+          "x": 1584,
+          "y": 724,
+          "width": 320,
+          "height": 460
+        }
+      }
+    },
+    {
+      "case": "collapsed_transparent_character",
+      "passed": true,
+      "file": "tests/pet_collapsed_initial.png",
+      "size": [
+        640,
+        920
+      ],
+      "transparent_pixels": 496877,
+      "opaque_pixels": 60365
+    },
+    {
+      "case": "transparent_space_not_clickable_as_character",
+      "passed": true
+    },
+    {
+      "case": "visible_character_opens_same_session_chat",
+      "passed": true,
+      "file": "tests/pet_expanded_initial.png",
+      "size": [
+        2040,
+        1440
+      ],
+      "transparent_pixels": 799253,
+      "opaque_pixels": 1829538
+    },
+    {
+      "case": "drag_moves_window_without_opening_chat",
+      "passed": true,
+      "before": {
+        "x": 1584,
+        "y": 724,
+        "width": 320,
+        "height": 460
+      },
+      "after": {
+        "x": 1564,
+        "y": 714,
+        "width": 320,
+        "height": 460
+      }
+    }
+  ],
+  "pid": 37443,
+  "phase": "initial alpha-readback prototype; later user reported failure; superseded by final MVP hit testing and exact-path startup compatibility."
+}

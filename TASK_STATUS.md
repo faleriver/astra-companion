@@ -3,11 +3,30 @@
 Implementation started 2026-11-01, Asia/Shanghai. User authorized installation and
 local implementation. NVIDIA/system Python/proxy/desktop configuration retained.
 
+## Current desktop pet — transparent corner character, shared chat accepted
+
+2026-11-02: original desktop entry defaults to a 320x460 transparent corner pet.
+Character click expands chat in the same session; drag moves the window; menu
+offers corners, pinning, normal-window fallback and exit. Native voice, CPU ASR/TTS,
+Thinking, memory and per-action permission mechanisms are retained. Pending host
+operations auto-expand the approval panel and remain unexecuted until approved.
+
+Final 491 regressions pass with no failures/skips (94 desktop, 5 compatibility).
+Actual alpha/X11/drag checks pass. User confirmed native click, text, audible
+voice and mouth motion; real audio diagnostics agree. The first failed user
+check is retained as a reason for the later startup and interaction fixes.
+An exact-executable AppArmor userns profile permits the normal Ubuntu entry to
+start Chromium's sandbox; global restrictions and GNOME Wayland are retained.
+See [PET_MODE.md](docs/PET_MODE.md) for evidence and controls. Temporary capture
+diagnostics are disabled for final normal use. Existing model accuracy limits
+remain, and historical binary packages were not rebuilt in this increment.
+
 ## Current host access — full paths and root, per-action confirmation
 
 2026-11-02: user explicitly authorized full host/root access and selected native
 confirmation for every file write and command. The independent root-owned helper
-is installed and the current Core-bound administrator session is active. GUI,
+is installed and administrator sessions follow the current Core lifetime; a
+reboot requires reopening the session in native permissions. GUI,
 model, speech and Core remain UID1000; host tools can explicitly request UID0.
 Model tools cannot start the root session or approve themselves. Existing scoped
 project tools, memory consent, Thinking, speech and expression fixes are retained.

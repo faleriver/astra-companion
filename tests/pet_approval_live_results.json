@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "timestamp_utc": "2026-11-02T10:37:50.331123+00:00",
+  "case": "pending_host_operation_expands_native_pet_panel_without_execution",
+  "initial_chat_open": false,
+  "expanded_on_pending": true,
+  "request_id": "05eaf76e41c44ed3aabebb8df734d3b1",
+  "pending_before_denial": true,
+  "final_status": "denied",
+  "command_approved": false,
+  "command_executed": false,
+  "approval_mode": "per_action",
+  "settings_preserved": true,
+  "settings": {
+    "enable_memory": false,
+    "voice_enabled": true,
+    "cloud_enabled": false,
+    "allow_project_content_to_cloud": false
+  },
+  "scope": "One synthetic id proposal on production Core, explicitly denied; no command execution. Native per-action confirmation separately covered by 94 desktop regressions."
+}
