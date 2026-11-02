@@ -3,6 +3,24 @@
 Implementation started 2026-11-01, Asia/Shanghai. User authorized installation and
 local implementation. NVIDIA/system Python/proxy/desktop configuration retained.
 
+## Current product controls — memory, permissions and settings
+
+2026-11-02: unified Settings & Activity, saved/pending memory views, search,
+readable sources, advanced metadata, native approval cards and true receipts.
+Per-chat use/proposal preferences are enforced by the backend and authoritative
+ACKs; a pending/failed policy blocks text/audio submission. Policy changes stop
+the old turn and clear old model context while retaining visible chat. Reconnect
+reapplies in-RAM preferences; explicit new chats reset them, without changing
+global consent. Settings drafts survive tab/close in RAM. Offline/unknown states
+do not masquerade as success or disabled authority.
+
+534 regressions, 7 authenticated live backend protocol checks, typechecks and
+Electron/Web builds pass. Actual own-window captures verify settings, memory,
+access scope and a pending command card. The synthetic command was denied, never
+executed. Global memory remains off, full-host access/per-action approvals and
+Gemma/CPU speech/Live2D remain. No new model-quality or physical audio acceptance
+claim; installation packages are not rebuilt. See [PRODUCT_UX.md](docs/PRODUCT_UX.md).
+
 ## Current desktop pet — transparent corner character, shared chat accepted
 
 2026-11-02: original desktop entry defaults to a 320x460 transparent corner pet.

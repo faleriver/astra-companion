@@ -80,7 +80,8 @@ class MT1State(unittest.TestCase):
             await handler._reset_current_transcript(ws,'fixture')
             self.assertEqual(context._ac1_transcript,[]);self.assertEqual(context.agent_engine._memory,[])
             with self.assertRaisesRegex(Exception,'TRANSCRIPT_SELECTION_EXPIRED'):transcript.selection(context,['old-id'])
-            self.assertEqual(ws.send_json.await_args.args[0]['type'],'transcript-reset')
+            self.assertEqual(ws.send_json.await_args_list[0].args[0]['type'],'transcript-reset')
+            self.assertEqual(ws.send_json.await_args_list[-1].args[0]['type'],'session-memory-settings')
         asyncio.run(verify())
     def test_initial_ws_status_has_trusted_mt1_features(self):
         async def verify():

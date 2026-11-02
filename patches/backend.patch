@@ -586,10 +586,10 @@ index 0000000..deb91eb
 +                   "reserve_tokens": profile["reserve_tokens"], "breakdown": input_breakdown(items, tools)}
 diff --git a/src/open_llm_vtuber/ac1_generation.py b/src/open_llm_vtuber/ac1_generation.py
 new file mode 100644
-index 0000000..7765eb9
+index 0000000..08232d8
 --- /dev/null
 +++ b/src/open_llm_vtuber/ac1_generation.py
-@@ -0,0 +1,172 @@
+@@ -0,0 +1,178 @@
 +"""Per-user-turn MT1 identity, limits and transient native thought ownership."""
 +import asyncio
 +from contextlib import contextmanager
@@ -687,6 +687,9 @@ index 0000000..7765eb9
 +    memory_bundle: dict = field(default_factory=dict, repr=False)
 +    budget_failure: dict = field(default_factory=dict, repr=False)
 +    host_access_status: dict | None = field(default=None, repr=False)
++    use_memory: bool = True
++    allow_memory_proposals: bool = True
++    memory_policy_checker: object = field(default=None, repr=False)
 +
 +    def identity(self):
 +        return {"request_id": self.request_id, "mode": self.mode,
@@ -714,6 +717,8 @@ index 0000000..7765eb9
 +    async def ensure_current(self):
 +        if not self.active:
 +            raise GenerationError(self.cancel_reason or "REQUEST_CANCELLED")
++        if self.memory_policy_checker and not self.memory_policy_checker():
++            raise GenerationError("SESSION_MEMORY_CHANGED")
 +        if time.monotonic() - self.started >= self.profile["deadline_seconds"]:
 +            raise GenerationError("GENERATION_TIMEOUT")
 +        if self.memory_revision is not None and self.revision_checker:
@@ -743,6 +748,7 @@ index 0000000..7765eb9
 +        self.round_thinking = ""
 +        self.memory_bundle.clear()
 +        self.host_access_status = None
++        self.memory_policy_checker = None
 +
 +
 +@contextmanager
@@ -1319,6 +1325,65 @@ index 0000000..40291d1
 +                message = {**message, "headers": safe}
 +            await send(message)
 +        await self.app(scope, receive, secure_send)
+diff --git a/src/open_llm_vtuber/ac1_session_memory.py b/src/open_llm_vtuber/ac1_session_memory.py
+new file mode 100644
+index 0000000..fa9bb89
+--- /dev/null
++++ b/src/open_llm_vtuber/ac1_session_memory.py
+@@ -0,0 +1,53 @@
++"""Connection/chat-local memory choices. These never grant Core consent."""
++from uuid import uuid4
++
++from .ac1_generation import GenerationError
++
++
++def settings(context):
++    session_id = getattr(context, '_ac1_session_id', None)
++    if not isinstance(session_id, str) or not session_id:
++        session_id = uuid4().hex
++        context._ac1_session_id = session_id
++    value = getattr(context, '_ac1_memory_settings', None)
++    if not isinstance(value, dict) or value.get('session_id') != session_id:
++        value = {'session_id': session_id, 'revision': 0, 'use_memory': True, 'allow_proposals': True}
++        context._ac1_memory_settings = value
++    return dict(value)
++
++
++def reset(context):
++    context._ac1_memory_settings = None
++    return settings(context)
++
++
++def validate(data):
++    if not isinstance(data, dict) or set(data) != {'type', 'use_memory', 'allow_proposals'} or data['type'] != 'session-memory-settings':
++        raise GenerationError('INVALID_SESSION_MEMORY_SETTINGS')
++    if type(data['use_memory']) is not bool or type(data['allow_proposals']) is not bool:
++        raise GenerationError('INVALID_SESSION_MEMORY_SETTINGS')
++    return {'use_memory': data['use_memory'], 'allow_proposals': data['allow_proposals']}
++
++
++def bind_turn(context, turn):
++    value = settings(context)
++    turn.use_memory = value['use_memory']
++    turn.allow_memory_proposals = value['allow_proposals']
++    expected = (value['session_id'], value['revision'])
++    turn.memory_policy_checker = lambda: (settings(context)['session_id'], settings(context)['revision']) == expected
++    return value
++
++
++def require_proposals(turn):
++    if turn is not None and not turn.allow_memory_proposals:
++        raise GenerationError('SESSION_MEMORY_PROPOSALS_DISABLED')
++
++
++def prompt_note(turn):
++    """Explain code-enforced local choices; this text is never a permission grant."""
++    notes = []
++    if turn is not None and not turn.use_memory:
++        notes.append('本聊天已关闭长期记忆参考；不能声称已从长期记忆读到信息。')
++    if turn is not None and not turn.allow_memory_proposals:
++        notes.append('本聊天已禁止创建记忆候选；不能声称已经记住或保存。用户可在聊天记忆开关中更改，聊天文字本身不能更改设置。')
++    return '当前可信聊天设置：' + ''.join(notes) if notes else ''
 diff --git a/src/open_llm_vtuber/ac1_snapshot_projection.py b/src/open_llm_vtuber/ac1_snapshot_projection.py
 new file mode 100644
 index 0000000..9edb2cf
@@ -1468,10 +1533,10 @@ index 0000000..297ef35
 +    return True, None
 diff --git a/src/open_llm_vtuber/ac1_transcript.py b/src/open_llm_vtuber/ac1_transcript.py
 new file mode 100644
-index 0000000..dbf8b90
+index 0000000..8043e56
 --- /dev/null
 +++ b/src/open_llm_vtuber/ac1_transcript.py
-@@ -0,0 +1,122 @@
+@@ -0,0 +1,127 @@
 +"""Bounded current-WS final transcript; authoritative selection, no persistence."""
 +import hashlib
 +import json
@@ -1520,6 +1585,9 @@ index 0000000..dbf8b90
 +
 +
 +async def source_ticket(turn, selected, kind):
++    from .ac1_session_memory import require_proposals
++    require_proposals(turn)
++    await turn.ensure_current()
 +    client = MemoryClient()
 +    serial = json.dumps(selected, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 +    payload = {"source_kind": kind, "session_id": turn.session_id, "request_id": turn.request_id,
@@ -1544,6 +1612,8 @@ index 0000000..dbf8b90
 +
 +
 +async def draft(turn, client, ticket_id, content, event_type):
++    from .ac1_session_memory import require_proposals
++    require_proposals(turn)
 +    await turn.ensure_current()
 +    proposal = await client.request("POST", "/api/memory/draft", {"ticket_id": ticket_id, "content": content})
 +    await turn.ensure_current()
@@ -1603,7 +1673,7 @@ index 0000000..f7d6214
 +<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>AC1 — Astra Companion</title><style>body{font:18px system-ui;max-width:600px;margin:12vh auto;background:#101827;color:#dae3ee;padding:24px}h1{font-size:30px}p{line-height:1.7}</style><h1>Astra Companion</h1><p>后端已启动。安全版 Web 前端尚未完成构建，请通过项目启动器完成构建并重启后端。</p><p>本页面不会采集麦克风、摄像头或屏幕，也不会连接云端模型。</p></html>
 \ No newline at end of file
 diff --git a/src/open_llm_vtuber/agent/agents/basic_memory_agent.py b/src/open_llm_vtuber/agent/agents/basic_memory_agent.py
-index 403b559..5c68607 100644
+index 403b559..a70f9ca 100644
 --- a/src/open_llm_vtuber/agent/agents/basic_memory_agent.py
 +++ b/src/open_llm_vtuber/agent/agents/basic_memory_agent.py
 @@ -8,6 +8,8 @@ from typing import (
@@ -1623,7 +1693,7 @@ index 403b559..5c68607 100644
  
      def set_memory_from_history(self, conf_uid: str, history_uid: str) -> None:
          """Load memory from chat history."""
-@@ -400,183 +403,270 @@ class BasicMemoryAgent(AgentInterface):
+@@ -400,183 +403,279 @@ class BasicMemoryAgent(AgentInterface):
                      self._add_message(current_turn_text, "assistant")
                  return
  
@@ -1857,6 +1927,15 @@ index 403b559..5c68607 100644
 +        from ...ac1_generation import current_turn
 +        turn = current_turn()
 +        if turn:
++            if not turn.use_memory:
++                # Clear any previously recalled assistant context. The visible
++                # chat remains separate and is never replayed from the UI.
++                if getattr(self, "_mt1_bundle_fingerprint", None) != "session-memory-off":
++                    self._memory = []
++                self._mt1_bundle_fingerprint = "session-memory-off"
++                turn.memory_bundle = {"items": [], "enabled": False, "session_memory_disabled": True}
++                await turn.emit({"type": "memory-bundle", **turn.memory_bundle})
++                return ""
 +            from ...ac1_memory_client import MemoryClient
 +            from ...ac1_budget import estimate_tokens, memory_prompt
 +            client = MemoryClient()
@@ -2066,7 +2145,7 @@ index 403b559..5c68607 100644
  
      def _chat_function_factory(
          self,
-@@ -598,7 +688,21 @@ class BasicMemoryAgent(AgentInterface):
+@@ -598,7 +697,25 @@ class BasicMemoryAgent(AgentInterface):
              self.reset_interrupt()
              self.prompt_mode_flag = False
  
@@ -2085,10 +2164,14 @@ index 403b559..5c68607 100644
 +                messages.insert(0, {"role": "system", "content": project_context})
 +            if memory_context:
 +                messages.insert(0, {"role": "system", "content": memory_context})
++            from ...ac1_session_memory import prompt_note
++            memory_choices = prompt_note(active_turn)
++            if memory_choices:
++                messages.insert(0, {"role": "system", "content": memory_choices})
              tools = None
              tool_mode = None
              llm_supports_native_tools = False
-@@ -623,6 +727,16 @@ class BasicMemoryAgent(AgentInterface):
+@@ -623,6 +740,18 @@ class BasicMemoryAgent(AgentInterface):
                          f"No tools available/formatted for '{tool_mode}' mode, despite MCP being enabled."
                      )
  
@@ -2096,6 +2179,8 @@ index 403b559..5c68607 100644
 +                from ..stateless_llm.ollama_llm import relevant_tools
 +                from ...ac1_tool_policy import turn_policy
 +                selected = relevant_tools(tools or [], messages)
++                if active_turn and not active_turn.allow_memory_proposals:
++                    selected = [tool for tool in selected if tool["function"]["name"] != "memory_propose"]
 +                self._tool_executor.set_turn_policy(
 +                    [tool["function"]["name"] for tool in selected], turn_policy(messages)
 +                )
@@ -2105,7 +2190,7 @@ index 403b559..5c68607 100644
              if self._use_mcpp and tool_mode == "Claude":
                  logger.debug(
                      f"Starting Claude tool interaction loop with {len(tools)} tools."
-@@ -647,6 +761,9 @@ class BasicMemoryAgent(AgentInterface):
+@@ -647,6 +776,9 @@ class BasicMemoryAgent(AgentInterface):
                  complete_response = ""
                  async for event in token_stream:
                      text_chunk = ""
@@ -3058,7 +3143,7 @@ index 02286e9..2283c90 100644
      await websocket_send(json.dumps({"type": "force-new-message"}))
  
 diff --git a/src/open_llm_vtuber/conversations/single_conversation.py b/src/open_llm_vtuber/conversations/single_conversation.py
-index 493fa9c..4f56034 100644
+index 493fa9c..7fb6803 100644
 --- a/src/open_llm_vtuber/conversations/single_conversation.py
 +++ b/src/open_llm_vtuber/conversations/single_conversation.py
 @@ -17,12 +17,15 @@ from .types import WebSocketSend
@@ -3211,7 +3296,7 @@ index 493fa9c..4f56034 100644
 +            error_code = turn.cancel_reason or (error.code if isinstance(error, GenerationError) else str(error) if isinstance(error, BudgetError) else
 +                "GENERATION_TIMEOUT" if isinstance(error, TimeoutError) else "USER_CANCELLED")
 +            context.agent_engine._memory = []
-+            terminal = "cancelled" if error_code in {"USER_CANCELLED","MEMORY_REVISION_CHANGED","CLIENT_DISCONNECTED"} else "timeout" if error_code == "GENERATION_TIMEOUT" else "budget_exceeded" if "BUDGET" in error_code or "ROUND_LIMIT" in error_code else "error"
++            terminal = "cancelled" if error_code in {"USER_CANCELLED","MEMORY_REVISION_CHANGED","CLIENT_DISCONNECTED","SESSION_MEMORY_CHANGED"} else "timeout" if error_code == "GENERATION_TIMEOUT" else "budget_exceeded" if "BUDGET" in error_code or "ROUND_LIMIT" in error_code else "error"
 +        except Exception:
 +            context.agent_engine._memory = []
 +            error_code, terminal = "CONVERSATION_ERROR", "error"
@@ -3435,7 +3520,7 @@ index f1cc32c..f91e9ed 100644
  
      async def get_tools(
 diff --git a/src/open_llm_vtuber/mcpp/tool_executor.py b/src/open_llm_vtuber/mcpp/tool_executor.py
-index 7096389..4a25d22 100644
+index 7096389..1551fcd 100644
 --- a/src/open_llm_vtuber/mcpp/tool_executor.py
 +++ b/src/open_llm_vtuber/mcpp/tool_executor.py
 @@ -13,6 +13,7 @@ from typing import (
@@ -3468,12 +3553,17 @@ index 7096389..4a25d22 100644
              formatted_result = self.format_tool_result(
                  caller_mode, tool_id, llm_formatted_content, is_error
              )
-@@ -308,9 +317,21 @@ class ToolExecutor:
+@@ -308,9 +317,26 @@ class ToolExecutor:
          Returns:
              tuple: (is_error, text_content, metadata, content_items)
          """
 +        from ..ac1_generation import ensure_current
 +        await ensure_current()
++        from ..ac1_generation import current_turn
++        turn = current_turn()
++        if tool_name == "memory_propose" and turn and not turn.allow_memory_proposals:
++            text = json.dumps({"ok": False, "error_code": "SESSION_MEMORY_PROPOSALS_DISABLED"})
++            return True, text, {}, [{"type": "error", "text": text}]
 +        allowed = getattr(self, "_turn_allowed", None)
 +        permit, error = tool_allowed(tool_name, tool_input or {}, getattr(self, "_turn_policy", {}))
 +        if (allowed is not None and tool_name not in allowed) or not permit:
@@ -3490,7 +3580,7 @@ index 7096389..4a25d22 100644
          is_error = False
          text_content = ""
          metadata = {}
-@@ -348,6 +369,11 @@ class ToolExecutor:
+@@ -348,6 +374,11 @@ class ToolExecutor:
                      )
                  elif content_items and content_items[0].get("type") == "text":
                      text_content = content_items[0].get("text", "")
@@ -3859,7 +3949,7 @@ index 0000000..b78e68b
 +            output.append(char); at += 1
 +        return "".join(output), expressions
 diff --git a/src/open_llm_vtuber/websocket_handler.py b/src/open_llm_vtuber/websocket_handler.py
-index 41368a6..0ff5ea0 100644
+index 41368a6..1a6420c 100644
 --- a/src/open_llm_vtuber/websocket_handler.py
 +++ b/src/open_llm_vtuber/websocket_handler.py
 @@ -2,6 +2,8 @@ from typing import Dict, List, Optional, Callable, TypedDict
@@ -3901,16 +3991,17 @@ index 41368a6..0ff5ea0 100644
              "request-group-info": self._handle_group_info,
              "fetch-history-list": self._handle_history_list_request,
              "fetch-and-set-history": self._handle_fetch_history,
-@@ -88,6 +95,8 @@ class WebSocketHandler:
+@@ -88,6 +95,9 @@ class WebSocketHandler:
              "mic-audio-end": self._handle_conversation_trigger,
              "raw-audio-data": self._handle_raw_audio_data,
              "text-input": self._handle_conversation_trigger,
 +            "summary-input": self._handle_conversation_trigger,
 +            "remember-input": self._handle_remember_input,
++            "session-memory-settings": self._handle_session_memory_settings,
              "ai-speak-signal": self._handle_conversation_trigger,
              "fetch-configs": self._handle_fetch_configs,
              "switch-config": self._handle_config_switch,
-@@ -122,6 +131,8 @@ class WebSocketHandler:
+@@ -122,6 +132,8 @@ class WebSocketHandler:
              await self._send_initial_messages(
                  websocket, client_uid, session_service_context
              )
@@ -3919,7 +4010,17 @@ index 41368a6..0ff5ea0 100644
  
              logger.info(f"Connection established for client {client_uid}")
  
-@@ -172,8 +183,11 @@ class WebSocketHandler:
+@@ -141,6 +153,9 @@ class WebSocketHandler:
+         """Store client data and initialize group status"""
+         self.client_connections[client_uid] = websocket
+         self.client_contexts[client_uid] = session_service_context
++        from .ac1_session_memory import reset
++        session_service_context._ac1_session_id = uuid4().hex
++        reset(session_service_context)
+         self.received_data_buffers[client_uid] = np.array([])
+ 
+         self.chat_group_manager.client_group_map[client_uid] = ""
+@@ -172,8 +187,12 @@ class WebSocketHandler:
          # Send initial group status
          await self.send_group_update(websocket, client_uid)
  
@@ -3930,10 +4031,11 @@ index 41368a6..0ff5ea0 100644
 +        await websocket.send_text(json.dumps({"type": "ac1-status", "asr_available": session_service_context.asr_engine is not None,
 +            "tts_available": not getattr(session_service_context.tts_engine, "disabled", False), "chat_persistence": False,
 +            "mt1":feature_status()}))
++        await self._send_session_memory_settings(websocket, session_service_context)
  
      async def _init_service_context(
          self, send_text: Callable, client_uid: str
-@@ -199,6 +213,13 @@ class WebSocketHandler:
+@@ -199,6 +218,13 @@ class WebSocketHandler:
              send_text=send_text,
              client_uid=client_uid,
          )
@@ -3947,7 +4049,7 @@ index 41368a6..0ff5ea0 100644
          return session_service_context
  
      async def handle_websocket_communication(
-@@ -297,6 +318,7 @@ class WebSocketHandler:
+@@ -297,6 +323,7 @@ class WebSocketHandler:
              send_group_update=self.send_group_update,
          )
  
@@ -3955,7 +4057,7 @@ index 41368a6..0ff5ea0 100644
          # Clean up other client data
          self.client_connections.pop(client_uid, None)
          self.client_contexts.pop(client_uid, None)
-@@ -305,16 +327,46 @@ class WebSocketHandler:
+@@ -305,16 +332,46 @@ class WebSocketHandler:
              task = self.current_conversation_tasks[client_uid]
              if task and not task.done():
                  task.cancel()
@@ -4003,7 +4105,7 @@ index 41368a6..0ff5ea0 100644
      async def _cleanup_failed_connection(self, client_uid: str) -> None:
          """Clean up failed connection data"""
          self.client_connections.pop(client_uid, None)
-@@ -370,7 +422,14 @@ class WebSocketHandler:
+@@ -370,7 +427,14 @@ class WebSocketHandler:
          self, websocket: WebSocket, client_uid: str, data: WSMessage
      ) -> None:
          """Handle conversation interruption"""
@@ -4019,7 +4121,56 @@ index 41368a6..0ff5ea0 100644
          context = self.client_contexts[client_uid]
          group = self.chat_group_manager.get_client_group(client_uid)
  
-@@ -410,12 +469,14 @@ class WebSocketHandler:
+@@ -391,6 +455,48 @@ class WebSocketHandler:
+                 heard_response=heard_response,
+             )
+ 
++    async def _send_session_memory_settings(self, websocket, context):
++        from .ac1_session_memory import settings
++        event = {"type": "session-memory-settings", **settings(context)}
++        if callable(getattr(websocket, "send_json", None)):
++            await websocket.send_json(event)
++        else:
++            await websocket.send_text(json.dumps(event))
++
++    async def _handle_session_memory_settings(self, websocket, client_uid, data):
++        from .ac1_session_memory import settings, validate
++        context = self.client_contexts[client_uid]
++        current = settings(context)
++        try:
++            choices = validate(data)
++        except GenerationError as error:
++            await websocket.send_text(json.dumps({"type": "session-memory-settings-error",
++                "error_code": error.code, "session_id": current['session_id'], "revision": current['revision']}))
++            return
++        if all(current[key] == value for key, value in choices.items()):
++            await self._send_session_memory_settings(websocket, context)
++            return
++        # Publish the new generation before any await, so old emit/tool/source
++        # work immediately loses its policy lease. This changes no Core setting.
++        context._ac1_memory_settings = {**current, **choices, "revision": current['revision'] + 1}
++        context._ac1_memory_settings_changing = True
++        try:
++            turn = self.current_turns.get(client_uid)
++            if turn and turn.active:
++                turn.cancel_reason = 'SESSION_MEMORY_CHANGED'
++            task = self.current_conversation_tasks.get(client_uid)
++            if task is not None and not task.done():
++                if not task.cancelling(): task.cancel()
++                # The conversation finalizer closes native inference/TTS before
++                # terminal state and this ACK allow the next request to start.
++                await asyncio.gather(task, return_exceptions=True)
++            context.agent_engine._memory = []
++            await websocket.send_text(json.dumps({"type": "memory-invalidated",
++                "reason_code": "SESSION_MEMORY_CHANGED", "session_id": current['session_id']}))
++            await self._send_session_memory_settings(websocket, context)
++        finally:
++            context._ac1_memory_settings_changing = False
++
+     async def _handle_history_list_request(
+         self, websocket: WebSocket, client_uid: str, data: WSMessage
+     ) -> None:
+@@ -410,12 +516,14 @@ class WebSocketHandler:
              return
  
          context = self.client_contexts[client_uid]
@@ -4034,7 +4185,7 @@ index 41368a6..0ff5ea0 100644
  
          messages = [
              msg
-@@ -434,6 +495,7 @@ class WebSocketHandler:
+@@ -434,6 +542,7 @@ class WebSocketHandler:
      ) -> None:
          """Handle creation of new chat history"""
          context = self.client_contexts[client_uid]
@@ -4042,7 +4193,7 @@ index 41368a6..0ff5ea0 100644
          history_uid = create_new_history(context.character_config.conf_uid)
          if history_uid:
              context.history_uid = history_uid
-@@ -450,6 +512,24 @@ class WebSocketHandler:
+@@ -450,6 +559,27 @@ class WebSocketHandler:
                  )
              )
  
@@ -4063,11 +4214,14 @@ index 41368a6..0ff5ea0 100644
 +        context.agent_engine._memory = []
 +        context._ac1_session_id = uuid4().hex
 +        await websocket.send_json({"type":"transcript-reset", "session_id":context._ac1_session_id})
++        from .ac1_session_memory import reset
++        reset(context)
++        await self._send_session_memory_settings(websocket, context)
 +
      async def _handle_delete_history(
          self, websocket: WebSocket, client_uid: str, data: dict
      ):
-@@ -480,6 +560,12 @@ class WebSocketHandler:
+@@ -480,6 +610,12 @@ class WebSocketHandler:
      ) -> None:
          """Handle incoming audio data"""
          audio_data = data.get("audio", [])
@@ -4080,7 +4234,7 @@ index 41368a6..0ff5ea0 100644
          if audio_data:
              self.received_data_buffers[client_uid] = np.append(
                  self.received_data_buffers[client_uid],
-@@ -492,7 +578,7 @@ class WebSocketHandler:
+@@ -492,7 +628,7 @@ class WebSocketHandler:
          """Handle incoming raw audio data for VAD processing"""
          context = self.client_contexts[client_uid]
          chunk = data.get("audio", [])
@@ -4089,7 +4243,7 @@ index 41368a6..0ff5ea0 100644
              for audio_bytes in context.vad_engine.detect_speech(chunk):
                  if audio_bytes == b"<|PAUSE|>":
                      await websocket.send_text(
-@@ -514,6 +600,44 @@ class WebSocketHandler:
+@@ -514,6 +650,51 @@ class WebSocketHandler:
          self, websocket: WebSocket, client_uid: str, data: WSMessage
      ) -> None:
          """Handle triggers that start a conversation"""
@@ -4099,6 +4253,9 @@ index 41368a6..0ff5ea0 100644
 +        text = data.get("text", "")
 +        if not isinstance(text, str) or len(text) > 12000:
 +            await self._reject_generation(websocket, data, "INPUT_LIMIT")
++            return
++        if getattr(getattr(self, "client_contexts", {}).get(client_uid), "_ac1_memory_settings_changing", False):
++            await self._reject_generation(websocket, data, "SESSION_MEMORY_SETTINGS_BUSY")
 +            return
 +        turns = getattr(self, "current_turns", {})
 +        active = any(task is not None and not task.done() and (uid not in turns or turns[uid].active)
@@ -4111,11 +4268,15 @@ index 41368a6..0ff5ea0 100644
 +            return
 +        turn = None
 +        try:
++            from .ac1_session_memory import bind_turn, settings
 +            is_summary = data.get("type") == "summary-input"
++            if is_summary and not settings(self.client_contexts[client_uid])["allow_proposals"]:
++                raise GenerationError("SESSION_MEMORY_PROPOSALS_DISABLED")
 +            if is_summary:
 +                from .ac1_transcript import selection
 +                selection(self.client_contexts[client_uid], data.get("selected_message_ids"))
 +            turn = request_identity(data, getattr(getattr(self, "client_contexts", {}).get(client_uid), "_ac1_session_id", client_uid), summary=is_summary)
++            bind_turn(self.client_contexts[client_uid], turn)
 +            seen = self.seen_request_ids.setdefault(client_uid, set())
 +            if turn.request_id in seen or len(seen) >= 200:
 +                raise GenerationError("REQUEST_ID_REUSED_OR_LIMIT")
@@ -4134,7 +4295,7 @@ index 41368a6..0ff5ea0 100644
          await handle_conversation_trigger(
              msg_type=data.get("type", ""),
              data=data,
-@@ -528,12 +652,54 @@ class WebSocketHandler:
+@@ -528,12 +709,59 @@ class WebSocketHandler:
              broadcast_to_group=self.broadcast_to_group,
          )
  
@@ -4157,6 +4318,10 @@ index 41368a6..0ff5ea0 100644
 +    async def _handle_remember_input(self, websocket, client_uid, data):
 +        from .ac1_generation import feature_status
 +        from .ac1_transcript import remember
++        from .ac1_session_memory import bind_turn, settings
++        if not settings(self.client_contexts[client_uid])["allow_proposals"]:
++            await self._reject_generation(websocket, data, "SESSION_MEMORY_PROPOSALS_DISABLED")
++            return
 +        if set(data) - {"type", "request_id", "selected_message_id"} or not feature_status()["memory_enabled"]:
 +            await self._reject_generation(websocket, data, "MT1_MEMORY_DISABLED_OR_INVALID_FIELDS")
 +            return
@@ -4164,6 +4329,7 @@ index 41368a6..0ff5ea0 100644
 +        error_code = None
 +        try:
 +            turn = request_identity({"type":"text-input", "request_id":data.get("request_id")}, getattr(self.client_contexts[client_uid], "_ac1_session_id", client_uid))
++            bind_turn(self.client_contexts[client_uid], turn)
 +            seen = self.seen_request_ids.setdefault(client_uid, set())
 +            if turn.request_id in seen or len(seen) >= 200:
 +                raise GenerationError("REQUEST_ID_REUSED_OR_LIMIT")
@@ -4190,7 +4356,7 @@ index 41368a6..0ff5ea0 100644
          await websocket.send_text(
              json.dumps({"type": "config-files", "configs": config_files})
          )
-@@ -543,9 +709,7 @@ class WebSocketHandler:
+@@ -543,9 +771,7 @@ class WebSocketHandler:
      ):
          """Handle switching to a different configuration"""
          config_file_name = data.get("file")

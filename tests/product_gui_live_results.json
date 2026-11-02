@@ -1,0 +1,29 @@
+{
+  "passed": true,
+  "scope": "Actual owned native renderer captures with synthetic X11 input. No physical human or new audio verification claimed. No memory consent or administrator session changed.",
+  "records": [
+    {
+      "case": "unified_settings_rendered",
+      "screenshot": "tests/product_settings.png",
+      "passed": true
+    },
+    {
+      "case": "memory_off_saved_pending_and_search_rendered",
+      "screenshot": "tests/product_memory.png",
+      "passed": true
+    },
+    {
+      "case": "full_host_scope_per_action_and_admin_inactive_rendered",
+      "screenshot": "tests/product_permissions.png",
+      "passed": true
+    },
+    {
+      "case": "pending_command_parameters_identity_and_not_executed_rendered",
+      "screenshot": "tests/product_approval.png",
+      "passed": true,
+      "approved": false,
+      "executed": false
+    }
+  ],
+  "limitations": "Own-window capture, no screen contents or other apps; initial stale screenshots discarded. Current memory off verified live; enabled memory paths tested against isolated Core."
+}

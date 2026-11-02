@@ -17445,7 +17445,7 @@ index 6bd2ca1..5d82049 100644
      }
    }
 diff --git a/package.json b/package.json
-index c77387a..a1ec13a 100644
+index c77387a..df30e2d 100644
 --- a/package.json
 +++ b/package.json
 @@ -1,72 +1,71 @@
@@ -17485,7 +17485,7 @@ index c77387a..a1ec13a 100644
 +    "extract-translations": "i18next-scanner --config i18next-scanner.config.js",
 +    "typecheck:main": "tsc --noEmit -p tsconfig.main.json",
 +    "test:security": "node --test tests/security.test.mjs",
-+    "test": "node --test tests/security.test.mjs tests/websocket.test.mjs tests/pcm-worklet.test.mjs tests/audio-playback.test.mjs tests/backend-model-status.test.mjs tests/audio-diagnostics.test.mjs tests/mt1-generation.test.mjs tests/mt1-memory-ipc.test.mjs tests/expression-delivery.test.mjs tests/host-access-ipc.test.mjs tests/pet-window.test.mjs tests/pet-live2d.test.mjs"
++    "test": "node --test tests/security.test.mjs tests/websocket.test.mjs tests/pcm-worklet.test.mjs tests/audio-playback.test.mjs tests/backend-model-status.test.mjs tests/audio-diagnostics.test.mjs tests/mt1-generation.test.mjs tests/mt1-memory-ipc.test.mjs tests/expression-delivery.test.mjs tests/host-access-ipc.test.mjs tests/pet-window.test.mjs tests/pet-live2d.test.mjs tests/product-memory-ui.test.mjs tests/product-permissions-ui.test.mjs tests/session-memory.test.mjs"
    },
 -  "dependencies": {
 +  "dependencies": {},
@@ -19674,7 +19674,7 @@ index 0000000..400c536
 +}
 +registerProcessor('astra-pcm', AstraPCMProcessor);
 diff --git a/src/renderer/src/App.tsx b/src/renderer/src/App.tsx
-index 9fb874e..3a0139f 100644
+index 9fb874e..1b8c04a 100644
 --- a/src/renderer/src/App.tsx
 +++ b/src/renderer/src/App.tsx
 @@ -5,7 +5,7 @@ import { useState, useEffect, useRef } from "react";
@@ -19686,7 +19686,7 @@ index 9fb874e..3a0139f 100644
  import { Live2DConfigProvider } from "./context/live2d-config-context";
  import { SubtitleProvider } from "./context/subtitle-context";
  import { BgUrlProvider } from "./context/bgurl-context";
-@@ -18,7 +18,10 @@ import { Toaster } from "./components/ui/toaster";
+@@ -18,7 +18,13 @@ import { Toaster } from "./components/ui/toaster";
  import { VADProvider } from "./context/vad-context";
  import { Live2D } from "./components/canvas/live2d";
  import TitleBar from "./components/electron/title-bar";
@@ -19694,11 +19694,14 @@ index 9fb874e..3a0139f 100644
 +import ChatHistoryPanel from "./components/sidebar/chat-history-panel";
 +import { useMicToggle } from "./hooks/utils/use-mic-toggle";
 +import { useInterrupt } from "./hooks/utils/use-interrupt";
++import { useWebSocket } from "./context/websocket-context";
++import { useCompanionStatus } from "./hooks/utils/use-session-memory";
++import "./product.css";
 +import "./pet.css";
  import { ProactiveSpeakProvider } from "./context/proactive-speak-context";
  import { ScreenCaptureProvider } from "./context/screen-capture-context";
  import { GroupProvider } from "./context/group-context";
-@@ -28,131 +31,85 @@ import "@chatscope/chat-ui-kit-styles/dist/default/styles.min.css";
+@@ -28,131 +34,87 @@ import "@chatscope/chat-ui-kit-styles/dist/default/styles.min.css";
  import Background from "./components/canvas/background";
  import WebSocketStatus from "./components/canvas/ws-status";
  import Subtitle from "./components/canvas/subtitle";
@@ -19713,6 +19716,7 @@ index 9fb874e..3a0139f 100644
 +  const { mode, setMode, chatOpen, setChatOpen, pinned } = useMode();
 +  const { handleMicToggle, micOn } = useMicToggle();
 +  const { interrupt } = useInterrupt();
++  const {sendMessage}=useWebSocket();const companion=useCompanionStatus();
 +  const { isThinkingSpeaking } = useAiState();
 +  const isElectron = Boolean(window.astra);
 +  const isPet = mode === "pet";
@@ -19868,14 +19872,15 @@ index 9fb874e..3a0139f 100644
 +    </>}
 +    {isPet && <section className="pet-chat" aria-label="Astra 聊天面板" hidden={!chatOpen}>
 +      <header className="pet-chat-header">
-+        <div><strong>✦ Astra</strong><span>一起聊聊，也一起把事情做好</span></div>
++        <div><strong>✦ Astra</strong><span>本地对话 · 由你掌控</span></div>
 +        <div className="pet-header-actions">
-+          <button onClick={openAssistant} title="权限、记忆与审批">助手中心</button>
++          <button title="开始新的聊天，已保存记忆不变" onClick={()=>{interrupt(true,false);sendMessage({type:"create-new-history"});}}>＋ 新聊天</button>
++          <button onClick={openAssistant} title="记忆、权限和偏好">设置</button>
 +          <button onClick={() => setMode('window')} title="打开完整窗口">窗口</button>
 +          <button onClick={() => setChatOpen(false)} aria-label="收起聊天面板">×</button>
 +        </div>
 +      </header>
-+      <div className="pet-chat-connection"><WebSocketStatus /><small>写文件和运行命令仍需逐次确认</small></div>
++      <div className="pet-chat-connection"><WebSocketStatus /><small>{companion.pendingCount>0?`${companion.pendingCount} 项操作待审核`:"本地模型 · CPU 语音"}</small></div>
 +      <div className="pet-chat-history"><ChatHistoryPanel /></div>
 +      <div className="pet-chat-footer-space" />
 +    </section>}
@@ -19890,7 +19895,7 @@ index 9fb874e..3a0139f 100644
 +      {(!isPet || isThinkingSpeaking) && <Subtitle />}
 +    </div>
 +    {isPet && <div className="pet-controls" aria-label="桌宠控制">
-+      <button title={chatOpen ? '收起聊天' : '打开聊天'} aria-label={chatOpen ? '收起聊天' : '打开聊天'} onClick={() => setChatOpen(!chatOpen)}>✦</button>
++      <button title={chatOpen ? '收起聊天' : '打开聊天'} aria-label={chatOpen ? '收起聊天' : '打开聊天'} onClick={() => setChatOpen(!chatOpen)}>✦{(companion.pendingCount>0||companion.memoryPendingCount>0)&&<i className="pet-notification-dot" />}</button>
 +      <button className={micOn ? 'recording' : ''} title={micOn ? '结束录音并发送' : '语音输入'} aria-label={micOn ? '结束录音并发送' : '语音输入'} onClick={() => void handleMicToggle()}>{micOn ? '●' : '🎙'}</button>
 +      <button title="停止生成、语音和本机命令" aria-label="停止生成、语音和本机命令" onClick={() => interrupt(true,true)}>■</button>
 +      <button title={pinned ? '桌宠菜单 · 已置顶' : '桌宠菜单'} aria-label="桌宠菜单" onClick={() => void window.astra?.petMenu()}>⋯</button>
@@ -19900,6 +19905,106 @@ index 9fb874e..3a0139f 100644
  }
  
  function App(): JSX.Element {
+diff --git a/src/renderer/src/components/astra/approval-panel.tsx b/src/renderer/src/components/astra/approval-panel.tsx
+new file mode 100644
+index 0000000..41c1ee2
+--- /dev/null
++++ b/src/renderer/src/components/astra/approval-panel.tsx
+@@ -0,0 +1,94 @@
++import { useEffect, useState } from 'react';
++import type { AstraState, Result, Row } from '../../../../shared/astra';
++import { canResolve, canReview, expiryState, isHostOperation, operationIdentity, operationOutcome, operationTitle, outputUnavailable, visibleText } from './permissions-presenter';
++import './permissions.css';
++
++interface Props { state: AstraState; busy: boolean; run(promise: Promise<Result>, showDetails?: boolean): Promise<void>; }
++const stamp = (value: unknown): string => {
++  const date = new Date(typeof value === 'number' ? value * 1000 : typeof value === 'string' ? value : NaN);
++  return Number.isFinite(date.getTime()) ? date.toLocaleString('zh-CN') : '时间未记录';
++};
++function TechnicalDetails({ row }: { row: Row }) {
++  return <details className="permission-technical"><summary>请求与技术详情</summary>
++    <dl><dt>请求编号</dt><dd>{visibleText(row.id)}</dd><dt>参数校验</dt><dd>{visibleText(row.params_hash)}</dd></dl>
++    <pre>{visibleText(JSON.stringify({ action: row.action, params: row.params, status: row.status, result: row.result }, null, 2))}</pre>
++  </details>;
++}
++function RequestPreview({ row }: { row: Row }) {
++  const params = row.params || {};
++  if (row.action === 'host.exec') return <div className="permission-preview">
++    <span className="permission-field-label">将运行的命令</span><pre>{typeof params.command === 'string' ? visibleText(params.command) : '命令正文已不可用，不能审核这条旧请求。'}</pre>
++    <dl><dt>工作目录</dt><dd>{visibleText(params.cwd) || '执行器默认目录'}</dd><dt>最长运行</dt><dd>{typeof params.timeout_seconds === 'number' ? `${params.timeout_seconds} 秒` : '由核心核验'}</dd></dl>
++  </div>;
++  if (row.action === 'host.write') return <div className="permission-preview">
++    <span className="permission-field-label">{params.create === true ? '新建文件' : '替换文件内容'}</span><p className="permission-path">{visibleText(params.path) || '路径正文已不可用'}</p>
++    <details open><summary>要写入的内容</summary><pre>{typeof params.content === 'string' ? visibleText(params.content) : '内容已不可用，不能审核这条旧请求。'}</pre></details>
++    {params.create !== true && <small>替换绑定当前文件的 SHA256；文件改变后旧授权不能继续使用。</small>}
++  </div>;
++  if (row.action === 'app.launch') return <div className="permission-preview"><span className="permission-field-label">应用</span><p>{visibleText(params.app_id) || '查看请求详情'}</p>{params.executable && <small>{visibleText(params.executable)}</small>}</div>;
++  return <div className="permission-preview"><pre>{visibleText(JSON.stringify(params, null, 2))}</pre></div>;
++}
++function Receipt({ row }: { row: Row }) {
++  const receipt = row.result;
++  const outcome = operationOutcome(row);
++  return <>
++    <p className="permission-description">{outcome.description}</p>
++    {outputUnavailable(row) && <p className="permission-inline-note">完整输出已不可用，可能已重启核心或超出本次会话保留范围。这里只展示已有元数据，不会重新执行。</p>}
++    {receipt && <details className="permission-receipt"><summary>查看执行回执</summary>
++      <dl>{typeof receipt.exit_code === 'number' && <><dt>退出码</dt><dd>{receipt.exit_code}</dd></>}{typeof receipt.duration_seconds === 'number' && <><dt>耗时</dt><dd>{receipt.duration_seconds.toFixed(2)} 秒</dd></>}{typeof receipt.bytes_written === 'number' && <><dt>已写入</dt><dd>{receipt.bytes_written} 字节</dd></>}{receipt.error_code && <><dt>返回状态</dt><dd>{visibleText(receipt.error_code)}</dd></>}</dl>
++      {typeof receipt.output === 'string' && <><span className="permission-field-label">输出</span><pre>{visibleText(receipt.output) || '命令没有产生文本输出。'}</pre></>}
++      {receipt.truncated === true && <small>输出达到单次上限，以上为截取内容。</small>}
++    </details>}
++  </>;
++}
++
++export default function ApprovalPanel({ state, busy, run }: Props): JSX.Element {
++  const api = window.astra;
++  const [view, setView] = useState<'pending' | 'history'>('pending');
++  const [filter, setFilter] = useState<'all' | 'attention' | 'success'>('all');
++  const [visibleCount, setVisibleCount] = useState(20);
++  const [now, setNow] = useState(Date.now());
++  const pending = state.approvals.filter((row) => row.status === 'pending');
++  const history = state.approvals.filter((row) => row.status !== 'pending').slice().reverse();
++  useEffect(() => { if (pending.length) setView('pending'); }, [pending.map((row) => row.id).join(',')]);
++  useEffect(() => { if (!pending.length) return; const timer = window.setInterval(() => setNow(Date.now()), 1000);return () => clearInterval(timer); }, [pending.length]);
++  const filtered = history.filter((row) => filter === 'all' || (filter === 'success' ? operationOutcome(row).success : ['warning', 'danger'].includes(operationOutcome(row).tone)));
++  const resolve = (event: React.MouseEvent, row: Row, approve: boolean) => {
++    if (!event.isTrusted || busy || !api || !canResolve(row, now) || (approve && !canReview(row, now))) return;
++    void run(api.resolveApproval(row.id, approve, row.params_hash), isHostOperation(row));
++  };
++  return <div className="permissions-panel approval-center">
++    <div className="permission-section-heading"><div><h3>操作与授权</h3><p>先看清请求，再决定是否执行。确认只对这一条固定请求有效。</p></div></div>
++    <div className="permission-segments" role="tablist" aria-label="操作记录分类">
++      <button role="tab" aria-selected={view === 'pending'} onClick={() => setView('pending')}>待你确认 <span>{pending.length}</span></button>
++      <button role="tab" aria-selected={view === 'history'} onClick={() => setView('history')}>操作记录 <span>{history.length}</span></button>
++    </div>
++    {view === 'pending' ? <>
++      {!pending.length && <div className="permission-empty"><span aria-hidden="true">✓</span><strong>没有等待确认的操作</strong><p>需要写文件、运行命令或启动应用时，请求会出现在这里。</p></div>}
++      {pending.map((row) => {
++        const expiry = expiryState(row.expires_at, now); const reviewable = canReview(row, now);
++        return <article className="permission-request" key={row.id}>
++          <header className="permission-card-heading"><div><h4>{operationTitle(row.action)}</h4><span className="permission-identity">{operationIdentity(row)}</span></div><span className={`permission-badge ${expiry.expired ? 'neutral' : 'warning'}`}>{expiry.expired ? '已过期' : '等待确认'}</span></header>
++          <RequestPreview row={row} />
++          <div className="permission-expiry">{expiry.expired ? expiry.label : `${expiry.label} · 尚未执行`}</div>
++          <div className="permission-actions"><button disabled={!canResolve(row, now) || busy} onClick={(event) => resolve(event, row, false)}>拒绝</button><button className="permission-primary" disabled={!reviewable || busy} onClick={(event) => resolve(event, row, true)}>审核并允许一次…</button></div>
++          <small>允许后还会显示原生确认框；模型不能代你批准。</small>
++          <TechnicalDetails row={row} />
++        </article>;
++      })}
++    </> : <>
++      <label className="permission-filter">显示<select aria-label="筛选操作记录" value={filter} onChange={(event) => { setFilter(event.target.value as typeof filter);setVisibleCount(20); }}><option value="all">全部操作</option><option value="attention">需关注</option><option value="success">已完成</option></select></label>
++      {!filtered.length && <div className="permission-empty"><strong>暂无符合条件的记录</strong><p>实际操作的结果会保存在这里。</p></div>}
++      {filtered.slice(0, visibleCount).map((row) => {
++        const outcome = operationOutcome(row);
++        return <article className="permission-history-item" key={row.id}>
++          <header className="permission-card-heading"><div><h4>{operationTitle(row.action)}</h4><span className="permission-identity">{operationIdentity(row)} · {stamp(row.created_at)}</span></div><span className={`permission-badge ${outcome.tone}`}>{outcome.label}</span></header>
++          <Receipt row={row} /><TechnicalDetails row={row} />
++        </article>;
++      })}
++      {filtered.length > visibleCount && <button onClick={() => setVisibleCount((count) => count + 20)}>再显示 20 条</button>}
++      <p className="permission-footnote">停止可以中断仍在运行的命令；已经完成的写入不会自动撤销。完整输出仅在当前核心会话中暂存，请求正文可能已不可用。</p>
++    </>}
++    <details className="permission-audit"><summary>查看本机审计详情</summary><p>此处记录操作状态，不包含聊天正文。</p><pre>{visibleText(JSON.stringify(state.audit.slice(0, 30), null, 2))}</pre></details>
++  </div>;
++}
 diff --git a/src/renderer/src/components/astra/astra-panel.css b/src/renderer/src/components/astra/astra-panel.css
 new file mode 100644
 index 0000000..9f850a8
@@ -19911,10 +20016,10 @@ index 0000000..9f850a8
 +.cs-message__text-content{white-space:pre-wrap;overflow-wrap:anywhere}
 diff --git a/src/renderer/src/components/astra/astra-panel.tsx b/src/renderer/src/components/astra/astra-panel.tsx
 new file mode 100644
-index 0000000..94c56a1
+index 0000000..9d55356
 --- /dev/null
 +++ b/src/renderer/src/components/astra/astra-panel.tsx
-@@ -0,0 +1,157 @@
+@@ -0,0 +1,161 @@
 +import { useCallback, useEffect, useState } from 'react';
 +import type { AstraState, Result, Row } from '../../../../shared/astra';
 +import { useVAD } from '@/context/vad-context';
@@ -19927,9 +20032,13 @@ index 0000000..94c56a1
 +import { generationSession } from '@/utils/generation-session';
 +import { useGenerationSession } from '@/hooks/utils/use-generation-session';
 +import HostAccessPanel from './host-access-panel';
++import ApprovalPanel from './approval-panel';
++import { companionStatus } from '@/utils/companion-status';
++import '@/product.css';
 +
 +const emptyState: AstraState = { projects: [], todos: [], reminders: [], memories: [], memory_proposals: [], approvals: [], settings: {}, study_sessions: [], audit: [], services: [], apps: [], focus: 'off' };
 +const names = ['总览', '权限', '待办', '记忆', '学习', '审批'] as const;
++const tabLabels:Record<typeof names[number],string>={总览:'常规',权限:'权限与访问',待办:'待办与提醒',记忆:'记忆与偏好',学习:'学习',审批:'操作记录'};
 +const errors: Record<string, string> = { CORE_OFFLINE: '本地核心服务未连接，请启动 Core 后重试', BACKEND_OFFLINE: '对话服务未连接', MEMORY_DISABLED: '请先开启长期记忆', NO_UI: '审批界面离线', CANCELLED: '已取消', EXPIRED: '请求已过期', STALE_APPROVAL: '请求已变化或过期，请刷新', FORBIDDEN: '此操作未授权', INVALID_PARAMS: '参数格式有误', PATH_DENIED: '此目录不可授权', LIMIT_EXCEEDED: '内容超过限制' };
 +Object.assign(errors,{MEMORY_FEATURE_DISABLED:'记忆增强特性已关闭；现有记录保留',VERSION_CONFLICT:'版本已改变，请重新读取并预览',PREVIEW_CHANGED:'候选已修改，请重新预览当前版本',STALE_PROPOSAL:'候选已变化或失效，请重新预览',STALE_MEMORY:'记忆已变化，请重新读取后更正',STALE_SOURCE:'来源范围已失效，请重新选择',SOURCE_SCOPE_BOUND:'来源绑定的作用域不可扩大',SCOPE_UNAUTHORIZED:'此项目范围未获授权',SENSITIVE_MEMORY_REJECTED:'检测到敏感内容，未创建记忆',PERMISSION_IS_NOT_MEMORY:'授权与审批规则不能保存为可执行记忆'});
 +const stamp = (text: any) => text ? new Date(typeof text === 'number' ? text * 1000 : text).toLocaleString('zh-CN') : '未设置';
@@ -19959,7 +20068,7 @@ index 0000000..94c56a1
 +  const pending = state.approvals.filter((p) => p.status === 'pending');
 +  const generation = useGenerationSession();
 +  const applyCoreState = useCallback((data:AstraState,readStartedAt:number) => {
-+    setState(data); setVoiceOutputEnabled(Boolean(data.settings.voice_enabled));
++    setState(data); companionStatus.update(data); setVoiceOutputEnabled(Boolean(data.settings.voice_enabled));
 +    window.dispatchEvent(new CustomEvent('astra-focus', {detail:data.focus}));
 +    if (generationSession.revisionChanged(data.memory_revision)) window.dispatchEvent(new Event('astra-memory-invalidated'));
 +    const candidate=generationSession.getSnapshot().candidate;
@@ -19969,7 +20078,7 @@ index 0000000..94c56a1
 +  const refresh = useCallback(async () => {
 +    if (!api) return;
 +    const readStartedAt=Date.now();const result = await api.state();
-+    setConnected(result.ok);
++    setConnected(result.ok);if(!result.ok)companionStatus.update(null);
 +    if (result.ok && result.data) applyCoreState(result.data,readStartedAt);
 +  }, [api,applyCoreState]);
 +  useEffect(() => {
@@ -19978,7 +20087,7 @@ index 0000000..94c56a1
 +    const poll = async () => {
 +      const readStartedAt=Date.now();const result = await api.state();
 +      if (!alive) return;
-+      setConnected(result.ok);
++      setConnected(result.ok);if(!result.ok)companionStatus.update(null);
 +      if (result.ok && result.data) {
 +        applyCoreState(result.data,readStartedAt);
 +      }
@@ -19991,21 +20100,23 @@ index 0000000..94c56a1
 +  }, [api,applyCoreState]);
 +  useEffect(() => {
 +    const openMemory = () => {setOpen(true);setTab('记忆');setChatOpen(true);};
-+    const openAssistant = () => {setOpen(true);setChatOpen(true);};
++    const openAssistant = (event:Event) => {const requested=(event as CustomEvent).detail?.tab;if(names.includes(requested))setTab(requested);setOpen(true);setChatOpen(true);};
 +    window.addEventListener('astra-open-assistant',openAssistant);
 +    window.addEventListener('astra-open-memory',openMemory);
 +    return () => {window.removeEventListener('astra-open-memory',openMemory);window.removeEventListener('astra-open-assistant',openAssistant);};
 +  }, [setChatOpen]);
-+  useEffect(() => {if(generation.candidate){setOpen(true);setTab('记忆');setChatOpen(true);void refresh();}}, [generation.candidate?.proposal_id,generation.candidate?.version,refresh,setChatOpen]);
++  useEffect(() => {if(generation.candidate)void refresh();}, [generation.candidate?.proposal_id,generation.candidate?.version,refresh]);
++  useEffect(() => {const close=(event:KeyboardEvent)=>{if(event.key==='Escape')setOpen(false);};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close);}, []);
 +  useEffect(() => { if (pending.length) { setOpen(true); setTab('审批'); setChatOpen(true); } }, [pending.map((p) => p.id).join(','),setChatOpen]);
 +  const run = async (promise: Promise<Result>, showDetails = false) => {
 +    setBusy(true); setNotice('处理中…');
 +    try {
 +      const result = await promise;
 +      const receipt = result.data?.result || result.data;
-+      const resultNotice = result.data?.status === 'pending' && typeof result.data?.params_hash === 'string' ? '请求已提交，等待审批；尚未执行'
++      const resultNotice = result.data?.status === 'pending' ? result.data?.content_hash ? '记忆候选已建立，确认后才会保存' : '待你审核；本次操作尚未执行'
++        : result.data?.status === 'denied' ? '已拒绝，本次操作未执行'
 +        : receipt?.success === false ? `操作返回失败${typeof receipt.exit_code === 'number' ? `（退出码 ${receipt.exit_code}）` : ''}，请查看执行回执`
-+          : '操作已完成';
++          : '已收到本地核心确认';
 +      setNotice(result.ok ? resultNotice : (errors[result.error_code || ''] || `操作未完成：${result.error_code || 'UNKNOWN'}`));
 +      if (showDetails) setDetails(pretty(result));
 +      await refresh();
@@ -20016,39 +20127,40 @@ index 0000000..94c56a1
 +  if (!api) return <div className="astra-shell"><span className="astra-launch">权限、待办与记忆中心请使用 Astra 桌面版 · Web 仅提供本机对话</span></div>;
 +  return <div className="astra-shell">
 +    <button className="astra-launch" onClick={() => {setOpen(!open);if(!open)setChatOpen(true);}} aria-expanded={open}>✦ Astra 助手 {pending.length > 0 && <b>{pending.length}</b>}</button>
-+    {open && <aside className="astra-panel" aria-label="Astra 助手面板">
-+      <header><div><strong>Astra Companion</strong><small>本机优先 · AC1 · AI 桌面伴侣</small></div><button aria-label="关闭助手面板" onClick={() => setOpen(false)}>×</button></header>
-+      <nav>{names.map((name) => <button key={name} className={tab === name ? 'selected' : ''} onClick={() => setTab(name)}>{name}{name === '审批' && pending.length ? ` ${pending.length}` : ''}</button>)}</nav>
-+      <div role="status" className={`astra-status ${connected ? '' : 'offline'}`}>{connected ? '● 核心服务在线' : '○ 核心服务离线'} · 对话 {wsState === 'OPEN' ? '在线' : '离线'}<button onClick={() => { void refresh(); wsService.connect('ws://127.0.0.1:12393/client-ws'); }}>重连</button></div>
-+      {notice && <p className="astra-notice" role="alert">{notice}</p>}
++    <aside hidden={!open} className="astra-panel" aria-label="Astra 设置与活动">
++      <header><div><strong>设置与活动</strong><small>记忆、访问权限和本地偏好，由你掌控</small></div><button aria-label="关闭设置" onClick={() => setOpen(false)}>×</button></header>
++      <nav>{names.map((name) => <button key={name} className={tab === name ? 'selected' : ''} onClick={() => {setTab(name);setNotice('');}}>{tabLabels[name]}{name === '审批' && pending.length ? ` ${pending.length}` : ''}</button>)}</nav>
++      <div role="status" className={`astra-status ${connected ? '' : 'offline'}`}>{connected ? '● 核心服务在线' : '○ 核心服务离线'} · 对话 {wsState === 'OPEN' ? '在线' : '离线'}<button onClick={() => { void refresh(); wsService.disconnect();wsService.connect('ws://127.0.0.1:12393/client-ws'); }}>重新连接</button></div>
++      {notice && <div className="astra-notice" role="status"><span>{notice}</span><button aria-label="关闭提示" onClick={()=>setNotice('')}>×</button></div>}
 +      <div className="astra-body">
++        {!connected&&<p className="astra-offline-note" role="alert">核心服务暂不可用，以下为上次读取的信息。草稿会保留，连接后再更改。</p>}
 +        {editor && <section aria-label="编辑内容"><h3>修改待办</h3><textarea aria-label="编辑后的内容" value={editor.value} maxLength={300} onChange={(e) => setEditor({ ...editor, value: e.target.value })} /><div className="astra-row"><button disabled={!editor.value.trim() || busy} onClick={(e) => click(e, () => { const item = editor; void run(api.updateTodo({ todo_id: item.id, title: item.value.trim() })); setEditor(null); })}>保存更改</button><button onClick={() => setEditor(null)}>取消</button></div></section>}
 +
 +        {tab === '总览' && <>
-+          <section><h3>陪伴与专注</h3><p>我是本机 AI 角色。文字会话默认仅保留在当前会话中，关闭后不作为长期记忆。</p>
++          <section><h3>陪伴与专注</h3><p>对话与语音在本机运行。聊天记录与长期记忆分别管理；关闭记忆不会自动删除聊天记录。</p>
 +            <div className="astra-row">{(['work', 'rest', 'off'] as const).map((value, i) => <button key={value} className={state.focus === value ? 'active' : ''} disabled={busy} onClick={(e) => click(e, () => void run(api.setFocus(value)))}>{['工作专注', '休闲陪伴', '关闭主动提醒'][i]}</button>)}</div>
-+            <small>工作模式将动画帧率上限降至 15fps，并保留一次性提醒；所有模式均关闭主动搭话。</small>
++            <small>工作时减少动画打扰；提醒按你的设置保留，不主动插话。</small>
 +          </section>
 +          <section><h3>语音与隐私</h3><p>按下“开始录音”后才会请求麦克风。再次点击结束并发送，或在 60 秒后自动结束。</p>
 +            <div className="astra-row"><button className={micOn ? 'danger' : ''} onClick={(e) => click(e, () => { if (micOn) stopMic(); else void startMic(); })}>{micOn ? '● 结束并发送' : '开始录音'}</button><button onClick={(e) => click(e, () => { stopMic(); window.dispatchEvent(new Event('astra-stop-audio')); })}>停止全部语音</button></div>
 +            <label><input type="checkbox" checked={Boolean(state.settings.voice_enabled)} onChange={(e) => { if (e.nativeEvent.isTrusted) void run(api.updateSettings({ voice_enabled: e.target.checked })); }} />允许本地语音回复</label>
 +            <p className="astra-muted">摄像头与屏幕捕获关闭；云端模型和云端语音关闭。</p>
 +          </section>
-+          <ModelStatus status={backend} />
-+          <section><h3>系统状态</h3><button disabled={busy} onClick={(e) => click(e, () => { void api.systemSnapshot().then((r) => { if (r.ok) setSnapshot(r.data); else setNotice(r.error_code || '查询失败'); }); })}>读取 CPU / 内存 / GPU</button><pre>{pretty(snapshot)}</pre></section>
++          <details className="astra-advanced"><summary>本地模型与运行详情</summary><ModelStatus status={backend} /></details>
++          <section><h3>本机运行状态</h3><p>需要时查看当前资源，不持续扫描你的工作内容。</p><button disabled={busy} onClick={(e) => click(e, () => { void api.systemSnapshot().then((r) => { if (r.ok) setSnapshot(r.data); else setNotice('暂时无法读取本机状态，请稍后重试'); }); })}>刷新资源状态</button>{Object.keys(snapshot).length>0 && <><div className="astra-resource-grid"><div><small>CPU 使用率</small><strong>{typeof snapshot.cpu?.percent==='number'?`${snapshot.cpu.percent.toFixed(0)}%`:'未报告'}</strong></div><div><small>内存使用率</small><strong>{typeof snapshot.memory?.percent==='number'?`${snapshot.memory.percent.toFixed(0)}%`:'未报告'}</strong></div><div><small>磁盘可用</small><strong>{typeof snapshot.disk?.free==='number'?`${(snapshot.disk.free/2**30).toFixed(1)} GB`:'未报告'}</strong></div></div><details className="astra-advanced"><summary>GPU、进程与完整读数</summary><pre>{pretty(snapshot)}</pre></details></>}</section>
 +          <section><h3>窗口模式</h3><p>当前：{mode === 'window' ? '普通窗口（稳定）' : '透明桌宠'}</p><button onClick={() => setMode(mode === 'window' ? 'pet' : 'window')}>{mode === 'window' ? '切换透明桌宠' : '返回普通窗口'}</button><small>桌宠通过应用内 XWayland 兼容运行；点击角色聊天，拖动角色移动，右键打开位置和置顶菜单。</small></section>
 +        </>}
 +        {tab === '权限' && <>
-+          <HostAccessPanel status={state.host_access} />
++          <HostAccessPanel status={connected?state.host_access:undefined} />
 +          <section><h3>项目只读授权</h3><p>仅选择一个具体项目；敏感文件与符号链接始终排除。读取授权不会允许代码上传或执行。</p><button disabled={busy} onClick={(e) => click(e, () => void run(api.grantProject()))}>选择项目目录…</button>
 +            {state.projects.length === 0 && <p>尚未授权任何项目。</p>}{state.projects.map((row) => <article key={row.id}><b>{row.label || '已授权项目'}</b><p className="astra-path">{row.path}</p><button className="danger" onClick={(e) => click(e, () => void run(api.revokeProject(row.id)))}>撤销只读授权</button></article>)}
 +          </section>
-+          <section><h3>服务白名单</h3><form onSubmit={(e) => { e.preventDefault(); if (e.nativeEvent.isTrusted && serviceId) void run(api.allowService(serviceId, true)); }}><input aria-label="服务 ID" placeholder="例如 ollama.service" value={serviceId} maxLength={128} onChange={(e) => setServiceId(e.target.value)} /><button disabled={busy}>允许只读查询</button></form>
++          <details className="astra-advanced"><summary>高级：服务查询白名单</summary><section><h3>服务白名单</h3><form onSubmit={(e) => { e.preventDefault(); if (e.nativeEvent.isTrusted && serviceId) void run(api.allowService(serviceId, true)); }}><input aria-label="服务 ID" placeholder="例如 ollama.service" value={serviceId} maxLength={128} onChange={(e) => setServiceId(e.target.value)} /><button disabled={busy}>允许只读查询</button></form>
 +            {state.services.map((row) => { const id = row.service_id || row.id; return <article key={id}><b>{id}</b><div className="astra-row"><button onClick={(e) => click(e, () => void run(api.serviceStatus(id), true))}>状态</button><button onClick={(e) => click(e, () => void run(api.serviceLogs(id), true))}>最近日志</button><button onClick={(e) => click(e, () => void run(api.allowService(id, false)))}>撤销</button></div></article>; })}
 +          </section>
-+          <section><h3>程序启动白名单</h3><form onSubmit={(e) => { e.preventDefault(); if (e.nativeEvent.isTrusted && appId) void run(api.allowApp(appId, true)); }}><input aria-label="应用 ID" placeholder="org.gnome.Calculator.desktop" value={appId} maxLength={128} onChange={(e) => setAppId(e.target.value)} /><button disabled={busy}>加入白名单</button></form>
++          </details><details className="astra-advanced"><summary>高级：应用启动白名单</summary><section><h3>程序启动白名单</h3><form onSubmit={(e) => { e.preventDefault(); if (e.nativeEvent.isTrusted && appId) void run(api.allowApp(appId, true)); }}><input aria-label="应用 ID" placeholder="org.gnome.Calculator.desktop" value={appId} maxLength={128} onChange={(e) => setAppId(e.target.value)} /><button disabled={busy}>加入白名单</button></form>
 +            {state.apps.map((row) => { const id = row.app_id || row.id; return <article key={id}><b>{id}</b><div className="astra-row"><button onClick={(e) => click(e, () => void run(api.launchApp(id), true))}>请求启动（需审批）</button><button onClick={(e) => click(e, () => void run(api.allowApp(id, false)))}>撤销</button></div></article>; })}
-+          </section><section><h3>数据出境</h3><p>对话模型和语音继续在本机运行。完整本机终端工具可以调用网络程序；这与对话界面的云模型开关是不同能力。</p></section>
++          </section></details><section><h3>数据出境</h3><p>对话模型和语音继续在本机运行。完整本机终端工具可以调用网络程序；这与对话界面的云模型开关是不同能力。</p></section>
 +        </>}
 +        {tab === '待办' && <>
 +          <section><h3>新建待办与提醒</h3><input aria-label="待办标题" placeholder="写下要做的事" value={title} maxLength={300} onChange={(e) => setTitle(e.target.value)} /><div className="astra-row"><button disabled={!title.trim() || busy} onClick={(e) => click(e, () => { void run(api.createTodo({ title: title.trim(), idempotency_key: crypto.randomUUID() })); setTitle(''); })}>添加待办</button></div>
@@ -20057,29 +20169,28 @@ index 0000000..94c56a1
 +          <section><h3>待办列表</h3>{state.todos.length === 0 && <p>暂无待办。</p>}{state.todos.map((row) => <article key={row.id}><b>{row.status === 'completed' ? '✓ ' : '○ '}{row.title}</b><small>{row.status} · {stamp(row.due_at)}</small><div className="astra-row"><button disabled={busy || row.status === 'completed'} onClick={(e) => click(e, () => void run(api.completeTodo(row.id)))}>完成</button><button onClick={(e) => click(e, () => { setEditor({ kind: 'todo', id: row.id, value: row.title }); })}>修改</button><button className="danger" onClick={(e) => click(e, () => { if (window.confirm(`删除待办“${row.title}”？`)) void run(api.deleteTodo(row.id)); })}>删除</button></div></article>)}</section>
 +          <section><h3>提醒与补记</h3>{state.reminders.map((row) => <article key={row.id}><b>{row.title}</b><small>{stamp(row.notify_at)} · {row.status}</small>{row.status === 'pending' && <button onClick={(e) => click(e, () => void run(api.cancelReminder(row.id)))}>取消提醒</button>}</article>)}<small>休眠错过的提醒标为 missed，避免恢复后重复弹出；已触发记录保留在此处。</small></section>
 +        </>}
-+        {tab === '记忆' && <MemoryPanel state={state} busy={busy} run={run} />}
++        <div hidden={tab !== '记忆'}><MemoryPanel state={state} busy={busy||!connected} run={run} /></div>
 +        {tab === '学习' && <>
 +          <section><h3>练习与错题复习</h3><select aria-label="学习主题" value={topic} onChange={(e) => setTopic(e.target.value)}>{['Java', 'Go', '408', 'C'].map((value) => <option key={value}>{value}</option>)}</select><button disabled={busy} onClick={(e) => click(e, () => void run(api.createStudy({ topic, difficulty: 'basic', count: 5 })))}>开始 5 题基础练习</button><small>本地参考题库，确定性批改；不冒充模型生成或权威考试答案。</small></section>
 +          {[...state.study_sessions].reverse().map((row) => <section key={row.id}><h3>{row.topic} · {stamp(row.created_at)}</h3><small>来源：{row.source}</small>{row.questions?.map((question: Row, index: number) => <article key={index}><b>{index + 1}. {question.question}</b>{question.options && <p>{pretty(question.options)}</p>}{!row.result ? <textarea aria-label={`第${index + 1}题答案`} value={answers[row.id]?.[index] || ''} maxLength={2000} onChange={(e) => setAnswers((old) => { const values = [...(old[row.id] || Array(row.questions.length).fill(''))]; values[index] = e.target.value; return { ...old, [row.id]: values }; })} /> : <><p>我的答案：{row.result.items?.[index]?.answer}</p><p>{row.result.items?.[index]?.correct ? '✓ 正确' : '待复习'} · 参考：{question.reference_answer}</p><p>解析：{question.explanation}</p><p>易错点：{question.pitfall}</p><p>加分点：{question.bonus}</p></>}</article>)}{row.result ? <b>得分：{row.result.score} / {row.result.total}</b> : <button disabled={busy} onClick={(e) => click(e, () => void run(api.submitStudy({ session_id: row.id, answers: answers[row.id] || Array(row.questions?.length || 5).fill('') })))}>提交并批改</button>}</section>)}
 +        </>}
-+        {tab === '审批' && <>
-+          <section><h3>等待你的单次授权</h3><p>批准会再显示系统原生确认框；模型无法自行批准。待审批请求在断线或过期后失效。主机命令执行后不能通过拒绝或停止回滚已完成的写入。</p>{pending.length === 0 && <p>当前没有等待审批的操作。</p>}{pending.map((row) => <article key={row.id}><b>{row.action}</b><pre>{pretty(row.params)}</pre><small>本地操作 · 单次授权 · 到期 {stamp(row.expires_at)}</small><div className="astra-row"><button className="danger" disabled={busy} onClick={(e) => click(e, () => void run(api.resolveApproval(row.id, false, row.params_hash)))}>拒绝</button><button disabled={busy} onClick={(e) => click(e, () => void run(api.resolveApproval(row.id, true, row.params_hash), row.action === 'host.exec' || row.action === 'host.write'))}>审核并允许一次…</button></div></article>)}</section>
-+          <section><h3>审批与操作记录</h3>{state.approvals.slice(0, 30).reverse().map((row) => <article key={row.id}><p>{row.action} · {row.status}</p>{(row.action === 'host.exec' || row.action === 'host.write') && row.result && <details><summary>主机执行回执{row.result.success === false ? ' · 操作失败' : ''}</summary><pre>{pretty(row.result)}</pre></details>}</article>)}<small>主机命令与文件正文仅在当前核心会话中保留，重启后只显示结果元数据。</small><details><summary>最近审计事件（无聊天正文）</summary><pre>{pretty(state.audit.slice(0, 30))}</pre></details></section>
-+        </>}
++        {tab === '审批' && <ApprovalPanel state={state} busy={busy||!connected} run={run} />}
 +        {details && <details open><summary>查询结果</summary><pre>{details}</pre><button onClick={() => setDetails('')}>清除显示</button></details>}
 +      </div>
-+      <footer>本机数据 · 权限由代码校验 · AI 回答请结合证据核验</footer>
-+    </aside>}
++      <footer>本地模型与数据 · 操作以真实回执为准</footer>
++    </aside>
 +  </div>;
 +}
 diff --git a/src/renderer/src/components/astra/host-access-panel.tsx b/src/renderer/src/components/astra/host-access-panel.tsx
 new file mode 100644
-index 0000000..b563d16
+index 0000000..5442694
 --- /dev/null
 +++ b/src/renderer/src/components/astra/host-access-panel.tsx
-@@ -0,0 +1,61 @@
+@@ -0,0 +1,67 @@
 +import { useState } from 'react';
 +import type { HostAccessState } from '../../../../shared/astra';
++import { hostPresentation } from './permissions-presenter';
++import './permissions.css';
 +
 +/** Admin controls are named native IPC; the model has no activation capability. */
 +export default function HostAccessPanel({ status }: { status?: HostAccessState }): JSX.Element {
@@ -20087,6 +20198,7 @@ index 0000000..b563d16
 +  const [stopping, setStopping] = useState(false);
 +  const [cancelling, setCancelling] = useState(false);
 +  const [notice, setNotice] = useState('');
++  const presentation = hostPresentation(status);
 +  const configuredAuto = (status?.configured_approval_mode || status?.approval_mode) === 'session_auto';
 +  const cancelCommands = async () => {
 +    if (!window.astra || cancelling) return;
@@ -20118,154 +20230,1385 @@ index 0000000..b563d16
 +    } catch { setNotice('本地管理员通道调用失败'); }
 +    finally { if (start) setOpening(false); else setStopping(false); }
 +  };
-+  return <section aria-label="完整本机访问">
-+    <h3>完整本机访问</h3>
-+    <p>{status?.enabled ? '已开放本机全部绝对路径及终端工具。' : '完整本机访问未开启。'}</p>
-+    <p role="status">管理员通道：{status?.admin_active === true ? '已开启 · root' : '未开启'}<br />
-+      当前执行方式：{status?.approval_mode === 'session_auto' ? '会话内自动执行' : '写文件和运行命令逐次确认'}<br />
-+      运行中的主机命令：{typeof status?.running_count === 'number' ? status.running_count : '未知'}</p>
-+    {status?.enabled && <p className="astra-muted">普通用户工具使用当前账号权限；root 工具通过独立管理员执行器。关闭管理员通道后，普通用户工具仍可使用。</p>}
-+    {configuredAuto && status?.admin_active !== true && <p>已配置：管理员会话开启后，命令和文件写入自动执行。</p>}
-+    {status?.root_helper_installed === false && <p>管理员执行器尚未安装，请先完成本机安装。</p>}
-+    {status?.error_code && <p role="alert">管理员状态：{status.error_code}</p>}
-+    <div className="astra-row">
-+      <button disabled={!status?.enabled || status.admin_active || opening || stopping || status.root_helper_installed === false}
-+        onClick={(event) => { if (event.isTrusted) void changeAdmin(true); }}>{opening ? '等待管理员授权…' : '开启本次管理员会话…'}</button>
-+      <button className="danger" disabled={stopping || (!opening && !status?.enabled && status?.admin_active !== true)}
-+        onClick={(event) => { if (event.isTrusted) void changeAdmin(false); }}>{stopping ? '正在关闭…' : '关闭通道并停止主机命令'}</button>
-+      <button disabled={cancelling} onClick={(event) => { if (event.isTrusted) void cancelCommands(); }}>{cancelling ? '正在停止…' : '停止本机命令'}</button>
++  return <section className="permissions-panel permission-host" aria-label="完整本机访问">
++    <div className="permission-section-heading"><div><h3>本机访问</h3><p>访问范围和执行确认分别管理，以核心返回的实际状态为准。</p></div><span className={`permission-badge ${presentation.known && status?.enabled ? 'positive' : 'neutral'}`}>{presentation.known ? status?.enabled ? '已启用' : '已关闭' : '待核实'}</span></div>
++    <div className="permission-access-grid">
++      <div className="permission-access-card"><span className="permission-eyebrow">访问范围</span><strong>{presentation.scope}</strong><p>{presentation.scopeDetail}</p></div>
++      <div className="permission-access-card"><span className="permission-eyebrow">写入与运行</span><strong>{presentation.approval}</strong><p>{!presentation.known ? '连接核心后核实当前执行规则。' : status?.approval_mode === 'per_action' ? '每次写文件或运行命令，都先由你审核。' : '按本次管理员会话的现有授权策略执行。'}</p></div>
 +    </div>
-+    <small>本机系统文件可被读取和修改，root 命令也具有修改系统权限的能力。关闭会话会停止当前普通用户及 root 主机命令；已完成的写入不会回滚。管理员开关位于本窗口，主机工具按这里显示的执行策略工作。</small>
-+    {notice && <p role="alert">{notice}</p>}
++    <div className="permission-admin-card">
++      <div className="permission-card-heading"><div><h4>管理员会话</h4><p>需要读取系统文件或执行 root 操作时开启。</p></div><span className={`permission-badge ${presentation.known && status?.admin_active ? 'positive' : 'neutral'}`}>{presentation.administrator}</span></div>
++      <p className="permission-description">普通工具使用当前账号。管理员会话单独认证，退出或重启核心后需要重新开启。</p>
++      {configuredAuto && status?.admin_active !== true && <p className="permission-inline-note">现有配置将在管理员会话开启后使用会话授权；开启前的原生窗口会说明该规则。</p>}
++      {status?.root_helper_installed === false && <p className="permission-inline-note">管理员组件尚未安装，暂时不能开启。</p>}
++      <div className="permission-actions">
++        <button className="permission-primary" disabled={!presentation.canStart || opening || stopping}
++          onClick={(event) => { if (event.isTrusted) void changeAdmin(true); }}>{opening ? '等待身份认证…' : '开启管理员会话…'}</button>
++        <button disabled={stopping} onClick={(event) => { if (event.isTrusted) void changeAdmin(false); }}>{stopping ? '正在关闭…' : '关闭管理员会话'}</button>
++      </div>
++      <small>关闭会话会停止当前主机命令；普通用户工具仍按现有规则可用。已完成的写入不会回滚。</small>
++    </div>
++    <div className="permission-running"><div><strong>运行中的本机命令</strong><p>{typeof status?.running_count === 'number' ? `${status.running_count} 项正在运行` : '数量待核实'}</p></div><button disabled={cancelling} onClick={(event) => { if (event.isTrusted) void cancelCommands(); }}>{cancelling ? '正在停止…' : '停止本机命令'}</button></div>
++    {status?.error_code && <p className="permission-inline-note" role="alert">暂时无法核实管理员状态：{status.error_code}</p>}
++    {notice && <p className="permission-inline-note" role="status">{notice}</p>}
++    <details className="permission-technical"><summary>了解权限范围</summary><p>当前本机工具不套用旧项目目录白名单。普通账号可读取的内容由系统权限决定；管理员工具通过独立执行器运行。记忆开关、对话文本和模型自述都不会授予管理员权限或批准操作。</p><p>执行过的命令可能已经产生文件或服务更改，停止操作不等同于撤销这些效果。</p></details>
 +  </section>;
++}
+diff --git a/src/renderer/src/components/astra/memory-panel.css b/src/renderer/src/components/astra/memory-panel.css
+new file mode 100644
+index 0000000..5bbcfd5
+--- /dev/null
++++ b/src/renderer/src/components/astra/memory-panel.css
+@@ -0,0 +1,361 @@
++.memory-workspace {
++  --memory-muted: #aab8cf;
++  --memory-border: #414d654f;
++  --memory-surface: #202b3b;
++  color: #eef2fb;
++}
++.memory-workspace .memory-intro {
++  padding: 0 0 18px !important;
++}
++.memory-heading {
++  display: flex;
++  align-items: flex-start;
++  justify-content: space-between;
++  gap: 14px;
++}
++.memory-heading h3 {
++  font-size: 19px !important;
++  margin: 0 0 5px !important;
++}
++.memory-heading p {
++  color: var(--memory-muted);
++  font-size: 13px;
++  line-height: 1.65;
++}
++.memory-state-badge,
++.memory-kind,
++.memory-pending-badge {
++  display: inline-flex;
++  align-items: center;
++  white-space: nowrap;
++  border-radius: 20px;
++  padding: 3px 9px;
++  font-size: 11px;
++  line-height: 1.5;
++  background: #ffffff0b;
++  color: #b8c4d8;
++}
++.memory-state-badge.enabled {
++  background: #1b684337;
++  color: #9ce0c0;
++  border: 1px solid #43856970;
++}
++.memory-pending-badge {
++  color: #f1d28c;
++  background: #9b702029;
++}
++.memory-kind {
++  color: #ccd6eb;
++  background: #7381ad22;
++}
++.memory-switch-row {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  gap: 16px;
++  margin: 12px 0;
++  padding: 14px;
++  border: 1px solid var(--memory-border);
++  border-radius: 12px;
++  background: #ffffff04;
++}
++.memory-switch-row > span {
++  display: flex;
++  flex-direction: column;
++  gap: 3px;
++}
++.memory-switch-row strong {
++  font-size: 14px;
++}
++.memory-switch-row small {
++  margin: 0 !important;
++}
++.memory-switch-row input {
++  width: 34px;
++  height: 19px;
++  flex-shrink: 0;
++  cursor: pointer;
++  accent-color: #9183df;
++}
++.memory-workspace .memory-details {
++  margin: 10px 0;
++  font-size: 12px;
++  color: var(--memory-muted);
++}
++.memory-details summary {
++  cursor: pointer;
++  padding: 5px 0;
++  color: #b5c5df;
++}
++.memory-details[open] > summary {
++  color: #e2eafa;
++}
++.memory-details p {
++  line-height: 1.7;
++}
++.memory-details dl {
++  margin: 8px 0;
++}
++.memory-details dl > div {
++  display: flex;
++  gap: 16px;
++  margin: 7px 0;
++}
++.memory-details dt {
++  min-width: 66px;
++  color: #8e9fb9;
++}
++.memory-details dd {
++  margin: 0;
++  overflow-wrap: anywhere;
++}
++.memory-details > details {
++  padding-left: 12px;
++  border-left: 2px solid var(--memory-border);
++}
++.memory-workspace .memory-inline-note {
++  color: var(--memory-muted);
++  font-size: 12px;
++  line-height: 1.7;
++}
++.memory-workspace .memory-error {
++  border: 1px solid #ac687c5c;
++  background: #772d3e28;
++  color: #ffc2cf;
++  padding: 10px 12px;
++  border-radius: 10px;
++  font-size: 12px;
++  line-height: 1.6;
++}
++.memory-toolbar {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  gap: 10px;
++  margin: 14px 0;
++}
++.memory-tabs {
++  display: flex;
++  gap: 3px;
++  border-radius: 11px;
++  background: #0d17256b;
++  padding: 3px;
++}
++.memory-workspace .memory-tabs button {
++  padding: 7px 10px;
++  border: 0;
++  background: transparent;
++  border-radius: 8px;
++  color: #a6b6ce;
++}
++.memory-tabs button span {
++  margin-left: 4px;
++  font-size: 10px;
++  opacity: 0.8;
++}
++.memory-workspace .memory-tabs button.selected {
++  background: #3b4761;
++  color: #fff;
++  box-shadow: 0 2px 6px #0002;
++}
++.memory-workspace button.memory-primary {
++  background: #7869bb;
++  border-color: #aa9de26b;
++  color: #fff;
++}
++.memory-workspace button.memory-primary:hover:not(:disabled) {
++  background: #8a7acb;
++}
++.memory-workspace .memory-compose {
++  padding: 15px;
++  border: 1px solid #8d80b94d;
++  border-radius: 13px;
++  background: #76609e0b;
++  margin: 12px 0 18px;
++}
++.memory-compose > p,
++.memory-list-heading > p {
++  font-size: 12px;
++  color: var(--memory-muted);
++}
++.memory-workspace textarea {
++  min-height: 96px !important;
++  line-height: 1.7;
++  resize: vertical;
++}
++.memory-workspace input,
++.memory-workspace select,
++.memory-workspace textarea {
++  border-color: #5360786b !important;
++}
++.memory-workspace label {
++  font-size: 12px;
++}
++.memory-workspace .memory-list {
++  padding-bottom: 12px !important;
++  margin-bottom: 14px !important;
++  border-bottom: 0 !important;
++}
++.memory-list-heading {
++  margin: 16px 0;
++}
++.memory-workspace article.memory-card {
++  padding: 15px;
++  margin: 12px 0;
++  background: var(--memory-surface);
++  border: 1px solid var(--memory-border);
++  border-radius: 13px;
++}
++.memory-card-heading {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  gap: 8px;
++  margin-bottom: 10px;
++}
++.memory-workspace .memory-content {
++  white-space: pre-wrap;
++  overflow-wrap: anywhere;
++  font-size: 14px;
++  line-height: 1.8;
++  margin: 6px 0 12px;
++}
++.memory-meta {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 5px 12px;
++  color: var(--memory-muted);
++  font-size: 11px;
++  line-height: 1.6;
++}
++.memory-summary-note {
++  font-size: 11px;
++  color: #d8c99d;
++}
++.memory-workspace .memory-card-actions {
++  padding-top: 4px;
++  margin-bottom: 0;
++}
++.memory-card-actions button {
++  font-size: 12px !important;
++  background: #ffffff05 !important;
++}
++.memory-workspace .memory-correction {
++  margin: 14px -2px 0;
++  padding: 12px;
++  background: #151e2c;
++  border: 1px solid #8376ac5e;
++  border-radius: 10px;
++}
++.memory-workspace h4 {
++  font-size: 13px;
++  font-weight: 600;
++  margin: 0 0 8px;
++}
++.memory-workspace .memory-search {
++  padding: 11px 12px !important;
++  background: #101a29 !important;
++  border-radius: 10px !important;
++}
++.memory-filter {
++  display: flex;
++  gap: 6px;
++  margin: 12px 0;
++}
++.memory-workspace .memory-filter button {
++  font-size: 11px;
++  padding: 4px 9px;
++  border: 1px solid transparent;
++  background: transparent;
++  color: #a9b8cf;
++}
++.memory-workspace .memory-filter button.selected {
++  border-color: #7182a34d;
++  background: #53658029;
++  color: #edf2fa;
++}
++.memory-empty {
++  text-align: center;
++  padding: 30px 12px;
++  border: 1px dashed #52617b55;
++  border-radius: 12px;
++  color: var(--memory-muted);
++  font-size: 12px;
++}
++.memory-empty strong {
++  font-size: 14px;
++  font-weight: 500;
++  color: #d6dfef;
++}
++.memory-export {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  gap: 10px;
++  padding: 12px 0;
++}
++.memory-export button {
++  font-size: 12px !important;
++}
++.memory-workspace .memory-chat-tools {
++  border-top: 1px solid var(--memory-border);
++  padding-top: 16px;
++}
++.memory-chat-tools > details > summary {
++  font-size: 13px;
++  font-weight: 600;
++  cursor: pointer;
++  padding: 5px 0;
++  color: #d8e1f0;
++}
++.memory-chat-tool {
++  padding: 14px 0;
++}
++.memory-chat-tool + .memory-chat-tool {
++  border-top: 1px solid var(--memory-border);
++}
++.memory-chat-tool > p {
++  font-size: 12px;
++  color: var(--memory-muted);
++}
++.memory-selected-message {
++  white-space: pre-wrap;
++  padding: 10px 12px;
++  border-left: 2px solid #9586d2;
++  background: #111b284d;
++  border-radius: 4px;
++}
++.memory-transcript {
++  max-height: 260px;
++  overflow: auto;
++  margin: 12px 0;
++}
++.memory-transcript article {
++  padding: 10px !important;
++  font-size: 12px;
++}
++.memory-transcript summary {
++  overflow-wrap: anywhere;
++}
++.memory-transcript p {
++  white-space: pre-wrap;
++}
++@media (max-width: 520px) {
++  .memory-toolbar {
++    align-items: stretch;
++    flex-direction: column;
++  }
++  .memory-tabs {
++    align-self: flex-start;
++  }
++  .memory-switch-row {
++    padding: 12px;
++  }
++  .memory-heading {
++    gap: 7px;
++  }
++  .memory-export {
++    align-items: flex-start;
++    flex-direction: column;
++  }
 +}
 diff --git a/src/renderer/src/components/astra/memory-panel.tsx b/src/renderer/src/components/astra/memory-panel.tsx
 new file mode 100644
-index 0000000..7e7b295
+index 0000000..e116b1f
 --- /dev/null
 +++ b/src/renderer/src/components/astra/memory-panel.tsx
-@@ -0,0 +1,122 @@
-+import { useEffect, useState } from 'react';
-+import type { AstraState, MemoryFields, MemoryScope, Result, Row } from '../../../../shared/astra';
-+import { useGenerationSession } from '@/hooks/utils/use-generation-session';
-+import { generationSession } from '@/utils/generation-session';
-+import { wsService } from '@/services/websocket-service';
-+import { useVAD } from '@/context/vad-context';
+@@ -0,0 +1,860 @@
++import { useEffect, useState } from "react";
++import type { AstraState, Result, Row } from "../../../../shared/astra";
++import { useGenerationSession } from "@/hooks/utils/use-generation-session";
++import { generationSession } from "@/utils/generation-session";
++import { wsService } from "@/services/websocket-service";
++import { useVAD } from "@/context/vad-context";
++import { useSessionMemory } from "@/hooks/utils/use-session-memory";
++import {
++  blankMemoryDraft,
++  draftFromMemory,
++  memoryFields,
++  memoryKindLabel,
++  memorySourceLabel,
++  memoryScopeLabel,
++  memoryMatchesQuery,
++  proposalPreviewState,
++  type MemoryDraft,
++  type ProposalEdit,
++} from "./memory-presenter";
++import "./memory-panel.css";
 +
-+interface Props { state: AstraState; busy: boolean; run(promise: Promise<Result>): Promise<void>; }
-+type Draft = { content: string; kind: MemoryScope['kind']; scopeId: string; tags: string; expires: string };
-+type ProposalEdit = {draft:Draft;version:number;hash:string};
-+const blank: Draft = {content:'',kind:'personal',scopeId:'',tags:'',expires:''};
-+const draftFrom = (row: Row): Draft => ({content:row.content || '',kind:row.scope?.kind || 'personal',scopeId:row.scope?.id || '',tags:(row.topic_tags || []).join(', '),expires:row.expires_at || ''});
-+const stamp = (value: unknown) => typeof value === 'string' && value ? new Date(value).toLocaleString('zh-CN') : '无';
-+function fields(draft: Draft): MemoryFields {
-+  if (!draft.content.trim()) throw new Error('请输入要预览的内容');
-+  if (draft.kind !== 'personal' && !draft.scopeId) throw new Error('请填写主题或选择已授权项目');
-+  const tags = draft.tags.split(/[,，]/).map((tag) => tag.trim()).filter(Boolean);
-+  if (tags.length > 8 || tags.some((tag) => tag.length > 40)) throw new Error('最多8个标签，每个不超过40字');
-+  if (draft.expires && (!Number.isFinite(Date.parse(draft.expires)) || !/(Z|[+-]\d\d:\d\d)$/.test(draft.expires))) throw new Error('到期时间需要有效ISO格式及明确时区');
-+  return {content:draft.content.trim(),scope:draft.kind === 'personal' ? {kind:'personal'} : {kind:draft.kind,id:draft.scopeId},topic_tags:tags,expires_at:draft.expires ? new Date(draft.expires).toISOString() : null};
++interface Props {
++  state: AstraState;
++  busy: boolean;
++  run(promise: Promise<Result>): Promise<void>;
 +}
-+function Metadata({row}:{row:Row}) {
-+  return <small>{row.type} · 版本 {row.version ?? '旧版'} · 来源 {row.source_kind || row.source || '未报告'} · {row.source_status || ''}<br />来源标识：{typeof row.source_ref === 'string' ? row.source_ref : row.source_ref ? JSON.stringify(row.source_ref) : '无'}<br />范围：{row.scope?.kind || 'personal'} {row.scope?.id || ''} · 标签：{(row.topic_tags || []).join('、') || '无'}<br />到期：{stamp(row.expires_at)} · 仅本机 · 不允许云端<br />依赖：{(row.dependency_ids || []).map((item:Row) => `${item.id}@${item.version}`).join('、') || '无'}</small>;
-+}
-+function DraftFields({draft,onChange,projects,label}:{draft:Draft;onChange(value:Draft):void;projects:Row[];label:string}) {
-+  return <>
-+    <textarea aria-label={label} maxLength={4000} value={draft.content} onChange={(e) => onChange({...draft,content:e.target.value})} />
-+    <details><summary>范围、标签与到期时间</summary>
-+      <select aria-label="记忆作用域" value={draft.kind} onChange={(e) => onChange({...draft,kind:e.target.value as Draft['kind'],scopeId:''})}><option value="personal">个人通用</option><option value="topic">指定主题</option><option value="project">已授权项目</option></select>
-+      {draft.kind === 'topic' && <input aria-label="记忆主题" maxLength={128} value={draft.scopeId} onChange={(e) => onChange({...draft,scopeId:e.target.value})} />}
-+      {draft.kind === 'project' && <select aria-label="记忆项目" value={draft.scopeId} onChange={(e) => onChange({...draft,scopeId:e.target.value})}><option value="">请选择已授权项目</option>{projects.map((row) => <option key={row.id} value={row.id}>{row.label || row.id}</option>)}</select>}
-+      <input aria-label="记忆标签" placeholder="标签，以逗号分隔，例如 Go, 学习风格" maxLength={320} value={draft.tags} onChange={(e) => onChange({...draft,tags:e.target.value})} />
-+      <input aria-label="记忆到期时间" placeholder="可空；ISO时间，例如 2026-12-01T20:00:00+08:00" maxLength={40} value={draft.expires} onChange={(e) => onChange({...draft,expires:e.target.value})} />
-+    </details>
-+  </>;
++const stamp = (value: unknown) =>
++  typeof value === "string" && value && Number.isFinite(Date.parse(value))
++    ? new Date(value).toLocaleString("zh-CN")
++    : "未设置";
++
++function Metadata({ row, projects }: { row: Row; projects: Row[] }) {
++  return (
++    <>
++      <div className="memory-meta">
++        <span>{memorySourceLabel(row)}</span>
++        <span>{memoryScopeLabel(row, projects)}</span>
++        {row.expires_at && <span>保留至 {stamp(row.expires_at)}</span>}
++      </div>
++      {row.type === "summary" && (
++        <p className="memory-summary-note">摘要保留原始陈述，内容仍需核实。</p>
++      )}
++      <details className="memory-details">
++        <summary>查看来源与详细信息</summary>
++        <dl>
++          <div>
++            <dt>类别</dt>
++            <dd>{memoryKindLabel(row)}</dd>
++          </div>
++          <div>
++            <dt>适用范围</dt>
++            <dd>{memoryScopeLabel(row, projects)}</dd>
++          </div>
++          <div>
++            <dt>标签</dt>
++            <dd>{(row.topic_tags || []).join("、") || "未添加"}</dd>
++          </div>
++          <div>
++            <dt>到期时间</dt>
++            <dd>{stamp(row.expires_at)}</dd>
++          </div>
++          <div>
++            <dt>存储位置</dt>
++            <dd>仅本机</dd>
++          </div>
++        </dl>
++        <details>
++          <summary>技术详情</summary>
++          <small>
++            记录标识：{row.id}
++            <br />
++            版本：{row.version ?? "旧记录"}
++            <br />
++            来源类型：{row.source_kind || row.source || "未报告"}
++            <br />
++            来源状态：{row.source_status || "未报告"}
++            <br />
++            来源标识：
++            {typeof row.source_ref === "string"
++              ? row.source_ref
++              : row.source_ref
++                ? JSON.stringify(row.source_ref)
++                : "无"}
++            <br />
++            作用域：{row.scope?.kind || "personal"} {row.scope?.id || ""}
++            <br />
++            依赖：
++            {(row.dependency_ids || [])
++              .map((item: Row) => `${item.id}@${item.version}`)
++              .join("、") || "无"}
++            <br />
++            {row.content_hash && (
++              <>
++                内容校验：{row.content_hash}
++                <br />
++              </>
++            )}
++            不允许云端使用
++          </small>
++        </details>
++      </details>
++    </>
++  );
 +}
 +
-+export default function MemoryPanel({state,busy,run}:Props) {
-+  const api = window.astra!; const session = useGenerationSession(); const { micOn } = useVAD();
-+  const [draft,setDraft] = useState<Draft>(blank); const [type,setType] = useState<'preference'|'summary'>('preference');
-+  const [query,setQuery] = useState(''); const [selectedUser,setSelectedUser] = useState('');
-+  const [replacement,setReplacement] = useState('');
-+  const [selected,setSelected] = useState<string[]>([]); const [error,setError] = useState('');
-+  const [edits,setEdits] = useState<Record<string,ProposalEdit>>({});
-+  const [correction,setCorrection] = useState<{id:string;version:number;draft:Draft}|null>(null);
-+  const feature = state.mt1_memory_enabled === true && session.features.enabled && session.features.memory_enabled;
++function DraftFields({
++  draft,
++  onChange,
++  projects,
++  label,
++  placeholder,
++}: {
++  draft: MemoryDraft;
++  onChange(value: MemoryDraft): void;
++  projects: Row[];
++  label: string;
++  placeholder?: string;
++}) {
++  return (
++    <>
++      <textarea
++        aria-label={label}
++        placeholder={placeholder}
++        maxLength={4000}
++        value={draft.content}
++        onChange={(event) =>
++          onChange({ ...draft, content: event.target.value })
++        }
++      />
++      <details className="memory-details">
++        <summary>更多选项：使用范围、标签和有效期</summary>
++        <label>
++          适用范围
++          <select
++            aria-label="记忆作用域"
++            value={draft.kind}
++            onChange={(event) =>
++              onChange({
++                ...draft,
++                kind: event.target.value as MemoryDraft["kind"],
++                scopeId: "",
++              })
++            }
++          >
++            <option value="personal">相关对话</option>
++            <option value="topic">指定主题</option>
++            <option value="project">已授权项目</option>
++          </select>
++        </label>
++        {draft.kind === "topic" && (
++          <label>
++            主题
++            <input
++              aria-label="记忆主题"
++              placeholder="例如 Java 学习"
++              maxLength={128}
++              value={draft.scopeId}
++              onChange={(event) =>
++                onChange({ ...draft, scopeId: event.target.value })
++              }
++            />
++          </label>
++        )}
++        {draft.kind === "project" && (
++          <label>
++            项目
++            <select
++              aria-label="记忆项目"
++              value={draft.scopeId}
++              onChange={(event) =>
++                onChange({ ...draft, scopeId: event.target.value })
++              }
++            >
++              <option value="">请选择已授权项目</option>
++              {draft.scopeId &&
++                !projects.some((project) => project.id === draft.scopeId) && (
++                  <option value={draft.scopeId}>原项目（当前未授权）</option>
++                )}
++              {projects.map((row) => (
++                <option key={row.id} value={row.id}>
++                  {row.label || row.id}
++                </option>
++              ))}
++            </select>
++          </label>
++        )}
++        <label>
++          标签
++          <input
++            aria-label="记忆标签"
++            placeholder="用逗号分隔，例如 Go, 学习习惯"
++            maxLength={320}
++            value={draft.tags}
++            onChange={(event) =>
++              onChange({ ...draft, tags: event.target.value })
++            }
++          />
++        </label>
++        <label>
++          到期时间（可留空）
++          <input
++            aria-label="记忆到期时间"
++            placeholder="例如 2026-12-01T20:00:00+08:00"
++            maxLength={40}
++            value={draft.expires}
++            onChange={(event) =>
++              onChange({ ...draft, expires: event.target.value })
++            }
++          />
++        </label>
++        <small>留空会一直保留，直到你删除；填写时请包含时区。</small>
++      </details>
++    </>
++  );
++}
++
++export default function MemoryPanel({ state, busy, run }: Props) {
++  const api = window.astra!;
++  const session = useGenerationSession();
++  const { micOn } = useVAD();
++  const chatPreferences = useSessionMemory();
++  const [draft, setDraft] = useState<MemoryDraft>(blankMemoryDraft);
++  const [type, setType] = useState<"preference" | "summary">("preference");
++  const [query, setQuery] = useState("");
++  const [filter, setFilter] = useState<"all" | "preference" | "summary">("all");
++  const [view, setView] = useState<"saved" | "pending">(
++    state.memory_proposals.some((row) => row.status === "pending")
++      ? "pending"
++      : "saved",
++  );
++  const [composerOpen, setComposerOpen] = useState(false);
++  const [selectedUser, setSelectedUser] = useState("");
++  const [replacement, setReplacement] = useState("");
++  const [selected, setSelected] = useState<string[]>([]);
++  const [error, setError] = useState("");
++  const [edits, setEdits] = useState<Record<string, ProposalEdit>>({});
++  const [correction, setCorrection] = useState<{
++    id: string;
++    version: number;
++    draft: MemoryDraft;
++  } | null>(null);
++  const feature =
++    state.mt1_memory_enabled === true &&
++    session.features.enabled &&
++    session.features.memory_enabled;
 +  const writable = feature && state.settings.enable_memory === true;
-+  const pending = state.memory_proposals.filter((row) => row.status === 'pending');
-+  const users = session.transcript.filter((row) => row.role === 'user');
++  const chatWritable =
++    writable &&
++    chatPreferences.confirmed &&
++    !chatPreferences.pending &&
++    !chatPreferences.blocked &&
++    chatPreferences.allow_proposals;
++  const pending = state.memory_proposals.filter(
++    (row) => row.status === "pending",
++  );
++  const users = session.transcript.filter((row) => row.role === "user");
++  const visibleMemories = state.memories.filter(
++    (row) =>
++      (filter === "all" || row.type === filter) &&
++      memoryMatchesQuery(row, query, state.projects),
++  );
++
 +  useEffect(() => {
-+    const available=new Set(state.memory_proposals.filter((row) => row.status === 'pending').map((row) => row.id));
-+    setEdits((old) => Object.fromEntries(Object.entries(old).filter(([key]) => available.has(key))));
++    const available = new Set(
++      state.memory_proposals
++        .filter((row) => row.status === "pending")
++        .map((row) => row.id),
++    );
++    setEdits((old) =>
++      Object.fromEntries(
++        Object.entries(old).filter(([key]) => available.has(key)),
++      ),
++    );
 +  }, [state.memory_proposals]);
 +  useEffect(() => {
 +    const available = new Set(session.transcript.map((row) => row.message_id));
 +    setSelected((old) => old.filter((key) => available.has(key)));
-+    setSelectedUser((old) => available.has(old) ? old : '');
++    setSelectedUser((old) => (available.has(old) ? old : ""));
 +  }, [session.transcript]);
-+  const click = (event:React.MouseEvent,task:()=>void) => { if (event.isTrusted && !busy) { setError(''); try { task(); } catch (problem) { setError(problem instanceof Error ? problem.message : '操作未完成'); } } };
-+  const act = (promise:Promise<Result>,success?:()=>void) => void run(promise.then((result) => { if (result.ok) success?.(); return result; }));
++  useEffect(() => {
++    if (session.candidate) setView("pending");
++  }, [session.candidate?.proposal_id, session.candidate?.version]);
++  const click = (event: React.MouseEvent, task: () => void) => {
++    if (event.isTrusted && !busy) {
++      setError("");
++      try {
++        task();
++      } catch (problem) {
++        setError(problem instanceof Error ? problem.message : "操作未完成");
++      }
++    }
++  };
++  const act = (promise: Promise<Result>, success?: () => void) =>
++    void run(
++      promise.then((result) => {
++        if (result.ok) success?.();
++        return result;
++      }),
++    );
 +  const remember = () => {
-+    if (!selectedUser || !writable || wsService.getCurrentState() !== 'OPEN') return;
-+    const requestId = crypto.randomUUID(); generationSession.trackCandidateOperation(requestId);
-+    wsService.sendMessage({type:'remember-input',request_id:requestId,selected_message_id:selectedUser});
++    if (
++      !selectedUser ||
++      !chatWritable ||
++      wsService.getCurrentState() !== "OPEN"
++    )
++      return;
++    const requestId = crypto.randomUUID();
++    generationSession.trackCandidateOperation(requestId);
++    if (
++      !wsService.sendMessage({
++        type: "remember-input",
++        request_id: requestId,
++        selected_message_id: selectedUser,
++      })
++    ) {
++      setError("对话连接已断开，请重连后再试。");
++      return;
++    }
++    setView("pending");
 +  };
 +  const summarize = () => {
-+    if (!selected.length || selected.length > 20 || !writable || micOn || wsService.getCurrentState() !== 'OPEN') return;
-+    const request = generationSession.begin(crypto.randomUUID(),'summary');
-+    window.dispatchEvent(new Event('astra-stop-audio'));
-+    wsService.sendMessage({type:'summary-input',request_id:request.request_id,selected_message_ids:selected});
++    if (
++      !selected.length ||
++      selected.length > 20 ||
++      !chatWritable ||
++      micOn ||
++      wsService.getCurrentState() !== "OPEN"
++    )
++      return;
++    const request = generationSession.begin(crypto.randomUUID(), "summary");
++    window.dispatchEvent(new Event("astra-stop-audio"));
++    if (
++      !wsService.sendMessage({
++        type: "summary-input",
++        request_id: request.request_id,
++        selected_message_ids: selected,
++      })
++    ) {
++      generationSession.failed("BACKEND_OFFLINE");
++      setError("对话连接已断开，请重连后再试。");
++      return;
++    }
++    setView("pending");
 +  };
-+  return <>
-+    <section><h3>长期记忆与授权</h3>
-+      <label><input type="checkbox" checked={Boolean(state.settings.enable_memory)} disabled={busy || (!feature && !state.settings.enable_memory)} onChange={(e) => { if (e.nativeEvent.isTrusted) act(api.updateSettings({enable_memory:e.target.checked})); }} />允许使用并逐条预览采纳长期记忆</label>
-+      <p>{feature ? '记忆增强已启用' : 'MT1记忆特性未启用，现有记录保留'} · 修订 {state.memory_revision ?? '未报告'}</p>
-+      <small>关闭会保留已采纳记录但不再使用。删除与可见聊天、导出、备份分别管理；不承诺清除所有历史副本或介质痕迹。权限和审批不能靠“记住”改写。</small>
-+      {!writable && <p>创建或采纳前需由你明确开启记忆；应用不会自动开启。</p>}
-+      {error && <p role="alert">{error}</p>}
-+    </section>
-+    <section><h3>记住这条 · 选择本人消息</h3>
-+      <select aria-label="选择要记住的本人消息" value={selectedUser} onChange={(e) => setSelectedUser(e.target.value)}><option value="">请选择当前会话的本人消息</option>{users.map((row) => <option key={row.message_id} value={row.message_id}>{row.content.slice(0,80)}</option>)}</select>
-+      {selectedUser && <p>{users.find((row) => row.message_id === selectedUser)?.content}</p>}
-+      <button disabled={!writable || !selectedUser || busy} onClick={(e) => click(e,remember)}>将选中消息建立候选</button><small>无需模型选对工具；后端按本会话消息ID绑定真实来源，建立候选后仍需预览采纳。</small>
-+    </section>
-+    <section><h3>手工输入 · 建立候选预览</h3>
-+      <select aria-label="记忆类型" value={type} onChange={(e) => {setType(e.target.value as typeof type);setReplacement('');}}><option value="preference">偏好</option><option value="summary">手写摘要</option></select>
-+      <DraftFields draft={draft} onChange={setDraft} projects={state.projects} label="手工记忆候选内容" />
-+      <select aria-label="明确选择要替代的旧记忆" value={replacement} onChange={(e) => setReplacement(e.target.value)}><option value="">不指定替代旧记录</option>{state.memories.filter((row) => row.type === type).map((row) => <option key={row.id} value={row.id}>替代 {row.id}@{row.version}：{row.content.slice(0,60)}</option>)}</select>
-+      <button disabled={!writable || !draft.content.trim() || busy} onClick={(e) => click(e,() => act(api.proposeMemory({type,...fields(draft),...(replacement ? {replacement_for:replacement} : {})}),() => {setDraft(blank);setReplacement('');}))}>创建候选供预览</button>
-+    </section>
-+    <section><h3>总结并保存本次聊天</h3><p>请明确勾选本会话范围，最多20条。模型最终回复属于未验证内容，不能仅凭其自述认定任务完成。</p>
-+      {session.transcript.length === 0 && <p>尚无可选择的后端权威会话条目。</p>}
-+      <div style={{maxHeight:260,overflow:'auto'}}>{session.transcript.map((row) => <article key={row.message_id}><label><input type="checkbox" checked={selected.includes(row.message_id)} onChange={(e) => { const checked=e.target.checked; setSelected((old) => checked ? old.length < 20 ? [...old,row.message_id] : old : old.filter((key) => key !== row.message_id)); }} />{row.role === 'user' ? '本人陈述' : 'AI最终回复 · 未验证'}</label><details><summary>{row.content.slice(0,100)}</summary><p>{row.content}</p><small>{row.message_id}</small></details></article>)}</div>
-+      <button disabled={!writable || !selected.length || busy || micOn || generationSession.isBusy()} onClick={(e) => click(e,summarize)}>生成已选 {selected.length} 条的摘要候选</button>
-+      <small>同一Gemma，普通模式、无工具、无额外记忆；与聊天共用生成槽。只提交选择的server IDs，不扫描其他会话。返回后仍须编辑预览并采纳。</small>
-+    </section>
-+    <section><h3>等待预览采纳 · {pending.length}</h3>{pending.map((row) => {
-+      const binding = {proposal_id:row.id,expected_version:row.version,content_hash:row.content_hash};
-+      const edit = edits[row.id]; const stale = edit && (edit.version !== row.version || edit.hash !== row.content_hash);
-+      const changed = edit && JSON.stringify(edit.draft) !== JSON.stringify(draftFrom(row));
-+      return <article key={`${row.id}:${row.version}`}>
-+        <Metadata row={row} /><small>预览到期：{stamp(row.preview_expires_at)}</small>
-+        <DraftFields draft={edit?.draft || draftFrom(row)} onChange={(value) => setEdits((old) => ({...old,[row.id]:{draft:value,version:old[row.id]?.version ?? row.version,hash:old[row.id]?.hash ?? row.content_hash}}))} projects={state.projects} label={`候选 ${row.id} 编辑预览`} />
-+        {stale && <p role="alert">候选已由其他操作更新；旧编辑不可沿用批准，请放弃旧编辑并重新预览当前版本。</p>}
-+        {row.conflicts?.length > 0 && <details open><summary>同主题已有记忆，请对照</summary>{row.conflicts.map((old:Row) => <p key={old.id}>旧 {old.id}@{old.version}：{old.content}</p>)}</details>}
-+        <div className="astra-row">
-+          {changed && !stale && <button disabled={!writable || busy} onClick={(e) => click(e,() => act(api.updateMemoryProposal({proposal_id:row.id,expected_version:edit.version,content_hash:edit.hash,...fields(edit.draft)}),() => setEdits((old) => {const next={...old};delete next[row.id];return next;})))}>更新候选后重新预览</button>}
-+          {edit && <button onClick={() => setEdits((old) => {const next={...old};delete next[row.id];return next;})}>放弃本地编辑，重新预览</button>}
-+          <button disabled={!writable || busy || Boolean(changed) || Boolean(stale) || !row.content_hash || !row.version} onClick={(e) => click(e,() => {act(api.acceptMemory(binding),() => generationSession.clearCandidate());})}>我已预览，采纳此版本</button>
-+          <button disabled={busy || !row.content_hash || !row.version} onClick={(e) => click(e,() => {act(api.rejectMemory(binding),() => generationSession.clearCandidate());})}>拒绝并清除候选正文</button>
-+        </div><small>修改后不能沿用旧hash/版本批准，须先更新并重新确认；来源由Core绑定。</small>
-+      </article>;
-+    })}</section>
-+    <section><h3>已采纳记忆</h3><input aria-label="搜索已采纳记忆" placeholder="搜索内容、标签或来源" value={query} onChange={(e) => setQuery(e.target.value)} />
-+      {state.memories.filter((row) => `${row.content} ${(row.topic_tags || []).join(' ')} ${row.source_kind || ''}`.toLocaleLowerCase().includes(query.toLocaleLowerCase())).map((row) => <article key={row.id}><p>{row.content}</p><Metadata row={row} />
-+        <div className="astra-row"><button disabled={!writable || busy} onClick={(e) => click(e,() => setCorrection({id:row.id,version:row.version,draft:draftFrom(row)}))}>更正为新版本…</button><button className="danger" disabled={busy} onClick={(e) => click(e,() => {if(window.confirm('删除当前库中此版本记忆？引用它的旧派生摘要将失效，聊天及手动导出/备份不会自动删除。')) act(api.deleteMemory({memory_id:row.id,expected_version:row.version}));})}>删除</button></div>
-+      </article>)}
-+      {correction && <article><h3>更正预览</h3><DraftFields draft={correction.draft} onChange={(value) => setCorrection({...correction,draft:value})} projects={state.projects} label="更正后的记忆内容" /><button disabled={!writable || busy} onClick={(e) => click(e,() => act(api.updateMemory({memory_id:correction.id,expected_version:correction.version,...fields(correction.draft)}),() => setCorrection(null)))}>查看原生新旧对照并确认</button><button onClick={() => setCorrection(null)}>保留原记录，取消编辑</button></article>}
-+      <button disabled={busy} onClick={(e) => click(e,() => {act(api.exportMemory());})}>导出已采纳记录JSON…</button>
-+    </section>
-+  </>;
++  const forgetEdit = (id: string) =>
++    setEdits((old) => {
++      const next = { ...old };
++      delete next[id];
++      return next;
++    });
++
++  return (
++    <div className="memory-workspace">
++      <section className="memory-intro">
++        <div className="memory-heading">
++          <div>
++            <h3>记忆与偏好</h3>
++            <p>Astra 可以在相关对话中参考你确认保存的内容。</p>
++          </div>
++          <span className={`memory-state-badge ${writable ? "enabled" : ""}`}>
++            {!feature ? "暂不可用" : writable ? "已开启" : "已关闭"}
++          </span>
++        </div>
++        <label className="memory-switch-row">
++          <span>
++            <strong>使用长期记忆</strong>
++            <small>保存前会先请你查看和确认。</small>
++          </span>
++          <input
++            role="switch"
++            aria-label="使用长期记忆"
++            type="checkbox"
++            checked={Boolean(state.settings.enable_memory)}
++            disabled={busy || (!feature && !state.settings.enable_memory)}
++            onChange={(event) => {
++              if (event.nativeEvent.isTrusted)
++                act(
++                  api.updateSettings({ enable_memory: event.target.checked }),
++                );
++            }}
++          />
++        </label>
++        {!feature && (
++          <p className="memory-inline-note">
++            记忆功能当前不可用，已保存内容仍可查看和管理。
++          </p>
++        )}
++        {!writable && feature && (
++          <p className="memory-inline-note">
++            开启后才能新增或使用记忆。现有内容会保留。
++          </p>
++        )}
++        <details className="memory-details">
++          <summary>关闭或删除后会怎样？</summary>
++          <p>
++            关闭后，Astra
++            不再参考已保存记忆，也不再保存新内容。删除会让该记录及依赖它的旧摘要失效；聊天记录、导出文件和备份需要分别管理。
++          </p>
++          <p>记忆不会授予文件、命令或管理员权限。</p>
++        </details>
++      </section>
++      {error && (
++        <p className="memory-error" role="alert">
++          {error}
++        </p>
++      )}
++      <div className="memory-toolbar">
++        <div className="memory-tabs" role="tablist" aria-label="记忆列表">
++          <button
++            role="tab"
++            aria-selected={view === "saved"}
++            className={view === "saved" ? "selected" : ""}
++            onClick={() => setView("saved")}
++          >
++            已保存 <span>{state.memories.length}</span>
++          </button>
++          <button
++            role="tab"
++            aria-selected={view === "pending"}
++            className={view === "pending" ? "selected" : ""}
++            onClick={() => setView("pending")}
++          >
++            待确认 <span>{pending.length}</span>
++          </button>
++        </div>
++        <button
++          className="memory-primary"
++          aria-expanded={composerOpen}
++          onClick={() => setComposerOpen(!composerOpen)}
++        >
++          {composerOpen ? "收起" : "＋ 新增记忆"}
++        </button>
++      </div>
++
++      {composerOpen && (
++        <section className="memory-compose">
++          <h3>你希望 Astra 记住什么？</h3>
++          <p>例如：“学习时请先举例，再解释原理。”</p>
++          <DraftFields
++            draft={draft}
++            onChange={setDraft}
++            projects={state.projects}
++            label="手工记忆候选内容"
++            placeholder="写下一条偏好或希望保留的信息…"
++          />
++          <details className="memory-details">
++            <summary>类别与替换旧记录</summary>
++            <select
++              aria-label="记忆类型"
++              value={type}
++              onChange={(event) => {
++                setType(event.target.value as typeof type);
++                setReplacement("");
++              }}
++            >
++              <option value="preference">个人偏好</option>
++              <option value="summary">手写摘要</option>
++            </select>
++            <select
++              aria-label="明确选择要替代的旧记忆"
++              value={replacement}
++              onChange={(event) => setReplacement(event.target.value)}
++            >
++              <option value="">保留现有记录，另存一条</option>
++              {state.memories
++                .filter((row) => row.type === type)
++                .map((row) => (
++                  <option key={row.id} value={row.id}>
++                    替换：{row.content.slice(0, 70)}
++                  </option>
++                ))}
++            </select>
++          </details>
++          <div className="astra-row">
++            <button
++              className="memory-primary"
++              disabled={!writable || !draft.content.trim() || busy}
++              onClick={(event) =>
++                click(event, () =>
++                  act(
++                    api.proposeMemory({
++                      type,
++                      ...memoryFields(draft),
++                      ...(replacement ? { replacement_for: replacement } : {}),
++                    }),
++                    () => {
++                      setDraft(blankMemoryDraft());
++                      setReplacement("");
++                      setView("pending");
++                      setComposerOpen(false);
++                    },
++                  ),
++                )
++              }
++            >
++              预览后再保存
++            </button>
++            <button onClick={() => setComposerOpen(false)}>取消</button>
++          </div>
++          <small>这一步只会创建待确认内容，还没有加入长期记忆。</small>
++        </section>
++      )}
++
++      {view === "pending" && (
++        <section className="memory-list" aria-label="待确认记忆">
++          <div className="memory-list-heading">
++            <h3>确认后才会记住</h3>
++            <p>检查内容是否准确，也可以先修改或选择不保存。</p>
++          </div>
++          {pending.length === 0 && (
++            <div className="memory-empty">
++              <strong>没有等待确认的内容</strong>
++              <p>新增记忆或选择聊天内容后，可以在这里预览。</p>
++            </div>
++          )}
++          {pending.map((row) => {
++            const binding = {
++              proposal_id: row.id,
++              expected_version: row.version,
++              content_hash: row.content_hash,
++            };
++            const edit = edits[row.id];
++            const { stale, changed, hasBinding } = proposalPreviewState(
++              row,
++              edit,
++            );
++            return (
++              <article
++                className="memory-card memory-pending-card"
++                key={`${row.id}:${row.version}`}
++              >
++                <div className="memory-card-heading">
++                  <span className="memory-kind">{memoryKindLabel(row)}</span>
++                  <span className="memory-pending-badge">尚未保存</span>
++                </div>
++                <DraftFields
++                  draft={edit?.draft || draftFromMemory(row)}
++                  onChange={(value) =>
++                    setEdits((old) => ({
++                      ...old,
++                      [row.id]: {
++                        draft: value,
++                        version: old[row.id]?.version ?? row.version,
++                        hash: old[row.id]?.hash ?? row.content_hash,
++                      },
++                    }))
++                  }
++                  projects={state.projects}
++                  label={`候选 ${row.id} 编辑预览`}
++                />
++                <Metadata row={row} projects={state.projects} />
++                <small>
++                  请在 {stamp(row.preview_expires_at)}{" "}
++                  前确认，过期后需要重新添加。
++                </small>
++                {stale && (
++                  <p className="memory-error" role="alert">
++                    内容已被更新，请放弃旧编辑，重新预览后再确认。
++                  </p>
++                )}
++                {changed && !stale && (
++                  <p className="memory-inline-note">
++                    你修改了内容。请先更新预览，再确认保存。
++                  </p>
++                )}
++                {row.conflicts?.length > 0 && (
++                  <details className="memory-details" open>
++                    <summary>与你已有的记忆可能重复</summary>
++                    {row.conflicts.map((old: Row) => (
++                      <p key={old.id}>{old.content}</p>
++                    ))}
++                  </details>
++                )}
++                <div className="astra-row">
++                  {changed && !stale && (
++                    <button
++                      disabled={!writable || busy}
++                      onClick={(event) =>
++                        click(event, () =>
++                          act(
++                            api.updateMemoryProposal({
++                              proposal_id: row.id,
++                              expected_version: edit.version,
++                              content_hash: edit.hash,
++                              ...memoryFields(edit.draft),
++                            }),
++                            () => forgetEdit(row.id),
++                          ),
++                        )
++                      }
++                    >
++                      更新预览
++                    </button>
++                  )}
++                  {edit && (
++                    <button onClick={() => forgetEdit(row.id)}>
++                      放弃本地编辑
++                    </button>
++                  )}
++                  <button
++                    className="memory-primary"
++                    disabled={
++                      !writable || busy || changed || stale || !hasBinding
++                    }
++                    onClick={(event) =>
++                      click(event, () =>
++                        act(api.acceptMemory(binding), () =>
++                          generationSession.clearCandidate(),
++                        ),
++                      )
++                    }
++                  >
++                    确认保存
++                  </button>
++                  <button
++                    disabled={busy || !hasBinding}
++                    onClick={(event) =>
++                      click(event, () =>
++                        act(api.rejectMemory(binding), () =>
++                          generationSession.clearCandidate(),
++                        ),
++                      )
++                    }
++                  >
++                    不保存
++                  </button>
++                </div>
++              </article>
++            );
++          })}
++        </section>
++      )}
++
++      {view === "saved" && (
++        <section className="memory-list" aria-label="已保存记忆">
++          <input
++            className="memory-search"
++            aria-label="搜索已采纳记忆"
++            placeholder="搜索记忆、标签或来源"
++            value={query}
++            onChange={(event) => setQuery(event.target.value)}
++          />
++          <div className="memory-filter" role="group" aria-label="筛选记忆类别">
++            {(["all", "preference", "summary"] as const).map((value, index) => (
++              <button
++                key={value}
++                className={filter === value ? "selected" : ""}
++                aria-pressed={filter === value}
++                onClick={() => setFilter(value)}
++              >
++                {["全部", "个人偏好", "摘要"][index]}
++              </button>
++            ))}
++          </div>
++          {visibleMemories.length === 0 && (
++            <div className="memory-empty">
++              <strong>
++                {state.memories.length
++                  ? "没有找到相关记忆"
++                  : "Astra 还没有保存任何记忆"}
++              </strong>
++              <p>
++                {state.memories.length
++                  ? "换个关键词或类别再试试。"
++                  : "可以添加一条偏好，或从下方选择你说过的话。"}
++              </p>
++            </div>
++          )}
++          {visibleMemories.map((row) => (
++            <article className="memory-card" key={row.id}>
++              <div className="memory-card-heading">
++                <span className="memory-kind">{memoryKindLabel(row)}</span>
++              </div>
++              <p className="memory-content">{row.content}</p>
++              <Metadata row={row} projects={state.projects} />
++              {correction && correction.id === row.id ? (
++                <div className="memory-correction">
++                  <h4>更正这条记忆</h4>
++                  <DraftFields
++                    draft={correction.draft}
++                    onChange={(value) =>
++                      setCorrection({ ...correction, draft: value })
++                    }
++                    projects={state.projects}
++                    label="更正后的记忆内容"
++                  />
++                  <div className="astra-row">
++                    <button
++                      className="memory-primary"
++                      disabled={!writable || busy}
++                      onClick={(event) =>
++                        click(event, () =>
++                          act(
++                            api.updateMemory({
++                              memory_id: correction.id,
++                              expected_version: correction.version,
++                              ...memoryFields(correction.draft),
++                            }),
++                            () => setCorrection(null),
++                          ),
++                        )
++                      }
++                    >
++                      核对并保存更正…
++                    </button>
++                    <button onClick={() => setCorrection(null)}>取消</button>
++                  </div>
++                  <small>
++                    系统会再展示新旧内容。确认后，旧版本及其相关摘要将失效。
++                  </small>
++                </div>
++              ) : (
++                <div className="astra-row memory-card-actions">
++                  <button
++                    disabled={!writable || busy}
++                    onClick={(event) =>
++                      click(event, () =>
++                        setCorrection({
++                          id: row.id,
++                          version: row.version,
++                          draft: draftFromMemory(row),
++                        }),
++                      )
++                    }
++                  >
++                    更正
++                  </button>
++                  <button
++                    className="danger"
++                    disabled={busy}
++                    onClick={(event) =>
++                      click(event, () => {
++                        if (
++                          window.confirm(
++                            "删除这条记忆？Astra 将不再使用它。聊天记录、导出文件和备份会保留。",
++                          )
++                        )
++                          act(
++                            api.deleteMemory({
++                              memory_id: row.id,
++                              expected_version: row.version,
++                            }),
++                          );
++                      })
++                    }
++                  >
++                    删除
++                  </button>
++                </div>
++              )}
++            </article>
++          ))}
++          <div className="memory-export">
++            <small>
++              已保存 {state.memories.length} 条 · 只保留你确认的内容
++            </small>
++            <button
++              disabled={busy}
++              onClick={(event) => click(event, () => act(api.exportMemory()))}
++            >
++              导出记忆…
++            </button>
++          </div>
++        </section>
++      )}
++
++      <section className="memory-chat-tools">
++        <details>
++          <summary>从当前聊天添加记忆</summary>
++          {writable && !chatWritable && (
++            <p className="memory-inline-note">
++              {chatPreferences.confirmed && !chatPreferences.allow_proposals
++                ? "本聊天已暂停提出记忆候选，可在聊天输入区的记忆设置中恢复。"
++                : chatPreferences.pending
++                  ? "正在确认本聊天的记忆设置，请稍候。"
++                  : "本聊天的记忆设置尚未确认，请在聊天输入区重试。"}
++            </p>
++          )}
++          <div className="memory-chat-tool">
++            <h4>记住我说过的话</h4>
++            <select
++              aria-label="选择要记住的本人消息"
++              value={selectedUser}
++              onChange={(event) => setSelectedUser(event.target.value)}
++            >
++              <option value="">选择你在当前聊天中说过的话</option>
++              {users.map((row) => (
++                <option key={row.message_id} value={row.message_id}>
++                  {row.content.slice(0, 80)}
++                </option>
++              ))}
++            </select>
++            {selectedUser && (
++              <p className="memory-selected-message">
++                {users.find((row) => row.message_id === selectedUser)?.content}
++              </p>
++            )}
++            <button
++              disabled={!chatWritable || !selectedUser || busy}
++              onClick={(event) => click(event, remember)}
++            >
++              预览选中的内容
++            </button>
++            <small>只选择你的原话，不会自动保存整个聊天。</small>
++          </div>
++          <div className="memory-chat-tool">
++            <h4>保存所选聊天的摘要</h4>
++            <p>勾选要总结的消息，最多 20 条；结果还会请你编辑和确认。</p>
++            {session.transcript.length === 0 && (
++              <p className="memory-inline-note">当前还没有可选择的聊天消息。</p>
++            )}
++            <div className="memory-transcript">
++              {session.transcript.map((row) => (
++                <article key={row.message_id}>
++                  <label>
++                    <input
++                      type="checkbox"
++                      checked={selected.includes(row.message_id)}
++                      onChange={(event) => {
++                        const checked = event.target.checked;
++                        setSelected((old) =>
++                          checked
++                            ? old.length < 20
++                              ? [...old, row.message_id]
++                              : old
++                            : old.filter((key) => key !== row.message_id),
++                        );
++                      }}
++                    />
++                    {row.role === "user" ? "你说的话" : "Astra 的回复 · 未核实"}
++                  </label>
++                  <details>
++                    <summary>{row.content.slice(0, 100)}</summary>
++                    <p>{row.content}</p>
++                    <small>消息标识：{row.message_id}</small>
++                  </details>
++                </article>
++              ))}
++            </div>
++            <button
++              disabled={
++                !chatWritable ||
++                !selected.length ||
++                busy ||
++                micOn ||
++                generationSession.isBusy()
++              }
++              onClick={(event) => click(event, summarize)}
++            >
++              预览 {selected.length} 条消息的摘要
++            </button>
++            <small>
++              只处理你选的消息。摘要不会自动成为经过验证的事实，也不会自动保存。
++            </small>
++          </div>
++        </details>
++      </section>
++    </div>
++  );
++}
+diff --git a/src/renderer/src/components/astra/memory-presenter.ts b/src/renderer/src/components/astra/memory-presenter.ts
+new file mode 100644
+index 0000000..a99d925
+--- /dev/null
++++ b/src/renderer/src/components/astra/memory-presenter.ts
+@@ -0,0 +1,117 @@
++import type { MemoryFields, MemoryScope, Row } from "../../../../shared/astra";
++
++export type MemoryDraft = {
++  content: string;
++  kind: MemoryScope["kind"];
++  scopeId: string;
++  tags: string;
++  expires: string;
++};
++export type ProposalEdit = {
++  draft: MemoryDraft;
++  version: number;
++  hash: string;
++};
++export const blankMemoryDraft = (): MemoryDraft => ({
++  content: "",
++  kind: "personal",
++  scopeId: "",
++  tags: "",
++  expires: "",
++});
++export const draftFromMemory = (row: Row): MemoryDraft => ({
++  content: row.content || "",
++  kind: row.scope?.kind || "personal",
++  scopeId: row.scope?.id || "",
++  tags: (row.topic_tags || []).join(", "),
++  expires: row.expires_at || "",
++});
++
++export function memoryFields(draft: MemoryDraft): MemoryFields {
++  if (!draft.content.trim()) throw new Error("先写下你希望 Astra 记住的内容");
++  if (draft.kind !== "personal" && !draft.scopeId.trim())
++    throw new Error("请填写主题或选择已授权项目");
++  const tags = draft.tags
++    .split(/[,，]/)
++    .map((tag) => tag.trim())
++    .filter(Boolean);
++  if (tags.length > 8 || tags.some((tag) => tag.length > 40))
++    throw new Error("最多填写 8 个标签，每个不超过 40 字");
++  if (
++    draft.expires &&
++    (!Number.isFinite(Date.parse(draft.expires)) ||
++      !/(Z|[+-]\d\d:\d\d)$/.test(draft.expires))
++  )
++    throw new Error("到期时间无效，请填写带时区的日期时间，或留空");
++  return {
++    content: draft.content.trim(),
++    scope:
++      draft.kind === "personal"
++        ? { kind: "personal" }
++        : { kind: draft.kind, id: draft.scopeId.trim() },
++    topic_tags: tags,
++    expires_at: draft.expires ? new Date(draft.expires).toISOString() : null,
++  };
++}
++
++export const memoryKindLabel = (row: Row): string =>
++  row.type === "summary"
++    ? "摘要"
++    : row.type === "preference"
++      ? "个人偏好"
++      : "已保存内容";
++export function memorySourceLabel(row: Row): string {
++  const kind = row.source_kind || row.source;
++  return (
++    (
++      {
++        manual: "由你填写",
++        user_message: "来自你的发言",
++        chat_summary: "来自所选聊天",
++        model_proposal: "Astra 的建议",
++        legacy_confirmed: "早期保存的记忆",
++        legacy_proposal: "早期待确认内容",
++      } as Record<string, string>
++    )[kind] || "来源未完整记录"
++  );
++}
++export function memoryScopeLabel(row: Row, projects: Row[] = []): string {
++  if (row.scope?.kind === "topic") return `主题：${row.scope.id}`;
++  if (row.scope?.kind === "project")
++    return `项目：${projects.find((project) => project.id === row.scope.id)?.label || "指定项目"}`;
++  return "相关对话中使用";
++}
++export function memoryMatchesQuery(
++  row: Row,
++  query: string,
++  projects: Row[] = [],
++): boolean {
++  const haystack = [
++    row.content,
++    ...(row.topic_tags || []),
++    row.source_kind || "",
++    memoryKindLabel(row),
++    memorySourceLabel(row),
++    memoryScopeLabel(row, projects),
++  ]
++    .join(" ")
++    .toLocaleLowerCase();
++  return haystack.includes(query.trim().toLocaleLowerCase());
++}
++export function proposalPreviewState(row: Row, edit?: ProposalEdit) {
++  const hasBinding =
++    Number.isSafeInteger(row.version) &&
++    row.version >= 1 &&
++    typeof row.content_hash === "string" &&
++    /^[a-f0-9]{64}$/.test(row.content_hash);
++  return {
++    hasBinding,
++    stale: Boolean(
++      edit && (edit.version !== row.version || edit.hash !== row.content_hash),
++    ),
++    changed: Boolean(
++      edit &&
++        JSON.stringify(edit.draft) !== JSON.stringify(draftFromMemory(row)),
++    ),
++  };
 +}
 diff --git a/src/renderer/src/components/astra/model-status.tsx b/src/renderer/src/components/astra/model-status.tsx
 new file mode 100644
@@ -20291,6 +21634,145 @@ index 0000000..1b224fd
 +    <small>模型身份来自本机后端元数据；未驻留表示尚未加载。</small>
 +  </section>;
 +}
+diff --git a/src/renderer/src/components/astra/permissions-presenter.ts b/src/renderer/src/components/astra/permissions-presenter.ts
+new file mode 100644
+index 0000000..2a71870
+--- /dev/null
++++ b/src/renderer/src/components/astra/permissions-presenter.ts
+@@ -0,0 +1,79 @@
++import type { HostAccessState, Row } from '../../../../shared/astra';
++
++export type OutcomeTone = 'neutral' | 'positive' | 'warning' | 'danger';
++export type OperationOutcome = { label: string; description: string; tone: OutcomeTone; complete: boolean; success: boolean };
++
++export function visibleText(value: unknown): string {
++  if (typeof value !== 'string') return '';
++  return value.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,
++    (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`);
++}
++export const isHostOperation = (row: Row): boolean => row.action === 'host.exec' || row.action === 'host.write';
++export function operationTitle(action: unknown): string {
++  const labels: Record<string, string> = {
++    'host.exec': '运行本机命令', 'host.write': '写入本机文件', 'app.launch': '打开应用',
++    'todo.create': '添加待办', 'todo.update': '修改待办', 'todo.complete': '完成待办', 'todo.delete': '删除待办',
++    'reminder.create': '添加提醒', 'reminder.cancel': '取消提醒',
++    'memory.accept': '保存记忆', 'memory.update': '更正记忆', 'memory.delete': '删除记忆',
++    'host.cancel': '停止本机命令', 'host.admin.start': '开启管理员会话', 'host.admin.stop': '关闭管理员会话',
++  };
++  return typeof action === 'string' ? labels[action] || visibleText(action) : '本机操作';
++}
++export function operationIdentity(row: Row): string {
++  if (!isHostOperation(row)) return '当前用户';
++  const root = typeof row.params?.as_root === 'boolean' ? row.params.as_root : row.result?.as_root;
++  return root === true ? '管理员 · root' : root === false ? '当前用户' : '执行身份待核实';
++}
++export function expiryState(expiresAt: unknown, nowMs = Date.now()): { expired: boolean; label: string } {
++  const milliseconds = typeof expiresAt === 'number' ? expiresAt * 1000
++    : typeof expiresAt === 'string' ? Date.parse(expiresAt) : NaN;
++  if (!Number.isFinite(milliseconds)) return { expired: false, label: '有效期由核心核验' };
++  const seconds = Math.ceil((milliseconds - nowMs) / 1000);
++  return seconds <= 0 ? { expired: true, label: '有效期已过，尚未执行' }
++    : { expired: false, label: seconds < 60 ? `剩余 ${seconds} 秒` : `剩余 ${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒` };
++}
++export function canResolve(row: Row, nowMs = Date.now()): boolean {
++  return row.status === 'pending' && !expiryState(row.expires_at, nowMs).expired
++    && typeof row.id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(row.id)
++    && typeof row.params_hash === 'string' && /^[a-f0-9]{64}$/.test(row.params_hash);
++}
++export function canReview(row: Row, nowMs = Date.now()): boolean {
++  if (!canResolve(row, nowMs)) return false;
++  if (row.action === 'host.exec') return typeof row.params?.command === 'string';
++  if (row.action === 'host.write') return typeof row.params?.path === 'string' && typeof row.params?.content === 'string';
++  return true;
++}
++export function operationOutcome(row: Row): OperationOutcome {
++  const state = row.status;
++  if (state === 'pending') return { label: '等待确认', description: '还没有执行。', tone: 'warning', complete: false, success: false };
++  if (state === 'executing') return { label: '正在执行', description: '已获准，等待核心返回执行结果。', tone: 'neutral', complete: false, success: false };
++  if (state === 'denied') return { label: '已拒绝', description: '此请求没有执行。', tone: 'neutral', complete: true, success: false };
++  if (state === 'expired') return { label: '已过期', description: '授权已失效，此请求没有执行。', tone: 'neutral', complete: true, success: false };
++  if (state === 'unknown') return { label: '结果待核实', description: '核心未能确认最终结果，不会自动重试。', tone: 'warning', complete: true, success: false };
++  const receipt = row.result && typeof row.result === 'object' ? row.result : {};
++  // Outcome flags and nonzero exits take precedence over an optimistic success
++  // bit. "executed" records an attempt, never proof that a host task succeeded.
++  if (receipt.cancelled === true) return { label: '已停止', description: '执行已停止；已完成的更改不会自动撤销。', tone: 'warning', complete: true, success: false };
++  if (receipt.timed_out === true) return { label: '执行超时', description: '未在时限内完成，请检查回执后再决定。', tone: 'warning', complete: true, success: false };
++  if (state === 'failed' || receipt.success === false || (typeof receipt.exit_code === 'number' && receipt.exit_code !== 0) || typeof receipt.error_code === 'string') {
++    return { label: '未完成', description: typeof receipt.exit_code === 'number' ? `退出码 ${receipt.exit_code}；请查看回执。` : '操作返回失败，请查看详情。', tone: 'danger', complete: true, success: false };
++  }
++  if (state === 'executed' && (!isHostOperation(row) || receipt.success === true)) return { label: '已完成', description: '核心已返回成功回执。', tone: 'positive', complete: true, success: true };
++  return { label: '结果待核实', description: '尚无可信的成功回执，不会把口头说明当作完成。', tone: 'warning', complete: true, success: false };
++}
++export function outputUnavailable(row: Row): boolean {
++  if (!isHostOperation(row) || row.status !== 'executed') return false;
++  if (row.output_unavailable === true || row.result?.output_unavailable === true) return true;
++  return row.action === 'host.exec' && typeof row.result?.output !== 'string';
++}
++export function hostPresentation(status?: HostAccessState) {
++  const known = Boolean(status && typeof status.enabled === 'boolean' && typeof status.admin_active === 'boolean' && !status.error_code);
++  return {
++    known,
++    scope: !known ? '访问状态待核实' : status!.enabled ? '完整本机访问' : '本机工具已关闭',
++    scopeDetail: !known ? '连接核心后显示实际可用范围。' : status!.enabled ? '可请求读取本机任意绝对路径；实际读取权限由当前身份决定。' : '当前不能使用完整本机文件与终端工具。',
++    administrator: !known ? '状态待核实' : status!.admin_active ? '已开启' : '未开启',
++    approval: !known ? '执行规则待核实' : status!.approval_mode === 'per_action' ? '逐次确认' : status!.approval_mode === 'session_auto' ? '会话内授权' : '执行规则待核实',
++    canStart: known && status!.enabled && !status!.admin_active && status!.root_helper_installed !== false,
++  };
++}
+diff --git a/src/renderer/src/components/astra/permissions.css b/src/renderer/src/components/astra/permissions.css
+new file mode 100644
+index 0000000..be25eba
+--- /dev/null
++++ b/src/renderer/src/components/astra/permissions.css
+@@ -0,0 +1,48 @@
++.permissions-panel{--permission-line:#38465a;--permission-muted:#aebbcf;color:#edf2fa;font-size:13px;line-height:1.55}
++.permissions-panel .permission-section-heading,.permissions-panel .permission-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
++.permissions-panel h3{font-size:17px;letter-spacing:.1px;margin:0 0 5px}
++.permissions-panel h4{font-size:14px;font-weight:650;margin:0 0 4px}
++.permissions-panel p{margin:5px 0;color:var(--permission-muted)}
++.permissions-panel .permission-section-heading{margin-bottom:18px}
++.permissions-panel .permission-section-heading p{font-size:12px}
++.permissions-panel .permission-badge{display:inline-flex;align-items:center;flex-shrink:0;white-space:nowrap;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;background:#ffffff0b;border:1px solid #ffffff16;color:#bfcadb}
++.permissions-panel .permission-badge.positive{color:#a3ead1;background:#174d3d66;border-color:#4c9b7b66}
++.permissions-panel .permission-badge.warning{color:#f0d8aa;background:#64471844;border-color:#bb93514a}
++.permissions-panel .permission-badge.danger{color:#ffc3c9;background:#662d3944;border-color:#af63724a}
++.permissions-panel .permission-access-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
++.permissions-panel .permission-access-card{padding:15px;border:1px solid var(--permission-line);border-radius:12px;background:#ffffff03}
++.permissions-panel .permission-eyebrow{display:block;color:#9cacbf;font-size:11px;margin-bottom:7px}
++.permissions-panel .permission-access-card strong{display:block;font-size:14px;color:#f3f5fd}
++.permissions-panel .permission-access-card p{font-size:12px;margin-top:6px}
++.permissions-panel .permission-admin-card{border:1px solid var(--permission-line);background:#ffffff03;padding:16px;border-radius:12px;margin-top:14px}
++.permissions-panel .permission-description,.permissions-panel .permission-admin-card p{font-size:12px}
++.permissions-panel .permission-admin-card small{display:block;margin-top:10px}
++.permissions-panel .permission-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin:14px 0 5px}
++.permissions-panel .permission-primary{background:#7764bc!important;border-color:#a594dc!important;color:#fff!important;font-weight:600}
++.permissions-panel .permission-primary:hover{background:#8a76cc!important}
++.permissions-panel .permission-running{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0;padding:14px 0;border-top:1px solid var(--permission-line);border-bottom:1px solid var(--permission-line)}
++.permissions-panel .permission-running p{font-size:12px;margin:3px 0 0}
++.permissions-panel .permission-inline-note{padding:10px 12px;background:#222f45;border:1px solid #53647a66;border-radius:9px;font-size:12px;margin-top:12px;overflow-wrap:anywhere}
++.permissions-panel .permission-technical,.permissions-panel .permission-audit{margin-top:14px;color:#9daec5;font-size:11px}
++.permissions-panel details>summary{cursor:pointer;user-select:none}
++.permissions-panel .permission-technical dl,.permissions-panel .permission-preview dl,.permissions-panel .permission-receipt dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 12px;margin:10px 0;font-size:11px}
++.permissions-panel dt{color:#9eacc2}
++.permissions-panel dd{margin:0;overflow-wrap:anywhere;color:#dbe3ef}
++.permissions-panel pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;background:#101827;border-radius:8px;padding:12px;font-size:11px;line-height:1.6;max-height:240px;overflow:auto;margin:8px 0}
++.permissions-panel .permission-segments{display:flex;gap:4px;padding:4px;background:#0f1929;border:1px solid #344157;border-radius:10px;margin-bottom:16px}
++.permissions-panel .permission-segments button{flex:1;background:transparent;border-color:transparent;padding:8px;font-size:12px}
++.permissions-panel .permission-segments button[aria-selected=true]{background:#334359;border-color:#64758d55;color:white}
++.permissions-panel .permission-segments span{display:inline-block;min-width:18px;text-align:center;margin-left:4px;font-size:10px;opacity:.8}
++.permissions-panel .permission-empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:36px 20px;border:1px dashed #46566f;border-radius:12px;color:#d8e3f2}
++.permissions-panel .permission-empty>span{font-size:23px;color:#a8d8ca;margin-bottom:8px}
++.permissions-panel .permission-empty p{max-width:290px;font-size:12px;margin-top:7px}
++.permissions-panel .permission-request,.permissions-panel .permission-history-item{margin:12px 0;padding:16px;border:1px solid var(--permission-line);background:#ffffff03;border-radius:12px}
++.permissions-panel .permission-identity{font-size:11px;color:#a9b8ce}
++.permissions-panel .permission-preview{margin:14px 0 10px}
++.permissions-panel .permission-field-label{display:block;color:#b3c0d4;font-size:11px;margin-bottom:5px}
++.permissions-panel .permission-path{font-family:ui-monospace,SFMono-Regular,Consolas,monospace!important;color:#e4eafb;overflow-wrap:anywhere;font-size:12px}
++.permissions-panel .permission-expiry{color:#c4b38e;font-size:11px;margin:10px 0}
++.permissions-panel .permission-filter{display:flex;align-items:center;gap:10px;color:#b4c1d5;font-size:12px;margin-bottom:12px}
++.permissions-panel .permission-filter select{margin:0!important;width:auto!important;flex:1;background:#101a2c!important}
++.permissions-panel .permission-footnote{font-size:11px;color:#98a9c0;margin-top:16px}
++@media(max-width:560px){.permissions-panel .permission-access-grid{grid-template-columns:1fr}.permissions-panel .permission-request,.permissions-panel .permission-history-item{padding:12px}.permissions-panel .permission-running{align-items:flex-start}.permissions-panel .permission-actions{justify-content:flex-start}}
 diff --git a/src/renderer/src/components/canvas/live2d.tsx b/src/renderer/src/components/canvas/live2d.tsx
 index 8e60caa..7442093 100644
 --- a/src/renderer/src/components/canvas/live2d.tsx
@@ -20492,10 +21974,10 @@ index 6d4192c..81d6db3 100644
    );
  }
 diff --git a/src/renderer/src/components/footer/footer.tsx b/src/renderer/src/components/footer/footer.tsx
-index 7c05861..98f3797 100644
+index 7c05861..9d4c33c 100644
 --- a/src/renderer/src/components/footer/footer.tsx
 +++ b/src/renderer/src/components/footer/footer.tsx
-@@ -2,15 +2,20 @@
+@@ -2,15 +2,22 @@
  import {
    Box, Textarea, IconButton, HStack,
  } from '@chakra-ui/react';
@@ -20515,10 +21997,12 @@ index 7c05861..98f3797 100644
 +import { useGenerationSession } from '@/hooks/utils/use-generation-session';
 +import { generationSession, type GenerationMode } from '@/utils/generation-session';
 +import MemoryReferences from './memory-references';
++import SessionControls from './session-controls';
++import {useSessionMemory} from '@/hooks/utils/use-session-memory';
  
  // Type definitions
  interface FooterProps {
-@@ -56,6 +61,8 @@ ToggleButton.displayName = 'ToggleButton';
+@@ -56,6 +63,8 @@ ToggleButton.displayName = 'ToggleButton';
  const ActionButtons = memo(({ micOn, onMicToggle, onInterrupt }: ActionButtonsProps) => (
    <HStack gap={2}>
      <IconButton
@@ -20527,7 +22011,7 @@ index 7c05861..98f3797 100644
        bg={micOn ? 'green.500' : 'red.500'}
        {...footerStyles.footer.actionButton}
        onClick={onMicToggle}
-@@ -63,7 +70,7 @@ const ActionButtons = memo(({ micOn, onMicToggle, onInterrupt }: ActionButtonsPr
+@@ -63,7 +72,7 @@ const ActionButtons = memo(({ micOn, onMicToggle, onInterrupt }: ActionButtonsPr
        {micOn ? <BsMicFill /> : <BsMicMuteFill />}
      </IconButton>
      <IconButton
@@ -20536,7 +22020,7 @@ index 7c05861..98f3797 100644
        bg="yellow.500"
        {...footerStyles.footer.actionButton}
        onClick={onInterrupt}
-@@ -87,13 +94,6 @@ const MessageInput = memo(({
+@@ -87,13 +96,6 @@ const MessageInput = memo(({
    return (
      <InputGroup flex={1}>
        <Box position="relative" width="100%">
@@ -20550,11 +22034,11 @@ index 7c05861..98f3797 100644
          <Textarea
            value={value}
            onChange={onChange}
-@@ -112,12 +112,41 @@ MessageInput.displayName = 'MessageInput';
+@@ -112,12 +114,41 @@ MessageInput.displayName = 'MessageInput';
  
  // Main component
  function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
-+  const generation=useGenerationSession();
++  const generation=useGenerationSession();const sessionMemory=useSessionMemory();
 +  const [voiceEnabled, setVoiceEnabled] = useState(voiceOutputEnabled());
 +  useEffect(() => {
 +    const listener = (e: Event) => setVoiceEnabled((e as CustomEvent<boolean>).detail);
@@ -20592,32 +22076,33 @@ index 7c05861..98f3797 100644
      handleInterrupt,
      handleMicToggle,
      micOn,
-@@ -128,6 +157,14 @@ function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
+@@ -128,6 +159,15 @@ function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
        <ToggleButton isCollapsed={isCollapsed} onToggle={onToggle} />
  
        <Box pt="0" px="4">
-+        <button role="switch" aria-label="本地语音回复" aria-checked={voiceEnabled} disabled={voiceBusy} style={{fontSize:14,fontWeight:650,minHeight:34,padding:'5px 12px',marginBottom:6,borderRadius:8,border:`1px solid ${voiceEnabled ? '#72d8b4' : '#7a8ca6'}`,background:voiceEnabled ? '#215548' : '#25344b',color:'#f3f6fc'}} onClick={() => void toggleVoice()}>{voiceBusy ? '正在确认核心设置…' : voiceEnabled ? '🔊 本地语音已开启 · 点击静音' : '🔇 本地语音已关闭 · 点击开启'}</button>
++        <button role="switch" aria-label="本地语音回复" aria-checked={voiceEnabled} disabled={voiceBusy} style={{fontSize:14,fontWeight:650,minHeight:34,padding:'5px 12px',marginBottom:6,borderRadius:8,border:`1px solid ${voiceEnabled ? '#72d8b4' : '#7a8ca6'}`,background:voiceEnabled ? '#215548' : '#25344b',color:'#f3f6fc'}} onClick={() => void toggleVoice()}>{voiceBusy ? '正在确认核心设置…' : voiceEnabled ? '🔊 语音回复已开启' : '🔇 语音回复已关闭'}</button>
 +        {voiceError && <Box role="alert" fontSize="12px" color="#ffbdc5">{voiceError}</Box>}
 +        <Box display="inline-flex" flexWrap="wrap" gap="8px" alignItems="center" ml="8px">
 +          <label>本次发送 <select aria-label="本次生成模式" value={generation.selection} disabled={generationSession.isBusy()} onChange={(e) => {try{generationSession.select(e.target.value as GenerationMode);}catch{toaster.create({title:'此模式当前不可用',type:'error'});}}} style={{background:'#25344b',color:'#f3f6fc',padding:6,borderRadius:6}}><option value="normal">普通</option><option value="deep" disabled={!generation.features.enabled || !generation.features.thinking_enabled}>深入 · 仅本轮</option></select></label>
-+          <button disabled={!window.astra} title={window.astra ? '打开可信记忆管理与摘要预览' : '完整记忆中心请使用Electron普通窗口'} onClick={() => window.dispatchEvent(new Event('astra-open-memory'))} style={{background:'#25344b',padding:6,borderRadius:6,opacity:window.astra ? 1 : .6}}>{window.astra ? '记住这条 / 摘要 / 管理' : '记忆管理请用桌面版'}</button>
++          <button disabled={!window.astra} title={window.astra ? '打开可信记忆管理与摘要预览' : '完整记忆中心请使用Electron普通窗口'} onClick={() => window.dispatchEvent(new Event('astra-open-memory'))} style={{background:'#25344b',padding:6,borderRadius:6,opacity:window.astra ? 1 : .6}}>{window.astra ? '记忆管理' : '记忆管理请用桌面版'}</button>
 +          <MemoryReferences />
 +        </Box>
++        <SessionControls />
 +        {generation.notice && <Box role="status" fontSize="12px">{generation.notice}</Box>}
          <HStack width="100%" gap={4}>
            <Box>
              <Box mb="1.5">
-@@ -147,6 +184,7 @@ function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
+@@ -147,6 +187,7 @@ function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
              onCompositionStart={handleCompositionStart}
              onCompositionEnd={handleCompositionEnd}
            />
-+          <button className="astra-send-message" aria-label="发送消息" disabled={!inputValue.trim() || generationSession.isBusy()} onClick={() => void handleSend()}>发送</button>
++          <button className="astra-send-message" aria-label="发送消息" disabled={!inputValue.trim() || generationSession.isBusy() || sessionMemory.blocked} onClick={() => void handleSend()}>发送</button>
          </HStack>
        </Box>
      </Box>
 diff --git a/src/renderer/src/components/footer/memory-references.tsx b/src/renderer/src/components/footer/memory-references.tsx
 new file mode 100644
-index 0000000..c8d419e
+index 0000000..4b9b068
 --- /dev/null
 +++ b/src/renderer/src/components/footer/memory-references.tsx
 @@ -0,0 +1,18 @@
@@ -20632,12 +22117,66 @@ index 0000000..c8d419e
 +    <button disabled={!bundle} onClick={()=>setOpen(true)} style={{background:'#25344b',color:'#f3f6fc',padding:6,borderRadius:6,fontSize:12}}>本轮参考记忆：{bundle?.items.length ?? 0}条{bundle?.invalidated ? ' · 已失效' : bundle?.error_code ? ' · 暂不可用' : ''}</button>
 +    {open && createPortal(<dialog ref={dialog} aria-label="本轮实际参考记忆" onCancel={()=>setOpen(false)} onClose={()=>setOpen(false)} style={{margin:'auto',width:'min(560px,90vw)',maxHeight:'70vh',overflow:'auto',background:'#17202f',color:'#eef3fc',border:'1px solid #7087a6',borderRadius:12,padding:20,overflowWrap:'anywhere'}}>
 +      <header style={{display:'flex',justifyContent:'space-between',gap:12}}><strong>本轮实际参考记忆</strong><button autoFocus onClick={()=>setOpen(false)}>关闭</button></header>
-+      <p>{!bundle ? '当前会话没有可展示的引用。' : bundle.invalidated ? '引用已失效，旧正文已清除。' : bundle.error_code ? '记忆读取暂不可用，不把失败当作零条命中。' : !bundle.enabled ? '本轮未启用长期记忆。' : `实际使用 ${bundle.items.length} 条；修订 ${bundle.memory_revision}`}</p>
-+      {bundle?.items.map((row)=><article key={`${row.id}:${row.version}`} style={{padding:12,margin:'10px 0',background:'#223149',borderRadius:8}}><b>{row.id}@{row.version}</b><p>{row.content}</p><small>{row.type} · {row.source_kind} · {row.source_status} · {row.scope}<br />检索理由：{row.reason}</small></article>)}
-+      {bundle?.budget && <p>记忆输入预算保守估算：{bundle.budget.estimated_tokens}/{bundle.budget.limit} tokens，非精确分词结果。</p>}
-+      <small>来源由Core的真实MemoryBundle提供，不依据模型自述；原始全文在桌面记忆管理页。</small>
++      <p>{!bundle ? '当前会话没有可展示的引用。' : bundle.invalidated ? '引用已失效，旧正文已清除。' : bundle.error_code ? '记忆读取暂不可用，不把失败当作零条命中。' : bundle.session_memory_disabled ? '本聊天已暂停参考记忆，已保存条目仍保留。' : !bundle.enabled ? '本轮未启用长期记忆。' : `实际使用 ${bundle.items.length} 条；修订 ${bundle.memory_revision}`}</p>
++      {bundle?.items.map((row)=><article key={`${row.id}:${row.version}`} style={{padding:12,margin:'10px 0',background:'#223149',borderRadius:8}}><b>{row.type === "preference" ? "已保存的偏好" : "已保存的摘要"}</b><p>{row.content}</p><small>{row.type} · {row.source_kind} · {row.source_status} · {row.scope}<br />检索理由：{row.reason}</small></article>)}
++      {bundle?.budget && <details><summary>检索详情</summary><p>输入预算估算：{bundle.budget.estimated_tokens}/{bundle.budget.limit} tokens，非精确分词结果。</p></details>}
++      <small>这里展示本轮实际参考的已保存内容。你可以在记忆管理中更正或删除。</small>
 +    </dialog>,document.body)}
 +  </>;
++}
+diff --git a/src/renderer/src/components/footer/session-controls.tsx b/src/renderer/src/components/footer/session-controls.tsx
+new file mode 100644
+index 0000000..ebbfd32
+--- /dev/null
++++ b/src/renderer/src/components/footer/session-controls.tsx
+@@ -0,0 +1,48 @@
++import {useState,useEffect,useRef} from 'react';
++import {createPortal} from 'react-dom';
++import {useMode} from '@/context/mode-context';
++import {useVAD} from '@/context/vad-context';
++import {useSessionMemory,useCompanionStatus} from '@/hooks/utils/use-session-memory';
++import {sessionMemoryControls,type ChatMemoryPreferences} from '@/utils/session-memory';
++import {generationSession} from '@/utils/generation-session';
++import {wsService} from '@/services/websocket-service';
++import {useGenerationSession} from '@/hooks/utils/use-generation-session';
++
++export function openSettings(tab='总览') {window.dispatchEvent(new CustomEvent('astra-open-assistant',{detail:{tab}}));}
++export default function SessionControls(){
++ const {micOn}=useVAD();const {mode,chatOpen}=useMode();
++ const button=useRef<HTMLButtonElement>(null);const popup=useRef<HTMLDivElement>(null);const [position,setPosition]=useState({left:12,bottom:250});
++ const memory=useSessionMemory();const core=useCompanionStatus();const generation=useGenerationSession();const [open,setOpen]=useState(false);
++ useEffect(()=>{if(!memory.pending)return;const timer=setTimeout(()=>{if(sessionMemoryControls.getSnapshot().pending)sessionMemoryControls.failed('MEMORY_SETTINGS_TIMEOUT');},20000);return()=>clearTimeout(timer);},[memory.pending]);
++ useEffect(()=>{if(mode==='pet'&&!chatOpen)setOpen(false);},[mode,chatOpen]);
++ useEffect(()=>{if(!open)return;const close=(e:PointerEvent)=>{if(!button.current?.contains(e.target as Node)&&!popup.current?.contains(e.target as Node))setOpen(false);};const key=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false);};const resize=()=>setOpen(false);document.addEventListener('pointerdown',close);window.addEventListener('keydown',key);window.addEventListener('resize',resize);return()=>{document.removeEventListener('pointerdown',close);window.removeEventListener('keydown',key);window.removeEventListener('resize',resize);};},[open]);
++ const toggle=()=>{const rect=button.current?.getBoundingClientRect();if(rect)setPosition({left:Math.max(12,Math.min(rect.left,window.innerWidth-336)),bottom:Math.max(12,window.innerHeight-rect.top+8)});setOpen(!open);};
++ const send=(next:ChatMemoryPreferences,retry=false)=>{
++  try{
++   const params=retry?sessionMemoryControls.retry():sessionMemoryControls.request(next);if(!params)return;
++   generationSession.memoryPolicyChanging();window.dispatchEvent(new Event('astra-memory-policy-changing'));
++   if(!wsService.sendMessage({type:'session-memory-settings',...params}))sessionMemoryControls.failed('BACKEND_OFFLINE');
++  }catch{sessionMemoryControls.failed('MEMORY_SETTINGS_NOT_READY');}
++ };
++ const ready=generation.features.enabled&&generation.features.memory_enabled;
++ const label=!core.connected?'记忆状态未连接':!core.memoryEnabled?'记忆已关闭':!ready?'记忆服务未就绪':memory.pending?'正在更新记忆设置':!memory.confirmed?'记忆设置待确认':memory.use_memory?memory.allow_proposals?'参考记忆':'参考记忆 · 候选已暂停':memory.allow_proposals?'不参考记忆 · 可提候选':'本聊天记忆暂停';
++ return <div className="session-controls">
++   <div className="session-control-wrap"><button ref={button} className="session-chip" aria-expanded={open} aria-label="本聊天记忆设置" onClick={toggle}>{label} <span>⌄</span></button>
++    {open&&createPortal(<div ref={popup} className="session-popover" style={position} role="group" aria-label="本聊天记忆设置面板">
++     <div className="session-popover-title"><strong>本聊天的记忆</strong><button aria-label="关闭记忆设置" onClick={()=>setOpen(false)}>×</button></div>
++     <label><input type="checkbox" checked={memory.use_memory} disabled={!core.connected||!core.memoryEnabled||!ready||!memory.confirmed||memory.pending||micOn} onChange={e=>send({use_memory:e.target.checked,allow_proposals:memory.allow_proposals})}/>参考已保存记忆</label>
++     <p>为回答使用已采纳的相关偏好。</p>
++     <label><input type="checkbox" checked={memory.allow_proposals} disabled={!core.connected||!core.memoryEnabled||!ready||!memory.confirmed||memory.pending||micOn} onChange={e=>send({use_memory:memory.use_memory,allow_proposals:e.target.checked})}/>允许本聊天提出记忆候选</label>
++     <p>保存前仍需你预览确认。</p>
++     {micOn&&<p>请先结束本次录音，再调整记忆设置。</p>}
++     {!core.memoryEnabled&&<p>全局记忆尚未开启，可在记忆管理中选择开启。</p>}
++     <small>更改时停止当前回复，已显示聊天保留，后续从新的上下文继续。不会改变全局开关或删除聊天记录；新聊天恢复默认，意外断线会先恢复本聊天设置。</small>
++     {memory.error&&<div role="alert">设置尚未确认，请重试。<button onClick={()=>send(memory,true)}>重试</button></div>}
++     <button className="session-manage" onClick={()=>{setOpen(false);openSettings('记忆');}}>管理 {core.memoryCount} 条已保存记忆 →</button>
++    </div>,document.body)}
++   </div>
++   <button className="session-chip" onClick={()=>openSettings('权限')}>{!core.connected?'权限未连接':core.approvalMode==='per_action'?'操作逐次确认':core.approvalMode==='session_auto'?'会话自动执行':'权限待核实'}{core.adminActive===true?' · 管理员已开启':''}</button>
++   {core.pendingCount>0&&<button className="session-chip session-attention" onClick={()=>openSettings('审批')}>{core.pendingCount} 项待你审核</button>}
++   {(generation.candidate||core.memoryPendingCount>0)&&<button className="session-chip session-attention" onClick={()=>openSettings('记忆')}>{Math.max(core.memoryPendingCount||0,generation.candidate?1:0)} 条记忆待确认</button>}
++ </div>;
 +}
 diff --git a/src/renderer/src/components/sidebar/bottom-tab.tsx b/src/renderer/src/components/sidebar/bottom-tab.tsx
 index ae67d9e..c67589f 100644
@@ -22217,10 +23756,10 @@ index 34865fa..4fe6046 100644
      handleMicToggle,
      micOn,
 diff --git a/src/renderer/src/hooks/footer/use-text-input.tsx b/src/renderer/src/hooks/footer/use-text-input.tsx
-index aba9315..acd89f6 100644
+index aba9315..54b38f6 100644
 --- a/src/renderer/src/hooks/footer/use-text-input.tsx
 +++ b/src/renderer/src/hooks/footer/use-text-input.tsx
-@@ -1,20 +1,19 @@
+@@ -1,20 +1,20 @@
  import { useState } from 'react';
  import { useWebSocket } from '@/context/websocket-context';
  import { useAiState } from '@/context/ai-state-context';
@@ -22231,6 +23770,7 @@ index aba9315..acd89f6 100644
 +import { generationSession } from '@/utils/generation-session';
 +import { wsService } from '@/services/websocket-service';
 +import { toaster } from '@/components/ui/toaster';
++import { sessionMemoryControls } from '@/utils/session-memory';
  
  export function useTextInput() {
    const [inputText, setInputText] = useState('');
@@ -22245,7 +23785,7 @@ index aba9315..acd89f6 100644
  
    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
      setInputText(e.target.value);
-@@ -22,18 +21,18 @@ export function useTextInput() {
+@@ -22,18 +22,19 @@ export function useTextInput() {
  
    const handleSend = async () => {
      if (!inputText.trim() || !wsContext) return;
@@ -22258,6 +23798,7 @@ index aba9315..acd89f6 100644
 -    appendHumanMessage(inputText.trim());
 -    wsContext.sendMessage({
 +    if(wsService.getCurrentState() !== 'OPEN') {toaster.create({title:'请先连接本机对话服务；草稿已保留',type:'error'});return;}
++    if(sessionMemoryControls.getSnapshot().blocked){toaster.create({title:'请先确认本聊天记忆设置；草稿已保留',type:'info'});return;}
 +    if(generationSession.isBusy()) {toaster.create({title:'本轮仍在进行，请先停止并等待后端确认释放；草稿已保留',type:'info'});return;}
 +    const request=generationSession.begin(crypto.randomUUID());
 +    window.dispatchEvent(new Event('astra-stop-audio'));
@@ -22850,10 +24391,10 @@ index ef4c627..dac1e3c 100644
      return images;
    }, [cameraStream, screenStream, captureFrame]);
 diff --git a/src/renderer/src/hooks/utils/use-send-audio.tsx b/src/renderer/src/hooks/utils/use-send-audio.tsx
-index 063a48d..78abdb5 100644
+index 063a48d..d100305 100644
 --- a/src/renderer/src/hooks/utils/use-send-audio.tsx
 +++ b/src/renderer/src/hooks/utils/use-send-audio.tsx
-@@ -1,34 +1,14 @@
+@@ -1,34 +1,16 @@
 -import { useCallback } from "react";
 -import { useWebSocket } from "@/context/websocket-context";
 -import { useMediaCapture } from "@/hooks/utils/use-media-capture";
@@ -22862,6 +24403,7 @@ index 063a48d..78abdb5 100644
 +import { useWebSocket } from '@/context/websocket-context';
 +import { generationSession } from '@/utils/generation-session';
 +import { wsService } from '@/services/websocket-service';
++import { sessionMemoryControls } from '@/utils/session-memory';
  export function useSendAudio() {
    const { sendMessage } = useWebSocket();
 -  const { captureAllMedia } = useMediaCapture();
@@ -22892,6 +24434,7 @@ index 063a48d..78abdb5 100644
 -    sendAudioPartition,
 -  };
 +  const sendAudioPartition = useCallback(async (audio: Float32Array) => {
++    if(sessionMemoryControls.getSnapshot().blocked)throw new Error('MEMORY_SETTINGS_NOT_CONFIRMED');
 +    if(wsService.getCurrentState() !== 'OPEN') throw new Error('BACKEND_OFFLINE');
 +    const request=generationSession.begin(crypto.randomUUID());
 +    for (let offset = 0; offset < audio.length; offset += 4096) sendMessage({ type: 'mic-audio-data', audio: Array.from(audio.subarray(offset, offset + 4096)) });
@@ -22899,6 +24442,17 @@ index 063a48d..78abdb5 100644
 +  }, [sendMessage]);
 +  return { sendAudioPartition };
  }
+diff --git a/src/renderer/src/hooks/utils/use-session-memory.ts b/src/renderer/src/hooks/utils/use-session-memory.ts
+new file mode 100644
+index 0000000..e0ae4d1
+--- /dev/null
++++ b/src/renderer/src/hooks/utils/use-session-memory.ts
+@@ -0,0 +1,5 @@
++import {useSyncExternalStore} from 'react';
++import {sessionMemoryControls} from '@/utils/session-memory';
++import {companionStatus} from '@/utils/companion-status';
++export const useSessionMemory=()=>useSyncExternalStore(sessionMemoryControls.subscribe,sessionMemoryControls.getSnapshot);
++export const useCompanionStatus=()=>useSyncExternalStore(companionStatus.subscribe,companionStatus.getSnapshot);
 diff --git a/src/renderer/src/i18n.ts b/src/renderer/src/i18n.ts
 index dd1c504..1d5a2c4 100644
 --- a/src/renderer/src/i18n.ts
@@ -22966,11 +24520,71 @@ index 0000000..5ed7690
 +body[data-mode="pet"] .astra-launch { display:none; }
 +body[data-mode="pet"] .astra-panel { height:calc(100vh - 100px); max-width:calc(100vw - 360px); }
 +body[data-mode="pet"][data-pet-chat="closed"] .astra-shell { display:none; }
+diff --git a/src/renderer/src/product.css b/src/renderer/src/product.css
+new file mode 100644
+index 0000000..da36142
+--- /dev/null
++++ b/src/renderer/src/product.css
+@@ -0,0 +1,54 @@
++/* Shared presentation; authority and data remain with Core and the backend. */
++.astra-shell { color:#e8edf7; font-size:13px; letter-spacing:.01em; }
++.astra-panel { width:min(760px,calc(100vw - 40px)); height:calc(100vh - 98px); border:1px solid #46556c; border-radius:18px; background:#131c2bf9; box-shadow:0 16px 60px #0008; }
++.astra-panel[hidden],.astra-body>[hidden] { display:none!important; }
++.astra-panel>header { padding:18px 22px; background:#192638; border-bottom:1px solid #334156; }
++.astra-panel>header strong { font-size:20px; letter-spacing:0; }
++.astra-panel>header small { font-size:12px; margin-top:5px; color:#acb9ce; }
++.astra-panel>header>button { border:0; background:transparent; font-size:24px; width:32px; height:32px; padding:0; }
++.astra-panel>nav { gap:4px; padding:9px 14px; background:#182232; }
++.astra-panel>nav button { font-size:12px; padding:8px 11px; border-radius:9px; flex:auto; color:#b9c6d9; }
++.astra-panel>nav button.selected { background:#33415e; border:1px solid #617ca6; color:#fff; }
++.astra-status { font-size:11px; padding:9px 20px; background:#152a2a; color:#a7cfc1; }
++.astra-status button { font-size:11px!important; padding:1px 8px!important; }
++.astra-body { padding:18px 20px; }
++.astra-body>section { padding:16px; margin:0 0 14px; background:#1a2638; border:1px solid #354259; border-radius:12px; }
++.astra-body h3 { font-size:15px; line-height:1.5; }
++.astra-body p { color:#c7d3e3; line-height:1.7; }
++.astra-body button { transition:background .15s; }
++.astra-body input:not([type=checkbox]),.astra-body textarea,.astra-body select { border-radius:9px; padding:10px 12px; line-height:1.5; }
++.astra-body .astra-muted,.astra-body small { color:#9eafc6; line-height:1.65; }
++.astra-panel>footer { font-size:10px; padding:10px 20px; border-top:1px solid #2b3950; }
++.astra-notice { display:flex; gap:8px; align-items:center; justify-content:space-between; padding:10px 20px; font-size:12px; }
++.astra-notice button { border:0; background:transparent; padding:0 4px; }
++.astra-advanced { margin:12px 0; border:1px solid #34435a; border-radius:10px; padding:12px; }
++.astra-advanced>summary { cursor:pointer; color:#b3c2d7; font-size:12px; }
++body[data-mode="pet"] .astra-shell { right:340px; top:20px; }
++body[data-mode="pet"] .astra-panel { width:min(660px,calc(100vw - 360px)); max-width:none; height:calc(100vh - 40px); top:0; }
++.session-controls { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 9px; font:11px/1.5 system-ui,"Noto Sans CJK SC",sans-serif; }
++.session-chip { display:inline-flex; align-items:center; gap:6px; color:#b8c7dd; background:#243047; border:1px solid #4b5b744f; padding:4px 8px; border-radius:8px; cursor:pointer; white-space:nowrap; }
++.session-chip:hover { background:#33425d; }
++.session-attention { color:#f2d79c; border-color:#c39b4b66; background:#433d2d; }
++.session-popover { position:fixed; width:320px; max-width:calc(100vw - 24px); max-height:calc(100vh - 24px); overflow:auto; box-sizing:border-box; z-index:2200; padding:16px; background:#1a2638; color:#e3eaf5; border:1px solid #61728d; border-radius:14px; box-shadow:0 12px 36px #0008; font:13px/1.6 system-ui,"Noto Sans CJK SC",sans-serif; }
++.session-popover-title { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
++.session-popover-title>button { border:0; background:transparent; color:#c0cce0; cursor:pointer; font-size:20px; }
++.session-popover label { display:flex; align-items:center; gap:8px; font-size:13px; }
++.session-popover input { accent-color:#b7abef; width:15px; height:15px; }
++.session-popover p { color:#b0c0d5; margin:4px 0 12px 23px; font-size:11px; }
++.session-popover small { display:block; color:#94a8c4; font-size:11px; line-height:1.7; }
++.session-popover .session-manage { display:block; width:100%; margin-top:14px; padding:9px; background:#34435f; color:#e5eafa; border:1px solid #536884; border-radius:9px; cursor:pointer; }
++.pet-chat-header { padding:14px 16px; }
++.pet-chat-header strong { font-size:20px; }
++.pet-chat-header span { font-size:11px; }
++.pet-header-actions button { font-size:11px; }
++.pet-chat-footer-space,.pet-footer { height:280px; }
++.pet-footer>div { padding-top:10px; }
++.pet-footer>div>div { padding-left:12px; padding-right:12px; }
++.pet-footer .session-controls { margin-top:5px; }
++.pet-notification-dot { position:absolute; width:7px; height:7px; right:2px; top:2px; background:#e8ba64; border-radius:50%; }
++.pet-controls button { position:relative; }
++@media(max-width:767px){.window-footer,.window-subtitle{left:0!important;width:100%;}.astra-panel{max-width:calc(100vw - 24px);}.astra-body{padding:12px;}}
++
++.astra-resource-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.astra-resource-grid>div{padding:12px;border:1px solid #43546b;border-radius:10px;background:#121d2d}.astra-resource-grid small{display:block;font-size:10px}.astra-resource-grid strong{display:block;margin-top:5px;font-size:18px;color:#e6edf8}
++
++.astra-offline-note{padding:12px;border:1px solid #a0845066;border-radius:10px;background:#483b2644;color:#dfc99f!important;font-size:12px}
 diff --git a/src/renderer/src/services/websocket-handler.tsx b/src/renderer/src/services/websocket-handler.tsx
-index 5283617..99d3498 100644
+index 5283617..de8f812 100644
 --- a/src/renderer/src/services/websocket-handler.tsx
 +++ b/src/renderer/src/services/websocket-handler.tsx
-@@ -17,16 +17,17 @@ import { useChatHistory } from '@/context/chat-history-context';
+@@ -17,16 +17,18 @@ import { useChatHistory } from '@/context/chat-history-context';
  import { toaster } from '@/components/ui/toaster';
  import { useVAD } from '@/context/vad-context';
  import { AiState, useAiState } from "@/context/ai-state-context";
@@ -22979,6 +24593,7 @@ index 5283617..99d3498 100644
  import { useInterrupt } from '@/hooks/utils/use-interrupt';
  import { useBrowser } from '@/context/browser-context';
 +import { generationSession } from '@/utils/generation-session';
++import { sessionMemoryControls } from '@/utils/session-memory';
  
  function WebSocketHandler({ children }: { children: React.ReactNode }) {
    const { t } = useTranslation();
@@ -22992,7 +24607,7 @@ index 5283617..99d3498 100644
    const { aiState, setAiState, backendSynthComplete, setBackendSynthComplete } = useAiState();
    const { setModelInfo } = useLive2DConfig();
    const { setSubtitleText } = useSubtitle();
-@@ -59,11 +60,9 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -59,11 +61,9 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
    const handleControlMessage = useCallback((controlText: string) => {
      switch (controlText) {
        case 'start-mic':
@@ -23005,7 +24620,7 @@ index 5283617..99d3498 100644
          stopMic();
          break;
        case 'conversation-chain-start':
-@@ -87,13 +86,48 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -87,13 +87,58 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          }));
          break;
        default:
@@ -23023,6 +24638,16 @@ index 5283617..99d3498 100644
 +    if(message.type === 'full-text' && generationSession.getSnapshot().active && !generationSession.accepts(message.request_id)) return;
 +
      switch (message.type) {
++      case 'session-memory-settings': {
++        const wasChanging=sessionMemoryControls.getSnapshot().pending;
++        const replay=sessionMemoryControls.receive(value);
++        if(wasChanging && sessionMemoryControls.getSnapshot().confirmed)generationSession.memoryPolicyConfirmed();
++        if(replay && !wsService.sendMessage({type:'session-memory-settings',...replay}))sessionMemoryControls.failed('BACKEND_OFFLINE');
++        break;
++      }
++      case 'session-memory-settings-error':
++        sessionMemoryControls.failed(typeof value.error_code==='string'?value.error_code:'MEMORY_SETTINGS_UNCONFIRMED');
++        break;
 +      case 'ac1-status':
 +        generationSession.setFeatures(message.mt1);
 +        window.dispatchEvent(new CustomEvent('astra-backend-status', { detail: message }));
@@ -23056,7 +24681,7 @@ index 5283617..99d3498 100644
        case 'control':
          if (message.text) {
            handleControlMessage(message.text);
-@@ -106,7 +140,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -106,7 +151,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          }
          if (message.conf_uid) {
            setConfUid(message.conf_uid);
@@ -23064,7 +24689,7 @@ index 5283617..99d3498 100644
          }
          if (message.client_uid) {
            setSelfUid(message.client_uid);
-@@ -123,7 +156,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -123,7 +167,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          setAiState('idle');
          break;
        case 'full-text':
@@ -23073,7 +24698,7 @@ index 5283617..99d3498 100644
            setSubtitleText(message.text);
          }
          break;
-@@ -154,9 +187,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -154,9 +198,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          break;
        case 'audio':
          if (aiState === 'interrupted' || aiState === 'listening') {
@@ -23083,7 +24708,7 @@ index 5283617..99d3498 100644
            addAudioTask({
              audioBase64: message.audio || '',
              volumes: message.volumes || [],
-@@ -164,6 +195,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -164,6 +206,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
              displayText: message.display_text || null,
              expressions: message.actions?.expressions || null,
              forwarded: message.forwarded || false,
@@ -23091,7 +24716,7 @@ index 5283617..99d3498 100644
            });
          }
          break;
-@@ -215,20 +247,18 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -215,20 +258,18 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          }
          break;
        case 'user-input-transcription':
@@ -23113,7 +24738,7 @@ index 5283617..99d3498 100644
          if (message.members) {
            setGroupMembers(message.members);
          }
-@@ -267,7 +297,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -267,7 +308,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          if (message.tool_id && message.tool_name && message.status) {
            // If there's browser view data included, store it in the browser context
            if (message.browser_view) {
@@ -23121,7 +24746,7 @@ index 5283617..99d3498 100644
              setBrowserViewData(message.browser_view);
            }
  
-@@ -283,20 +312,34 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -283,20 +323,37 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
              timestamp: message.timestamp || new Date().toISOString(),
            });
          } else {
@@ -23147,10 +24772,13 @@ index 5283617..99d3498 100644
 +      clearPending();
 +      setMessages((previous) => previous.map((row) => row.role === 'ai' ? {...row,memory_invalidated:true} : row));
 +    };
-+    const offline = () => {generationSession.failed();clearPending();};
++    const offline = () => {generationSession.failed();sessionMemoryControls.disconnected();clearPending();};
++    const newSession = () => sessionMemoryControls.newChat();
++    window.addEventListener('astra-session-changing',newSession);
++    window.addEventListener('astra-memory-policy-changing',clearPending);
 +    window.addEventListener('astra-memory-invalidated',invalidate);
 +    window.addEventListener('astra-backend-offline',offline);
-+    return () => {window.removeEventListener('astra-memory-invalidated',invalidate);window.removeEventListener('astra-backend-offline',offline);};
++    return () => {window.removeEventListener('astra-session-changing',newSession);window.removeEventListener('astra-memory-policy-changing',clearPending);window.removeEventListener('astra-memory-invalidated',invalidate);window.removeEventListener('astra-backend-offline',offline);};
 +  }, [setSubtitleText,clearResponse,setBackendSynthComplete,setMessages]);
  
    useEffect(() => {
@@ -23159,7 +24787,7 @@ index 5283617..99d3498 100644
      const messageSubscription = wsService.onMessage(handleWebSocketMessage);
      return () => {
        stateSubscription.unsubscribe();
-@@ -307,12 +350,13 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -307,12 +364,13 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
    const webSocketContextValue = useMemo(() => ({
      sendMessage: wsService.sendMessage.bind(wsService),
      wsState,
@@ -23177,7 +24805,7 @@ index 5283617..99d3498 100644
    return (
      <WebSocketContext.Provider value={webSocketContextValue}>
 diff --git a/src/renderer/src/services/websocket-service.tsx b/src/renderer/src/services/websocket-service.tsx
-index ad2b79f..0690cb8 100644
+index ad2b79f..722020b 100644
 --- a/src/renderer/src/services/websocket-service.tsx
 +++ b/src/renderer/src/services/websocket-service.tsx
 @@ -1,7 +1,8 @@
@@ -23231,12 +24859,14 @@ index ad2b79f..0690cb8 100644
      return i18next.t.bind(i18next);
    } catch (e) {
      // Fallback if i18next is not available
-@@ -112,7 +131,11 @@ class WebSocketService {
+@@ -112,7 +131,13 @@ class WebSocketService {
  
    private messageSubject = new Subject<MessageEvent>();
  
 -  private stateSubject = new Subject<'CONNECTING' | 'OPEN' | 'CLOSING' | 'CLOSED'>();
 +  private stateSubject = new BehaviorSubject<'CONNECTING' | 'OPEN' | 'CLOSING' | 'CLOSED'>('CLOSED');
++
++  private initializing=false;
 +
 +  private lastError = '';
 +
@@ -23244,7 +24874,19 @@ index ad2b79f..0690cb8 100644
  
    private currentState: 'CONNECTING' | 'OPEN' | 'CLOSING' | 'CLOSED' = 'CLOSED';
  
-@@ -139,62 +162,56 @@ class WebSocketService {
+@@ -124,6 +149,7 @@ class WebSocketService {
+   }
+ 
+   private initializeConnection() {
++    this.initializing=true;
+     this.sendMessage({
+       type: 'fetch-backgrounds',
+     });
+@@ -136,65 +162,62 @@ class WebSocketService {
+     this.sendMessage({
+       type: 'create-new-history',
+     });
++    this.initializing=false;
    }
  
    connect(url: string) {
@@ -23322,6 +24964,8 @@ index ad2b79f..0690cb8 100644
  
    sendMessage(message: object) {
      if (this.ws?.readyState === WebSocket.OPEN) {
++      const kind=(message as {type?:unknown}).type;
++      if(!this.initializing && ['create-new-history','fetch-and-set-history'].includes(String(kind)))window.dispatchEvent(new Event('astra-session-changing'));
        this.ws.send(JSON.stringify(message));
 +      return true;
      } else {
@@ -23336,7 +24980,7 @@ index ad2b79f..0690cb8 100644
      }
    }
  
-@@ -207,8 +224,10 @@ class WebSocketService {
+@@ -207,8 +230,10 @@ class WebSocketService {
    }
  
    disconnect() {
@@ -23484,17 +25128,32 @@ index 0000000..8e774c4
 +    ttsLabel: status.tts_available === true ? '本地合成可用' : status.tts_available === false ? '本地合成未就绪' : '合成状态未报告',
 +  };
 +}
+diff --git a/src/renderer/src/utils/companion-status.ts b/src/renderer/src/utils/companion-status.ts
+new file mode 100644
+index 0000000..e0c33f7
+--- /dev/null
++++ b/src/renderer/src/utils/companion-status.ts
+@@ -0,0 +1,9 @@
++import type { AstraState } from '../../../shared/astra';
++export interface CompanionStatus { connected:boolean;memoryEnabled:boolean;memoryCount:number;memoryPendingCount:number;pendingCount:number;hostEnabled:boolean;adminActive:boolean|null;approvalMode:'per_action'|'session_auto'|'unknown'; }
++let value:CompanionStatus={connected:false,memoryEnabled:false,memoryCount:0,memoryPendingCount:0,pendingCount:0,hostEnabled:false,adminActive:null,approvalMode:'unknown'};
++const listeners=new Set<()=>void>();
++export const companionStatus={
++  getSnapshot:()=>value,
++  subscribe:(fn:()=>void)=>{listeners.add(fn);return()=>{listeners.delete(fn);};},
++  update(data:AstraState|null){value=data ? {connected:true,memoryEnabled:data.settings.enable_memory===true,memoryCount:data.memories.length,memoryPendingCount:data.memory_proposals.filter(row=>row.status==='pending').length,pendingCount:data.approvals.filter(row=>row.status==='pending').length,hostEnabled:data.host_access?.enabled===true,adminActive:typeof data.host_access?.admin_active==='boolean'?data.host_access.admin_active:null,approvalMode:data.host_access?.approval_mode==='per_action'?'per_action':data.host_access?.approval_mode==='session_auto'?'session_auto':'unknown'}:{...value,connected:false,adminActive:null,approvalMode:'unknown'};listeners.forEach(fn=>fn());},
++};
 diff --git a/src/renderer/src/utils/generation-session.ts b/src/renderer/src/utils/generation-session.ts
 new file mode 100644
-index 0000000..bda049b
+index 0000000..64b1e15
 --- /dev/null
 +++ b/src/renderer/src/utils/generation-session.ts
-@@ -0,0 +1,141 @@
+@@ -0,0 +1,153 @@
 +export type GenerationMode = 'normal' | 'deep';
 +export type GenerationPhase = 'submitted' | 'queued' | 'preparing' | 'thinking' | 'answering' | 'waiting_tool' | 'waiting_approval' | 'completed' | 'cancelled' | 'timeout' | 'budget_exceeded' | 'incomplete' | 'error';
 +export interface FeatureFlags { enabled: boolean; memory_enabled: boolean; thinking_enabled: boolean; }
 +export interface BundleItem { id: string; version: number; content: string; type:string; source_kind: string; source_status:string; scope: string; reason: string; }
-+export interface MemoryBundle { request_id: string; memory_revision: number; items: BundleItem[]; invalidated: boolean; enabled: boolean; error_code?: string; budget?: {limit:number;estimated_tokens:number;estimated:boolean}; }
++export interface MemoryBundle { request_id: string; memory_revision: number|null; session_memory_disabled?:boolean; items: BundleItem[]; invalidated: boolean; enabled: boolean; error_code?: string; budget?: {limit:number;estimated_tokens:number;estimated:boolean}; }
 +export interface TranscriptEntry { message_id: string; request_id: string; role: 'user' | 'assistant'; content: string; source_kind: 'user_statement' | 'assistant_final_unverified'; memory_revision?: number; }
 +export interface CandidateNotice { request_id: string; proposal_id: string; content_hash: string; version: number; content: string; memory_revision:number; received_at_ms:number; }
 +export interface GenerationRequest { request_id: string; mode: GenerationMode | 'summary'; state: GenerationPhase; elapsed_seconds: number; memory_revision?: number; profile_revision?: number | string; final_content_seen?:boolean; stopping: boolean; invalidated: boolean; }
@@ -23563,7 +25222,19 @@ index 0000000..bda049b
 +    this.revoke(active.request_id); this.change({ active:{...active,stopping:true},bundle:null,candidate:null });
 +    return active.request_id;
 +  }
++  memoryPolicyChanging(): void {
++    const active=this.snapshot.active;
++    if(active && !terminal.has(active.state))this.revoke(active.request_id);
++    this.candidateOperations.forEach(requestId=>this.revoke(requestId));this.candidateOperations.clear();
++    this.change({bundle:this.snapshot.bundle?{...this.snapshot.bundle,items:[],invalidated:true}:null,candidate:null,
++      active:active && !terminal.has(active.state)?{...active,stopping:true,invalidated:true}:active,
++      notice:'正在更新本聊天记忆设置，已清理旧引用与待播内容。草稿保留。'});
++  }
++  memoryPolicyConfirmed(): void {this.change({notice:'本聊天记忆设置已更新。已显示聊天保留，后续从新的上下文继续。'});}
 +  receiveBundle(value: Record<string, unknown>): boolean {
++    if(this.accepts(value.request_id) && value.session_memory_disabled===true && value.enabled===false && Array.isArray(value.items) && value.items.length===0){
++      this.change({bundle:{request_id:value.request_id as string,memory_revision:null,items:[],invalidated:false,enabled:false,session_memory_disabled:true}});return true;
++    }
 +    if (!this.accepts(value.request_id) || !integer(value.memory_revision) || !Array.isArray(value.items)) return false;
 +    if (this.snapshot.memory_revision !== null && value.memory_revision < this.snapshot.memory_revision) return false;
 +    const items: BundleItem[] = [];
@@ -23631,6 +25302,51 @@ index 0000000..bda049b
 +  }
 +}
 +export const generationSession = new GenerationSession();
+diff --git a/src/renderer/src/utils/session-memory.ts b/src/renderer/src/utils/session-memory.ts
+new file mode 100644
+index 0000000..0044d76
+--- /dev/null
++++ b/src/renderer/src/utils/session-memory.ts
+@@ -0,0 +1,39 @@
++export interface ChatMemoryPreferences { use_memory:boolean; allow_proposals:boolean; }
++export interface ChatMemorySnapshot extends ChatMemoryPreferences { confirmed:boolean; pending:boolean; blocked:boolean; session_id:string|null; revision:number; error:string; }
++const defaults:ChatMemoryPreferences={use_memory:true,allow_proposals:true};
++const validId=(v:unknown):v is string=>typeof v==='string' && /^[A-Za-z0-9_-]{1,128}$/.test(v);
++/** Ephemeral preferences, acknowledged by the backend; never global consent. */
++export class SessionMemoryControls {
++  private value:ChatMemorySnapshot={...defaults,confirmed:false,pending:false,blocked:false,session_id:null,revision:-1,error:''};
++  private desired:ChatMemoryPreferences|null=null;
++  private retired=new Set<string>();
++  private listeners=new Set<()=>void>();
++  getSnapshot=()=>this.value;
++  subscribe=(fn:()=>void)=>{this.listeners.add(fn);return()=>{this.listeners.delete(fn);};};
++  private change(patch:Partial<ChatMemorySnapshot>){this.value={...this.value,...patch};this.listeners.forEach(fn=>fn());}
++  request(next:ChatMemoryPreferences):ChatMemoryPreferences {
++    if(typeof next.use_memory!=='boolean'||typeof next.allow_proposals!=='boolean')throw new Error('INVALID_MEMORY_PREFERENCES');
++    if(!this.value.confirmed||this.value.pending)throw new Error('MEMORY_SETTINGS_NOT_READY');
++    this.desired={...next};this.change({pending:true,blocked:true,error:''});return {...next};
++  }
++  receive(raw:Record<string,unknown>):ChatMemoryPreferences|null {
++    if(!validId(raw.session_id)||!Number.isSafeInteger(raw.revision)||Number(raw.revision)<0||typeof raw.use_memory!=='boolean'||typeof raw.allow_proposals!=='boolean')return null;
++    if(this.retired.has(raw.session_id))return null;
++    const same=this.value.session_id===raw.session_id;
++    if(same && Number(raw.revision)<this.value.revision)return null;
++    if(!same && this.value.session_id){this.retired.add(this.value.session_id);if(this.retired.size>64)this.retired.delete(this.retired.values().next().value!);}
++    const actual={use_memory:raw.use_memory,allow_proposals:raw.allow_proposals};
++    const mismatch=this.desired && (actual.use_memory!==this.desired.use_memory||actual.allow_proposals!==this.desired.allow_proposals);
++    if(mismatch){
++      const send=!this.value.pending;
++      this.change({session_id:raw.session_id,revision:Number(raw.revision),confirmed:false,pending:true,blocked:true,error:''});
++      return send ? {...this.desired!}:null;
++    }
++    this.desired={...actual};this.change({...actual,session_id:raw.session_id,revision:Number(raw.revision),confirmed:true,pending:false,blocked:false,error:''});return null;
++  }
++  disconnected(){this.change({confirmed:false,pending:false,blocked:this.desired!==null,error:''});}
++  newChat(){this.desired={...defaults};this.change({confirmed:false,pending:false,blocked:true,error:''});}
++  failed(code='MEMORY_SETTINGS_UNCONFIRMED'){this.change({confirmed:false,pending:false,blocked:true,error:/^[A-Z_]{1,80}$/.test(code)?code:'MEMORY_SETTINGS_UNCONFIRMED'});}
++  retry():ChatMemoryPreferences|null {if(!this.desired||this.value.pending)return null;this.change({pending:true,blocked:true,error:''});return {...this.desired};}
++}
++export const sessionMemoryControls=new SessionMemoryControls();
 diff --git a/src/renderer/src/utils/task-queue.ts b/src/renderer/src/utils/task-queue.ts
 index a475f2d..fb410c3 100644
 --- a/src/renderer/src/utils/task-queue.ts
@@ -25598,6 +27314,440 @@ index 0000000..b3e9caa
 +  assert.equal(h.status.at(-1).closed, true); assert.equal(h.status.at(-1).ready_to_show, false);
 +  assert.equal(h.status.at(-1).pet.always_on_top, false);
 +});
+diff --git a/tests/product-memory-ui.test.mjs b/tests/product-memory-ui.test.mjs
+new file mode 100644
+index 0000000..c161d72
+--- /dev/null
++++ b/tests/product-memory-ui.test.mjs
+@@ -0,0 +1,282 @@
++import test from "node:test";
++import assert from "node:assert/strict";
++import { readFileSync } from "node:fs";
++import vm from "node:vm";
++import ts from "typescript";
++import { createRequire } from "node:module";
++import { renderToStaticMarkup } from "react-dom/server";
++import React from "react";
++
++const require = createRequire(import.meta.url);
++function load(file, dependencies = {}, globals = {}) {
++  const exports = {};
++  const source = readFileSync(new URL(file, import.meta.url), "utf8");
++  const code = ts.transpileModule(source, {
++    fileName: file,
++    compilerOptions: {
++      module: ts.ModuleKind.CommonJS,
++      target: ts.ScriptTarget.ES2022,
++      jsx: ts.JsxEmit.ReactJSX,
++    },
++  }).outputText;
++  vm.runInNewContext(code, {
++    exports,
++    require(name) {
++      if (name in dependencies) return dependencies[name];
++      if (name === "react" || name === "react/jsx-runtime")
++        return require(name);
++      throw new Error(`Unexpected import ${name}`);
++    },
++    ...globals,
++  });
++  return exports;
++}
++const p = load("../src/renderer/src/components/astra/memory-presenter.ts");
++const hash = "a".repeat(64);
++const row = {
++  id: "memory-1",
++  type: "preference",
++  content: "先举例，再解释原理。",
++  version: 2,
++  content_hash: hash,
++  source_kind: "user_message",
++  source_status: "selected_user_statement_candidate",
++  scope: { kind: "personal" },
++  topic_tags: ["Go", "学习"],
++  expires_at: null,
++};
++const copy = (value) => JSON.parse(JSON.stringify(value));
++
++test("friendly source labels do not promote model proposals or unknown origin to a verified fact", () => {
++  assert.equal(p.memorySourceLabel(row), "来自你的发言");
++  assert.equal(
++    p.memorySourceLabel({ source_kind: "model_proposal" }),
++    "Astra 的建议",
++  );
++  assert.equal(
++    p.memorySourceLabel({ source_kind: "anything-unrecognized" }),
++    "来源未完整记录",
++  );
++  assert.equal(p.memoryKindLabel({ type: "summary" }), "摘要");
++});
++
++test("search uses actual contents, human labels, tags and authorized project labels", () => {
++  assert.equal(p.memoryMatchesQuery(row, "  go  "), true);
++  assert.equal(p.memoryMatchesQuery(row, "你的发言"), true);
++  assert.equal(p.memoryMatchesQuery(row, "不存在"), false);
++  const project = { ...row, scope: { kind: "project", id: "p1" } };
++  assert.equal(
++    p.memoryScopeLabel(project, [{ id: "p1", label: "计费服务" }]),
++    "项目：计费服务",
++  );
++  assert.equal(
++    p.memoryMatchesQuery(project, "计费", [{ id: "p1", label: "计费服务" }]),
++    true,
++  );
++  assert.equal(p.memoryScopeLabel(project, []), "项目：指定项目");
++});
++
++test("candidate preview binds the current version and exact hash, including missing or malformed bindings", () => {
++  const edit = { draft: p.draftFromMemory(row), version: 2, hash };
++  assert.deepEqual(copy(p.proposalPreviewState(row, edit)), {
++    hasBinding: true,
++    stale: false,
++    changed: false,
++  });
++  assert.equal(
++    p.proposalPreviewState({ ...row, version: 3 }, edit).stale,
++    true,
++  );
++  assert.equal(
++    p.proposalPreviewState({ ...row, content_hash: "b".repeat(64) }, edit)
++      .stale,
++    true,
++  );
++  for (const changed of [
++    { ...row, version: 0 },
++    { ...row, version: "2" },
++    { ...row, content_hash: "bad" },
++  ])
++    assert.equal(p.proposalPreviewState(changed).hasBinding, false);
++  const modified = {
++    ...edit,
++    draft: { ...edit.draft, content: "现在先讲原理" },
++  };
++  assert.equal(p.proposalPreviewState(row, modified).changed, true);
++});
++
++test("draft normalization preserves explicit scope, replacement-independent fields and timezone-bound expiration", () => {
++  const draft = {
++    content: "  内容  ",
++    kind: "topic",
++    scopeId: " Go ",
++    tags: "后端， 学习",
++    expires: "2026-12-01T20:00:00+08:00",
++  };
++  assert.deepEqual(copy(p.memoryFields(draft)), {
++    content: "内容",
++    scope: { kind: "topic", id: "Go" },
++    topic_tags: ["后端", "学习"],
++    expires_at: "2026-12-01T12:00:00.000Z",
++  });
++  assert.deepEqual(
++    copy(p.memoryFields({ ...p.blankMemoryDraft(), content: "偏好" })),
++    {
++      content: "偏好",
++      scope: { kind: "personal" },
++      topic_tags: [],
++      expires_at: null,
++    },
++  );
++  assert.throws(() => p.memoryFields({ ...draft, scopeId: " " }), /主题/);
++  assert.throws(
++    () => p.memoryFields({ ...draft, tags: Array(9).fill("标签").join(",") }),
++    /8/,
++  );
++  assert.throws(
++    () => p.memoryFields({ ...draft, expires: "2026-12-01T20:00:00" }),
++    /时区/,
++  );
++});
++
++function renderPanel({
++  enabled = false,
++  feature = true,
++  saved = [],
++  pending = [],
++  chatPreferences = {
++    confirmed: true,
++    pending: false,
++    blocked: false,
++    allow_proposals: true,
++  },
++} = {}) {
++  const calls = [];
++  const api = new Proxy(
++    {},
++    {
++      get(_target, name) {
++        return (...args) => {
++          calls.push({ name, args });
++          throw new Error("No API is allowed during rendering");
++        };
++      },
++    },
++  );
++  const component = load(
++    "../src/renderer/src/components/astra/memory-panel.tsx",
++    {
++      "./memory-presenter": p,
++      "./memory-panel.css": {},
++      "@/hooks/utils/use-generation-session": {
++        useGenerationSession: () => ({
++          features: { enabled: feature, memory_enabled: feature },
++          transcript: [],
++          candidate: null,
++        }),
++      },
++      "@/utils/generation-session": {
++        generationSession: { isBusy: () => false },
++      },
++      "@/services/websocket-service": {
++        wsService: { getCurrentState: () => "OPEN" },
++      },
++      "@/context/vad-context": { useVAD: () => ({ micOn: false }) },
++      "@/hooks/utils/use-session-memory": {
++        useSessionMemory: () => chatPreferences,
++      },
++    },
++    { window: { astra: api } },
++  ).default;
++  const state = {
++    settings: { enable_memory: enabled },
++    mt1_memory_enabled: feature,
++    memories: saved,
++    memory_proposals: pending,
++    projects: [],
++  };
++  return {
++    html: renderToStaticMarkup(
++      React.createElement(component, {
++        state,
++        busy: false,
++        run: () => {
++          throw new Error("No action during rendering");
++        },
++      }),
++    ),
++    calls,
++  };
++}
++
++test("disabled memory renders manageable saved records without auto-enabling consent or making API calls", () => {
++  const { html, calls } = renderPanel({ saved: [row] });
++  assert.equal(calls.length, 0);
++  assert.match(html, /已关闭/);
++  assert.match(html, /先举例，再解释原理/);
++  assert.match(html, /删除/);
++  assert.match(html, /导出记忆/);
++  assert.match(html, /开启后才能新增或使用记忆/);
++  assert.match(html, /role="switch"[^>]*aria-label="使用长期记忆"/);
++  assert.doesNotMatch(html, /role="switch"[^>]*checked/);
++});
++
++test("pending candidate remains explicitly unsaved with a separate confirmation and raw metadata folded into details", () => {
++  const { html, calls } = renderPanel({
++    enabled: true,
++    pending: [
++      { ...row, status: "pending", preview_expires_at: "2099-01-01T00:00:00Z" },
++    ],
++  });
++  assert.equal(calls.length, 0);
++  assert.match(html, /确认后才会记住/);
++  assert.match(html, /尚未保存/);
++  assert.match(html, /确认保存/);
++  assert.match(html, /不保存/);
++  assert.match(
++    html,
++    /<details class="memory-details"><summary>查看来源与详细信息<\/summary>/,
++  );
++  assert.match(html, /<details><summary>技术详情<\/summary>/);
++  assert.doesNotMatch(html, /技术详情<\/summary><\/details>/);
++});
++
++test("untrusted text stays escaped, summary provenance stays unverified and feature-off consent remains revocable", () => {
++  const malicious = {
++    ...row,
++    type: "summary",
++    content: "<img src=x onerror=alert(1)>",
++    source_kind: "chat_summary",
++  };
++  const { html, calls } = renderPanel({
++    enabled: true,
++    feature: false,
++    saved: [malicious],
++  });
++  assert.equal(calls.length, 0);
++  assert.match(html, /暂不可用/);
++  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
++  assert.doesNotMatch(html, /<img src=x/);
++  assert.match(html, /内容仍需核实/);
++  assert.match(html, /role="switch"[^>]*checked/);
++  assert.doesNotMatch(html, /role="switch"[^>]*disabled/);
++});
++
++test("chat-level proposal pause blocks only chat-sourced creation and does not revoke global consent or manual library controls", () => {
++  const { html, calls } = renderPanel({
++    enabled: true,
++    saved: [row],
++    chatPreferences: {
++      confirmed: true,
++      pending: false,
++      blocked: false,
++      allow_proposals: false,
++    },
++  });
++  assert.equal(calls.length, 0);
++  assert.match(html, /本聊天已暂停提出记忆候选/);
++  assert.match(html, /<button disabled="">预览选中的内容<\/button>/);
++  assert.match(html, /role="switch"[^>]*checked/);
++  assert.match(html, /更正/);
++  assert.match(html, /导出记忆/);
++});
+diff --git a/tests/product-permissions-ui.test.mjs b/tests/product-permissions-ui.test.mjs
+new file mode 100644
+index 0000000..11fe969
+--- /dev/null
++++ b/tests/product-permissions-ui.test.mjs
+@@ -0,0 +1,140 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync } from 'node:fs';
++import vm from 'node:vm';
++import ts from 'typescript';
++
++function load(file, dependencies = {}, globals = {}) {
++  const exports = {};
++  const code = ts.transpileModule(readFileSync(new URL(file, import.meta.url), 'utf8'), {
++    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
++  }).outputText;
++  vm.runInNewContext(code, { exports, require: (name) => {
++    assert.ok(Object.hasOwn(dependencies, name), `Unexpected import ${name}`); return dependencies[name];
++  }, Date, console, ...globals });
++  return exports;
++}
++const presenter = load('../src/renderer/src/components/astra/permissions-presenter.ts');
++const row = (status, result = {}, action = 'host.exec') => ({ action, status, result });
++const binding = { action: 'host.exec', id: 'bound-request', status: 'pending', params_hash: 'a'.repeat(64), expires_at: 4102444800, params: { command: 'printf SYNTHETIC', cwd: '/tmp', as_root: true, timeout_seconds: 5 } };
++
++test('pending and executing host attempts cannot be promoted by an optimistic receipt', () => {
++  for (const state of ['pending', 'executing']) {
++    const outcome = presenter.operationOutcome(row(state, { success: true, exit_code: 0 }));
++    assert.equal(outcome.success, false); assert.equal(outcome.complete, false);
++  }
++});
++test('unknown, missing and malformed host receipts never display completion', () => {
++  for (const receipt of [undefined, {}, null, 'success', { output: 'done' }]) {
++    assert.equal(presenter.operationOutcome(row('executed', receipt)).success, false);
++  }
++  assert.equal(presenter.operationOutcome(row('unknown', { success: true })).success, false);
++});
++test('cancel, timeout, explicit failure and nonzero exit override success bits', () => {
++  for (const failure of [{ cancelled: true }, { timed_out: true }, { exit_code: 9 }, { error_code: 'ADMIN_UNAVAILABLE' }]) {
++    const outcome = presenter.operationOutcome(row('executed', { success: true, ...failure }));
++    assert.equal(outcome.success, false); assert.notEqual(outcome.label, '已完成');
++  }
++  assert.equal(presenter.operationOutcome(row('executed', { success: false, exit_code: 0 })).success, false);
++});
++test('only actual successful host receipts complete, while declined and expired requests stay unexecuted', () => {
++  assert.equal(presenter.operationOutcome(row('executed', { success: true, exit_code: 0 })).success, true);
++  assert.equal(presenter.operationOutcome(row('executed', { success: true }, 'host.write')).success, true);
++  for (const state of ['denied', 'expired']) {
++    const outcome = presenter.operationOutcome(row(state, { success: true }));
++    assert.equal(outcome.success, false); assert.match(outcome.description, /没有执行/);
++  }
++  assert.equal(presenter.operationOutcome(row('executed', { pid: 12 }, 'app.launch')).success, true);
++});
++test('persisted metadata can retain known success while missing full command output is explicit', () => {
++  const old = row('executed', { success: true, exit_code: 0 });
++  assert.equal(presenter.operationOutcome(old).success, true);
++  assert.equal(presenter.outputUnavailable(old), true);
++  assert.equal(presenter.outputUnavailable(row('executed', { success: true, output: '' })), false);
++  assert.equal(presenter.outputUnavailable(row('executed', { success: true }, 'host.write')), false);
++  assert.equal(presenter.outputUnavailable({ ...old, output_unavailable: true }), true);
++});
++test('missing or failed capability snapshots are unknown rather than disabled or per-action assumptions', () => {
++  for (const state of [undefined, {}, { enabled: false, admin_active: false, approval_mode: 'per_action', error_code: 'CORE_OFFLINE' }]) {
++    const presentation = presenter.hostPresentation(state);
++    assert.equal(presentation.known, false); assert.equal(presentation.canStart, false);
++    assert.match(presentation.administrator, /待核实/); assert.match(presentation.approval, /待核实/);
++  }
++});
++test('full local scope, root session and review policy remain distinct concepts', () => {
++  const status = { enabled: true, admin_active: false, approval_mode: 'per_action', root_helper_installed: true };
++  const presentation = presenter.hostPresentation(status);
++  assert.equal(presentation.scope, '完整本机访问'); assert.equal(presentation.administrator, '未开启');
++  assert.equal(presentation.approval, '逐次确认'); assert.equal(presentation.canStart, true);
++  assert.equal(presenter.hostPresentation({ ...status, admin_active: true }).canStart, false);
++  assert.equal(presenter.operationIdentity({ ...binding, params: {} }), '执行身份待核实');
++  assert.match(presenter.operationIdentity(binding), /root/);
++});
++test('expiry uses server deadlines and cannot turn malformed dates into permission', () => {
++  assert.equal(presenter.expiryState(101, 100000).label, '剩余 1 秒');
++  assert.equal(presenter.expiryState(190, 100000).label, '剩余 1 分 30 秒');
++  assert.equal(presenter.expiryState(100, 100000).expired, true);
++  assert.equal(presenter.canReview({ ...binding, expires_at: 100 }, 100000), false);
++  assert.equal(presenter.expiryState('not-a-date', 100000).label, '有效期由核心核验');
++});
++test('the review button requires exact binding and available host body, denial can still reject unavailable previews', () => {
++  assert.equal(presenter.canReview(binding, 100000), true);
++  assert.equal(presenter.canReview({ ...binding, params_hash: 'forged' }, 100000), false);
++  assert.equal(presenter.canReview({ ...binding, id: '' }, 100000), false);
++  const missing = { ...binding, params: { private_parameters_in_memory: true } };
++  assert.equal(presenter.canReview(missing, 100000), false);
++  assert.equal(presenter.canResolve(missing, 100000), true);
++});
++test('invisible ordering/control characters become visible without changing newlines or Unicode text', () => {
++  const command = 'printf "\u202e"\n中文😊\u0000';
++  const shown = presenter.visibleText(command);
++  assert.equal(shown, 'printf "\\u202e"\n中文😊\\u0000');
++  assert.equal(command.includes('\u202e'), true); // Frozen request data was not rewritten.
++  assert.equal(presenter.visibleText('<img src=x onerror=evil()>'), '<img src=x onerror=evil()>'); // Remains literal React text.
++});
++
++const jsx = { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }), Fragment: 'fragment' };
++function collect(element, predicate, output = []) {
++  if (Array.isArray(element)) { for (const child of element) collect(child, predicate, output); return output; }
++  if (element == null || typeof element !== 'object') return output;
++  if (typeof element.type === 'function') return collect(element.type(element.props), predicate, output);
++  if (predicate(element)) output.push(element);
++  for (const child of [].concat(element.props?.children ?? [])) collect(child, predicate, output);
++  return output;
++}
++function text(element) {
++  if (element == null) return '';
++  if (Array.isArray(element)) return element.map(text).join('');
++  if (typeof element !== 'object') return String(element);
++  return [].concat(element.props?.children ?? []).map(text).join('');
++}
++function approvalHarness({ busy = false } = {}) {
++  const requests = [], runs = [];
++  const component = load('../src/renderer/src/components/astra/approval-panel.tsx', {
++    react: { useState: (initial) => [initial, () => {}], useEffect() {} },
++    'react/jsx-runtime': jsx, './permissions-presenter': presenter, './permissions.css': {},
++  }, { window: { astra: { resolveApproval: (...args) => { requests.push(args);return Promise.resolve({ ok: true }); } } } }).default;
++  const tree = component({ state: { approvals: [binding], audit: [] }, busy, run: (...args) => { runs.push(args);return Promise.resolve(); } });
++  const buttons = collect(tree, (element) => element.type === 'button');
++  return { requests, runs, approve: buttons.find((button) => text(button).includes('审核并允许一次')), reject: buttons.find((button) => text(button) === '拒绝') };
++}
++test('commercial review cards preserve the original native request ID/hash and never approve from synthetic DOM events', () => {
++  const h = approvalHarness();
++  h.approve.props.onClick({ isTrusted: false }); assert.equal(h.requests.length, 0);
++  h.approve.props.onClick({ isTrusted: true });
++  assert.deepEqual(h.requests[0], ['bound-request', true, 'a'.repeat(64)]); assert.equal(h.runs[0][1], true);
++  h.reject.props.onClick({ isTrusted: true });assert.deepEqual(h.requests[1], ['bound-request', false, 'a'.repeat(64)]);
++});
++test('busy review is disabled, while host stop controls remain independently usable with unknown state', async () => {
++  const approval = approvalHarness({ busy: true });assert.equal(approval.approve.props.disabled, true);
++  approval.approve.props.onClick({ isTrusted: true });assert.equal(approval.requests.length, 0);
++  const stopped = [];
++  const component = load('../src/renderer/src/components/astra/host-access-panel.tsx', {
++    react: { useState: (initial) => [initial, () => {}] }, 'react/jsx-runtime': jsx,
++    './permissions-presenter': presenter, './permissions.css': {},
++  }, { window: { astra: { hostCancelCommands: async () => { stopped.push(true);return { ok: true }; } } } }).default;
++  const tree = component({ status: undefined });const buttons = collect(tree, (element) => element.type === 'button');
++  const stop = buttons.find((button) => text(button) === '停止本机命令');assert.equal(stop.props.disabled, false);
++  stop.props.onClick({ isTrusted: false });assert.equal(stopped.length, 0);
++  stop.props.onClick({ isTrusted: true });await Promise.resolve();assert.equal(stopped.length, 1);
++});
 diff --git a/tests/security.test.mjs b/tests/security.test.mjs
 new file mode 100644
 index 0000000..c357c22
@@ -25676,6 +27826,72 @@ index 0000000..c357c22
 +  vm.runInNewContext(js, { exports: {}, process: { platform: 'linux' }, require: (name) => { assert.equal(name, 'electron'); return { contextBridge: { exposeInMainWorld(key, value) { exposed[key] = value; } }, ipcRenderer: { invoke() {}, send() {}, on() {}, removeListener() {} } }; } });
 +  assert.equal(typeof exposed.astra.resolveApproval, 'function');
 +  for (const object of Object.values(exposed)) for (const key of ['ipcRenderer', 'invoke', 'send', 'desktopCapturer', 'token', 'readFile', 'shell']) assert.equal(key in object, false);
++});
+diff --git a/tests/session-memory.test.mjs b/tests/session-memory.test.mjs
+new file mode 100644
+index 0000000..4ab1e43
+--- /dev/null
++++ b/tests/session-memory.test.mjs
+@@ -0,0 +1,60 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {readFileSync} from 'node:fs';
++import vm from 'node:vm';
++import ts from 'typescript';
++function load(file){const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(new URL(file,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports});return exports;}
++const {SessionMemoryControls}=load('../src/renderer/src/utils/session-memory.ts');
++const {GenerationSession}=load('../src/renderer/src/utils/generation-session.ts');
++const ack=(session_id='chat_a',revision=0,use_memory=true,allow_proposals=true)=>({session_id,revision,use_memory,allow_proposals});
++const plain=value=>JSON.parse(JSON.stringify(value));
++test('controls never treat malformed or nonboolean metadata as a confirmed preference',()=>{
++ const c=new SessionMemoryControls();assert.equal(c.getSnapshot().confirmed,false);assert.throws(()=>c.request({use_memory:false,allow_proposals:false}),/NOT_READY/);
++ for(const raw of [{...ack(),revision:'0'},{...ack(),use_memory:0},{...ack(),session_id:'<html>'},{...ack(),allow_proposals:'false'}])c.receive(raw);
++ assert.equal(c.getSnapshot().confirmed,false);c.receive(ack());assert.equal(c.getSnapshot().confirmed,true);
++ assert.throws(()=>c.request({use_memory:0,allow_proposals:true}),/INVALID_MEMORY_PREFERENCES/);
++});
++test('user changes stay pending and block sending until the actual matching server ACK',()=>{
++ const c=new SessionMemoryControls();c.receive(ack());c.request({use_memory:false,allow_proposals:true});
++ assert.equal(c.getSnapshot().use_memory,true);assert.equal(c.getSnapshot().pending,true);assert.equal(c.getSnapshot().blocked,true);
++ c.receive(ack());assert.equal(c.getSnapshot().pending,true);
++ c.receive(ack('chat_a',1,false,true));assert.equal(c.getSnapshot().use_memory,false);assert.equal(c.getSnapshot().allow_proposals,true);assert.equal(c.getSnapshot().blocked,false);
++});
++test('unexpected disconnect reapplies both restrictive choices before a new connection can send',()=>{
++ const c=new SessionMemoryControls();c.receive(ack());c.request({use_memory:false,allow_proposals:false});c.receive(ack('chat_a',1,false,false));c.disconnected();
++ assert.equal(c.getSnapshot().confirmed,false);assert.equal(c.getSnapshot().blocked,true);
++ const replay=c.receive(ack('chat_b'));assert.deepEqual(plain(replay),{use_memory:false,allow_proposals:false});
++ assert.equal(c.getSnapshot().confirmed,false);assert.equal(c.getSnapshot().blocked,true);
++ c.receive(ack('chat_b',1,false,false));assert.equal(c.getSnapshot().confirmed,true);assert.equal(c.getSnapshot().blocked,false);
++});
++test('new-history ACK during restoration cannot permit memory or duplicate a pending request',()=>{
++ const c=new SessionMemoryControls();c.receive(ack());c.request({use_memory:false,allow_proposals:false});c.receive(ack('chat_a',1,false,false));c.disconnected();
++ c.receive(ack('socket_b'));assert.equal(c.getSnapshot().pending,true);
++ assert.equal(c.receive(ack('history_b')),null);assert.equal(c.getSnapshot().blocked,true);assert.equal(c.getSnapshot().use_memory,false);
++ c.receive(ack('history_b',1,false,false));assert.equal(c.getSnapshot().confirmed,true);
++});
++test('old revisions and retired session ACKs never overwrite a newer confirmed policy',()=>{
++ const c=new SessionMemoryControls();c.receive(ack());c.request({use_memory:false,allow_proposals:true});c.receive(ack('chat_a',2,false,true));
++ c.receive(ack('chat_a',1));assert.equal(c.getSnapshot().use_memory,false);
++ c.newChat();c.receive(ack('chat_b'));assert.equal(c.getSnapshot().use_memory,true);
++ c.receive(ack('chat_a',999,false,false));assert.equal(c.getSnapshot().session_id,'chat_b');assert.equal(c.getSnapshot().use_memory,true);
++});
++test('explicit new chat restores defaults without changing any global consent field',()=>{
++ const c=new SessionMemoryControls();c.receive(ack());c.request({use_memory:false,allow_proposals:false});c.receive(ack('chat_a',1,false,false));
++ c.newChat();assert.equal(c.getSnapshot().blocked,true);c.receive(ack('chat_b'));assert.equal(c.getSnapshot().use_memory,true);assert.equal(c.getSnapshot().allow_proposals,true);
++ assert.equal('enable_memory' in c.getSnapshot(),false);assert.equal('settings' in c.getSnapshot(),false);
++});
++test('errors never claim success; retry uses exactly the last user choice',()=>{
++ const c=new SessionMemoryControls();c.receive(ack());c.request({use_memory:false,allow_proposals:true});c.failed('MEMORY_SETTINGS_TIMEOUT');
++ assert.equal(c.getSnapshot().confirmed,false);assert.equal(c.getSnapshot().blocked,true);assert.deepEqual(plain(c.retry()),{use_memory:false,allow_proposals:true});
++ c.receive(ack('chat_a',1,false,true));assert.equal(c.getSnapshot().error,'');assert.equal(c.getSnapshot().blocked,false);
++});
++test('policy switch revokes old replies and references but preserves authoritative global revision',()=>{
++ const c=new GenerationSession();c.begin('current');c.receiveBundle({request_id:'current',memory_revision:7,enabled:true,items:[{id:'m',version:1,short_content:'old preference',scope:{kind:'personal'}}]});
++ c.memoryPolicyChanging();assert.equal(c.accepts('current'),false);assert.equal(c.getSnapshot().bundle.items.length,0);assert.equal(c.getSnapshot().memory_revision,7);assert.equal(c.getSnapshot().active.stopping,true);
++ assert.throws(()=>c.begin('next'),/GENERATION_BUSY/);c.receiveState({request_id:'current',mode:'normal',state:'cancelled'});c.begin('next');
++ assert.equal(c.receiveBundle({request_id:'next',session_memory_disabled:true,enabled:false,items:[],memory_revision:null}),true);
++ assert.equal(c.getSnapshot().bundle.session_memory_disabled,true);assert.equal(c.getSnapshot().bundle.memory_revision,null);assert.equal(c.getSnapshot().memory_revision,7);
++ assert.equal(c.receiveBundle({request_id:'next',session_memory_disabled:true,enabled:false,items:[{id:'leaked',short_content:'private'}],memory_revision:null}),false);
++ assert.equal(c.receiveBundle({request_id:'old',session_memory_disabled:true,enabled:false,items:[],memory_revision:null}),false);
 +});
 diff --git a/tests/websocket.test.mjs b/tests/websocket.test.mjs
 new file mode 100644

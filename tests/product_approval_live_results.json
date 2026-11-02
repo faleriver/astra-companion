@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "case": "native_pending_card_is_readable_and_denied",
+  "request_id": "dcc3ec2eb8f04f24bfd10bd9d6dd1d64",
+  "pending_before_denial": true,
+  "chat_open": true,
+  "final_status": "denied",
+  "command_executed": false,
+  "settings_preserved": true,
+  "approval_mode": "per_action",
+  "scope": "One synthetic proposal; exact ID/hash denied via authenticated Core. No command approved or executed. Screenshot is owned-renderer capture; physical user confirmation not claimed."
+}

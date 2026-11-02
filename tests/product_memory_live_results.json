@@ -1,0 +1,73 @@
+{
+  "passed": true,
+  "scope": "Authenticated real backend WS and Core state; synthetic client preferences only. No user memory enabled/created, no model inference, no command approval; the empty test history was removed.",
+  "records": [
+    {
+      "case": "initial_ack_authoritative_session",
+      "passed": true,
+      "ack": {
+        "type": "session-memory-settings",
+        "session_id": "976a5589761c47a6b95195ece47c650c",
+        "revision": 0,
+        "use_memory": true,
+        "allow_proposals": true
+      }
+    },
+    {
+      "case": "both_choices_really_acknowledged",
+      "passed": true,
+      "ack": {
+        "type": "session-memory-settings",
+        "session_id": "976a5589761c47a6b95195ece47c650c",
+        "revision": 1,
+        "use_memory": false,
+        "allow_proposals": false
+      }
+    },
+    {
+      "case": "disabled_candidates_rejected_before_source_creation",
+      "passed": true,
+      "reason_code": "SESSION_MEMORY_PROPOSALS_DISABLED"
+    },
+    {
+      "case": "strict_boolean_metadata_rejected",
+      "passed": true,
+      "error_code": "INVALID_SESSION_MEMORY_SETTINGS"
+    },
+    {
+      "case": "other_connection_policy_unchanged",
+      "passed": true,
+      "ack": {
+        "type": "session-memory-settings",
+        "session_id": "1378e2f73daf48a78d0889dbaf10c980",
+        "revision": 0,
+        "use_memory": true,
+        "allow_proposals": true
+      }
+    },
+    {
+      "case": "explicit_new_chat_defaults_acknowledged",
+      "passed": true,
+      "ack": {
+        "type": "session-memory-settings",
+        "session_id": "6a81c44f312b4eb9ad646b645826fd29",
+        "revision": 0,
+        "use_memory": true,
+        "allow_proposals": true
+      }
+    },
+    {
+      "case": "production_settings_and_memory_counts_preserved",
+      "passed": true,
+      "settings": {
+        "enable_memory": false,
+        "voice_enabled": false,
+        "cloud_enabled": false,
+        "allow_project_content_to_cloud": false
+      },
+      "memories": 0,
+      "proposals": 0,
+      "approval_mode": "per_action"
+    }
+  ]
+}
