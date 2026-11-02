@@ -4,6 +4,14 @@ Core settings, grants and data are actually stored in its local SQLite database,
 not in an unused illustrative YAML file. Change ordinary settings through the
 desktop assistant panel. Cloud settings are rejected in this version.
 
+Full-host access is separately controlled by `config/host-access.json`, currently
+`enabled:true`, `approval_mode:"per_action"` under explicit user authorization.
+Writes and commands always require individual native confirmation. The root
+helper is installed by `python3 scripts/install-admin.py --apply`; enabling an
+administrator session is separate and lasts only for the current Core process.
+Use the native permissions page to enable/close it and cancel commands. See
+[HOST_ACCESS.md](HOST_ACCESS.md) for installation, verification and disable steps.
+
 Backend `conf.yaml` and `mcp_servers.json` are generated from the tracked templates
 by `upstream/Open-LLM-VTuber/generate_ac1_config.py`. It derives the real checkout,
 uv executable, XDG runtime/data locations and model asset paths. It refuses to

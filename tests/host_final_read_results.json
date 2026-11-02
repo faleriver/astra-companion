@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "timestamp_utc": "2026-11-02T05:10:55.979663+00:00",
+  "scope": "Final production Core after restart; read-only public helper first200 bytes. No command or write executed.",
+  "uid": 0,
+  "as_root": true,
+  "authority": "root_broker",
+  "first_line": "#!/usr/bin/python3 -I",
+  "whole_file_sha256": "f033ddea1eba4e0280f10681d023f5a6510d1f5b7990b4dde358a45a43806779",
+  "per_action": true
+}

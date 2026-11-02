@@ -6,7 +6,7 @@ for task_tool in git uv node npm ffmpeg zstd; do
 done
 # A checkout/archive may inherit a group-writable umask. Secure only this
 # user-owned regular configuration before the strict runtime reader opens it.
-python3 - "$task_root/config/local-model.json" "$task_root/config/mt1.json" <<'PY_PERMISSIONS'
+python3 - "$task_root/config/local-model.json" "$task_root/config/mt1.json" "$task_root/config/host-access.json" <<'PY_PERMISSIONS'
 import os, stat, sys
 for path in sys.argv[1:]:
     fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)

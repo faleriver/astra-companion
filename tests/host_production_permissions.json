@@ -1,0 +1,32 @@
+{
+  "host_access": {
+    "enabled": true,
+    "admin_active": true,
+    "admin_session_id": "89752a5dcd38487bb7ac752891b6e11b",
+    "approval_mode": "per_action",
+    "configured_approval_mode": "per_action",
+    "broker_installed": true,
+    "root_helper_installed": true,
+    "running_user_commands": 0,
+    "scope": "all_absolute_local_paths",
+    "root_running_count": 0,
+    "running_count": 0,
+    "user_uid": 1000,
+    "root_uid": 0
+  },
+  "production_test_exec_status": "pending_then_denied",
+  "production_test_exec_executed": false,
+  "user_settings_preserved": {
+    "enable_memory": false,
+    "voice_enabled": false,
+    "cloud_enabled": false,
+    "allow_project_content_to_cloud": false
+  },
+  "entity_counts": {
+    "projects": 0,
+    "todos": 0,
+    "reminders": 0,
+    "memories": 0
+  },
+  "scope": "Read-only live status and a nonexecuted production proposal; test denial only, never auto-approved production execution"
+}

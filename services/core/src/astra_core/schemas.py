@@ -207,11 +207,40 @@ class ProjectSearch(RootID):
     glob: Annotated[str, StringConstraints(min_length=1, max_length=100)] = "*"
 
 
+class HostPath(Strict):
+    path: Annotated[str, StringConstraints(min_length=1, max_length=4096, pattern=r"^/")]
+    as_root: bool = False
+
+
+class HostList(HostPath):
+    limit: int = Field(default=100, ge=1, le=200)
+
+
+class HostRead(HostPath):
+    offset: int = Field(default=0, ge=0, le=1024**4)
+    max_bytes: int = Field(default=16384, ge=1, le=32768)
+
+
+class HostWrite(HostPath):
+    content: Annotated[str, StringConstraints(max_length=32768)]
+    create: bool = False
+    expected_sha256: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")] | None = None
+
+
+class HostExec(Strict):
+    command: Annotated[str, StringConstraints(min_length=1, max_length=12000)]
+    cwd: Annotated[str, StringConstraints(min_length=1, max_length=4096, pattern=r"^/")] | None = None
+    timeout_seconds: int = Field(default=60, ge=1, le=300)
+    as_root: bool = False
+
+
 class TodoList(Strict):
     status: Literal["pending", "completed", "all"] = "all"
 
 
 UI_SCHEMAS = {
+    "host.list": HostList, "host.read": HostRead, "host.write": HostWrite, "host.exec": HostExec,
+    "host.admin.start": Empty, "host.admin.stop": Empty, "host.cancel": Empty,
     "system.snapshot": Empty, "service.status": ServiceID, "service.logs": ServiceLogs,
     "app.launch": AppID,
     "project.grant": Grant, "project.revoke": RootID, "settings.update": Settings,
@@ -226,6 +255,8 @@ UI_SCHEMAS = {
 }
 
 TOOL_SCHEMAS = {
+    "host_access_status": Empty, "host_last_result": Empty, "host_list": HostList, "host_read": HostRead,
+    "host_write": HostWrite, "host_exec": HostExec,
     "project_roots": Empty,
     "system_snapshot": Empty, "project_list": ProjectList, "project_read": ProjectRead,
     "project_search": ProjectSearch, "service_status": ServiceID, "service_logs": ServiceLogs,

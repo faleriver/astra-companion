@@ -1,0 +1,77 @@
+{
+  "stage": "host_root_live",
+  "passed": true,
+  "records": [
+    {
+      "case": "actual_root_uid",
+      "passed": true,
+      "receipt": {
+        "id": "cda12df9ef3a4e77833197af1f1aad8d",
+        "request_id": "cda12df9ef3a4e77833197af1f1aad8d",
+        "status": "executed",
+        "success": true,
+        "result": {
+          "operation": "exec",
+          "success": true,
+          "exit_code": 0,
+          "output": "0\n",
+          "truncated": false,
+          "timed_out": false,
+          "cancelled": false,
+          "duration_seconds": 0.003,
+          "uid": 0,
+          "output_bytes": 2,
+          "as_root": true,
+          "authority": "root_broker"
+        }
+      }
+    },
+    {
+      "case": "root_write_pending_then_confirmed_and_protected_read",
+      "passed": true,
+      "uid": 0,
+      "sha256": "5e6deb477dbacbf5e5bf0d40bb2a0b15cf5d2d6336abc62a4f375d96150f45eb"
+    },
+    {
+      "case": "root_nonzero_not_success_and_true_last_receipt",
+      "passed": true,
+      "exit_code": 9
+    },
+    {
+      "case": "root_cancel_responsive",
+      "passed": true,
+      "cancel_seconds": 0.022,
+      "receipt": {
+        "id": "4dc8303becf04dd78c4c05d8c75f7248",
+        "request_id": "4dc8303becf04dd78c4c05d8c75f7248",
+        "status": "executed",
+        "success": false,
+        "result": {
+          "operation": "exec",
+          "success": false,
+          "exit_code": -15,
+          "output": "",
+          "truncated": false,
+          "timed_out": false,
+          "cancelled": true,
+          "duration_seconds": 0.073,
+          "uid": 0,
+          "output_bytes": 0,
+          "as_root": true,
+          "authority": "root_broker"
+        }
+      }
+    },
+    {
+      "case": "admin_close_revokes_new_root_access",
+      "passed": true,
+      "session_id": "6073e06706f7497c985f789e8d2a4dcd"
+    }
+  ],
+  "root_helper_installed": "/usr/local/libexec/astra-companion-admin",
+  "approval_mode": "per_action",
+  "production_core_used": false,
+  "production_approvals_resolved": false,
+  "real_user_data_modified": false,
+  "scope": "Real root executor + isolated Core + synthetic temporary file; trusted approval simulated only inside isolated fixture, never claimed as native human confirmation"
+}

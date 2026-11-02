@@ -1,0 +1,28 @@
+{
+  "command": "bash scripts/test.sh",
+  "exit_code": 0,
+  "groups": [
+    57,
+    57,
+    30,
+    72,
+    37,
+    12,
+    18,
+    16,
+    8,
+    20,
+    16,
+    2,
+    5,
+    2,
+    12,
+    18,
+    10,
+    66
+  ],
+  "passed": 458,
+  "failed": 0,
+  "skipped": 0,
+  "typecheck": "passed"
+}

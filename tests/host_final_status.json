@@ -1,0 +1,86 @@
+{
+  "timestamp_utc": "2026-11-02T05:10:56.086946+00:00",
+  "services": {
+    "ollama": {
+      "owned_process": true,
+      "ready": true,
+      "model_available": true,
+      "model": "gemma4:12b-it-qat",
+      "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+      "identity": {
+        "ok": true,
+        "error_code": null,
+        "model": "gemma4:12b-it-qat",
+        "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+        "runner_version": "0.40.13",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "gemma4",
+          "families": [
+            "gemma4"
+          ],
+          "parameter_size": "11.9B",
+          "quantization_level": "Q4_0"
+        },
+        "capabilities": [
+          "completion",
+          "vision",
+          "audio",
+          "tools",
+          "thinking"
+        ],
+        "thinking": {
+          "values": [
+            false,
+            true
+          ],
+          "default": true
+        }
+      },
+      "loaded_models": []
+    },
+    "core": {
+      "owned_process": true,
+      "ready": true
+    },
+    "backend": {
+      "owned_process": true,
+      "ready": true
+    },
+    "desktop": {
+      "owned_process": true,
+      "ready": true,
+      "renderer_ready": true,
+      "live2d_first_frame": true,
+      "visual_desktop_verified": false
+    }
+  },
+  "host_access": {
+    "enabled": true,
+    "admin_active": true,
+    "admin_session_id": "e259e8dc36fb4d1fb24ac9673895341a",
+    "approval_mode": "per_action",
+    "configured_approval_mode": "per_action",
+    "broker_installed": true,
+    "root_helper_installed": true,
+    "running_user_commands": 0,
+    "scope": "all_absolute_local_paths",
+    "root_running_count": 0,
+    "running_count": 0,
+    "user_uid": 1000,
+    "root_uid": 0
+  },
+  "settings": {
+    "enable_memory": false,
+    "voice_enabled": false,
+    "cloud_enabled": false,
+    "allow_project_content_to_cloud": false
+  },
+  "entity_counts": {
+    "projects": 0,
+    "todos": 0,
+    "reminders": 0,
+    "memories": 0
+  }
+}

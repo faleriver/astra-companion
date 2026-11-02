@@ -21,6 +21,7 @@ from pydantic import ValidationError
 
 from . import schemas, study
 from .memory import MemoryStore
+from .host_access import HostAccess
 from .security import CoreError, MAX_FILE, canonical_hash, clean, components, open_absolute_dir, private_dir, read_text, run_fixed, safe_fd
 
 
@@ -48,13 +49,16 @@ DEFAULTS = {"enable_memory": False, "voice_enabled": False, "cloud_enabled": Fal
 
 
 class Core:
-    def __init__(self, data_dir: Path, *, notifier=None, clock=time.time, mt1_flags=None):
+    def __init__(self, data_dir: Path, *, notifier=None, clock=time.time, mt1_flags=None, host_config=None, host_admin=None):
         self.data_dir = private_dir(data_dir)
         self.clock = clock
         self.notifier = notifier or self._notify
         self.lock = threading.RLock()
         self._mt1_flags = mt1_flags
         self.memory = None
+        self.host_access = HostAccess(config_loader=host_config, admin=host_admin)
+        self._host_pending = {}
+        self._host_results = {}
         self.ui_seen = 0.0
         self.ui_seen_mono = 0.0
         self._snapshot_cache = None
@@ -128,6 +132,7 @@ class Core:
                 return result
 
     def close(self):
+        self.host_access.close()
         with self.lock:
             self.db.execute("UPDATE approvals SET status='expired' WHERE status='pending'")
             self.db.close()
@@ -187,6 +192,9 @@ class Core:
         self.db.execute("UPDATE approvals SET status='expired' WHERE status='pending' AND expires_at<=?", (self.clock(),))
         if not self.ui_online():
             self.db.execute("UPDATE approvals SET status='expired' WHERE status='pending'")
+        for request_id in list(self._host_pending):
+            row = self.db.execute('SELECT status FROM approvals WHERE id=?', (request_id,)).fetchone()
+            if row is None or row['status'] != 'pending': self._host_pending.pop(request_id, None)
 
     def state(self) -> dict:
         with self.lock:
@@ -201,6 +209,7 @@ class Core:
             result["audit"] = [dict(row) for row in self.db.execute("SELECT * FROM audit ORDER BY id DESC LIMIT 100")]
             result['memory_revision'] = self.memory_status()['memory_revision']
             result['mt1_memory_enabled'] = self.memory_status()['feature_enabled']
+            result['host_access'] = self.host_access.status()
             if self.memory:
                 result['memories'] = [self.memory.public(row) for row in result['memories']]
                 result['memory_proposals'] = [self.memory.public(row, proposal=True) for row in result['memory_proposals']]
@@ -211,9 +220,22 @@ class Core:
         row["params"] = json.loads(row["params"]) if isinstance(row["params"], str) else row["params"]
         if row.get("result"):
             row["result"] = json.loads(row["result"])
+        if row.get('action') in ('host.write', 'host.exec'):
+            if row['status'] == 'pending' and row['id'] in self._host_pending:
+                row['params'] = dict(self._host_pending[row['id']])
+            if row['id'] in self._host_results:
+                row['result'] = self._host_results[row['id']]
         return row
 
     def call_ui(self, action: str, params: dict) -> dict:
+        if action.startswith('host.'):
+            return self._call_host(action, params, ui=True)
+        if action == 'approval.resolve':
+            validated = self._validate(action, params, schemas.UI_SCHEMAS)
+            with self.lock:
+                row = self.db.execute('SELECT action FROM approvals WHERE id=?', (validated['request_id'],)).fetchone()
+            if row and row['action'] in ('host.write', 'host.exec'):
+                return self._resolve_host(**validated)
         with self.lock:
             if self.memory: self.memory.maintenance()
             self.expire()
@@ -239,6 +261,8 @@ class Core:
                 raise
 
     def call_tool(self, name: str, arguments: dict) -> dict:
+        if name.startswith('host_'):
+            return self._call_host(name, arguments, ui=False)
         with self.lock:
             if self.memory: self.memory.maintenance()
             self.expire()
@@ -280,6 +304,119 @@ class Core:
                 self.audit(name, None, "denied", exc.code)
                 raise
 
+    def _call_host(self, name, arguments, *, ui):
+        """Keep process and broker I/O outside the database/approval lock."""
+        table = schemas.UI_SCHEMAS if ui else schemas.TOOL_SCHEMAS
+        with self.lock:
+            params = self._validate(name, arguments, table)
+            self.expire()
+            if name == 'host_access_status': return self.host_access.status()
+            operation = name[5:] if not ui else name[5:]
+            if operation in ('admin.stop', 'cancel'):
+                pass  # Stop remains available even if the feature was disabled.
+            else:
+                status = self.host_access.require(params)
+            if operation == 'last_result':
+                row = self.db.execute("SELECT * FROM approvals WHERE action IN ('host.write','host.exec') ORDER BY rowid DESC LIMIT 1").fetchone()
+                if row is None: raise CoreError('NO_RESULT')
+                stored = json.loads(row['result']) if row['result'] else {}
+                complete = row['status'] == 'executed'
+                cached = self._host_results.get(row['id']) if complete else None
+                result = {'request_id': row['id'], 'action': row['action'], 'status': row['status'],
+                    'params_hash': row['params_hash'],
+                    'success': complete and (cached if cached is not None else stored).get('success') is True,
+                    'output_unavailable': complete and cached is None}
+                if complete or stored: result['result'] = dict(cached if cached is not None else stored)
+                self.audit(name, row['id'], 'read')
+                return result
+            if operation in ('write', 'exec'):
+                action = 'host.' + operation
+                if operation == 'write':
+                    if len(params['content'].encode('utf-8')) > 32768: raise CoreError('LIMIT_EXCEEDED')
+                    if params['create'] and params.get('expected_sha256') or not params['create'] and not params.get('expected_sha256'):
+                        raise CoreError('EXPECTED_HASH_REQUIRED')
+                automatic = status['approval_mode'] == 'session_auto'
+                prepared = self._host_prepare(action, params, automatic=automatic)
+                if not automatic: return prepared
+                request_id = prepared['request_id']
+                lease = self.host_access.lease()
+        if operation == 'admin.start':
+            result = self.host_access.start()
+        elif operation == 'admin.stop':
+            result = self.host_access.stop()
+        elif operation == 'cancel':
+            result = self.host_access.cancel()
+        elif operation in ('write', 'exec'):
+            return self._execute_host(request_id, 'host.' + operation, params, lease=lease, require_admin=True)
+        else:
+            result = self.host_access.call(operation, params)
+        with self.lock: self.audit(name, None, 'executed')
+        return result
+
+    def _host_prepare(self, action, params, *, automatic=False):
+        if not automatic and not self.ui_online(): raise CoreError('NO_UI')
+        if self.db.execute("SELECT COUNT(*) FROM approvals WHERE status='pending'").fetchone()[0] >= 20:
+            raise CoreError('LIMIT_EXCEEDED')
+        if not automatic and sum(len(json.dumps(value, ensure_ascii=False).encode()) for value in self._host_pending.values()) + len(json.dumps(params, ensure_ascii=False).encode()) > 131072:
+            raise CoreError('LIMIT_EXCEEDED')
+        request_id = uid(); digest = canonical_hash({'action': action, 'params': params})
+        # The literal command/content is a volatile preview, never a persistent
+        # approval or audit body. A restart expires pending host capabilities.
+        metadata = {'private_parameters_in_memory': True, 'as_root': params.get('as_root', False),
+                    'parameters_sha256': digest}
+        state = 'executing' if automatic else 'pending'
+        self.db.execute('INSERT INTO approvals(id,action,params,params_hash,nonce,status,created_at,expires_at) VALUES(?,?,?,?,?,?,?,?)',
+            (request_id, action, json.dumps(metadata), digest, secrets.token_hex(24), state, now(), self.clock() + 90))
+        self.db.execute("DELETE FROM approvals WHERE status!='pending' AND id NOT IN (SELECT id FROM approvals ORDER BY created_at DESC LIMIT 200)")
+        if not automatic: self._host_pending[request_id] = dict(params)
+        self.audit(action, request_id, 'session_auto' if automatic else 'pending')
+        return {'id': request_id, 'request_id': request_id, 'status': state, 'params_hash': digest,
+            'message': '管理员会话授权执行；以实际回执为准。' if automatic else '需要用户单次确认；尚未执行。'}
+
+    def _resolve_host(self, request_id, approve, params_hash=None):
+        with self.lock:
+            self.expire()
+            if not self.ui_online(): raise CoreError('NO_UI')
+            row = self.db.execute('SELECT * FROM approvals WHERE id=?', (request_id,)).fetchone()
+            if row is None: raise CoreError('NOT_FOUND')
+            if row['status'] != 'pending': raise CoreError('EXPIRED' if row['status'] == 'expired' else 'ALREADY_RESOLVED')
+            params = self._host_pending.get(request_id)
+            if params is None: raise CoreError('HOST_PREVIEW_EXPIRED')
+            digest = canonical_hash({'action': row['action'], 'params': params})
+            if digest != row['params_hash'] or params_hash != digest: raise CoreError('PARAMS_CHANGED')
+            if not approve:
+                self.db.execute("UPDATE approvals SET status='denied' WHERE id=? AND status='pending'", (request_id,))
+                self._host_pending.pop(request_id, None); self.audit(row['action'], request_id, 'denied')
+                return {'id': request_id, 'status': 'denied'}
+            self.host_access.require(params)
+            changed = self.db.execute("UPDATE approvals SET status='executing' WHERE id=? AND status='pending' AND expires_at>?", (request_id, self.clock())).rowcount
+            if changed != 1: raise CoreError('EXPIRED')
+            self._host_pending.pop(request_id, None)
+            # Bind this approved operation to the generation before releasing
+            # the approval lock. A stop between approval and I/O must revoke it.
+            lease = self.host_access.lease()
+        return self._execute_host(request_id, row['action'], params, lease=lease)
+
+    def _execute_host(self, request_id, action, params, *, lease=None, require_admin=False):
+        try:
+            result = self.host_access.call(action[5:], params, expected_epoch=lease, require_admin=require_admin)
+        except CoreError as error:
+            with self.lock:
+                self.db.execute("UPDATE approvals SET status='failed',result=? WHERE id=?", (json.dumps({'error_code': error.code}), request_id))
+                self.audit(action, request_id, 'failed', error.code)
+            raise
+        with self.lock:
+            # Only receipts, counts and outcome metadata survive restart.
+            stored = {key: value for key, value in result.items() if key in (
+                'operation','as_root','authority','success','exit_code','timed_out','truncated','cancelled',
+                'duration_seconds','bytes_written','sha256','previous_sha256','created','output_bytes')}
+            self.db.execute("UPDATE approvals SET status='executed',result=? WHERE id=?", (json.dumps(stored), request_id))
+            self._host_results[request_id] = result
+            while len(self._host_results) > 20: self._host_results.pop(next(iter(self._host_results)))
+            self.audit(action, request_id, 'executed')
+        return {'id': request_id, 'request_id': request_id, 'status': 'executed',
+                'success': result.get('success') is True, 'result': result}
+
     def request_approval(self, action: str, params: dict) -> dict:
         if not self.ui_online():
             raise CoreError("NO_UI")
@@ -302,6 +439,8 @@ class Core:
         row = self.db.execute("SELECT * FROM approvals WHERE id=?", (request_id,)).fetchone()
         if row is None:
             raise CoreError("NOT_FOUND")
+        if row['action'] in ('host.write', 'host.exec'):
+            return self._resolve_host(request_id, approve, params_hash)
         if row["status"] != "pending":
             raise CoreError("EXPIRED" if row["status"] == "expired" else "ALREADY_RESOLVED")
         params = json.loads(row["params"])

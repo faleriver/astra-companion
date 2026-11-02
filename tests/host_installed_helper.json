@@ -1,0 +1,10 @@
+{
+  "installed_path": "/usr/local/libexec/astra-companion-admin",
+  "owner_uid": 0,
+  "mode": "0o755",
+  "source_sha256": "f033ddea1eba4e0280f10681d023f5a6510d1f5b7990b4dde358a45a43806779",
+  "sudoers_modified": false,
+  "system_service_installed": false,
+  "password_stored": false,
+  "gui_and_model_uid": 1000
+}

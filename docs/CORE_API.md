@@ -7,6 +7,14 @@ Tools use a separate token and `/api/tool`; their role cannot use any UI endpoin
 MT1 adds a third backend-only `memory.token` for the bounded endpoints below;
 neither UI nor tools tokens can use that role.
 
+The explicitly authorized full-host extension adds `host_access` to state,
+UI-only `host.admin.start`, `host.admin.stop`, `host.cancel`, and the structured
+`host_access_status`, `host_last_result`, `host_list`, `host_read`, `host_write`,
+`host_exec` tools. Writes and commands require native per-action approval;
+root requests use a separate Core-bound administrator executor. These tools have
+full absolute-path scope independently of the original project grants. See
+[HOST_ACCESS.md](HOST_ACCESS.md) and `schemas.py` for bounds and current behavior.
+
 `GET /api/state` data contains `projects`, `todos`, `reminders`, `memories`,
 `memory_proposals`, `approvals`, `settings`, `study_sessions`, `audit`, `services`,
 `apps`, `focus`, `memory_revision`, `mt1_memory_enabled`. Collections are arrays;

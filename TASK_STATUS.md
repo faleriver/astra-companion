@@ -3,6 +3,24 @@
 Implementation started 2026-11-01, Asia/Shanghai. User authorized installation and
 local implementation. NVIDIA/system Python/proxy/desktop configuration retained.
 
+## Current host access — full paths and root, per-action confirmation
+
+2026-11-02: user explicitly authorized full host/root access and selected native
+confirmation for every file write and command. The independent root-owned helper
+is installed and the current Core-bound administrator session is active. GUI,
+model, speech and Core remain UID1000; host tools can explicitly request UID0.
+Model tools cannot start the root session or approve themselves. Existing scoped
+project tools, memory consent, Thinking, speech and expression fixes are retained.
+
+Final regression: 458 passed, no failures/skips; typechecks pass. Five isolated
+real-root checks passed. Production proposals remain unexecuted until confirmed;
+the live Gemma root-read path passed after one targeted routing repair, with the
+original failed sample retained. Original desktop entry and Live2D first frame
+are ready. Administrator access ends with Core and can be reopened or closed in
+the native permissions page. See [HOST_ACCESS.md](docs/HOST_ACCESS.md) for actual
+evidence, commands, lifecycle and limitations; model technical accuracy is still
+not fully accepted.
+
 ## MT1 current state — Gemma retained, memory and Thinking implemented
 
 The model and full digest remain the restored Gemma profile. MT1 adds versioned
