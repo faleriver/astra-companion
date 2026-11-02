@@ -3,6 +3,21 @@
 Implementation started 2026-11-01, Asia/Shanghai. User authorized installation and
 local implementation. NVIDIA/system Python/proxy/desktop configuration retained.
 
+## Current presentation — compact chat and smooth character motion
+
+2026-11-02: refined dark chat presentation, SVG controls, clearer message hierarchy,
+responsive composer height, dark thin scrollbars and small-window fallback.
+Natural/quiet/off visual modes replace stacked large Idle/breath animation with
+bounded smooth poses. Local-canvas gaze returns to centre, a click nods and opens
+chat, and dragging/transparent clicks remain separate. Reduced motion and work
+focus reduce movement. Original blink/expression/physics/real WAV lip path remains.
+
+549 regressions pass (137 desktop, 15 new motion/gesture cases), typechecks and
+Electron/Web builds pass. Real owned-window input/alpha/drag checks and three
+rendered character frames pass within their documented software scope. Settings,
+model identity and per-action confirmation are preserved. No new physical audio
+or model-quality acceptance is claimed. See [VISUAL_MOTION.md](docs/VISUAL_MOTION.md).
+
 ## Current product controls — memory, permissions and settings
 
 2026-11-02: unified Settings & Activity, saved/pending memory views, search,

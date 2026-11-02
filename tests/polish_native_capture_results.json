@@ -1,0 +1,78 @@
+{
+  "capture_passed": true,
+  "timestamp_utc": "2026-11-02T15:04:36.105147+00:00",
+  "scope": "XGetImage only on the exact owned collapsed Astra X11 window; no root/screen/other windows/audio/input/permission changes.",
+  "pid": 77115,
+  "native_window_id": 27262979,
+  "frames": [
+    {
+      "file": "tests/polish_character_frame_1.png",
+      "size": [
+        640,
+        920
+      ],
+      "depth": 32,
+      "alpha_from_ximage": true,
+      "bits_per_pixel": 32
+    },
+    {
+      "file": "tests/polish_character_frame_2.png",
+      "size": [
+        640,
+        920
+      ],
+      "depth": 32,
+      "alpha_from_ximage": true,
+      "bits_per_pixel": 32
+    },
+    {
+      "file": "tests/polish_character_frame_3.png",
+      "size": [
+        640,
+        920
+      ],
+      "depth": 32,
+      "alpha_from_ximage": true,
+      "bits_per_pixel": 32
+    }
+  ],
+  "frame_intervals_seconds": [
+    0.731,
+    0.724
+  ],
+  "character_roi": [
+    96,
+    128,
+    544,
+    818
+  ],
+  "changes": [
+    {
+      "roi_pixels": 309120,
+      "changed_pixels_threshold_8": 3907,
+      "changed_fraction": 0.012639,
+      "mean_max_channel_delta": 0.3757,
+      "changed_bbox_in_roi": [
+        0,
+        56,
+        342,
+        435
+      ]
+    },
+    {
+      "roi_pixels": 309120,
+      "changed_pixels_threshold_8": 1174,
+      "changed_fraction": 0.003798,
+      "mean_max_channel_delta": 0.1693,
+      "changed_bbox_in_roi": [
+        2,
+        56,
+        341,
+        435
+      ]
+    }
+  ],
+  "motion_observed": true,
+  "frame_stats_at_start": null,
+  "limitations": "Pixel change is evidence of rendered movement only. It does not prove every animation state, physical visibility, microphone, voice, lip sync, or gesture correctness. Reduced motion may intentionally have little change."
+}

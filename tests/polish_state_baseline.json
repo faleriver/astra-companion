@@ -1,0 +1,19 @@
+{
+  "timestamp_utc": "2026-11-02T14:54:30.058344+00:00",
+  "settings": {
+    "enable_memory": false,
+    "voice_enabled": false,
+    "cloud_enabled": false,
+    "allow_project_content_to_cloud": false
+  },
+  "memory_count": 0,
+  "candidate_count": 0,
+  "approval_mode": "per_action",
+  "admin_active": false,
+  "config_sha256": {
+    "config/local-model.json": "2be64252f85ecdb1971b9d6de10e7023a5205162b471aa87fb0014f90a7a729d",
+    "config/mt1.json": "82b29594ae998ae41b9a821728d97fe23a756fd287158bf4e685b4164f999810",
+    "config/host-access.json": "caf4ee03a607cfed9183bb49e9cfb83d273198fb977c47874503b0bcc3014c51"
+  },
+  "scope": "Read-only baseline; no consent, host permissions, model identity or audio setting altered."
+}

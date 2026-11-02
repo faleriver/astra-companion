@@ -17445,7 +17445,7 @@ index 6bd2ca1..5d82049 100644
      }
    }
 diff --git a/package.json b/package.json
-index c77387a..df30e2d 100644
+index c77387a..512f31b 100644
 --- a/package.json
 +++ b/package.json
 @@ -1,72 +1,71 @@
@@ -17485,7 +17485,7 @@ index c77387a..df30e2d 100644
 +    "extract-translations": "i18next-scanner --config i18next-scanner.config.js",
 +    "typecheck:main": "tsc --noEmit -p tsconfig.main.json",
 +    "test:security": "node --test tests/security.test.mjs",
-+    "test": "node --test tests/security.test.mjs tests/websocket.test.mjs tests/pcm-worklet.test.mjs tests/audio-playback.test.mjs tests/backend-model-status.test.mjs tests/audio-diagnostics.test.mjs tests/mt1-generation.test.mjs tests/mt1-memory-ipc.test.mjs tests/expression-delivery.test.mjs tests/host-access-ipc.test.mjs tests/pet-window.test.mjs tests/pet-live2d.test.mjs tests/product-memory-ui.test.mjs tests/product-permissions-ui.test.mjs tests/session-memory.test.mjs"
++    "test": "node --test tests/security.test.mjs tests/websocket.test.mjs tests/pcm-worklet.test.mjs tests/audio-playback.test.mjs tests/backend-model-status.test.mjs tests/audio-diagnostics.test.mjs tests/mt1-generation.test.mjs tests/mt1-memory-ipc.test.mjs tests/expression-delivery.test.mjs tests/host-access-ipc.test.mjs tests/pet-window.test.mjs tests/pet-live2d.test.mjs tests/product-memory-ui.test.mjs tests/product-permissions-ui.test.mjs tests/session-memory.test.mjs tests/character-motion.test.mjs"
    },
 -  "dependencies": {
 +  "dependencies": {},
@@ -19308,6 +19308,115 @@ index eaeccd4..0bae68a 100644
  /**
   * Copyright(c) Live2D Inc. All rights reserved.
   *
+diff --git a/src/renderer/WebSDK/src/companionmotion.ts b/src/renderer/WebSDK/src/companionmotion.ts
+new file mode 100644
+index 0000000..46da4aa
+--- /dev/null
++++ b/src/renderer/WebSDK/src/companionmotion.ts
+@@ -0,0 +1,103 @@
++/** Small, bounded pose offsets. This layer never owns the mouth or expression. */
++export type CharacterMotionMode = 'natural' | 'quiet' | 'off';
++export type CharacterActivity = 'idle' | 'listening' | 'thinking' | 'speaking';
++export interface CharacterMotionProfile {
++  mode: CharacterMotionMode;
++  reducedMotion: boolean;
++  focus: 'work' | 'rest' | 'off';
++  activity: CharacterActivity;
++}
++export interface CharacterPose {
++  angleX: number; angleY: number; angleZ: number;
++  bodyX: number; eyeX: number; eyeY: number; breath: number;
++}
++const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
++const smooth = (from: number, to: number, delta: number, seconds: number) => from + (to - from) * (1 - Math.exp(-delta / seconds));
++const zeroPose = (): CharacterPose => ({ angleX: 0, angleY: 0, angleZ: 0, bodyX: 0, eyeX: 0, eyeY: 0, breath: 0 });
++
++let profile: CharacterMotionProfile = { mode: 'natural', reducedMotion: false, focus: 'off', activity: 'idle' };
++let previewRevision = 0;
++export const companionMotionRuntime = {
++  getProfile: () => profile,
++  update(patch: Partial<CharacterMotionProfile>): void { profile = { ...profile, ...patch }; },
++  preview(): void { previewRevision += 1; },
++  getPreviewRevision: () => previewRevision,
++};
++
++export function motionIntensity(value: CharacterMotionProfile): number {
++  if (value.reducedMotion || value.mode === 'off') return 0;
++  return (value.mode === 'quiet' ? .24 : 1) * (value.focus === 'work' ? .3 : 1);
++}
++
++export function characterActivity(value: { recording: boolean; audioPlaying: boolean; phase?: string; stopping?: boolean; interrupted?: boolean }): CharacterActivity {
++  if (value.interrupted || value.stopping) return 'idle';
++  if (value.recording) return 'listening';
++  if (value.audioPlaying) return 'speaking';
++  return ['submitted', 'queued', 'preparing', 'thinking', 'answering', 'waiting_tool'].includes(value.phase || '') ? 'thinking' : 'idle';
++}
++
++/** Each model has its own clock and pointer, so resizing cannot restart a pose. */
++export class CompanionMotionController {
++  private time = 0;
++  private pointer = { x: 0, y: 0, until: 0 };
++  private gaze = { x: 0, y: 0 };
++  private weights = { listening: 0, thinking: 0, speaking: 0 };
++  private tapAt = -100;
++  private output = zeroPose();
++
++  point(x: number, y: number): void {
++    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
++    this.pointer = { x: clamp(x, -1, 1), y: clamp(y, -1, 1), until: this.time + 2.4 };
++  }
++  releasePointer(): void { this.pointer.until = 0; }
++  tap(value: CharacterMotionProfile): boolean {
++    if (!motionIntensity(value) || this.time - this.tapAt < 1.2) return false;
++    this.tapAt = this.time; return true;
++  }
++  sample(deltaSeconds: number, value: CharacterMotionProfile): CharacterPose {
++    const delta = Number.isFinite(deltaSeconds) ? clamp(deltaSeconds, 0, .1) : 0;
++    this.time += delta;
++    const intensity = motionIntensity(value);
++    const pointerActive = this.pointer.until > this.time && intensity > 0;
++    this.gaze.x = smooth(this.gaze.x, pointerActive ? this.pointer.x : 0, delta, .28);
++    this.gaze.y = smooth(this.gaze.y, pointerActive ? this.pointer.y : 0, delta, .32);
++    for (const key of ['listening', 'thinking', 'speaking'] as const) {
++      this.weights[key] = smooth(this.weights[key], value.activity === key ? 1 : 0, delta, .4);
++    }
++    const t = this.time;
++    const tapAge = t - this.tapAt;
++    const nod = tapAge >= 0 && tapAge < .85 ? Math.sin(Math.PI * tapAge / .85) : 0;
++    const { listening, thinking, speaking } = this.weights;
++    const target: CharacterPose = {
++      angleX: intensity * (1.05 * Math.sin(t * .57) + this.gaze.x * 3.4 + thinking * 1.2),
++      angleY: intensity * (.55 * Math.sin(t * .82) + this.gaze.y * 2.6 - listening * .8 - nod * 2.8 + speaking * .65 * Math.sin(t * 2.2)),
++      angleZ: intensity * (.7 * Math.sin(t * .43) + listening * 1.4 - thinking * 1.8 + nod * .45),
++      bodyX: intensity * (.35 * Math.sin(t * .38) + this.gaze.x * .5),
++      eyeX: intensity * (this.gaze.x * .42 + thinking * .07),
++      eyeY: intensity * (this.gaze.y * .34 + thinking * .08),
++      breath: intensity * (.23 + .15 * Math.sin(t * (2 * Math.PI / 4.8))),
++    };
++    // The motion has a fade-in/out of its own; mode/state switches never snap.
++    for (const key of Object.keys(target) as (keyof CharacterPose)[]) {
++      this.output[key] = smooth(this.output[key], target[key], delta, .16);
++    }
++    return { ...this.output };
++  }
++}
++
++/** Keep the model's first-frame outfit/part defaults, without looping authored
++ * head/body/prop animation underneath the companion's own subtle pose layer. */
++export function neutralIdleMotion(buffer: ArrayBuffer): ArrayBuffer {
++  const motion = JSON.parse(new TextDecoder().decode(buffer));
++  if (!motion?.Meta || !Array.isArray(motion.Curves) || !Number.isFinite(motion.Meta.Duration) || motion.Meta.Duration <= 0) throw new Error('INVALID_IDLE_MOTION');
++  const duration = motion.Meta.Duration;
++  motion.Curves = motion.Curves.map((curve: { Segments: number[] }) => {
++    const first = curve.Segments?.[1];
++    if (!Number.isFinite(first)) throw new Error('INVALID_IDLE_PARAMETER');
++    return { ...curve, Segments: [0, first, 0, duration, first] };
++  });
++  motion.Meta.TotalSegmentCount = motion.Curves.length;
++  motion.Meta.TotalPointCount = motion.Curves.length * 2;
++  motion.Meta.UserDataCount = 0; motion.Meta.TotalUserDataSize = 0; motion.UserData = [];
++  return new TextEncoder().encode(JSON.stringify(motion)).buffer;
++}
 diff --git a/src/renderer/WebSDK/src/lappadapter.ts b/src/renderer/WebSDK/src/lappadapter.ts
 index b0109e3..dfc7fba 100644
 --- a/src/renderer/WebSDK/src/lappadapter.ts
@@ -19321,10 +19430,24 @@ index b0109e3..dfc7fba 100644
  export let s_adapter_instance : LAppAdapter | null | undefined = null;
  
 diff --git a/src/renderer/WebSDK/src/lappdelegate.ts b/src/renderer/WebSDK/src/lappdelegate.ts
-index e30521f..662a889 100644
+index e30521f..d117612 100644
 --- a/src/renderer/WebSDK/src/lappdelegate.ts
 +++ b/src/renderer/WebSDK/src/lappdelegate.ts
-@@ -168,7 +168,18 @@ export class LAppDelegate {
+@@ -89,7 +89,12 @@ export class LAppDelegate {
+ 
+     const supportTouch: boolean = 'ontouchend' in canvas!;
+ 
+-    if (supportTouch) {
++    // The React wrapper has the validated triangle hit/drag/tap gesture path.
++    // The sample SDK handlers would independently trigger a random expression
++    // or large motion on mouseup, including after dragging the pet window.
++    if (canvas?.dataset?.astraGestureOwner === 'react') {
++      // Standalone SDK canvases below continue to own their native input.
++    } else if (supportTouch) {
+       // タッチ関連コールバック関数登録
+       // 注册触摸相关回调函数
+       canvas!.addEventListener('touchstart', onTouchBegan, { passive: true });
+@@ -168,7 +173,18 @@ export class LAppDelegate {
    public run(): void {
      // メインループ
      // 主循环
@@ -19343,7 +19466,7 @@ index e30521f..662a889 100644
        // インスタンスの有無の確認
        // 检查实例是否存在
        if (s_instance == null) {
-@@ -189,7 +200,7 @@ export class LAppDelegate {
+@@ -189,7 +205,7 @@ export class LAppDelegate {
  
        // 画面の初期化
        // 屏幕初始化
@@ -19352,7 +19475,7 @@ index e30521f..662a889 100644
  
        // 深度テストを有効化
        // 启用深度测试
-@@ -201,10 +212,10 @@ export class LAppDelegate {
+@@ -201,10 +217,10 @@ export class LAppDelegate {
  
        // カラーバッファや深度バッファをクリアする
        // 清除颜色缓冲区和深度缓冲区
@@ -19366,7 +19489,7 @@ index e30521f..662a889 100644
  
        // 透過設定
        gl!.enable(gl!.BLEND);
-@@ -212,6 +223,11 @@ export class LAppDelegate {
+@@ -212,6 +228,11 @@ export class LAppDelegate {
  
        // 描画更新
        this._view!.render();
@@ -19394,10 +19517,178 @@ index 548c139..3e816b1 100644
       if (!gl) {
         // gl初期化失敗
 diff --git a/src/renderer/WebSDK/src/lappmodel.ts b/src/renderer/WebSDK/src/lappmodel.ts
-index 00ab2c2..8d71dbf 100644
+index 00ab2c2..d2cb1d8 100644
 --- a/src/renderer/WebSDK/src/lappmodel.ts
 +++ b/src/renderer/WebSDK/src/lappmodel.ts
-@@ -800,6 +800,18 @@ export class LAppModel extends CubismUserModel {
+@@ -8,10 +8,6 @@
+ 
+ import { CubismDefaultParameterId } from "@framework/cubismdefaultparameterid";
+ import { CubismModelSettingJson } from "@framework/cubismmodelsettingjson";
+-import {
+-  BreathParameterData,
+-  CubismBreath,
+-} from "@framework/effect/cubismbreath";
+ import { CubismEyeBlink } from "@framework/effect/cubismeyeblink";
+ import { ICubismModelSetting } from "@framework/icubismmodelsetting";
+ import { CubismIdHandle } from "@framework/id/cubismid";
+@@ -44,6 +40,7 @@ import { LAppPal } from "./lapppal";
+ import { TextureInfo } from "./lapptexturemanager";
+ import { LAppWavFileHandler } from "./lappwavfilehandler";
+ import { CubismMoc } from "@framework/model/cubismmoc";
++import { CompanionMotionController, companionMotionRuntime, neutralIdleMotion } from './companionmotion';
+ 
+ enum LoadStep {
+   LoadAssets,
+@@ -76,6 +73,13 @@ enum LoadStep {
+  * モデル生成、機能コンポーネント生成、更新処理とレンダリングの呼び出しを行う。
+  */
+ export class LAppModel extends CubismUserModel {
++  private _companionMotion = new CompanionMotionController();
++  private _companionIdleActive = true;
++  private _companionPreviewRevision = companionMotionRuntime.getPreviewRevision();
++
++  public setCompanionPointer(x: number, y: number): void { this._companionMotion.point(x, y); }
++  public clearCompanionPointer(): void { this._companionMotion.releasePointer(); }
++  public reactToCompanionTap(): void { this._companionMotion.tap(companionMotionRuntime.getProfile()); }
+   /**
+    * model3.jsonが置かれたディレクトリとファイルパスからモデルを生成する
+    * @param dir
+@@ -275,6 +279,8 @@ export class LAppModel extends CubismUserModel {
+     const setupEyeBlink = (): void => {
+       if (this._modelSetting.getEyeBlinkParameterCount() > 0) {
+         this._eyeBlink = CubismEyeBlink.create(this._modelSetting);
++        this._eyeBlink.setBlinkingInterval(4.8);
++        this._eyeBlink.setBlinkingSetting(.09, .055, .18);
+         this._state = LoadStep.SetupBreath;
+       }
+ 
+@@ -284,34 +290,9 @@ export class LAppModel extends CubismUserModel {
+ 
+     // Breath
+     const setupBreath = (): void => {
+-      this._breath = CubismBreath.create();
+-
+-      const breathParameters: csmVector<BreathParameterData> = new csmVector();
+-      breathParameters.pushBack(
+-        new BreathParameterData(this._idParamAngleX, 0.0, 15.0, 6.5345, 0.5)
+-      );
+-      breathParameters.pushBack(
+-        new BreathParameterData(this._idParamAngleY, 0.0, 8.0, 3.5345, 0.5)
+-      );
+-      breathParameters.pushBack(
+-        new BreathParameterData(this._idParamAngleZ, 0.0, 10.0, 5.5345, 0.5)
+-      );
+-      breathParameters.pushBack(
+-        new BreathParameterData(this._idParamBodyAngleX, 0.0, 4.0, 15.5345, 0.5)
+-      );
+-
+-      // Add null check for CubismFramework.getIdManager()
+-      const idManager = CubismFramework.getIdManager();
+-      if (idManager) {
+-        const breathParameterId = idManager.getId(CubismDefaultParameterId.ParamBreath);
+-        if (breathParameterId) {
+-          breathParameters.pushBack(
+-            new BreathParameterData(breathParameterId, 0.5, 0.5, 3.2345, 1)
+-          );
+-        }
+-      }
+-
+-      this._breath.setParameters(breathParameters);
++      // A single companion layer now owns subtle breathing and head motion.
++      // Do not add the sample's large breath angles to the authored Idle clip.
++      this._breath = null;
+       this._state = LoadStep.LoadUserData;
+ 
+       // callback
+@@ -543,7 +524,8 @@ export class LAppModel extends CubismUserModel {
+   public update(): void {
+     if (this._state != LoadStep.CompleteSetup) return;
+ 
+-    const deltaTimeSeconds: number = LAppPal.getDeltaTime();
++    const rawDelta: number = LAppPal.getDeltaTime();
++    const deltaTimeSeconds = Number.isFinite(rawDelta) ? Math.max(0, Math.min(.1, rawDelta)) : 0;
+     this._userTimeSeconds += deltaTimeSeconds;
+ 
+     this._dragManager.update(deltaTimeSeconds);
+@@ -571,7 +553,7 @@ export class LAppModel extends CubismUserModel {
+     //--------------------------------------------------------------------------
+ 
+     // まばたき
+-    if (!motionUpdated) {
++    if (!motionUpdated || this._companionIdleActive) {
+       if (this._eyeBlink != null) {
+         // メインモーションの更新がないとき
+         this._eyeBlink.updateParameters(this._model, deltaTimeSeconds); // 目パチ
+@@ -582,28 +564,22 @@ export class LAppModel extends CubismUserModel {
+       this._expressionManager.updateMotion(this._model, deltaTimeSeconds); // 表情でパラメータ更新（相対変化）
+     }
+ 
+-    // ドラッグによる変化
+-    // ドラッグによる顔の向きの調整
+-    this._model.addParameterValueById(this._idParamAngleX, this._dragX * 30); // -30から30の値を加える
+-    this._model.addParameterValueById(this._idParamAngleY, this._dragY * 30);
+-    this._model.addParameterValueById(
+-      this._idParamAngleZ,
+-      this._dragX * this._dragY * -30
+-    );
+-
+-    // ドラッグによる体の向きの調整
+-    this._model.addParameterValueById(
+-      this._idParamBodyAngleX,
+-      this._dragX * 10
+-    ); // -10から10の値を加える
+-
+-    // ドラッグによる目の向きの調整
+-    this._model.addParameterValueById(this._idParamEyeBallX, this._dragX); // -1から1の値を加える
+-    this._model.addParameterValueById(this._idParamEyeBallY, this._dragY);
+-
+-    // 呼吸など
+-    if (this._breath != null) {
+-      this._breath.updateParameters(this._model, deltaTimeSeconds);
++    const preview = companionMotionRuntime.getPreviewRevision();
++    if (preview !== this._companionPreviewRevision) {
++      this._companionPreviewRevision = preview;
++      this.reactToCompanionTap();
++    }
++    const pose = this._companionMotion.sample(deltaTimeSeconds, companionMotionRuntime.getProfile());
++    // Optional authored non-idle motions retain ownership while playing.
++    // This also avoids accumulating a procedural pose in saved parameters.
++    if (this._companionIdleActive || this._motionManager.isFinished()) {
++      this._model.addParameterValueById(this._idParamAngleX, pose.angleX);
++      this._model.addParameterValueById(this._idParamAngleY, pose.angleY);
++      this._model.addParameterValueById(this._idParamAngleZ, pose.angleZ);
++      this._model.addParameterValueById(this._idParamBodyAngleX, pose.bodyX);
++      this._model.addParameterValueById(this._idParamEyeBallX, pose.eyeX);
++      this._model.addParameterValueById(this._idParamEyeBallY, pose.eyeY);
++      if (this._idParamBreath) this._model.addParameterValueById(this._idParamBreath, pose.breath);
+     }
+ 
+     // 物理演算の設定
+@@ -688,6 +664,7 @@ export class LAppModel extends CubismUserModel {
+           }
+         })
+         .then((arrayBuffer) => {
++          if (group === LAppDefine.MotionGroupIdle) arrayBuffer = neutralIdleMotion(arrayBuffer);
+           motion = this.loadMotion(
+             arrayBuffer,
+             arrayBuffer.byteLength,
+@@ -723,6 +700,7 @@ export class LAppModel extends CubismUserModel {
+           if (LAppDefine.DebugLogEnable) {
+             console.log(`[APP] startMotion: Starting fetched motion '${name}'`);
+           }
++          this._companionIdleActive = group === LAppDefine.MotionGroupIdle;
+           this._motionManager.startMotionPriority(
+             motion,
+             autoDelete,
+@@ -739,6 +717,7 @@ export class LAppModel extends CubismUserModel {
+       }
+       motion.setFinishedMotionHandler(onFinishedMotionHandler);
+       // Start the motion if found in cache
++      this._companionIdleActive = group === LAppDefine.MotionGroupIdle;
+       return this._motionManager.startMotionPriority(
+           motion,
+           autoDelete, // Should be false for cached motions? Let's assume true based on original code.
+@@ -800,6 +779,18 @@ export class LAppModel extends CubismUserModel {
          false,
          LAppDefine.PriorityForce
        );
@@ -19416,7 +19707,15 @@ index 00ab2c2..8d71dbf 100644
      } else {
        if (this._debugMode) {
          LAppPal.printMessage(`[APP]expression[${expressionId}] is null`);
-@@ -1013,6 +1025,11 @@ export class LAppModel extends CubismUserModel {
+@@ -934,6 +925,7 @@ export class LAppModel extends CubismUserModel {
+             return;
+           }
+ 
++          if (group === LAppDefine.MotionGroupIdle) arrayBuffer = neutralIdleMotion(arrayBuffer);
+           const tmpMotion: CubismMotion = this.loadMotion(
+             arrayBuffer,
+             arrayBuffer.byteLength,
+@@ -1013,6 +1005,11 @@ export class LAppModel extends CubismUserModel {
  
      this.getRenderer().setRenderState(frameBuffer, viewport);
      this.getRenderer().drawModel();
@@ -19428,6 +19727,129 @@ index 00ab2c2..8d71dbf 100644
    }
  
    /**
+@@ -1161,95 +1158,9 @@ export class LAppModel extends CubismUserModel {
+    * @param tapMotionsConfig The tap motion configuration from modelInfo
+    */
+   public startTapMotion(hitAreaName: string | null, tapMotionsConfig: any): void {
+-    if (LAppDefine.DebugLogEnable) {
+-      console.log(`[APP] startTapMotion called. Hit area: ${hitAreaName}`);
+-    }
+-
+-    if (!tapMotionsConfig || Object.keys(tapMotionsConfig).length === 0) {
+-      if (LAppDefine.DebugLogEnable) {
+-        console.log('[APP] No tap motions configured.');
+-      }
+-      return;
+-    }
+-
+-    let motionsToConsider: { [key: string]: number } = {};
+-    let areaSpecificHit = false;
+-
+-    // 1. Check if a specific, configured hit area was tapped
+-    if (hitAreaName && tapMotionsConfig[hitAreaName]) {
+-      motionsToConsider = tapMotionsConfig[hitAreaName];
+-      areaSpecificHit = true;
+-      if (LAppDefine.DebugLogEnable) {
+-        console.log(`[APP] startTapMotion: Using motions for specific area: ${hitAreaName}`, motionsToConsider);
+-      }
+-    }
+-
+-    // 2. If no specific area hit OR the hit area has no config, combine all motions with weight summation
+-    if (!areaSpecificHit) {
+-      motionsToConsider = {};
+-      Object.values(tapMotionsConfig).forEach((areaMotions: any) => {
+-        for (const [motionName, weight] of Object.entries(areaMotions)) {
+-          if (motionsToConsider[motionName]) {
+-            motionsToConsider[motionName] += Number(weight);
+-          } else {
+-            motionsToConsider[motionName] = Number(weight);
+-          }
+-        }
+-      });
+-      if (LAppDefine.DebugLogEnable) {
+-        console.log('[APP] startTapMotion: Using combined motions:', motionsToConsider);
+-      }
+-    }
+-
+-    // 3. Check if there are any motions to play
+-    if (Object.keys(motionsToConsider).length === 0) {
+-      if (LAppDefine.DebugLogEnable) {
+-        console.log('[APP] startTapMotion: No motions found to consider.');
+-      }
+-      return;
+-    }
+-
+-    // 4. Weighted random selection
+-    const motionGroups = Object.keys(motionsToConsider);
+-    const weights = Object.values(motionsToConsider).map(Number);
+-    const totalWeight = weights.reduce((sum, w) => sum + (isNaN(w) ? 0 : w), 0);
+-
+-    if (LAppDefine.DebugLogEnable) {
+-      console.log(`[APP] startTapMotion: Motion groups: ${motionGroups}, Weights: ${weights}, Total weight: ${totalWeight}`);
+-    }
+-
+-    if (totalWeight <= 0) {
+-      if (LAppDefine.DebugLogEnable) {
+-        console.log('[APP] startTapMotion: Total weight is zero or invalid.');
+-      }
+-      return;
+-    }
+-
+-    let random = Math.random() * totalWeight;
+-    let selectedGroupName: string | null = null;
+-
+-    for (let i = 0; i < motionGroups.length; i++) {
+-      const weight = isNaN(weights[i]) ? 0 : weights[i];
+-      if (random < weight) {
+-        selectedGroupName = motionGroups[i];
+-        break;
+-      }
+-      random -= weight;
+-    }
+-
+-    if (LAppDefine.DebugLogEnable) {
+-      console.log(`[APP] startTapMotion: Selected group: ${selectedGroupName}`);
+-    }
+-
+-    // 5. Play the selected motion group
+-    if (selectedGroupName !== null) {
+-      // Use PriorityForce (3) to ensure the motion plays
+-      this.startRandomMotion(selectedGroupName, 3);
+-    } else {
+-      if (LAppDefine.DebugLogEnable) {
+-        console.log('[APP] startTapMotion: Could not select a motion group.');
+-      }
+-    }
++    // A short acknowledged nod replaces the sample's random magic/whole-body
++    // animations. It never sets a model emotion or interrupts lip playback.
++    this.reactToCompanionTap();
+   }
+ 
+   /**
+@@ -1292,6 +1203,7 @@ export class LAppModel extends CubismUserModel {
+       this._idParamBodyAngleX = idManager.getId(
+         CubismDefaultParameterId.ParamBodyAngleX
+       );
++      this._idParamBreath = idManager.getId(CubismDefaultParameterId.ParamBreath);
+     } else {
+       // Initialize handles with null to avoid undefined errors
+       this._idParamAngleX = null;
+@@ -1300,6 +1212,7 @@ export class LAppModel extends CubismUserModel {
+       this._idParamEyeBallX = null;
+       this._idParamEyeBallY = null;
+       this._idParamBodyAngleX = null;
++      this._idParamBreath = null;
+     }
+ 
+     if (LAppDefine.MOCConsistencyValidationEnable) {
+@@ -1334,6 +1247,7 @@ export class LAppModel extends CubismUserModel {
+   _idParamEyeBallX: CubismIdHandle; // パラメータID: ParamEyeBallX
+   _idParamEyeBallY: CubismIdHandle; // パラメータID: ParamEyeBAllY
+   _idParamBodyAngleX: CubismIdHandle; // パラメータID: ParamBodyAngleX
++  _idParamBreath: CubismIdHandle;
+ 
+   _state: LoadStep; // 現在のステータス管理用
+   _expressionCount: number; // 表情データカウント
 diff --git a/src/renderer/WebSDK/src/lappsprite.ts b/src/renderer/WebSDK/src/lappsprite.ts
 index 8b6e8b9..3092abb 100644
 --- a/src/renderer/WebSDK/src/lappsprite.ts
@@ -19674,10 +20096,14 @@ index 0000000..400c536
 +}
 +registerProcessor('astra-pcm', AstraPCMProcessor);
 diff --git a/src/renderer/src/App.tsx b/src/renderer/src/App.tsx
-index 9fb874e..1b8c04a 100644
+index 9fb874e..738463a 100644
 --- a/src/renderer/src/App.tsx
 +++ b/src/renderer/src/App.tsx
-@@ -5,7 +5,7 @@ import { useState, useEffect, useRef } from "react";
+@@ -2,10 +2,11 @@
+ // import { StrictMode } from 'react';
+ import { Box, Flex, ChakraProvider, defaultSystem } from "@chakra-ui/react";
+ import { useState, useEffect, useRef } from "react";
++import { FiStar, FiPlus, FiSettings, FiMaximize2, FiX, FiMessageCircle, FiMic, FiSquare, FiMoreHorizontal } from "react-icons/fi";
  // import Canvas from './components/canvas/canvas'; // Likely unused now
  import Sidebar from "./components/sidebar/sidebar";
  import Footer from "./components/footer/footer";
@@ -19686,7 +20112,7 @@ index 9fb874e..1b8c04a 100644
  import { Live2DConfigProvider } from "./context/live2d-config-context";
  import { SubtitleProvider } from "./context/subtitle-context";
  import { BgUrlProvider } from "./context/bgurl-context";
-@@ -18,7 +18,13 @@ import { Toaster } from "./components/ui/toaster";
+@@ -18,7 +19,13 @@ import { Toaster } from "./components/ui/toaster";
  import { VADProvider } from "./context/vad-context";
  import { Live2D } from "./components/canvas/live2d";
  import TitleBar from "./components/electron/title-bar";
@@ -19701,7 +20127,7 @@ index 9fb874e..1b8c04a 100644
  import { ProactiveSpeakProvider } from "./context/proactive-speak-context";
  import { ScreenCaptureProvider } from "./context/screen-capture-context";
  import { GroupProvider } from "./context/group-context";
-@@ -28,131 +34,87 @@ import "@chatscope/chat-ui-kit-styles/dist/default/styles.min.css";
+@@ -28,131 +35,87 @@ import "@chatscope/chat-ui-kit-styles/dist/default/styles.min.css";
  import Background from "./components/canvas/background";
  import WebSocketStatus from "./components/canvas/ws-status";
  import Subtitle from "./components/canvas/subtitle";
@@ -19872,33 +20298,33 @@ index 9fb874e..1b8c04a 100644
 +    </>}
 +    {isPet && <section className="pet-chat" aria-label="Astra 聊天面板" hidden={!chatOpen}>
 +      <header className="pet-chat-header">
-+        <div><strong>✦ Astra</strong><span>本地对话 · 由你掌控</span></div>
++        <div className="pet-brand"><div className="pet-brand-mark" aria-hidden="true"><FiStar /></div><div><strong>Astra<span className="pet-brand-caption">COMPANION</span></strong><span>在这里，陪你把事情做好</span></div></div>
 +        <div className="pet-header-actions">
-+          <button title="开始新的聊天，已保存记忆不变" onClick={()=>{interrupt(true,false);sendMessage({type:"create-new-history"});}}>＋ 新聊天</button>
-+          <button onClick={openAssistant} title="记忆、权限和偏好">设置</button>
-+          <button onClick={() => setMode('window')} title="打开完整窗口">窗口</button>
-+          <button onClick={() => setChatOpen(false)} aria-label="收起聊天面板">×</button>
++          <button className="pet-new-chat" title="开始新的聊天，已保存记忆不变" aria-label="开始新聊天" onClick={()=>{interrupt(true,false);sendMessage({type:"create-new-history"});}}><FiPlus /><span>新聊天</span></button>
++          <button onClick={openAssistant} title="设置、记忆与权限" aria-label="打开设置"><FiSettings /></button>
++          <button onClick={() => setMode('window')} title="打开完整窗口" aria-label="打开完整窗口"><FiMaximize2 /></button>
++          <button onClick={() => setChatOpen(false)} title="收起聊天面板" aria-label="收起聊天面板"><FiX /></button>
 +        </div>
 +      </header>
-+      <div className="pet-chat-connection"><WebSocketStatus /><small>{companion.pendingCount>0?`${companion.pendingCount} 项操作待审核`:"本地模型 · CPU 语音"}</small></div>
++      <div className="pet-chat-connection"><WebSocketStatus /><small>{companion.pendingCount>0?`${companion.pendingCount} 项操作待审核`:"本地运行 · 数据由你掌控"}</small></div>
 +      <div className="pet-chat-history"><ChatHistoryPanel /></div>
 +      <div className="pet-chat-footer-space" />
 +    </section>}
 +    {/* Only one Footer/input/microphone controller, retained when the panel is hidden. */}
 +    <div className={isPet ? 'astra-footer pet-footer' : 'astra-footer window-footer'}
 +      style={{display:isPet && !chatOpen ? 'none' : undefined,
-+        ...(!isPet ? {left:showSidebar ? '440px' : '24px',height:isFooterCollapsed ? 24 : 235} : {})}}>
++        ...(!isPet ? {left:showSidebar ? '440px' : '24px',height:isFooterCollapsed ? 24 : 'min(calc(var(--astra-composer-height,198px) + 22px),65vh)'} : {})}}>
 +      <Footer isCollapsed={isPet ? false : isFooterCollapsed} onToggle={() => setIsFooterCollapsed(!isFooterCollapsed)} />
 +    </div>
 +    <div className={isPet ? 'pet-subtitle' : 'window-subtitle'}
-+      style={!isPet ? {left:showSidebar ? '440px' : '24px',bottom:isFooterCollapsed ? 44 : 250} : {}}>
++      style={!isPet ? {left:showSidebar ? '440px' : '24px',bottom:isFooterCollapsed ? 44 : 'calc(min(calc(var(--astra-composer-height,198px) + 22px),65vh) + 15px)'} : {}}>
 +      {(!isPet || isThinkingSpeaking) && <Subtitle />}
 +    </div>
 +    {isPet && <div className="pet-controls" aria-label="桌宠控制">
-+      <button title={chatOpen ? '收起聊天' : '打开聊天'} aria-label={chatOpen ? '收起聊天' : '打开聊天'} onClick={() => setChatOpen(!chatOpen)}>✦{(companion.pendingCount>0||companion.memoryPendingCount>0)&&<i className="pet-notification-dot" />}</button>
-+      <button className={micOn ? 'recording' : ''} title={micOn ? '结束录音并发送' : '语音输入'} aria-label={micOn ? '结束录音并发送' : '语音输入'} onClick={() => void handleMicToggle()}>{micOn ? '●' : '🎙'}</button>
-+      <button title="停止生成、语音和本机命令" aria-label="停止生成、语音和本机命令" onClick={() => interrupt(true,true)}>■</button>
-+      <button title={pinned ? '桌宠菜单 · 已置顶' : '桌宠菜单'} aria-label="桌宠菜单" onClick={() => void window.astra?.petMenu()}>⋯</button>
++      <button className={chatOpen ? 'selected' : ''} title={chatOpen ? '收起聊天' : '打开聊天'} aria-label={chatOpen ? '收起聊天' : '打开聊天'} onClick={() => setChatOpen(!chatOpen)}><FiMessageCircle />{(companion.pendingCount>0||companion.memoryPendingCount>0)&&<i className="pet-notification-dot" />}</button>
++      <button className={micOn ? 'recording' : ''} title={micOn ? '结束录音并发送' : '语音输入'} aria-label={micOn ? '结束录音并发送' : '语音输入'} onClick={() => void handleMicToggle()}><FiMic /></button>
++      <button title="停止生成、语音和本机命令" aria-label="停止生成、语音和本机命令" onClick={() => interrupt(true,true)}><FiSquare /></button>
++      <button title={pinned ? '桌宠菜单 · 已置顶' : '桌宠菜单'} aria-label="桌宠菜单" onClick={() => void window.astra?.petMenu()}><FiMoreHorizontal /></button>
 +    </div>}
 +    <AstraPanel />
 +  </>;
@@ -20016,10 +20442,10 @@ index 0000000..9f850a8
 +.cs-message__text-content{white-space:pre-wrap;overflow-wrap:anywhere}
 diff --git a/src/renderer/src/components/astra/astra-panel.tsx b/src/renderer/src/components/astra/astra-panel.tsx
 new file mode 100644
-index 0000000..9d55356
+index 0000000..c848f9a
 --- /dev/null
 +++ b/src/renderer/src/components/astra/astra-panel.tsx
-@@ -0,0 +1,161 @@
+@@ -0,0 +1,163 @@
 +import { useCallback, useEffect, useState } from 'react';
 +import type { AstraState, Result, Row } from '../../../../shared/astra';
 +import { useVAD } from '@/context/vad-context';
@@ -20034,6 +20460,7 @@ index 0000000..9d55356
 +import HostAccessPanel from './host-access-panel';
 +import ApprovalPanel from './approval-panel';
 +import { companionStatus } from '@/utils/companion-status';
++import CharacterMotionSettings from './character-motion-settings';
 +import '@/product.css';
 +
 +const emptyState: AstraState = { projects: [], todos: [], reminders: [], memories: [], memory_proposals: [], approvals: [], settings: {}, study_sessions: [], audit: [], services: [], apps: [], focus: 'off' };
@@ -20137,6 +20564,7 @@ index 0000000..9d55356
 +        {editor && <section aria-label="编辑内容"><h3>修改待办</h3><textarea aria-label="编辑后的内容" value={editor.value} maxLength={300} onChange={(e) => setEditor({ ...editor, value: e.target.value })} /><div className="astra-row"><button disabled={!editor.value.trim() || busy} onClick={(e) => click(e, () => { const item = editor; void run(api.updateTodo({ todo_id: item.id, title: item.value.trim() })); setEditor(null); })}>保存更改</button><button onClick={() => setEditor(null)}>取消</button></div></section>}
 +
 +        {tab === '总览' && <>
++          <CharacterMotionSettings />
 +          <section><h3>陪伴与专注</h3><p>对话与语音在本机运行。聊天记录与长期记忆分别管理；关闭记忆不会自动删除聊天记录。</p>
 +            <div className="astra-row">{(['work', 'rest', 'off'] as const).map((value, i) => <button key={value} className={state.focus === value ? 'active' : ''} disabled={busy} onClick={(e) => click(e, () => void run(api.setFocus(value)))}>{['工作专注', '休闲陪伴', '关闭主动提醒'][i]}</button>)}</div>
 +            <small>工作时减少动画打扰；提醒按你的设置保留，不主动插话。</small>
@@ -20180,6 +20608,57 @@ index 0000000..9d55356
 +      <footer>本地模型与数据 · 操作以真实回执为准</footer>
 +    </aside>
 +  </div>;
++}
+diff --git a/src/renderer/src/components/astra/character-motion-settings.css b/src/renderer/src/components/astra/character-motion-settings.css
+new file mode 100644
+index 0000000..1d80ff4
+--- /dev/null
++++ b/src/renderer/src/components/astra/character-motion-settings.css
+@@ -0,0 +1,10 @@
++.character-motion-heading { display:flex; justify-content:space-between; align-items:center; gap:16px; }
++.character-motion-heading p { margin:2px 0 12px!important; font-size:12px; }
++.character-motion-heading>button { flex-shrink:0; }
++.character-motion-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:8px 0 12px; }
++.character-motion-options>button { display:flex; flex-direction:column; align-items:flex-start; text-align:left; gap:6px; padding:12px!important; min-width:0; background:#ffffff03; border:1px solid #ffffff12; }
++.character-motion-options>button[aria-pressed=true] { background:#a99cf014; border-color:#a99cf074; color:#eeeafb; }
++.character-motion-options strong { font-size:13px; font-weight:600; }
++.character-motion-options span { font-size:11px; line-height:1.65; color:#a9b2c5; }
++.character-motion-options>button:focus-visible,.character-motion-heading>button:focus-visible { outline:2px solid #b8abf0; outline-offset:3px; }
++@media(max-width:620px){.character-motion-options{grid-template-columns:1fr;}.character-motion-options>button{padding:10px 12px!important;gap:2px;}}
+diff --git a/src/renderer/src/components/astra/character-motion-settings.tsx b/src/renderer/src/components/astra/character-motion-settings.tsx
+new file mode 100644
+index 0000000..69529a4
+--- /dev/null
++++ b/src/renderer/src/components/astra/character-motion-settings.tsx
+@@ -0,0 +1,29 @@
++import { useCharacterMotion } from '@/hooks/utils/use-character-motion';
++import { characterMotionPreferences, type CharacterMotionMode } from '@/utils/character-motion';
++import './character-motion-settings.css';
++
++const modes: { value: CharacterMotionMode; label: string; detail: string }[] = [
++  { value: 'natural', label: '自然', detail: '柔和呼吸、视线跟随和状态微动作' },
++  { value: 'quiet', label: '安静', detail: '减小动作幅度，专注时轻轻陪伴' },
++  { value: 'off', label: '关闭增强', detail: '停止增强动作，保留眨眼与真实语音口型' },
++];
++
++export default function CharacterMotionSettings(): JSX.Element {
++  const { mode, reducedMotion } = useCharacterMotion();
++  return <section className="character-motion-settings" aria-labelledby="character-motion-title">
++    <div className="character-motion-heading">
++      <div><h3 id="character-motion-title">角色动作</h3><p>选择她陪伴你的方式。</p></div>
++      <button type="button" onClick={() => characterMotionPreferences.preview()}
++        disabled={mode === 'off' || reducedMotion} title="预览一个轻微点头，不发送聊天">试试看</button>
++    </div>
++    <div className="character-motion-options" role="group" aria-label="角色动作模式">
++      {modes.map((item) => <button key={item.value} type="button" aria-pressed={mode === item.value}
++        onClick={() => characterMotionPreferences.setMode(item.value)}>
++        <strong>{item.label}</strong><span>{item.detail}</span>
++      </button>)}
++    </div>
++    <small>{reducedMotion
++      ? '已遵循系统的“减少动态效果”，增强动作暂停；眨眼和语音口型保留。'
++      : '工作专注时动作会进一步减弱。此偏好仅保存在本机，不改变语音或权限。'}</small>
++  </section>;
 +}
 diff --git a/src/renderer/src/components/astra/host-access-panel.tsx b/src/renderer/src/components/astra/host-access-panel.tsx
 new file mode 100644
@@ -21774,12 +22253,22 @@ index 0000000..be25eba
 +.permissions-panel .permission-footnote{font-size:11px;color:#98a9c0;margin-top:16px}
 +@media(max-width:560px){.permissions-panel .permission-access-grid{grid-template-columns:1fr}.permissions-panel .permission-request,.permissions-panel .permission-history-item{padding:12px}.permissions-panel .permission-running{align-items:flex-start}.permissions-panel .permission-actions{justify-content:flex-start}}
 diff --git a/src/renderer/src/components/canvas/live2d.tsx b/src/renderer/src/components/canvas/live2d.tsx
-index 8e60caa..7442093 100644
+index 8e60caa..3b94260 100644
 --- a/src/renderer/src/components/canvas/live2d.tsx
 +++ b/src/renderer/src/components/canvas/live2d.tsx
-@@ -45,13 +45,20 @@ export const Live2D = memo(
+@@ -12,6 +12,7 @@ import { useAiState, AiStateEnum } from "@/context/ai-state-context";
+ import { useLive2DExpression } from "@/hooks/canvas/use-live2d-expression";
+ import { useForceIgnoreMouse } from "@/hooks/utils/use-force-ignore-mouse";
+ import { useMode } from "@/context/mode-context";
++import { useCharacterBehavior } from '@/hooks/canvas/use-character-behavior';
+ 
+ interface Live2DProps {
+   showSidebar?: boolean;
+@@ -44,14 +45,22 @@ export const Live2D = memo(
+     useIpcHandlers();
      useInterrupt();
      useAudioTask();
++    useCharacterBehavior();
  
 -    // Reset expression to default when AI state becomes idle
 +    // Let a sentence-final expression remain visible after silent replies.
@@ -21800,7 +22289,7 @@ index 8e60caa..7442093 100644
        }
      }, [aiState, modelInfo, resetExpression]);
  
-@@ -77,10 +84,6 @@ export const Live2D = memo(
+@@ -77,10 +86,6 @@ export const Live2D = memo(
      //   };
      // }, [setExpression]);
  
@@ -21811,7 +22300,7 @@ index 8e60caa..7442093 100644
      const handleContextMenu = (e: React.MouseEvent) => {
        if (!isPet) {
          return;
-@@ -105,7 +108,6 @@ export const Live2D = memo(
+@@ -105,12 +110,12 @@ export const Live2D = memo(
            position: "relative",
            cursor: isDragging ? "grabbing" : "default",
          }}
@@ -21819,6 +22308,12 @@ index 8e60caa..7442093 100644
          onContextMenu={handleContextMenu}
          {...handlers}
        >
+         <canvas
+           id="canvas"
++          data-astra-gesture-owner="react"
+           ref={canvasRef}
+           style={{
+             width: "100%",
 diff --git a/src/renderer/src/components/canvas/ws-status.tsx b/src/renderer/src/components/canvas/ws-status.tsx
 index 021ff80..3bc21ef 100644
 --- a/src/renderer/src/components/canvas/ws-status.tsx
@@ -21973,24 +22468,146 @@ index 6d4192c..81d6db3 100644
      </Box>
    );
  }
+diff --git a/src/renderer/src/components/footer/composer.css b/src/renderer/src/components/footer/composer.css
+new file mode 100644
+index 0000000..c37f931
+--- /dev/null
++++ b/src/renderer/src/components/footer/composer.css
+@@ -0,0 +1,61 @@
++.astra-composer {
++  color:var(--astra-text,#e8eaf3);
++  background:var(--astra-panel,#171b29)!important;
++  border-top:1px solid var(--astra-line,#ffffff0d);
++  padding-bottom:0!important;
++  font-family:system-ui,"Noto Sans CJK SC",sans-serif;
++}
++.composer-body { display:flex; flex-direction:column; gap:7px; padding:10px 14px 9px; }
++.composer-collapse { display:flex; width:100%; height:22px; justify-content:center; align-items:center; background:transparent; border:0; color:#8690a6; cursor:pointer; }
++.composer-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:6px; min-height:29px; }
++.composer-toolbar button,.composer-mode { display:inline-flex; align-items:center; gap:6px; border:0; border-radius:7px; background:transparent; color:var(--astra-muted,#9da7bc); font-size:11px; line-height:1.4; min-height:28px; padding:4px 7px; white-space:nowrap; cursor:pointer; }
++.composer-toolbar svg { flex-shrink:0; width:14px; height:14px; }
++.composer-toolbar button:hover { background:#ffffff08; color:#e8eaf3; }
++.composer-toolbar button:disabled { opacity:.45; cursor:default; }
++.composer-toolbar .composer-voice { background:#ffffff06; }
++.composer-voice i { display:block; position:relative; width:22px; height:12px; background:#51586b; border-radius:10px; margin-left:2px; }
++.composer-voice i::after { content:""; position:absolute; left:2px; top:2px; width:8px; height:8px; border-radius:50%; background:#c6cad5; transition:transform .15s; }
++.composer-voice.is-enabled { color:#9fd5c4; }
++.composer-voice.is-enabled i { background:#427e6f; }
++.composer-voice.is-enabled i::after { transform:translateX(10px); background:#e4fff6; }
++.composer-mode { cursor:default; padding-right:0; }
++.composer-mode>span { color:#6f7a90; font-size:10px; }
++.composer-mode select { color:#ccc9e6; background:transparent; border:0; padding:3px 0 3px 2px; font:inherit; max-width:122px; cursor:pointer; }
++.composer-mode select option { background:#202433; color:#e8eaf3; }
++.composer-references { margin-left:auto; min-width:0; }
++.composer-references>button { font-size:10px!important; padding:3px 5px!important; background:transparent!important; color:#8793a9!important; min-height:26px; }
++.composer-references>button:enabled:hover { color:#d2c7fd!important; }
++.composer-state-row { display:flex; gap:6px; align-items:center; justify-content:space-between; min-height:23px; }
++.composer-state-row .session-controls { margin:0; gap:5px; flex:1; }
++.composer-state-row .session-chip { font-size:10px; padding:3px 6px; border-radius:6px; background:#ffffff04; border-color:#ffffff08; color:#8f9bb1; line-height:1.4; min-height:22px; }
++.composer-state-row .session-chip:hover { color:#d7dbea; background:#ffffff09; }
++.composer-state-row .session-attention { background:#54412666; color:#e8c891; border-color:#ac854633; }
++.composer-message-row { display:flex; min-width:0; }
++.composer-input-wrap { position:relative; width:100%; background:#242938; border:1px solid #626c8340; border-radius:13px; transition:border-color .15s,box-shadow .15s; }
++.composer-input-wrap:focus-within { border-color:#a293d680; box-shadow:0 0 0 3px #a293d60c; }
++.astra-composer .composer-input { display:block; width:100%; min-width:0; min-height:76px; height:76px; max-height:76px; padding:12px 12px 39px!important; background:transparent!important; color:#eef0f8; border:0!important; box-shadow:none!important; border-radius:13px; font-size:13px; line-height:1.55; resize:none; }
++.astra-composer .composer-input::placeholder { color:#778298; opacity:1; }
++.composer-input-actions { position:absolute; bottom:6px; left:7px; right:7px; display:flex; align-items:center; justify-content:space-between; pointer-events:none; }
++.composer-input-actions>*,.composer-actions { pointer-events:auto; }
++.composer-actions { display:flex; gap:3px; }
++.composer-icon-button { display:flex; align-items:center; justify-content:center; padding:0; width:28px; height:28px; background:transparent; color:#99a4bb; border:0; border-radius:7px; cursor:pointer; }
++.composer-icon-button svg { width:15px; height:15px; }
++.composer-icon-button:hover { background:#ffffff0d; color:#ede9fc; }
++.composer-icon-button.is-recording { color:#ffb0b7; background:#b3425633; }
++.composer-icon-button.is-recording::after { content:""; width:4px; height:4px; background:currentColor; border-radius:50%; position:absolute; margin:20px 0 0 20px; }
++.astra-send-message { flex-shrink:0; display:flex; align-items:center; justify-content:center; width:29px; min-height:29px; height:29px; padding:0; border:0; border-radius:9px; background:#b1a2e5; color:#202034; cursor:pointer; transition:background .15s; }
++.astra-send-message svg { width:18px; height:18px; stroke-width:2.3; }
++.astra-send-message:not(:disabled):hover { background:#c8baf8; }
++.astra-send-message:disabled { background:#46465e; color:#85839a; cursor:default; }
++.composer-keyboard-hint { display:flex; justify-content:space-between; gap:8px; font-size:9px; color:#606d84; line-height:1.45; }
++.composer-notice { padding:5px 8px; font-size:11px; line-height:1.5; color:#c9bded; background:#8572ac12; border-radius:6px; max-height:42px; overflow:auto; }
++.composer-notice.is-error { color:#efb3be; background:#8d384018; }
++@media (max-width:560px) {
++  .composer-body { padding:9px 10px; }
++  .composer-references { margin-left:0; }
++  .composer-state-row { flex-wrap:wrap; }
++  .composer-keyboard-hint>span:last-child { display:none; }
++}
++@media (prefers-reduced-motion:reduce) {
++  .astra-composer,.astra-composer *, .composer-voice i::after { transition:none!important; }
++}
+diff --git a/src/renderer/src/components/footer/footer-styles.tsx b/src/renderer/src/components/footer/footer-styles.tsx
+index 49769a1..15a6f6b 100644
+--- a/src/renderer/src/components/footer/footer-styles.tsx
++++ b/src/renderer/src/components/footer/footer-styles.tsx
+@@ -19,14 +19,14 @@ export const footerStyles: {
+ } = {
+   footer: {
+     container: (isCollapsed) => ({
+-      bg: isCollapsed ? 'transparent' : 'gray.800',
+-      borderTopRadius: isCollapsed ? 'none' : 'lg',
++      bg: isCollapsed ? 'transparent' : '#171b29',
++      borderTopRadius: 'none',
+       transform: isCollapsed ? 'translateY(calc(100% - 24px))' : 'translateY(0)',
+-      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
++      transition: 'transform 0.2s ease',
+       height: '100%',
+       position: 'relative',
+-      overflow: isCollapsed ? 'visible' : 'hidden',
+-      pb: '4',
++      overflow: isCollapsed ? 'visible' : 'auto',
++      pb: 0,
+     }),
+     toggleButton: {
+       height: '24px',
+@@ -85,19 +85,21 @@ export const footerStyles: {
+   },
+   aiIndicator: {
+     container: {
+-      bg: '#7C5CFF',
+-      color: 'white',
+-      width: '110px',
+-      height: '30px',
+-      borderRadius: '12px',
++      bg: 'transparent',
++      color: '#8d96ad',
++      width: 'auto',
++      maxWidth: '170px',
++      minWidth: 0,
++      flexShrink: 1,
++      height: '22px',
++      borderRadius: 0,
+       display: 'flex',
+       alignItems: 'center',
+       justifyContent: 'center',
+-      boxShadow: '0 2px 6px rgba(0,0,0,0.1)',
+       overflow: 'hidden',
+     },
+     text: {
+-      fontSize: '12px',
++      fontSize: '10px',
+       whiteSpace: 'nowrap',
+       overflow: 'hidden',
+       textOverflow: 'ellipsis',
 diff --git a/src/renderer/src/components/footer/footer.tsx b/src/renderer/src/components/footer/footer.tsx
-index 7c05861..9d4c33c 100644
+index 7c05861..07d4742 100644
 --- a/src/renderer/src/components/footer/footer.tsx
 +++ b/src/renderer/src/components/footer/footer.tsx
-@@ -2,15 +2,22 @@
- import {
-   Box, Textarea, IconButton, HStack,
- } from '@chakra-ui/react';
+@@ -1,16 +1,19 @@
+ /* eslint-disable react/require-default-props */
+-import {
+-  Box, Textarea, IconButton, HStack,
+-} from '@chakra-ui/react';
 -import { BsMicFill, BsMicMuteFill, BsPaperclip } from 'react-icons/bs';
-+import { BsMicFill, BsMicMuteFill } from 'react-icons/bs';
- import { IoHandRightSharp } from 'react-icons/io5';
- import { FiChevronDown } from 'react-icons/fi';
+-import { IoHandRightSharp } from 'react-icons/io5';
+-import { FiChevronDown } from 'react-icons/fi';
 -import { memo } from 'react';
-+import { memo, useEffect, useState } from 'react';
++import { Box, Textarea } from '@chakra-ui/react';
++import { FiChevronDown, FiMic, FiSquare, FiArrowUp, FiVolume2, FiVolumeX, FiBookOpen } from 'react-icons/fi';
++import { memo, useEffect, useRef, useState } from 'react';
 +import { toaster } from '@/components/ui/toaster';
 +import { setVoiceOutputEnabled, voiceOutputEnabled } from '@/utils/voice-output';
  import { useTranslation } from 'react-i18next';
- import { InputGroup } from '@/components/ui/input-group';
+-import { InputGroup } from '@/components/ui/input-group';
  import { footerStyles } from './footer-styles';
  import AIStateIndicator from './ai-state-indicator';
  import { useFooter } from '@/hooks/footer/use-footer';
@@ -21999,31 +22616,76 @@ index 7c05861..9d4c33c 100644
 +import MemoryReferences from './memory-references';
 +import SessionControls from './session-controls';
 +import {useSessionMemory} from '@/hooks/utils/use-session-memory';
++import './composer.css';
  
  // Type definitions
  interface FooterProps {
-@@ -56,6 +63,8 @@ ToggleButton.displayName = 'ToggleButton';
+@@ -39,38 +42,42 @@ interface MessageInputProps {
+ 
+ // Reusable components
+ const ToggleButton = memo(({ isCollapsed, onToggle }: ToggleButtonProps) => (
+-  <Box
+-    {...footerStyles.footer.toggleButton}
++  <button
++    className="composer-collapse"
++    type="button"
++    aria-label={isCollapsed ? '展开输入区' : '收起输入区'}
+     onClick={onToggle}
+-    color="whiteAlpha.500"
+     style={{
+       transform: isCollapsed ? 'rotate(180deg)' : 'rotate(0deg)',
+     }}
+   >
+     <FiChevronDown />
+-  </Box>
++  </button>
+ ));
+ 
+ ToggleButton.displayName = 'ToggleButton';
+ 
  const ActionButtons = memo(({ micOn, onMicToggle, onInterrupt }: ActionButtonsProps) => (
-   <HStack gap={2}>
-     <IconButton
+-  <HStack gap={2}>
+-    <IconButton
+-      bg={micOn ? 'green.500' : 'red.500'}
+-      {...footerStyles.footer.actionButton}
++  <div className="composer-actions">
++    <button
++      className={`composer-icon-button ${micOn ? 'is-recording' : ''}`}
++      type="button"
 +      aria-label={micOn ? '停止录音' : '开始本次录音'}
 +      title={micOn ? '麦克风正在录音，点击停止' : '麦克风关闭，点击后请求本次录音'}
-       bg={micOn ? 'green.500' : 'red.500'}
-       {...footerStyles.footer.actionButton}
        onClick={onMicToggle}
-@@ -63,7 +72,7 @@ const ActionButtons = memo(({ micOn, onMicToggle, onInterrupt }: ActionButtonsPr
-       {micOn ? <BsMicFill /> : <BsMicMuteFill />}
-     </IconButton>
-     <IconButton
+     >
+-      {micOn ? <BsMicFill /> : <BsMicMuteFill />}
+-    </IconButton>
+-    <IconButton
 -      aria-label="Raise hand"
-+      aria-label="停止生成和语音"
-       bg="yellow.500"
-       {...footerStyles.footer.actionButton}
+-      bg="yellow.500"
+-      {...footerStyles.footer.actionButton}
++      <FiMic />
++    </button>
++    <button
++      className="composer-icon-button composer-stop"
++      type="button"
++      aria-label="停止生成、语音和本机命令"
++      title="停止生成、语音和本机命令"
        onClick={onInterrupt}
-@@ -87,13 +96,6 @@ const MessageInput = memo(({
+     >
+-      <IoHandRightSharp size="24" />
+-    </IconButton>
+-  </HStack>
++      <FiSquare />
++    </button>
++  </div>
+ ));
+ 
+ ActionButtons.displayName = 'ActionButtons';
+@@ -85,26 +92,16 @@ const MessageInput = memo(({
+   const { t } = useTranslation();
+ 
    return (
-     <InputGroup flex={1}>
-       <Box position="relative" width="100%">
+-    <InputGroup flex={1}>
+-      <Box position="relative" width="100%">
 -        <IconButton
 -          aria-label="Attach file"
 -          variant="ghost"
@@ -22032,12 +22694,44 @@ index 7c05861..9d4c33c 100644
 -          <BsPaperclip size="24" />
 -        </IconButton>
          <Textarea
++          className="composer-input"
++          aria-label="消息输入框"
            value={value}
            onChange={onChange}
-@@ -112,12 +114,41 @@ MessageInput.displayName = 'MessageInput';
+           onKeyDown={onKeyDown}
+           onCompositionStart={onCompositionStart}
+           onCompositionEnd={onCompositionEnd}
+           placeholder={t('footer.typeYourMessage')}
+-          {...footerStyles.footer.input}
+         />
+-      </Box>
+-    </InputGroup>
+   );
+ });
+ 
+@@ -112,43 +109,94 @@ MessageInput.displayName = 'MessageInput';
  
  // Main component
  function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
++  const bodyRef = useRef<HTMLDivElement>(null);
++  useEffect(() => {
++    const body = bodyRef.current;
++    if (!body) return;
++    const measure = () => {
++      // Keep the reading area aligned with the actual composer, including errors
++      // and wrapped controls. A collapsed pet must not erase the last size.
++      const height = body.getBoundingClientRect().height;
++      if (height <= 0) return;
++      // Include the composer's 1px border plus fractional-pixel rounding so an
++      // otherwise fitting footer cannot create a one-pixel overflow scrollbar.
++      document.documentElement.style.setProperty('--astra-composer-height', `${Math.ceil(Math.max(height, body.scrollHeight)) + 2}px`);
++    };
++    measure();
++    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
++    observer?.observe(body);
++    window.addEventListener('resize', measure);
++    return () => { observer?.disconnect(); window.removeEventListener('resize', measure); };
++  }, []);
 +  const generation=useGenerationSession();const sessionMemory=useSessionMemory();
 +  const [voiceEnabled, setVoiceEnabled] = useState(voiceOutputEnabled());
 +  useEffect(() => {
@@ -22076,30 +22770,58 @@ index 7c05861..9d4c33c 100644
      handleInterrupt,
      handleMicToggle,
      micOn,
-@@ -128,6 +159,15 @@ function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
+   } = useFooter();
+ 
+   return (
+-    <Box {...footerStyles.footer.container(isCollapsed)}>
++    <Box className="astra-composer" {...footerStyles.footer.container(isCollapsed)}>
        <ToggleButton isCollapsed={isCollapsed} onToggle={onToggle} />
  
-       <Box pt="0" px="4">
-+        <button role="switch" aria-label="本地语音回复" aria-checked={voiceEnabled} disabled={voiceBusy} style={{fontSize:14,fontWeight:650,minHeight:34,padding:'5px 12px',marginBottom:6,borderRadius:8,border:`1px solid ${voiceEnabled ? '#72d8b4' : '#7a8ca6'}`,background:voiceEnabled ? '#215548' : '#25344b',color:'#f3f6fc'}} onClick={() => void toggleVoice()}>{voiceBusy ? '正在确认核心设置…' : voiceEnabled ? '🔊 语音回复已开启' : '🔇 语音回复已关闭'}</button>
-+        {voiceError && <Box role="alert" fontSize="12px" color="#ffbdc5">{voiceError}</Box>}
-+        <Box display="inline-flex" flexWrap="wrap" gap="8px" alignItems="center" ml="8px">
-+          <label>本次发送 <select aria-label="本次生成模式" value={generation.selection} disabled={generationSession.isBusy()} onChange={(e) => {try{generationSession.select(e.target.value as GenerationMode);}catch{toaster.create({title:'此模式当前不可用',type:'error'});}}} style={{background:'#25344b',color:'#f3f6fc',padding:6,borderRadius:6}}><option value="normal">普通</option><option value="deep" disabled={!generation.features.enabled || !generation.features.thinking_enabled}>深入 · 仅本轮</option></select></label>
-+          <button disabled={!window.astra} title={window.astra ? '打开可信记忆管理与摘要预览' : '完整记忆中心请使用Electron普通窗口'} onClick={() => window.dispatchEvent(new Event('astra-open-memory'))} style={{background:'#25344b',padding:6,borderRadius:6,opacity:window.astra ? 1 : .6}}>{window.astra ? '记忆管理' : '记忆管理请用桌面版'}</button>
-+          <MemoryReferences />
-+        </Box>
-+        <SessionControls />
-+        {generation.notice && <Box role="status" fontSize="12px">{generation.notice}</Box>}
-         <HStack width="100%" gap={4}>
-           <Box>
-             <Box mb="1.5">
-@@ -147,6 +187,7 @@ function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
+-      <Box pt="0" px="4">
+-        <HStack width="100%" gap={4}>
+-          <Box>
+-            <Box mb="1.5">
+-              <AIStateIndicator />
+-            </Box>
+-            <ActionButtons
+-              micOn={micOn}
+-              onMicToggle={handleMicToggle}
+-              onInterrupt={handleInterrupt}
+-            />
+-          </Box>
+-
+-          <MessageInput
++      <div ref={bodyRef} className="composer-body">
++        <div className="composer-toolbar">
++          <button className={`composer-voice ${voiceEnabled ? 'is-enabled' : ''}`} role="switch" aria-label="本地语音回复" aria-checked={voiceEnabled} disabled={voiceBusy} title="点击切换本地语音回复" onClick={() => void toggleVoice()}>{voiceEnabled ? <FiVolume2 /> : <FiVolumeX />}<span>{voiceBusy ? '正在确认…' : voiceEnabled ? '语音已开启' : '语音已关闭'}</span><i aria-hidden="true" /></button>
++          <label className="composer-mode"><span>本次</span><select aria-label="本次生成模式" value={generation.selection} disabled={generationSession.isBusy()} onChange={(e) => {try{generationSession.select(e.target.value as GenerationMode);}catch{toaster.create({title:'此模式当前不可用',type:'error'});}}}><option value="normal">普通</option><option value="deep" disabled={!generation.features.enabled || !generation.features.thinking_enabled}>深入 · 仅本轮</option></select></label>
++          <button className="composer-memory" disabled={!window.astra} title={window.astra ? '打开可信记忆管理与摘要预览' : '完整记忆中心请使用Electron桌面版'} onClick={() => window.dispatchEvent(new Event('astra-open-memory'))}><FiBookOpen /><span>记忆</span></button>
++          <span className="composer-references"><MemoryReferences /></span>
++        </div>
++        <div className="composer-state-row"><SessionControls /><AIStateIndicator /></div>
++        {voiceError && <div className="composer-notice is-error" role="alert">{voiceError}</div>}
++        {generation.notice && <div className="composer-notice" role="status">{generation.notice}</div>}
++        <div className="composer-message-row">
++          <div className="composer-input-wrap"><MessageInput
+             value={inputValue}
+             onChange={handleInputChange}
+             onKeyDown={handleKeyPress}
              onCompositionStart={handleCompositionStart}
              onCompositionEnd={handleCompositionEnd}
-           />
-+          <button className="astra-send-message" aria-label="发送消息" disabled={!inputValue.trim() || generationSession.isBusy() || sessionMemory.blocked} onClick={() => void handleSend()}>发送</button>
-         </HStack>
-       </Box>
+-          />
+-        </HStack>
+-      </Box>
++          /><div className="composer-input-actions"><ActionButtons
++              micOn={micOn}
++              onMicToggle={handleMicToggle}
++              onInterrupt={handleInterrupt}
++            /><button className="astra-send-message" aria-label="发送消息" title="发送消息" disabled={!inputValue.trim() || generationSession.isBusy() || sessionMemory.blocked} onClick={() => void handleSend()}><FiArrowUp /></button></div></div>
++        </div>
++        <div className="composer-keyboard-hint"><span>{micOn ? '正在录音 · 再次点击麦克风结束并发送' : 'Enter 发送 · Shift + Enter 换行'}</span><span>Astra 的回答可能有误</span></div>
++      </div>
      </Box>
+   );
+ }
 diff --git a/src/renderer/src/components/footer/memory-references.tsx b/src/renderer/src/components/footer/memory-references.tsx
 new file mode 100644
 index 0000000..4b9b068
@@ -22236,7 +22958,7 @@ index ae67d9e..c67589f 100644
 -
 -export default BottomTab
 diff --git a/src/renderer/src/components/sidebar/chat-history-panel.tsx b/src/renderer/src/components/sidebar/chat-history-panel.tsx
-index 89e7035..26c02a2 100644
+index 89e7035..0575d3b 100644
 --- a/src/renderer/src/components/sidebar/chat-history-panel.tsx
 +++ b/src/renderer/src/components/sidebar/chat-history-panel.tsx
 @@ -5,7 +5,6 @@
@@ -22247,7 +22969,66 @@ index 89e7035..26c02a2 100644
  import { Box, Spinner, Flex, Text, Icon } from '@chakra-ui/react';
  import { sidebarStyles, chatPanelStyles } from './sidebar-styles';
  import { MainContainer, ChatContainer, MessageList as ChatMessageList, Message as ChatMessage, Avatar as ChatAvatar } from '@chatscope/chat-ui-kit-react';
-@@ -100,7 +99,8 @@ function ChatHistoryPanel(): JSX.Element {
+@@ -15,15 +14,14 @@ import { Global } from '@emotion/react';
+ import { useConfig } from '@/context/character-config-context';
+ import { useWebSocket } from '@/context/websocket-context';
+ import { FaTools, FaCheck, FaTimes } from 'react-icons/fa';
+-import { useTranslation } from 'react-i18next';
++import { FiStar } from 'react-icons/fi';
+ 
+ // Main component
+ function ChatHistoryPanel(): JSX.Element {
+-  const { t } = useTranslation();
+   const { messages } = useChatHistory(); // Get messages directly from context
+   const { confName } = useConfig();
+   const { baseUrl } = useWebSocket();
+-  const userName = "Me";
++  const userName = "你";
+ 
+   const validMessages = messages.filter((msg) => msg.content || // Keep messages with content
+      (msg.type === 'tool_call_status' && msg.status === 'running') || // Keep running tools
+@@ -35,23 +33,20 @@ function ChatHistoryPanel(): JSX.Element {
+     <Box
+       h="full"
+       overflow="hidden"
+-      bg="gray.900"
++      bg="transparent"
++      className="astra-chat-history"
+     >
+       <Global styles={chatPanelStyles} />
+       <MainContainer>
+         <ChatContainer>
+           <ChatMessageList>
+             {validMessages.length === 0 ? (
+-              <Box
+-                display="flex"
+-                alignItems="center"
+-                justifyContent="center"
+-                height="100%"
+-                color="whiteAlpha.500"
+-                fontSize="sm"
+-              >
+-                {t('sidebar.noMessages')}
+-              </Box>
++              <div className="astra-chat-empty">
++                <span className="astra-empty-symbol" aria-hidden="true"><FiStar /></span>
++                <strong>Astra 在这里</strong>
++                <p>输入消息，或点击麦克风开始交流。</p>
++                <small>记忆与操作权限，始终由你决定。</small>
++              </div>
+             ) : (
+               validMessages.map((msg) => {
+                 // Check if it's a tool call message
+@@ -69,7 +64,7 @@ function ChatHistoryPanel(): JSX.Element {
+                       />
+                       <Text {...sidebarStyles.toolCallIndicator.text}>
+                         {/* {msg.tool_name}: {msg.status === 'running' ? 'Running...' : msg.content} */}
+-                        {msg.status === "running" ? `${msg.name} is using tool ${msg.tool_name}` : `${msg.name} used tool ${msg.tool_name}`}
++                        {msg.status === "running" ? `正在调用工具：${msg.tool_name}` : msg.status === "error" ? `工具调用失败：${msg.tool_name}` : `工具已返回：${msg.tool_name}（操作结果以回执为准）`}
+                       </Text>
+                       {/* Show spinner if running, checkmark if completed, maybe error icon? */}
+                       {msg.status === "running" && (
+@@ -100,7 +95,8 @@ function ChatHistoryPanel(): JSX.Element {
                    <ChatMessage
                      key={msg.id}
                      model={{
@@ -22257,7 +23038,7 @@ index 89e7035..26c02a2 100644
                        sentTime: msg.timestamp,
                        sender: msg.role === 'ai'
                          ? (msg.name || confName || 'AI')
-@@ -121,7 +121,8 @@ function ChatHistoryPanel(): JSX.Element {
+@@ -121,7 +117,8 @@ function ChatHistoryPanel(): JSX.Element {
                              onError={(e) => {
                                const target = e.target as HTMLImageElement;
                                const fallbackName = msg.name || confName || 'A';
@@ -22267,6 +23048,184 @@ index 89e7035..26c02a2 100644
                              }}
                            />
                          ) : (
+diff --git a/src/renderer/src/components/sidebar/sidebar-styles.tsx b/src/renderer/src/components/sidebar/sidebar-styles.tsx
+index 8631d1b..c6d3a23 100644
+--- a/src/renderer/src/components/sidebar/sidebar-styles.tsx
++++ b/src/renderer/src/components/sidebar/sidebar-styles.tsx
+@@ -444,14 +444,14 @@ export const sidebarStyles = {
+   // Add styles for the Tool Call Indicator
+   toolCallIndicator: {
+     container: {
+-      pl: '44px', // Indent to align with message content (avatar width + gap)
+-      my: '1', // Reduced vertical margin (e.g., 4px if theme space 1 = 4px)
++      pl: '34px',
++      my: '1',
+       gap: 2,
+       width: '100%',
+       minHeight: '24px', // Ensure minimum height
+       display: 'flex', // Ensure display is flex
+       alignItems: 'center', // Keep vertical alignment
+-      justifyContent: 'center', // Center items horizontally
++      justifyContent: 'flex-start',
+     },
+     icon: {
+       color: 'blue.300',
+@@ -460,7 +460,7 @@ export const sidebarStyles = {
+     text: {
+       fontSize: 'xs',
+       color: 'whiteAlpha.700',
+-      fontStyle: 'italic',
++      lineHeight: '1.5',
+     },
+     spinner: {
+       size: 'xs',
+@@ -468,7 +468,7 @@ export const sidebarStyles = {
+       ml: 0,
+     },
+     completedIcon: {
+-      color: 'green.300',
++      color: '#94a6bd',
+       boxSize: '14px',
+       ml: 0,
+     },
+@@ -481,81 +481,85 @@ export const sidebarStyles = {
+ };
+ 
+ export const chatPanelStyles = css`
++  .astra-chat-history { font-family:system-ui,"Noto Sans CJK SC","Noto Color Emoji",sans-serif; }
+   .cs-message-list {
+-    background: var(--chakra-colors-gray-900) !important;
+-    padding: var(--chakra-space-4);
++    background: transparent !important;
++    padding: 14px 17px 18px !important;
+   }
+-  
++  .cs-message-list__scroll-wrapper { padding:0!important; }
++  .cs-message-list__scroll-wrapper::-webkit-scrollbar { width:4px; }
++  .cs-message-list__scroll-wrapper::-webkit-scrollbar-thumb { background:#72809740; border-radius:4px; }
+   .cs-message {
+-    margin: 12px 0;
+-    // padding-top: 20px !important;
++    margin: 17px 0!important;
+   }
+-
+   .cs-message__content {
+-    background-color: var(--chakra-colors-gray-700) !important;
+-    border-radius: var(--chakra-radii-md);
+-    padding: 8px !important;
+-    color: var(--chakra-colors-white) !important;
+-    font-size: 0.95rem !important;
+-    line-height: 1.5 !important;
+-    margin-top: 4px !important;
++    background:transparent!important;
++    border:0!important;
++    border-radius:11px!important;
++    padding:2px 1px!important;
++    color:#d8ddec!important;
++    font-size:13px!important;
++    line-height:1.85!important;
++    margin-top:0!important;
++    overflow-wrap:anywhere;
+   }
+-
+   .cs-message__text {
+-    padding: 8px 0 !important;
++    padding:0!important;
++    white-space:pre-wrap;
+   }
+-
+   .cs-message--outgoing .cs-message__content {
+-    background-color: var(--chakra-colors-gray-600) !important;
++    background:#8473ab22!important;
++    padding:9px 13px!important;
++    color:#e5dff5!important;
++    border:1px solid #b69ad31a!important;
++    border-radius:13px 13px 4px 13px!important;
+   }
+-
+   .cs-chat-container {
+-    background: transparent !important;
+-    border: 1px solid var(--chakra-colors-whiteAlpha-200);
+-    border-radius: var(--chakra-radii-lg);
+-    padding: var(--chakra-space-2);
++    background:transparent!important;
++    border:0!important;
++    border-radius:0!important;
++    padding:0!important;
+   }
+-
+   .cs-main-container {
+-    border: none !important;
+-    background: transparent !important;
+-    width: calc(100% - 24px) !important;
+-    margin-left: 0 !important;
++    border:none!important;
++    background:transparent!important;
++    width:100%!important;
++    margin:0!important;
+   }
+-
+   .cs-message__sender {
+-    position: absolute !important;
+-    top: 0 !important;
+-    left: 36px !important;
+-    font-size: 0.875rem !important;
+-    font-weight: 600 !important;
+-    color: var(--chakra-colors-whiteAlpha-900) !important;
++    font-size:10px!important;
++    font-weight:500!important;
++    color:#8c99b2!important;
+   }
+-
+   .cs-message__content-wrapper {
+-    max-width: 80%;
+-    margin: 0 8px;
++    max-width:calc(100% - 38px)!important;
++    margin:0 8px!important;
++    min-width:0;
+   }
+-
+   .cs-avatar {
+-    background-color: var(--chakra-colors-blue-500) !important;
+-    color: white !important;
+-    width: 28px !important;
+-    height: 28px !important;
+-    font-size: 14px !important;
+-    display: flex !important;
+-    align-items: center !important;
+-    justify-content: center !important;
+-    border-radius: 50% !important;
++    background:#6c5a913b!important;
++    color:#cfbcf2!important;
++    width:25px!important;
++    height:25px!important;
++    min-width:25px;
++    font-size:11px!important;
++    display:flex!important;
++    align-items:center!important;
++    justify-content:center!important;
++    border-radius:9px!important;
++    margin-top:3px!important;
+   }
+-
+-  .cs-message--outgoing .cs-avatar {
+-    background-color: var(--chakra-colors-green-500) !important;
+-  }
+-
++  .cs-message--outgoing .cs-avatar { display:none!important; }
++  .cs-message--outgoing .cs-message__content-wrapper { margin-right:0!important; }
+   .cs-message__header {
+     display: block !important;
+     visibility: visible !important;
+     opacity: 1 !important;
+   }
++  .astra-chat-empty { height:100%; min-height:170px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; }
++  .astra-empty-symbol { display:flex; align-items:center; justify-content:center; width:48px; height:48px; margin-bottom:17px; color:#b8a3e2; border-radius:17px; border:1px solid #a187ce20; background:radial-gradient(circle at 35% 20%,#8a6fb329,#5b6b9020); }
++  .astra-empty-symbol svg { width:23px; height:23px; stroke-width:1.35; }
++  .astra-chat-empty strong { color:#b8bfd1; font-size:16px; font-weight:500; letter-spacing:.3px; }
++  .astra-chat-empty p { margin:9px 0 0; font-size:12px; line-height:1.7; color:#7e8aa1; }
++  .astra-chat-empty small { margin-top:23px; font-size:10px; line-height:1.6; color:#596780; }
+ `;
 diff --git a/src/renderer/src/context/camera-context.tsx b/src/renderer/src/context/camera-context.tsx
 index 28c0f96..b228a50 100644
 --- a/src/renderer/src/context/camera-context.tsx
@@ -23405,8 +24364,56 @@ index 727b292..66ca9f7 100644
 +  interface Window { astra?: AstraAPI; api?: LegacyAPI; electron?: { process: { platform: string } }; }
  }
 +export {};
+diff --git a/src/renderer/src/hooks/canvas/use-character-behavior.ts b/src/renderer/src/hooks/canvas/use-character-behavior.ts
+new file mode 100644
+index 0000000..783fb96
+--- /dev/null
++++ b/src/renderer/src/hooks/canvas/use-character-behavior.ts
+@@ -0,0 +1,42 @@
++import { useEffect } from 'react';
++import { useAiState } from '@/context/ai-state-context';
++import { useVAD } from '@/context/vad-context';
++import { useGenerationSession } from '@/hooks/utils/use-generation-session';
++import { companionMotionRuntime, characterActivity } from '../../../WebSDK/src/companionmotion';
++import { characterMotionPreferences } from '@/utils/character-motion';
++
++/** Passive metadata only; this hook never starts audio, AI requests or tools. */
++export function useCharacterBehavior(): void {
++  const { aiState } = useAiState();
++  const { micOn } = useVAD();
++  const generation = useGenerationSession();
++  useEffect(() => {
++    const state = generation.active;
++    const phase = state && !state.stopping ? state.state : '';
++    const update = () => {
++      const playing = document.documentElement.getAttribute('data-astra-audio-stage') === 'playing'
++        && document.documentElement.getAttribute('data-astra-audio-enabled') === 'true';
++      const activity = characterActivity({ recording: micOn || aiState === 'listening', audioPlaying: playing,
++        phase, stopping: state?.stopping, interrupted: aiState === 'interrupted' });
++      companionMotionRuntime.update({ activity });
++    };
++    update();
++    const observer = new MutationObserver(update);
++    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-astra-audio-stage', 'data-astra-audio-enabled'] });
++    return () => observer.disconnect();
++  }, [aiState, micOn, generation.active]);
++  useEffect(() => {
++    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
++    const reduce = () => characterMotionPreferences.setReducedMotion(media.matches);
++    reduce(); media.addEventListener('change', reduce);
++    const focus = (event: Event) => {
++      const value = (event as CustomEvent).detail;
++      if (value === 'work' || value === 'rest' || value === 'off') companionMotionRuntime.update({ focus: value });
++    };
++    const stop = () => companionMotionRuntime.update({ activity: 'idle' });
++    window.addEventListener('astra-focus', focus);
++    window.addEventListener('astra-stop-audio', stop);
++    window.addEventListener('astra-backend-offline', stop);
++    return () => { media.removeEventListener('change', reduce); window.removeEventListener('astra-focus', focus); window.removeEventListener('astra-stop-audio', stop); window.removeEventListener('astra-backend-offline', stop); };
++  }, []);
++}
 diff --git a/src/renderer/src/hooks/canvas/use-live2d-model.ts b/src/renderer/src/hooks/canvas/use-live2d-model.ts
-index 8d82060..2465e32 100644
+index 8d82060..5558293 100644
 --- a/src/renderer/src/hooks/canvas/use-live2d-model.ts
 +++ b/src/renderer/src/hooks/canvas/use-live2d-model.ts
 @@ -25,6 +25,49 @@ interface Position {
@@ -23499,7 +24506,7 @@ index 8d82060..2465e32 100644
      const rect = canvas.getBoundingClientRect();
      const x = e.clientX - rect.left; // Screen X relative to canvas
      const y = e.clientY - rect.top; // Screen Y relative to canvas
-@@ -239,9 +297,28 @@ export const useLive2DModel = ({
+@@ -239,9 +297,38 @@ export const useLive2DModel = ({
          modelStartPos.current = { x: matrix[12], y: matrix[13] };
        }
      }
@@ -23507,6 +24514,15 @@ index 8d82060..2465e32 100644
 +  }, [canvasRef, modelInfo, isPet]);
  
    const handleMouseMove = useCallback((e: React.MouseEvent) => {
++    const hoveredModel = (window as any).getLAppAdapter?.()?.getModel?.();
++    const hoveredCanvas = canvasRef.current;
++    if (hoveredCanvas && !isDragging && !petGestureRef.current.active && !isPotentialTapRef.current) {
++      const rect = hoveredCanvas.getBoundingClientRect();
++      if (rect.width && rect.height) hoveredModel?.setCompanionPointer?.(
++        (e.clientX - rect.left) / rect.width * 2 - 1,
++        1 - (e.clientY - rect.top) / rect.height * 2,
++      );
++    }
 +    if (isPet) {
 +      const gesture = petGestureRef.current;
 +      if (!gesture.active) return;
@@ -23519,6 +24535,7 @@ index 8d82060..2465e32 100644
 +      const distance = Math.hypot(e.screenX - gesture.startX, e.screenY - gesture.startY);
 +      if (!gesture.moved && distance < DRAG_DISTANCE_THRESHOLD_PX) return;
 +      gesture.moved = true;
++      hoveredModel?.clearCompanionPointer?.();
 +      setIsDragging(true);
 +      const dx = e.screenX - gesture.lastX;
 +      const dy = e.screenY - gesture.lastY;
@@ -23529,7 +24546,7 @@ index 8d82060..2465e32 100644
      const adapter = (window as any).getLAppAdapter?.();
      const view = LAppDelegate.getInstance().getView();
      const model = adapter?.getModel();
-@@ -311,29 +388,19 @@ export const useLive2DModel = ({
+@@ -311,29 +398,22 @@ export const useLive2DModel = ({
      }
      // --- End Continue Drag Logic ---
  
@@ -23546,17 +24563,12 @@ index 8d82060..2465e32 100644
 -      const modelY = view._deviceToScreen.transformY(scaledY);
 -
 -      const currentHitState = model.anyhitTest(modelX, modelY) !== null || model.isHitOnModel(modelX, modelY);
--
++  }, [isPet, isDragging, canvasRef]);
+ 
 -      if (currentHitState !== isHoveringModelRef.current) {
 -        isHoveringModelRef.current = currentHitState;
 -        electronApi.ipcRenderer.send('update-component-hover', 'live2d-model', currentHitState);
--      }
--    }
--    // --- End Pet Hover Logic ---
--  }, [isPet, isDragging, electronApi, canvasRef]);
-+  }, [isPet, isDragging, canvasRef]);
- 
-   const handleMouseUp = useCallback((e: React.MouseEvent) => {
++  const handleMouseUp = useCallback((e: React.MouseEvent) => {
 +    if (isPet) {
 +      const gesture = petGestureRef.current;
 +      // Only a press that started on the model can open chat. A drag never
@@ -23564,13 +24576,20 @@ index 8d82060..2465e32 100644
 +      const openChat = e.button === 0 && gesture.active && !gesture.moved && Math.hypot(e.screenX - gesture.startX, e.screenY - gesture.startY) < DRAG_DISTANCE_THRESHOLD_PX;
 +      gesture.active = false;
 +      setIsDragging(false);
-+      if (openChat) void window.astra?.setPetChatOpen(true);
++      if (openChat) {
++        (window as any).getLAppAdapter?.()?.getModel?.()?.reactToCompanionTap?.();
++        void window.astra?.setPetChatOpen(true);
+       }
 +      return;
-+    }
+     }
+-    // --- End Pet Hover Logic ---
+-  }, [isPet, isDragging, electronApi, canvasRef]);
+-
+-  const handleMouseUp = useCallback((e: React.MouseEvent) => {
      const adapter = (window as any).getLAppAdapter?.();
      const model = adapter?.getModel();
      const view = LAppDelegate.getInstance().getView();
-@@ -382,9 +449,18 @@ export const useLive2DModel = ({
+@@ -382,9 +462,19 @@ export const useLive2DModel = ({
  
      // Reset potential tap flag regardless of outcome
      isPotentialTapRef.current = false;
@@ -23578,6 +24597,7 @@ index 8d82060..2465e32 100644
 +  }, [isPet, isDragging, canvasRef, modelInfo]);
  
    const handleMouseLeave = useCallback(() => {
++    (window as any).getLAppAdapter?.()?.getModel?.()?.clearCompanionPointer?.();
 +    if (isPet) {
 +      // Focus/enter/leave transitions can occur during a normal click. Only a
 +      // real drag leaving the surface is cancelled; mouseup owns click state.
@@ -23590,7 +24610,7 @@ index 8d82060..2465e32 100644
      if (isDragging) {
        // If dragging and mouse leaves, treat it like a mouse up to end drag
        handleMouseUp({} as React.MouseEvent); // Pass a dummy event or adjust handleMouseUp signature
-@@ -393,18 +469,7 @@ export const useLive2DModel = ({
+@@ -393,18 +483,7 @@ export const useLive2DModel = ({
      if (isPotentialTapRef.current) {
        isPotentialTapRef.current = false;
      }
@@ -24181,6 +25201,15 @@ index 602097d..9f07552 100644
 +  const addAudioTask = async (options: AudioTaskOptions) => { if (state.current.aiState !== 'interrupted') audioTaskQueue.addTask(() => handleAudioPlayback(options)); };
 +  return { addAudioTask, appendResponse, stopCurrentAudioAndLipSync };
  };
+diff --git a/src/renderer/src/hooks/utils/use-character-motion.ts b/src/renderer/src/hooks/utils/use-character-motion.ts
+new file mode 100644
+index 0000000..42ef42c
+--- /dev/null
++++ b/src/renderer/src/hooks/utils/use-character-motion.ts
+@@ -0,0 +1,3 @@
++import { useSyncExternalStore } from 'react';
++import { characterMotionPreferences } from '@/utils/character-motion';
++export const useCharacterMotion = () => useSyncExternalStore(characterMotionPreferences.subscribe, characterMotionPreferences.getSnapshot);
 diff --git a/src/renderer/src/hooks/utils/use-generation-session.ts b/src/renderer/src/hooks/utils/use-generation-session.ts
 new file mode 100644
 index 0000000..ba33e5f
@@ -24482,65 +25511,111 @@ index ed32563..b0d1c40 100644
      position: 'relative',
 diff --git a/src/renderer/src/pet.css b/src/renderer/src/pet.css
 new file mode 100644
-index 0000000..5ed7690
+index 0000000..0c49a6c
 --- /dev/null
 +++ b/src/renderer/src/pet.css
-@@ -0,0 +1,34 @@
+@@ -0,0 +1,68 @@
 +html, body, #root { width:100%; height:100%; margin:0; overflow:hidden; }
 +body[data-mode="pet"] { background:transparent !important; }
 +button { -webkit-app-region:no-drag; }
-+.pet-chat { position:fixed; left:12px; top:12px; bottom:12px; width:calc(100% - 344px); display:flex; flex-direction:column; overflow:hidden; border:1px solid #5d65846b; border-radius:20px; color:#eef1fa; background:#151b2afa; box-shadow:0 10px 36px #0005; z-index:20; font-family:system-ui,"Noto Sans CJK SC",sans-serif; }
++.pet-chat {
++  --composer-height:var(--astra-composer-height,198px);
++  position:fixed; left:12px; top:12px; bottom:12px; width:calc(100% - 344px);
++  display:flex; flex-direction:column; overflow:hidden; z-index:20;
++  border:1px solid #7e87a52b; border-radius:18px; color:#e8eaf3;
++  background:linear-gradient(155deg,#1b2030,#151923 70%); box-shadow:0 10px 34px #0005;
++  font-family:system-ui,"Noto Sans CJK SC",sans-serif;
++}
 +.pet-chat[hidden] { display:none; }
-+.pet-chat-header { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:16px; background:linear-gradient(115deg,#2d2d48,#202c42); }
-+.pet-chat-header strong { display:block; font-size:21px; letter-spacing:1px; }
-+.pet-chat-header span { display:block; margin-top:3px; color:#bdc6db; font-size:11px; }
-+.pet-header-actions { display:flex; gap:5px; }
-+.pet-header-actions button { color:#e7eaf8; background:#ffffff0c; border:1px solid #ffffff20; border-radius:8px; padding:5px 9px; cursor:pointer; font-size:12px; }
-+.pet-chat-connection { display:flex; align-items:center; justify-content:space-between; padding:8px 12px; gap:8px; }
-+.pet-chat-connection small { font-size:10px; color:#a7b4c7; }
-+.pet-chat-connection>div { font-size:11px; padding:3px 9px; }
++.pet-chat-header { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:74px; padding:15px 18px 12px; }
++.pet-brand { display:flex; align-items:center; gap:11px; min-width:0; }
++.pet-brand-mark { width:35px; height:35px; flex-shrink:0; display:flex; justify-content:center; align-items:center; border-radius:12px; color:#d5c5ff; background:linear-gradient(145deg,#8c72bd33,#5c6e9d18); border:1px solid #cbb4f329; }
++.pet-brand-mark svg { width:19px; height:19px; }
++.pet-brand strong { display:flex; align-items:center; gap:9px; font-size:18px; font-weight:650; letter-spacing:.3px; }
++.pet-brand .pet-brand-caption { display:inline; margin:0; padding:2px 5px; border:1px solid #9088a526; border-radius:4px; color:#7d839b; font-size:7px; font-weight:500; letter-spacing:1.3px; }
++.pet-brand>div>span { display:block; margin-top:3px; color:#8994ab; font-size:10px; }
++.pet-header-actions { display:flex; align-items:center; gap:3px; }
++.pet-header-actions button { display:inline-flex; justify-content:center; align-items:center; gap:5px; flex-shrink:0; width:28px; height:29px; padding:0; border:0; border-radius:7px; color:#929db4; background:transparent; cursor:pointer; }
++.pet-header-actions button:hover { background:#ffffff0a; color:#e3d8ff; }
++.pet-header-actions button svg { width:14px; height:14px; }
++.pet-header-actions .pet-new-chat { width:auto; padding:0 8px; color:#c1b5df; font-size:10px; margin-right:5px; background:#9c86c212; border:1px solid #9c86c21c; }
++.pet-chat-connection { display:flex; align-items:center; justify-content:space-between; padding:0 19px 10px; gap:8px; border-bottom:1px solid #ffffff07; min-height:28px; }
++.pet-chat-connection small { font-size:9px; color:#63728a; }
++.pet-chat-connection>div { display:flex; align-items:center; gap:5px; font-size:10px!important; font-weight:400!important; padding:0!important; color:#8fbaad!important; border-radius:0!important; background:transparent!important; }
++.pet-chat-connection>div::before { content:""; width:4px; height:4px; border-radius:50%; background:currentColor; }
 +.pet-chat-history { min-height:0; flex:1; }
-+.pet-chat-footer-space { height:250px; flex-shrink:0; }
++.pet-chat-footer-space { height:min(var(--composer-height),65vh); flex-shrink:0; }
 +.astra-footer { position:fixed; bottom:0; z-index:30; color:white; }
 +.window-footer { right:0; }
-+.pet-footer { left:13px; bottom:13px; width:calc(100% - 346px); height:250px; overflow:auto; border-radius:0 0 18px 18px; }
-+.pet-footer>div>div:first-child { display:none; }
-+.pet-footer>div { padding-top:12px; }
++.pet-footer { left:13px; bottom:13px; width:calc(100% - 346px); height:min(var(--astra-composer-height,198px),65vh); overflow:hidden; border-radius:0 0 17px 17px; }
++.pet-footer .composer-collapse { display:none; }
 +.pet-subtitle { position:fixed; right:16px; bottom:374px; width:288px; z-index:50; pointer-events:none; max-height:78px; overflow:hidden; border-radius:12px; }
 +.pet-subtitle p { font-size:13px !important; line-height:1.6 !important; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
 +.pet-subtitle>div { padding:8px 12px !important; background:#1b243cdb !important; border-radius:12px !important; }
 +.window-subtitle { position:fixed; right:0; margin:auto; width:45%; z-index:10; pointer-events:none; }
-+.pet-controls { position:fixed; right:38px; bottom:8px; display:flex; gap:7px; z-index:60; }
-+.pet-controls button { width:34px; height:30px; padding:0; color:#f1edff; background:#212b42d9; border:1px solid #a9afce55; border-radius:12px; box-shadow:0 3px 12px #0003; cursor:pointer; font-size:17px; }
-+.pet-controls button:hover { background:#4a4a72; }
-+.pet-controls button.recording { background:#ab405d; color:#fff; }
-+.astra-send-message { flex-shrink:0; min-height:50px; padding:8px 12px; border:0; border-radius:10px; background:#7060c4; color:white; cursor:pointer; }
-+.astra-send-message:disabled { opacity:.4; cursor:default; }
-+body[data-mode="pet"] .astra-shell { top:22px; right:340px; }
++.pet-controls { position:fixed; right:38px; bottom:8px; display:flex; gap:7px; z-index:60; padding:3px; border:1px solid #9da9c628; background:#182032f0; border-radius:12px; box-shadow:0 4px 16px #0003; }
++.pet-controls button { position:relative; display:flex; align-items:center; justify-content:center; width:34px; height:30px; padding:0; color:#b7c1d8; background:transparent; border:0; border-radius:8px; cursor:pointer; }
++.pet-controls button svg { width:16px; height:16px; stroke-width:1.7; }
++.pet-controls button:hover,.pet-controls button.selected { color:#e4d6ff; background:#8d7cac26; }
++.pet-controls button.recording { background:#a8465d44; color:#ffb7bf; }
++.pet-controls button.recording::after { content:""; position:absolute; width:4px; height:4px; right:5px; top:4px; border-radius:50%; background:currentColor; }
++.pet-notification-dot { position:absolute; width:6px; height:6px; right:3px; top:3px; background:#e8ba64; border-radius:50%; }
++body[data-mode="pet"] .astra-shell { top:20px; right:340px; }
 +body[data-mode="pet"] .astra-launch { display:none; }
-+body[data-mode="pet"] .astra-panel { height:calc(100vh - 100px); max-width:calc(100vw - 360px); }
++body[data-mode="pet"] .astra-panel { width:min(660px,calc(100vw - 360px)); height:calc(100vh - 40px); max-width:none; top:0; }
 +body[data-mode="pet"][data-pet-chat="closed"] .astra-shell { display:none; }
++@media(max-width:760px) {
++  body[data-mode="pet"][data-pet-chat="open"] #astra-character-stage { opacity:.18; pointer-events:none; }
++  .pet-chat { right:12px; width:auto; }
++  .pet-footer { right:13px; width:auto; }
++  body[data-mode="pet"] .astra-shell { left:20px; right:20px; }
++  body[data-mode="pet"] .astra-panel { width:100%; max-width:none; }
++  body[data-mode="pet"][data-pet-chat="open"] .pet-controls { display:none; }
++}
++@media(max-width:560px) {
++  .pet-chat { --composer-height:var(--astra-composer-height,214px); }
++  .pet-chat-header { padding:13px 14px 10px; min-height:66px; }
++  .pet-brand .pet-brand-caption { display:none; }
++  .pet-header-actions .pet-new-chat span { display:none; }
++  .pet-header-actions .pet-new-chat { width:28px; padding:0; margin-right:0; }
++  .pet-chat-connection { padding-left:14px; padding-right:14px; }
++}
++@media(prefers-reduced-motion:reduce) {
++  .pet-chat,.pet-controls,.pet-controls button { transition:none!important; animation:none!important; }
++}
 diff --git a/src/renderer/src/product.css b/src/renderer/src/product.css
 new file mode 100644
-index 0000000..da36142
+index 0000000..2ce1a05
 --- /dev/null
 +++ b/src/renderer/src/product.css
-@@ -0,0 +1,54 @@
+@@ -0,0 +1,56 @@
 +/* Shared presentation; authority and data remain with Core and the backend. */
++:root { --astra-text:#e8eaf3; --astra-muted:#96a1b8; --astra-panel:#171b29; --astra-line:#ffffff0d; --astra-accent:#b1a2e5; }
++/* Native widgets stay dark within panels while the desktop canvas stays alpha. */
++:where(.astra-shell,.astra-composer,.session-popover,.astra-chat-history,dialog) { color-scheme:dark; }
++* { scrollbar-width:thin; scrollbar-color:#56617a #171d2a; }
++*::-webkit-scrollbar { width:6px; height:6px; }
++*::-webkit-scrollbar-track { background:#171d2a; }
++*::-webkit-scrollbar-thumb { background:#56617a; border:1px solid #171d2a; border-radius:8px; }
++*::-webkit-scrollbar-thumb:hover { background:#74819b; }
++*::-webkit-scrollbar-corner { background:#171d2a; }
++button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible { outline:2px solid #bbacf0; outline-offset:3px; }
++button:disabled { cursor:default; }
++@media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; } .astra-shell * { transition:none!important; animation:none!important; } }
 +.astra-shell { color:#e8edf7; font-size:13px; letter-spacing:.01em; }
-+.astra-panel { width:min(760px,calc(100vw - 40px)); height:calc(100vh - 98px); border:1px solid #46556c; border-radius:18px; background:#131c2bf9; box-shadow:0 16px 60px #0008; }
++.astra-panel { width:min(760px,calc(100vw - 40px)); height:calc(100vh - 98px); border:1px solid #69758d66; border-radius:18px; background:#171c29fc; box-shadow:0 16px 60px #0008; }
 +.astra-panel[hidden],.astra-body>[hidden] { display:none!important; }
-+.astra-panel>header { padding:18px 22px; background:#192638; border-bottom:1px solid #334156; }
++.astra-panel>header { padding:18px 22px; background:#1c2333; border-bottom:1px solid #334156; }
 +.astra-panel>header strong { font-size:20px; letter-spacing:0; }
 +.astra-panel>header small { font-size:12px; margin-top:5px; color:#acb9ce; }
 +.astra-panel>header>button { border:0; background:transparent; font-size:24px; width:32px; height:32px; padding:0; }
-+.astra-panel>nav { gap:4px; padding:9px 14px; background:#182232; }
++.astra-panel>nav { gap:4px; padding:9px 14px; background:#171e2c; }
 +.astra-panel>nav button { font-size:12px; padding:8px 11px; border-radius:9px; flex:auto; color:#b9c6d9; }
 +.astra-panel>nav button.selected { background:#33415e; border:1px solid #617ca6; color:#fff; }
 +.astra-status { font-size:11px; padding:9px 20px; background:#152a2a; color:#a7cfc1; }
 +.astra-status button { font-size:11px!important; padding:1px 8px!important; }
 +.astra-body { padding:18px 20px; }
-+.astra-body>section { padding:16px; margin:0 0 14px; background:#1a2638; border:1px solid #354259; border-radius:12px; }
++.astra-body>section { padding:16px; margin:0 0 14px; background:#1b2434; border:1px solid #6a768d2a; border-radius:12px; }
 +.astra-body h3 { font-size:15px; line-height:1.5; }
 +.astra-body p { color:#c7d3e3; line-height:1.7; }
 +.astra-body button { transition:background .15s; }
@@ -24565,16 +25640,6 @@ index 0000000..da36142
 +.session-popover p { color:#b0c0d5; margin:4px 0 12px 23px; font-size:11px; }
 +.session-popover small { display:block; color:#94a8c4; font-size:11px; line-height:1.7; }
 +.session-popover .session-manage { display:block; width:100%; margin-top:14px; padding:9px; background:#34435f; color:#e5eafa; border:1px solid #536884; border-radius:9px; cursor:pointer; }
-+.pet-chat-header { padding:14px 16px; }
-+.pet-chat-header strong { font-size:20px; }
-+.pet-chat-header span { font-size:11px; }
-+.pet-header-actions button { font-size:11px; }
-+.pet-chat-footer-space,.pet-footer { height:280px; }
-+.pet-footer>div { padding-top:10px; }
-+.pet-footer>div>div { padding-left:12px; padding-right:12px; }
-+.pet-footer .session-controls { margin-top:5px; }
-+.pet-notification-dot { position:absolute; width:7px; height:7px; right:2px; top:2px; background:#e8ba64; border-radius:50%; }
-+.pet-controls button { position:relative; }
 +@media(max-width:767px){.window-footer,.window-subtitle{left:0!important;width:100%;}.astra-panel{max-width:calc(100vw - 24px);}.astra-body{padding:12px;}}
 +
 +.astra-resource-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.astra-resource-grid>div{padding:12px;border:1px solid #43546b;border-radius:10px;background:#121d2d}.astra-resource-grid small{display:block;font-size:10px}.astra-resource-grid strong{display:block;margin-top:5px;font-size:18px;color:#e6edf8}
@@ -25128,6 +26193,37 @@ index 0000000..8e774c4
 +    ttsLabel: status.tts_available === true ? '本地合成可用' : status.tts_available === false ? '本地合成未就绪' : '合成状态未报告',
 +  };
 +}
+diff --git a/src/renderer/src/utils/character-motion.ts b/src/renderer/src/utils/character-motion.ts
+new file mode 100644
+index 0000000..7428d13
+--- /dev/null
++++ b/src/renderer/src/utils/character-motion.ts
+@@ -0,0 +1,25 @@
++import { companionMotionRuntime, type CharacterMotionMode } from '../../WebSDK/src/companionmotion';
++export type { CharacterMotionMode } from '../../WebSDK/src/companionmotion';
++export interface CharacterMotionPreferences { mode: CharacterMotionMode; reducedMotion: boolean; }
++const validModes = new Set(['natural', 'quiet', 'off']);
++const key = 'astra.character-motion.v1';
++let initial: CharacterMotionMode = 'natural';
++try { const saved = localStorage.getItem(key); if (saved && validModes.has(saved)) initial = saved as CharacterMotionMode; } catch { /* Preference storage is optional. */ }
++let snapshot: CharacterMotionPreferences = { mode: initial, reducedMotion: false };
++const listeners = new Set<() => void>();
++function change(patch: Partial<CharacterMotionPreferences>): void {
++  if (patch.mode === snapshot.mode && patch.reducedMotion === undefined || patch.reducedMotion === snapshot.reducedMotion && patch.mode === undefined) return;
++  snapshot = { ...snapshot, ...patch }; companionMotionRuntime.update(snapshot); listeners.forEach((listener) => listener());
++}
++companionMotionRuntime.update(snapshot);
++export const characterMotionPreferences = {
++  getSnapshot: () => snapshot,
++  subscribe(listener: () => void): () => void { listeners.add(listener); return () => { listeners.delete(listener); }; },
++  setMode(mode: CharacterMotionMode): void {
++    if (!validModes.has(mode)) return;
++    change({ mode });
++    try { localStorage.setItem(key, mode); } catch { /* The active choice still works without storage. */ }
++  },
++  setReducedMotion(reducedMotion: boolean): void { if (typeof reducedMotion === 'boolean') change({ reducedMotion }); },
++  preview(): void { companionMotionRuntime.preview(); },
++};
 diff --git a/src/renderer/src/utils/companion-status.ts b/src/renderer/src/utils/companion-status.ts
 new file mode 100644
 index 0000000..e0c33f7
@@ -25637,6 +26733,180 @@ index 0000000..63dbdf6
 +test('selected and requested identities remain distinct and all actual residents are shown', () => {
 +  const result = view({ selected_model: 'fixture:selected', model: 'fixture:actual-request', digest: 'a'.repeat(64), loaded_models: [{ name: 'fixture:resident', digest: 'b'.repeat(64), context_length: 4096 }], load_state: 'unloaded' });
 +  assert.equal(result.selectedModel, 'fixture:selected'); assert.equal(result.model, 'fixture:actual-request'); assert.equal(result.residents.length, 1); assert.equal(result.residents[0].model, 'fixture:resident'); assert.equal(result.residents[0].digest, 'b'.repeat(64));
++});
+diff --git a/tests/character-motion.test.mjs b/tests/character-motion.test.mjs
+new file mode 100644
+index 0000000..fdc1fd0
+--- /dev/null
++++ b/tests/character-motion.test.mjs
+@@ -0,0 +1,168 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync } from 'node:fs';
++import vm from 'node:vm';
++import ts from 'typescript';
++
++function load(file, dependencies = {}, globals = {}, append = '') {
++  const exports = {};
++  const code = ts.transpileModule(readFileSync(new URL(file, import.meta.url), 'utf8'), {
++    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
++  }).outputText;
++  vm.runInNewContext(code + append, { exports, require: name => dependencies[name] || {},
++    console, TextEncoder, TextDecoder, ...globals });
++  return exports;
++}
++const modulePath = '../src/renderer/WebSDK/src/companionmotion.ts';
++const motion = load(modulePath);
++const natural = {mode:'natural',reducedMotion:false,focus:'rest',activity:'idle'};
++const quiet = {...natural,mode:'quiet'};
++const plain = value => JSON.parse(JSON.stringify(value));
++function advance(controller, seconds, profile = natural, hz = 30) {
++  let result; for (let n = 0; n < Math.round(seconds * hz); n++) result = controller.sample(1 / hz, profile); return result;
++}
++const maxAbs = pose => Math.max(...Object.values(pose).map(Math.abs));
++
++test('natural offsets stay bounded over long playback, pointer extremes and state transitions', () => {
++  const controller = new motion.CompanionMotionController();
++  for (let n = 0; n < 3600; n++) {
++    controller.point(n % 2 ? 100 : -100, n % 3 ? -100 : 100);
++    if (n % 100 === 0) controller.tap(natural);
++    const pose = controller.sample(1 / 30, {...natural,activity:['idle','thinking','listening','speaking'][Math.floor(n / 120) % 4]});
++    assert.ok(Object.values(pose).every(Number.isFinite));
++    assert.ok(Math.abs(pose.angleX) < 6 && Math.abs(pose.angleY) < 7 && Math.abs(pose.angleZ) < 3.1);
++    assert.ok(Math.abs(pose.bodyX) < 1 && Math.abs(pose.eyeX) < .51 && Math.abs(pose.eyeY) < .43);
++    assert.ok(pose.breath >= 0 && pose.breath <= .4);
++  }
++});
++
++test('quiet, focus and reduced-motion are actual amplitude controls, not display-only labels', () => {
++  const a = new motion.CompanionMotionController(), b = new motion.CompanionMotionController(), c = new motion.CompanionMotionController();
++  const normal = advance(a, 2), low = advance(b, 2, quiet), work = advance(c, 2, {...natural,focus:'work'});
++  for (const key of Object.keys(normal)) {assert.ok(Math.abs(low[key] - normal[key] * .24) < 1e-10);assert.ok(Math.abs(work[key] - normal[key] * .3) < 1e-10);}
++  const reduced = new motion.CompanionMotionController(); reduced.point(1,1);
++  assert.equal(reduced.tap({...natural,reducedMotion:true}), false);
++  assert.equal(maxAbs(advance(reduced,3,{...natural,reducedMotion:true})),0);
++});
++
++test('off mode eases existing movement to neutral and does not replay latent taps', () => {
++  const controller = new motion.CompanionMotionController(); controller.point(1,1); controller.tap(natural);
++  const active = advance(controller,.25); const first = controller.sample(1 / 30,{...natural,mode:'off'});
++  assert.ok(maxAbs(first)>0 && maxAbs(first)<maxAbs(active));
++  assert.equal(controller.tap({...natural,mode:'off'}),false);
++  assert.ok(maxAbs(advance(controller,3,{...natural,mode:'off'}))<1e-6);
++});
++
++test('pointer tracking eases in, returns to centre on leave, and expires if a leave event is lost', () => {
++  const controller = new motion.CompanionMotionController(); controller.point(1,1);
++  const first=controller.sample(1/30,natural);assert.ok(first.eyeX>0 && first.eyeX<.05);
++  const active=advance(controller,1);assert.ok(active.eyeX>.35);
++  controller.releasePointer();assert.ok(advance(controller,2).eyeX<.003);
++  controller.point(1,1);advance(controller,1);assert.ok(advance(controller,4).eyeX<.003);
++});
++
++test('a tap has one bounded acknowledgement, cooldown, and a complete return', () => {
++  const controller = new motion.CompanionMotionController(), idle = new motion.CompanionMotionController();
++  assert.equal(controller.tap(natural),true); assert.equal(controller.tap(natural),false);
++  const tapped=advance(controller,.4), base=advance(idle,.4);assert.ok(tapped.angleY<base.angleY-.8);
++  const settled=advance(controller,3), settledBase=advance(idle,3);assert.ok(Math.abs(settled.angleY-settledBase.angleY)<1e-5);
++  assert.equal(controller.tap(natural),true);
++});
++
++test('pose progression remains similar at the existing work/rest frame rates', () => {
++  const a=new motion.CompanionMotionController(), b=new motion.CompanionMotionController();a.point(.6,.4);b.point(.6,.4);
++  const x=advance(a,1,natural,15), y=advance(b,1,natural,30);
++  for(const key of Object.keys(x))assert.ok(Math.abs(x[key]-y[key])<.05, key);
++});
++
++test('invalid or resume-sized time steps cannot produce a large pose jump or NaN', () => {
++  const a=new motion.CompanionMotionController(), b=new motion.CompanionMotionController();
++  assert.deepEqual(plain(a.sample(NaN,natural)),plain(a.sample(-1,natural)));
++  assert.deepEqual(plain(a.sample(1000,natural)),plain(b.sample(.1,natural)));
++  a.point(NaN,Infinity);assert.ok(Object.values(a.sample(1/30,natural)).every(Number.isFinite));
++});
++
++test('activity derives from real playback metadata, not the combined thinking-speaking label', () => {
++  assert.equal(motion.characterActivity({recording:false,audioPlaying:false,phase:'thinking'}),'thinking');
++  assert.equal(motion.characterActivity({recording:false,audioPlaying:false,phase:'answering'}),'thinking');
++  assert.equal(motion.characterActivity({recording:false,audioPlaying:true,phase:'completed'}),'speaking');
++  assert.equal(motion.characterActivity({recording:true,audioPlaying:false}),'listening');
++  assert.equal(motion.characterActivity({recording:false,audioPlaying:false,phase:'waiting_approval'}),'idle');
++  assert.equal(motion.characterActivity({recording:false,audioPlaying:true,phase:'thinking',stopping:true}),'idle');
++  assert.equal(motion.characterActivity({recording:false,audioPlaying:true,interrupted:true}),'idle');
++});
++
++test('stopping a speaking pose returns to the same idle trajectory, with no mouth fields', () => {
++  const speaking=new motion.CompanionMotionController(), idle=new motion.CompanionMotionController();
++  advance(speaking,1,{...natural,activity:'speaking'});advance(idle,1);
++  const ended=advance(speaking,5), baseline=advance(idle,5);
++  for(const key of Object.keys(ended))assert.ok(Math.abs(ended[key]-baseline[key])<.0001,key);
++  assert.equal(Object.keys(ended).some(key=>/mouth|lip|parama$|eyeopen/i.test(key)),false);
++});
++
++test('neutral Idle transformation preserves the first-frame outfit/part values and removes all dynamic segments', () => {
++  const source={Version:3,Meta:{Duration:5.57,Loop:true,CurveCount:3,TotalSegmentCount:9,TotalPointCount:20,UserDataCount:1,TotalUserDataSize:2},Curves:[
++    {Target:'Parameter',Id:'ParamAngleX',Segments:[0,0,1,1,3,2,-3,5.57,0]},
++    {Target:'Parameter',Id:'ParamEyeLOpen',Segments:[0,1,0,5.57,0]},
++    {Target:'PartOpacity',Id:'PartArmLB',Segments:[0,0,0,5.57,1]}],UserData:[{Time:1,Value:'x'}]};
++  const bytes = new TextEncoder().encode(JSON.stringify(source));
++  const value=JSON.parse(new TextDecoder().decode(motion.neutralIdleMotion(bytes.buffer)));
++  assert.deepEqual(value.Curves.map(c=>c.Segments),[[0,0,0,5.57,0],[0,1,0,5.57,1],[0,0,0,5.57,0]]);
++  assert.equal(value.Meta.TotalSegmentCount,3);assert.equal(value.Meta.TotalPointCount,6);assert.deepEqual(value.UserData,[]);
++  assert.equal(source.Curves[0].Segments.length,9);
++  assert.throws(()=>motion.neutralIdleMotion(new TextEncoder().encode('{"Meta":{"Duration":0},"Curves":[]}').buffer));
++});
++
++test('preferences validate stored mode and persist only the simple visual preference', () => {
++  const writes=[], updates=[];
++  const {characterMotionPreferences:p}=load('../src/renderer/src/utils/character-motion.ts',{
++    '../../WebSDK/src/companionmotion':{companionMotionRuntime:{update:value=>updates.push({...value}),preview:()=>updates.push('preview')}}
++  },{localStorage:{getItem:()=>'{private-invalid}',setItem:(...args)=>writes.push(args)}});
++  assert.deepEqual(plain(p.getSnapshot()),{mode:'natural',reducedMotion:false});
++  let notifications=0;const unsubscribe=p.subscribe(()=>notifications++);
++  p.setMode('quiet');p.setMode('quiet');p.setMode('root');p.setReducedMotion(true);p.preview();unsubscribe();
++  assert.equal(notifications,2);assert.deepEqual(plain(p.getSnapshot()),{mode:'quiet',reducedMotion:true});
++  assert.deepEqual(writes,[['astra.character-motion.v1','quiet'],['astra.character-motion.v1','quiet']]);
++  assert.equal(updates.at(-1),'preview');
++});
++
++test('SDK native gesture bindings are skipped only for the owned React canvas', () => {
++  for(const owned of [true,false]){
++    const bindings=[];const canvas={dataset:owned?{astraGestureOwner:'react'}:{},addEventListener:name=>bindings.push(name)};
++    const gl={getParameter:()=>({}),enable(){},blendFunc(){}};
++    const {LAppDelegate}=load('../src/renderer/WebSDK/src/lappdelegate.ts',{
++      './lappdefine':{CanvasSize:{width:320,height:460}},'./lappglmanager':{canvas,gl},
++    },{window:{addEventListener(){}}});
++    const delegate=Object.create(LAppDelegate.prototype);delegate._view={initialize(){}};delegate.initializeCubism=()=>{};
++    assert.equal(delegate.initialize(),true);
++    assert.deepEqual(bindings,owned?[]:['mousedown','mousemove','mouseup']);
++  }
++});
++
++test('the actual model update still blinks during neutral Idle and preserves expression/physics/true WAV lips', () => {
++  const definitions={};const {LAppModel,LoadStep}=load('../src/renderer/WebSDK/src/lappmodel.ts',{
++    '@framework/model/cubismusermodel':{CubismUserModel:class{}},'./companionmotion':motion,
++    './lapppal':{LAppPal:{getDeltaTime:()=>1/30}},
++  },{},';exports.LoadStep=LoadStep;');
++  const order=[], values={};let rms=.2;
++  const model=Object.create(LAppModel.prototype);
++  Object.assign(model,{_state:LoadStep.CompleteSetup,_userTimeSeconds:0,_companionIdleActive:true,
++    _companionPreviewRevision:motion.companionMotionRuntime.getPreviewRevision(),_companionMotion:new motion.CompanionMotionController(),
++    _dragManager:{update(){},getX:()=>1,getY:()=>1},
++    _motionManager:{isFinished:()=>false,updateMotion:()=>true},
++    _model:{loadParameters(){for(const k of Object.keys(values))values[k]=0;values.ParamEyeLOpen=1;values.ParamEyeROpen=1;},saveParameters(){order.push('save');},
++      addParameterValueById(id,value,weight=1){values[id]=(values[id]||0)+value*weight;order.push(id);},update(){order.push('render');}},
++    _eyeBlink:{updateParameters(){values.ParamEyeLOpen=.3;order.push('blink');}},
++    _expressionManager:{updateMotion(){values.ParamEyeLOpen*=.5;order.push('expression');}},
++    _breath:{updateParameters(){throw new Error('legacy breath must not be stacked');}},
++    _physics:{evaluate(){order.push('physics');}},_pose:{updateParameters(){order.push('pose');}},
++    _lipsync:true,_wavFileHandler:{update(){order.push('wav');},getRms:()=>rms},_lipSyncIds:{getSize:()=>1,at:()=>'ParamA'},
++    _idParamAngleX:'ParamAngleX',_idParamAngleY:'ParamAngleY',_idParamAngleZ:'ParamAngleZ',_idParamBodyAngleX:'ParamBodyAngleX',
++    _idParamEyeBallX:'ParamEyeBallX',_idParamEyeBallY:'ParamEyeBallY',_idParamBreath:'ParamBreath'});
++  motion.companionMotionRuntime.update(natural);model.setCompanionPointer(1,1);
++  for(let n=0;n<90;n++)model.update();
++  assert.equal(values.ParamEyeLOpen,.15);assert.ok(Math.abs(values.ParamAngleX)<6);assert.ok(values.ParamA>0);
++  assert.ok(order.indexOf('blink')<order.indexOf('expression'));assert.ok(order.indexOf('physics')<order.indexOf('ParamA'));assert.ok(order.indexOf('ParamA')<order.indexOf('render'));
++  rms=0;motion.companionMotionRuntime.update({...natural,mode:'off'});for(let n=0;n<150;n++)model.update();
++  assert.ok(Math.abs(values.ParamAngleX)<.00001);assert.equal(values.ParamA,0);assert.equal(values.ParamEyeLOpen,.15);
 +});
 diff --git a/tests/evidence/npm-audit.json b/tests/evidence/npm-audit.json
 new file mode 100644
@@ -26920,10 +28190,10 @@ index 0000000..4a3d853
 +});
 diff --git a/tests/pet-live2d.test.mjs b/tests/pet-live2d.test.mjs
 new file mode 100644
-index 0000000..8e09dd0
+index 0000000..589d26f
 --- /dev/null
 +++ b/tests/pet-live2d.test.mjs
-@@ -0,0 +1,220 @@
+@@ -0,0 +1,235 @@
 +import test from 'node:test';
 +import assert from 'node:assert/strict';
 +import { readFileSync } from 'node:fs';
@@ -26947,7 +28217,7 @@ index 0000000..8e09dd0
 +};
 +
 +function interaction(mode = 'pet') {
-+  const moved = [], opened = [], taps = [], matrixWrites = [];
++  const moved = [], opened = [], taps = [], matrixWrites = [], reactions = [], gaze = [];
 +  let hit = true, visible = true, opacity = 1;
 +  const matrix = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
 +  const core = {
@@ -26959,6 +28229,8 @@ index 0000000..8e09dd0
 +    anyhitTest: () => hit ? 'body' : null, isHitOnModel: () => hit,
 +    getModel: () => core, getRenderer: () => ({getMvpMatrix:() => ({getArray:() => matrix})}), getOpacity:() => .6,
 +    startTapMotion: (...args) => taps.push(args),
++    reactToCompanionTap: () => reactions.push('nod'),
++    setCompanionPointer: (...args) => gaze.push(args), clearCompanionPointer: () => gaze.push('released'),
 +    _modelMatrix: { getArray: () => Array(16).fill(0), setMatrix: (value) => matrixWrites.push(value) },
 +  };
 +  const canvas = { width: 640, height: 920, clientWidth: 320,
@@ -26980,7 +28252,7 @@ index 0000000..8e09dd0
 +    setTimeout: () => 1, clearTimeout() {},
 +  }).useLive2DModel({ modelInfo: { pointerInteractive: true, tapMotions: { body: 'fixture' } }, canvasRef: { current: canvas } });
 +  const event = (x = 20, y = 20, button = 0) => ({ clientX: x, clientY: y, screenX: x + 1000, screenY: y + 500, button });
-+  return { ...hook.handlers, moved, opened, taps, matrixWrites, event,
++  return { ...hook.handlers, moved, opened, taps, matrixWrites, reactions, gaze, event,
 +    miss: () => {hit = false;visible = false;}, missSdk:() => {hit = false;}, transparent:() => {opacity = 0;} };
 +}
 +
@@ -26989,6 +28261,7 @@ index 0000000..8e09dd0
 +  h.onMouseMove(h.event()); // The previous hover path crashed on the narrow preload.
 +  h.onMouseDown(h.event()); h.onMouseUp(h.event(22, 21)); h.onMouseUp(h.event(22, 21));
 +  assert.deepEqual(h.opened, [true]); assert.deepEqual(h.moved, []); assert.deepEqual(h.matrixWrites, []);
++  assert.deepEqual(h.reactions, ['nod']);
 +});
 +
 +test('transparent canvas space and right-click never open chat', () => {
@@ -27018,6 +28291,18 @@ index 0000000..8e09dd0
 +  h.onMouseMove(h.event(30, 25)); h.onMouseMove(h.event(35, 28)); h.onMouseMove(h.event()); h.onMouseUp(h.event());
 +  assert.deepEqual(h.moved, [{ dx: 10, dy: 5 }, { dx: 5, dy: 3 }, { dx: -15, dy: -8 }]);
 +  assert.deepEqual(h.opened, []); assert.deepEqual(h.matrixWrites, []);
++  assert.deepEqual(h.reactions, []);
++});
++
++test('passive hover follows local canvas coordinates and leaving releases gaze without moving the pet', () => {
++  const h=interaction();h.onMouseMove(h.event(240,115));
++  assert.deepEqual(h.gaze,[[.5,.5]]);assert.deepEqual(h.moved,[]);assert.deepEqual(h.opened,[]);
++  h.onMouseLeave();assert.equal(h.gaze.at(-1),'released');
++});
++
++test('a transparent-space click never produces a character acknowledgement', () => {
++  const h=interaction();h.miss();h.onMouseDown(h.event());h.onMouseUp(h.event());
++  assert.deepEqual(h.reactions,[]);assert.deepEqual(h.opened,[]);
 +});
 +
 +test('focus-related leave preserves a normal click; leaving a real drag cancels it', () => {
