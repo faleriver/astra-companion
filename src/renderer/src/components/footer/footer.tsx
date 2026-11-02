@@ -146,6 +146,7 @@ function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
     handleKeyPress,
     handleCompositionStart,
     handleCompositionEnd,
+    handleSend,
     handleInterrupt,
     handleMicToggle,
     micOn,
@@ -158,7 +159,7 @@ function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
       <Box pt="0" px="4">
         <button role="switch" aria-label="本地语音回复" aria-checked={voiceEnabled} disabled={voiceBusy} style={{fontSize:14,fontWeight:650,minHeight:34,padding:'5px 12px',marginBottom:6,borderRadius:8,border:`1px solid ${voiceEnabled ? '#72d8b4' : '#7a8ca6'}`,background:voiceEnabled ? '#215548' : '#25344b',color:'#f3f6fc'}} onClick={() => void toggleVoice()}>{voiceBusy ? '正在确认核心设置…' : voiceEnabled ? '🔊 本地语音已开启 · 点击静音' : '🔇 本地语音已关闭 · 点击开启'}</button>
         {voiceError && <Box role="alert" fontSize="12px" color="#ffbdc5">{voiceError}</Box>}
-        <Box display="inline-flex" gap="8px" alignItems="center" ml="8px">
+        <Box display="inline-flex" flexWrap="wrap" gap="8px" alignItems="center" ml="8px">
           <label>本次发送 <select aria-label="本次生成模式" value={generation.selection} disabled={generationSession.isBusy()} onChange={(e) => {try{generationSession.select(e.target.value as GenerationMode);}catch{toaster.create({title:'此模式当前不可用',type:'error'});}}} style={{background:'#25344b',color:'#f3f6fc',padding:6,borderRadius:6}}><option value="normal">普通</option><option value="deep" disabled={!generation.features.enabled || !generation.features.thinking_enabled}>深入 · 仅本轮</option></select></label>
           <button disabled={!window.astra} title={window.astra ? '打开可信记忆管理与摘要预览' : '完整记忆中心请使用Electron普通窗口'} onClick={() => window.dispatchEvent(new Event('astra-open-memory'))} style={{background:'#25344b',padding:6,borderRadius:6,opacity:window.astra ? 1 : .6}}>{window.astra ? '记住这条 / 摘要 / 管理' : '记忆管理请用桌面版'}</button>
           <MemoryReferences />
@@ -183,6 +184,7 @@ function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
             onCompositionStart={handleCompositionStart}
             onCompositionEnd={handleCompositionEnd}
           />
+          <button className="astra-send-message" aria-label="发送消息" disabled={!inputValue.trim() || generationSession.isBusy()} onClick={() => void handleSend()}>发送</button>
         </HStack>
       </Box>
     </Box>

@@ -1,7 +1,7 @@
 {
   "name": "astra-companion",
   "version": "1.2.1",
-  "description": "Astra Companion AC1 \u2014 private local AI desktop companion, based on Open-LLM-VTuber",
+  "description": "Astra Companion AC1 — private local AI desktop companion, based on Open-LLM-VTuber",
   "main": "./out/main/index.js",
   "author": "Astra Companion local project",
   "homepage": "https://github.com/Open-LLM-VTuber/Open-LLM-VTuber-Web",
@@ -25,7 +25,7 @@
     "extract-translations": "i18next-scanner --config i18next-scanner.config.js",
     "typecheck:main": "tsc --noEmit -p tsconfig.main.json",
     "test:security": "node --test tests/security.test.mjs",
-    "test": "node --test tests/security.test.mjs tests/websocket.test.mjs tests/pcm-worklet.test.mjs tests/audio-playback.test.mjs tests/backend-model-status.test.mjs tests/audio-diagnostics.test.mjs tests/mt1-generation.test.mjs tests/mt1-memory-ipc.test.mjs tests/expression-delivery.test.mjs tests/host-access-ipc.test.mjs"
+    "test": "node --test tests/security.test.mjs tests/websocket.test.mjs tests/pcm-worklet.test.mjs tests/audio-playback.test.mjs tests/backend-model-status.test.mjs tests/audio-diagnostics.test.mjs tests/mt1-generation.test.mjs tests/mt1-memory-ipc.test.mjs tests/expression-delivery.test.mjs tests/host-access-ipc.test.mjs tests/pet-window.test.mjs tests/pet-live2d.test.mjs"
   },
   "dependencies": {},
   "devDependencies": {

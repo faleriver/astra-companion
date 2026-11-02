@@ -37,7 +37,7 @@ export default function AstraPanel(): JSX.Element | null {
   const [topic, setTopic] = useState('Java');
   const [answers, setAnswers] = useState<Record<string, string[]>>({});
   const { micOn, startMic, stopMic } = useVAD();
-  const { mode, setMode } = useMode();
+  const { mode, setMode, setChatOpen } = useMode();
   const [wsState, setWsState] = useState(wsService.getCurrentState());
   const pending = state.approvals.filter((p) => p.status === 'pending');
   const generation = useGenerationSession();
@@ -73,12 +73,14 @@ export default function AstraPanel(): JSX.Element | null {
     return () => { alive = false; clearInterval(timer); ws.unsubscribe(); };
   }, [api,applyCoreState]);
   useEffect(() => {
-    const openMemory = () => {setOpen(true);setTab('记忆');};
+    const openMemory = () => {setOpen(true);setTab('记忆');setChatOpen(true);};
+    const openAssistant = () => {setOpen(true);setChatOpen(true);};
+    window.addEventListener('astra-open-assistant',openAssistant);
     window.addEventListener('astra-open-memory',openMemory);
-    return () => window.removeEventListener('astra-open-memory',openMemory);
-  }, []);
-  useEffect(() => {if(generation.candidate){setOpen(true);setTab('记忆');void refresh();}}, [generation.candidate?.proposal_id,generation.candidate?.version,refresh]);
-  useEffect(() => { if (pending.length) { setOpen(true); setTab('审批'); } }, [pending.map((p) => p.id).join(',')]);
+    return () => {window.removeEventListener('astra-open-memory',openMemory);window.removeEventListener('astra-open-assistant',openAssistant);};
+  }, [setChatOpen]);
+  useEffect(() => {if(generation.candidate){setOpen(true);setTab('记忆');setChatOpen(true);void refresh();}}, [generation.candidate?.proposal_id,generation.candidate?.version,refresh,setChatOpen]);
+  useEffect(() => { if (pending.length) { setOpen(true); setTab('审批'); setChatOpen(true); } }, [pending.map((p) => p.id).join(','),setChatOpen]);
   const run = async (promise: Promise<Result>, showDetails = false) => {
     setBusy(true); setNotice('处理中…');
     try {
@@ -96,7 +98,7 @@ export default function AstraPanel(): JSX.Element | null {
   const click = (event: React.MouseEvent, task: () => void) => { if (event.isTrusted && !busy) task(); };
   if (!api) return <div className="astra-shell"><span className="astra-launch">权限、待办与记忆中心请使用 Astra 桌面版 · Web 仅提供本机对话</span></div>;
   return <div className="astra-shell">
-    <button className="astra-launch" onClick={() => setOpen(!open)} aria-expanded={open}>✦ Astra 助手 {pending.length > 0 && <b>{pending.length}</b>}</button>
+    <button className="astra-launch" onClick={() => {setOpen(!open);if(!open)setChatOpen(true);}} aria-expanded={open}>✦ Astra 助手 {pending.length > 0 && <b>{pending.length}</b>}</button>
     {open && <aside className="astra-panel" aria-label="Astra 助手面板">
       <header><div><strong>Astra Companion</strong><small>本机优先 · AC1 · AI 桌面伴侣</small></div><button aria-label="关闭助手面板" onClick={() => setOpen(false)}>×</button></header>
       <nav>{names.map((name) => <button key={name} className={tab === name ? 'selected' : ''} onClick={() => setTab(name)}>{name}{name === '审批' && pending.length ? ` ${pending.length}` : ''}</button>)}</nav>
@@ -117,7 +119,7 @@ export default function AstraPanel(): JSX.Element | null {
           </section>
           <ModelStatus status={backend} />
           <section><h3>系统状态</h3><button disabled={busy} onClick={(e) => click(e, () => { void api.systemSnapshot().then((r) => { if (r.ok) setSnapshot(r.data); else setNotice(r.error_code || '查询失败'); }); })}>读取 CPU / 内存 / GPU</button><pre>{pretty(snapshot)}</pre></section>
-          <section><h3>窗口模式</h3><p>当前：{mode === 'window' ? '普通窗口（稳定）' : '桌宠实验视图'}</p><button onClick={() => setMode(mode === 'window' ? 'pet' : 'window')}>{mode === 'window' ? '尝试桌宠视图' : '返回普通窗口'}</button><small>Wayland 的置顶、全局定位、透明和穿透未作为可用功能。</small></section>
+          <section><h3>窗口模式</h3><p>当前：{mode === 'window' ? '普通窗口（稳定）' : '透明桌宠'}</p><button onClick={() => setMode(mode === 'window' ? 'pet' : 'window')}>{mode === 'window' ? '切换透明桌宠' : '返回普通窗口'}</button><small>桌宠通过应用内 XWayland 兼容运行；点击角色聊天，拖动角色移动，右键打开位置和置顶菜单。</small></section>
         </>}
         {tab === '权限' && <>
           <HostAccessPanel status={state.host_access} />

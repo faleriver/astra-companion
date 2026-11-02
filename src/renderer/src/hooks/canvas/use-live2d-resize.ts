@@ -5,7 +5,6 @@ import { useEffect, useCallback, RefObject, useRef } from 'react';
 import { ModelInfo } from '@/context/live2d-config-context';
 import { LAppDelegate } from '../../../WebSDK/src/lappdelegate';
 import { LAppLive2DManager } from '../../../WebSDK/src/lapplive2dmanager';
-import { useMode } from '@/context/mode-context';
 
 // Constants for model scaling behavior
 const MIN_SCALE = 0.1;
@@ -48,8 +47,6 @@ export const useLive2DResize = ({
   modelInfo,
   showSidebar,
 }: UseLive2DResizeProps) => {
-  const { mode } = useMode();
-  const isPet = mode === 'pet';
   const animationFrameIdRef = useRef<number | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const isResizingRef = useRef<boolean>(false);
@@ -166,9 +163,9 @@ export const useLive2DResize = ({
 
     try {
       const containerBounds = containerRef.current?.getBoundingClientRect();
-      const { width, height } = isPet
-        ? { width: window.innerWidth, height: window.innerHeight }
-        : containerBounds || { width: 0, height: 0 };
+      // The pet keeps its own canvas while the chat panel expands beside it.
+      // Using the whole window here stretches the model into the chat panel.
+      const { width, height } = containerBounds || { width: 0, height: 0 };
 
       const lastDimensions = lastContainerDimensionsRef.current;
       const sidebarChanged = prevSidebarStateRef.current !== showSidebar;
@@ -183,8 +180,8 @@ export const useLive2DResize = ({
       lastContainerDimensionsRef.current = { width, height };
       prevSidebarStateRef.current = showSidebar;
 
-      if (!containerBounds && !isPet) {
-        console.warn('[Resize] Container bounds not available in window mode.');
+      if (!containerBounds) {
+        console.warn('[Resize] Live2D container bounds not available.');
       }
       if (width === 0 || height === 0) {
         console.warn('[Resize] Width or Height is zero, skipping canvas/delegate update.');
@@ -209,7 +206,7 @@ export const useLive2DResize = ({
     } catch (error) {
       isResizingRef.current = false;
     }
-  }, [isPet, containerRef, modelInfo?.kScale, modelInfo?.initialXshift, modelInfo?.initialYshift, showSidebar, beforeResize, canvasRef]);
+  }, [containerRef, modelInfo?.kScale, modelInfo?.initialXshift, modelInfo?.initialYshift, showSidebar, beforeResize, canvasRef]);
 
   // Immediately respond to sidebar state changes
   useEffect(() => {

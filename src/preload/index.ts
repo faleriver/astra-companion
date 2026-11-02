@@ -23,10 +23,14 @@ const astra: AstraAPI = {
   reportLive2DFrame: (p) => call('live2d-frame', p),
   microphoneConsent: (enabled) => call('microphone', enabled), windowMinimize: () => ipcRenderer.send('astra:window-minimize'), windowMaximize: () => ipcRenderer.send('astra:window-maximize'), windowClose: () => ipcRenderer.send('astra:window-close'),
   setMode: (mode) => call('mode', mode), onModeChanged: (cb) => subscribe('mode-changed', cb),
+  petState: () => call('pet-state'), setPetChatOpen: (open) => call('pet-chat', open),
+  movePet: (delta) => call('pet-move', delta), snapPet: (corner) => call('pet-snap', corner),
+  setPetPinned: (pinned) => call('pet-pin', pinned), petMenu: () => call('pet-menu'),
+  onPetStateChanged: (cb) => subscribe('pet-state-changed', cb),
 };
 const noop = () => {};
 const api: LegacyAPI = {
-  setIgnoreMouseEvents: noop, toggleForceIgnoreMouse: noop, onForceIgnoreMouseChanged: () => noop, showContextMenu: noop,
+  setIgnoreMouseEvents: noop, toggleForceIgnoreMouse: noop, onForceIgnoreMouseChanged: () => noop, showContextMenu: () => { void astra.petMenu(); },
   onModeChanged: astra.onModeChanged, onMicToggle: () => noop, onInterrupt: () => noop, updateComponentHover: noop,
   onToggleInputSubtitle: () => noop, onToggleScrollToResize: () => noop, onSwitchCharacter: () => noop,
   setMode: (mode) => { void astra.setMode(mode); }, getConfigFiles: async () => [], updateConfigFiles: noop,

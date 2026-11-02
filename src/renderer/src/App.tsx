@@ -5,7 +5,7 @@ import { useState, useEffect, useRef } from "react";
 // import Canvas from './components/canvas/canvas'; // Likely unused now
 import Sidebar from "./components/sidebar/sidebar";
 import Footer from "./components/footer/footer";
-import { AiStateProvider } from "./context/ai-state-context";
+import { AiStateProvider, useAiState } from "./context/ai-state-context";
 import { Live2DConfigProvider } from "./context/live2d-config-context";
 import { SubtitleProvider } from "./context/subtitle-context";
 import { BgUrlProvider } from "./context/bgurl-context";
@@ -18,7 +18,10 @@ import { Toaster } from "./components/ui/toaster";
 import { VADProvider } from "./context/vad-context";
 import { Live2D } from "./components/canvas/live2d";
 import TitleBar from "./components/electron/title-bar";
-import { InputSubtitle } from "./components/electron/input-subtitle";
+import ChatHistoryPanel from "./components/sidebar/chat-history-panel";
+import { useMicToggle } from "./hooks/utils/use-mic-toggle";
+import { useInterrupt } from "./hooks/utils/use-interrupt";
+import "./pet.css";
 import { ProactiveSpeakProvider } from "./context/proactive-speak-context";
 import { ScreenCaptureProvider } from "./context/screen-capture-context";
 import { GroupProvider } from "./context/group-context";
@@ -34,129 +37,79 @@ import { ModeProvider, useMode } from "./context/mode-context";
 function AppContent(): JSX.Element {
   const [showSidebar, setShowSidebar] = useState(true);
   const [isFooterCollapsed, setIsFooterCollapsed] = useState(false);
-  const { mode, setMode } = useMode();
-  const isElectron = window.api !== undefined;
-  useEffect(() => { void window.astra?.reportRendererReady(); }, []);
+  const { mode, setMode, chatOpen, setChatOpen, pinned } = useMode();
+  const { handleMicToggle, micOn } = useMicToggle();
+  const { interrupt } = useInterrupt();
+  const { isThinkingSpeaking } = useAiState();
+  const isElectron = Boolean(window.astra);
+  const isPet = mode === "pet";
   const live2dContainerRef = useRef<HTMLDivElement>(null);
-
+  useEffect(() => { void window.astra?.reportRendererReady(); }, []);
   useEffect(() => {
-    const handleResize = () => {
-      const vh = window.innerHeight * 0.01;
-      document.documentElement.style.setProperty("--vh", `${vh}px`);
-    };
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    document.body.dataset.mode = mode;
+    document.body.dataset.petChat = chatOpen ? 'open' : 'closed';
+  }, [mode, chatOpen]);
+  useEffect(() => {
+    const update = () => document.documentElement.style.setProperty('--vh', `${window.innerHeight * .01}px`);
+    update();window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
   }, []);
-
-    
-  document.documentElement.style.overflow = 'hidden';
-  document.body.style.overflow = 'hidden';
-  document.documentElement.style.height = '100%';
-  document.body.style.height = '100%';
-  document.documentElement.style.position = 'fixed';
-  document.body.style.position = 'fixed';
-  document.documentElement.style.width = '100%';
-  document.body.style.width = '100%';
-
-  // Define base style properties shared across modes/breakpoints
-  const live2dBaseStyle = {
-    position: "absolute" as const,
-    overflow: "hidden",
-    transition: "all 0.3s ease-in-out", // Optional transition
-    pointerEvents: "auto" as const,
+  const openAssistant = () => {
+    setChatOpen(true);
+    window.dispatchEvent(new CustomEvent('astra-open-assistant'));
   };
-
-  // Define styles specifically for the "window" mode, using responsive syntax
-  const getResponsiveLive2DWindowStyle = (sidebarVisible: boolean) => ({
-    ...live2dBaseStyle,
-    top: isElectron ? "30px" : "0px",
-    height: `calc(100% - ${isElectron ? "30px" : "0px"})`,
-    zIndex: 5, // Ensure it's layered correctly below UI but above background
-    left: {
-      base: "0px", // Column layout (base): Start from left edge
-      md: sidebarVisible ? "440px" : "24px", // Row layout (md+): Offset by sidebar width
-    },
-    width: {
-      base: "100%", // Column layout (base): Full width
-      md: `calc(100% - ${sidebarVisible ? "440px" : "24px"})`, // Row layout (md+): Adjust width based on sidebar
-    },
-  });
-
-  // Define styles specifically for the "pet" mode
-  const live2dPetStyle = {
-    ...live2dBaseStyle,
-    top: 0, // Override position for pet mode
-    left: 0,
-    width: "100vw", // Full viewport
-    height: "100vh",
-    zIndex: 15, // Higher zIndex for pet mode overlay
-  };
-
-  return (
-    <>
-      <Box
-        ref={live2dContainerRef}
-        // Apply styles conditionally based on mode
-        // Use the function to get dynamic responsive styles for window mode
-        {...(mode === "window"
-          ? getResponsiveLive2DWindowStyle(showSidebar)
-          : live2dPetStyle)}
-      >
-        <Live2D />
-      </Box>
-
-      {/* Conditional Rendering of Window UI */}
-      {mode === "window" && (
-        <>
-          {isElectron && <TitleBar />}
-          {/* Apply styles by spreading */}
-          <Flex {...layoutStyles.appContainer}>
-            <Box
-              {...layoutStyles.sidebar}
-              {...(!showSidebar && { width: "24px" })}
-            >
-              <Sidebar
-                isCollapsed={!showSidebar}
-                onToggle={() => setShowSidebar(!showSidebar)}
-              />
-            </Box>
-            <Box {...layoutStyles.mainContent}>
-              <Background />
-              <Box position="absolute" top="20px" left="20px" zIndex={10}>
-                <WebSocketStatus />
-              </Box>
-              <Box
-                position="absolute"
-                bottom={isFooterCollapsed ? "39px" : "235px"}
-                left="50%"
-                transform="translateX(-50%)"
-                zIndex={10}
-                width="60%"
-              >
-                <Subtitle />
-              </Box>
-              <Box
-                {...layoutStyles.footer}
-                zIndex={10}
-                {...(isFooterCollapsed && layoutStyles.collapsedFooter)}
-              >
-                <Footer
-                  isCollapsed={isFooterCollapsed}
-                  onToggle={() => setIsFooterCollapsed(!isFooterCollapsed)}
-                />
-              </Box>
-            </Box>
-          </Flex>
-        </>
-      )}
-
-      <AstraPanel />
-      {mode === "pet" && <button style={{position:"fixed",top:12,left:12,zIndex:2000,padding:12,background:"#31476b",color:"white",borderRadius:8}} onClick={() => setMode("window")}>返回普通窗口</button>}
-      {/* Conditional Rendering of Pet Mode UI */}
-      {mode === "pet" && <InputSubtitle />}
-    </>
-  );
+  return <>
+    {/* This instance remains mounted across chat/mode changes: it owns audio/lip sync. */}
+    <Box ref={live2dContainerRef} id="astra-character-stage" position="absolute" overflow="hidden"
+      top={isPet ? 'auto' : isElectron ? '30px' : '0'} bottom={0} right={0}
+      left={isPet ? 'auto' : {base:'0',md:showSidebar ? '440px' : '24px'}}
+      width={isPet ? 'min(320px, 100vw)' : {base:'100%',md:`calc(100% - ${showSidebar ? '440px' : '24px'})`}}
+      height={isPet ? 'min(460px, 100vh)' : `calc(100% - ${isElectron ? '30px' : '0px'})`} zIndex={5}>
+      <Live2D />
+    </Box>
+    {!isPet && <>
+      {isElectron && <TitleBar />}
+      <Flex {...layoutStyles.appContainer}>
+        <Box {...layoutStyles.sidebar} {...(!showSidebar && {width:'24px'})}>
+          <Sidebar isCollapsed={!showSidebar} onToggle={() => setShowSidebar(!showSidebar)} />
+        </Box>
+        <Box {...layoutStyles.mainContent}>
+          <Background />
+          <Box position="absolute" top="20px" left="20px" zIndex={10}><WebSocketStatus /></Box>
+        </Box>
+      </Flex>
+    </>}
+    {isPet && <section className="pet-chat" aria-label="Astra 聊天面板" hidden={!chatOpen}>
+      <header className="pet-chat-header">
+        <div><strong>✦ Astra</strong><span>一起聊聊，也一起把事情做好</span></div>
+        <div className="pet-header-actions">
+          <button onClick={openAssistant} title="权限、记忆与审批">助手中心</button>
+          <button onClick={() => setMode('window')} title="打开完整窗口">窗口</button>
+          <button onClick={() => setChatOpen(false)} aria-label="收起聊天面板">×</button>
+        </div>
+      </header>
+      <div className="pet-chat-connection"><WebSocketStatus /><small>写文件和运行命令仍需逐次确认</small></div>
+      <div className="pet-chat-history"><ChatHistoryPanel /></div>
+      <div className="pet-chat-footer-space" />
+    </section>}
+    {/* Only one Footer/input/microphone controller, retained when the panel is hidden. */}
+    <div className={isPet ? 'astra-footer pet-footer' : 'astra-footer window-footer'}
+      style={{display:isPet && !chatOpen ? 'none' : undefined,
+        ...(!isPet ? {left:showSidebar ? '440px' : '24px',height:isFooterCollapsed ? 24 : 235} : {})}}>
+      <Footer isCollapsed={isPet ? false : isFooterCollapsed} onToggle={() => setIsFooterCollapsed(!isFooterCollapsed)} />
+    </div>
+    <div className={isPet ? 'pet-subtitle' : 'window-subtitle'}
+      style={!isPet ? {left:showSidebar ? '440px' : '24px',bottom:isFooterCollapsed ? 44 : 250} : {}}>
+      {(!isPet || isThinkingSpeaking) && <Subtitle />}
+    </div>
+    {isPet && <div className="pet-controls" aria-label="桌宠控制">
+      <button title={chatOpen ? '收起聊天' : '打开聊天'} aria-label={chatOpen ? '收起聊天' : '打开聊天'} onClick={() => setChatOpen(!chatOpen)}>✦</button>
+      <button className={micOn ? 'recording' : ''} title={micOn ? '结束录音并发送' : '语音输入'} aria-label={micOn ? '结束录音并发送' : '语音输入'} onClick={() => void handleMicToggle()}>{micOn ? '●' : '🎙'}</button>
+      <button title="停止生成、语音和本机命令" aria-label="停止生成、语音和本机命令" onClick={() => interrupt(true,true)}>■</button>
+      <button title={pinned ? '桌宠菜单 · 已置顶' : '桌宠菜单'} aria-label="桌宠菜单" onClick={() => void window.astra?.petMenu()}>⋯</button>
+    </div>}
+    <AstraPanel />
+  </>;
 }
 
 function App(): JSX.Element {

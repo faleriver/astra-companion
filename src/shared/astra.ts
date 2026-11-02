@@ -6,6 +6,8 @@ export type MemoryScope = { kind: 'personal' | 'topic' | 'project'; id?: string 
 export type MemoryFields = { content: string; scope?: MemoryScope; topic_tags?: string[]; expires_at?: string | null };
 export type ProposalBinding = { proposal_id: string; expected_version: number; content_hash: string };
 export type Mode = 'window' | 'pet';
+export type PetCorner = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
+export type PetState = { mode: Mode; chatOpen: boolean; pinned: boolean; corner: PetCorner };
 export interface AstraAPI {
   state(): Promise<Result<AstraState>>; backendStatus(): Promise<Result>; systemSnapshot(): Promise<Result>;
   grantProject(): Promise<Result>; revokeProject(id: string): Promise<Result>;
@@ -30,6 +32,13 @@ export interface AstraAPI {
   reportLive2DFrame(p: { width: number; height: number; webgl: boolean }): Promise<Result>;
   windowMinimize(): void; windowMaximize(): void; windowClose(): void;
   setMode(mode: Mode): Promise<Result>; onModeChanged(callback: (mode: Mode) => void): () => void;
+  petState(): Promise<Result<PetState>>;
+  setPetChatOpen(open: boolean): Promise<Result<PetState>>;
+  movePet(delta: { dx: number; dy: number }): Promise<Result<PetState>>;
+  snapPet(corner: PetCorner): Promise<Result<PetState>>;
+  setPetPinned(pinned: boolean): Promise<Result<PetState>>;
+  petMenu(): Promise<Result>;
+  onPetStateChanged(callback: (state: PetState) => void): () => void;
 }
 export interface LegacyAPI {
   setIgnoreMouseEvents(ignore: boolean): void; toggleForceIgnoreMouse(): void;

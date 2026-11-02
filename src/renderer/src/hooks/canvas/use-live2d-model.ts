@@ -25,6 +25,49 @@ interface Position {
 const TAP_DURATION_THRESHOLD_MS = 200; // Max duration for a tap
 const DRAG_DISTANCE_THRESHOLD_PX = 5; // Min distance to be considered a drag
 
+/** Hit actual drawable triangles using the renderer's final view/projection/model matrix. */
+export function hitPetModelTriangles(canvas: HTMLCanvasElement, model: any, clientX: number, clientY: number): boolean {
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height || !canvas.width || !canvas.height) return false;
+  const rx = clientX - rect.left; const ry = clientY - rect.top;
+  if (rx < 0 || ry < 0 || rx >= rect.width || ry >= rect.height) return false;
+  try {
+    const core = model.getModel?.() || model._model;
+    const m = model.getRenderer?.()?.getMvpMatrix?.()?.getArray?.();
+    if (!core || !m || m.length !== 16 || !Array.from(m).every(Number.isFinite)) return false;
+    const opacity = model.getOpacity?.() ?? model._opacity ?? 1;
+    if (!Number.isFinite(opacity) || opacity <= 0) return false;
+    const nx = 2 * rx / rect.width - 1; const ny = 1 - 2 * ry / rect.height;
+    // Vertices lie on z=0. Invert the complete planar MVP, including rotation,
+    // translation, aspect ratio and perspective, instead of the old screen-only
+    // transform. Device pixel ratio cancels in CSS->NDC conversion.
+    const a = m[0] - nx * m[3]; const b = m[4] - nx * m[7]; const c = nx * m[15] - m[12];
+    const d = m[1] - ny * m[3]; const e = m[5] - ny * m[7]; const f = ny * m[15] - m[13];
+    const determinant = a * e - b * d;
+    if (!Number.isFinite(determinant) || Math.abs(determinant) < 1e-12) return false;
+    const x = (c * e - b * f) / determinant; const y = (a * f - c * d) / determinant;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+    for (let drawable = 0; drawable < core.getDrawableCount(); drawable += 1) {
+      if (!core.getDrawableDynamicFlagIsVisible(drawable) || core.getDrawableOpacity(drawable) <= 0) continue;
+      const vertices = core.getDrawableVertices(drawable);
+      const indices = core.getDrawableVertexIndices(drawable);
+      for (let triangle = 0; triangle + 2 < indices.length; triangle += 3) {
+        const i = indices[triangle] * 2; const j = indices[triangle + 1] * 2; const k = indices[triangle + 2] * 2;
+        const ax = vertices[i]; const ay = vertices[i + 1]; const bx = vertices[j]; const by = vertices[j + 1];
+        const cx = vertices[k]; const cy = vertices[k + 1];
+        const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+        if (!Number.isFinite(area) || Math.abs(area) < 1e-12) continue;
+        const u = ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / area;
+        const v = ((x - ax) * (cy - ay) - (y - ay) * (cx - ax)) / area;
+        if (u >= -1e-7 && v >= -1e-7 && u + v <= 1 + 1e-7) return true;
+      }
+    }
+    return false;
+  } catch {
+    return false; // Not-yet-ready or invalid geometry never makes the transparent canvas a button.
+  }
+}
+
 function parseModelUrl(url: string): { baseUrl: string; modelDir: string; modelFileName: string } {
   try {
     const urlObj = new URL(url);
@@ -100,8 +143,13 @@ export const useLive2DModel = ({
   const modelStartPos = useRef<Position>({ x: 0, y: 0 }); // Model coordinates at drag start
   const modelPositionRef = useRef<Position>({ x: 0, y: 0 });
   const prevModelUrlRef = useRef<string | null>(null);
-  const isHoveringModelRef = useRef(false);
-  const electronApi = (window as any).electron;
+  const petGestureRef = useRef({ active: false, moved: false, startX: 0, startY: 0, lastX: 0, lastY: 0 });
+
+  useEffect(() => {
+    petGestureRef.current.active = false;
+    isPotentialTapRef.current = false;
+    setIsDragging(false);
+  }, [isPet]);
 
   // --- State for Tap vs Drag ---
   const mouseDownTimeRef = useRef<number>(0);
@@ -203,6 +251,8 @@ export const useLive2DModel = ({
   }, [getCanvasScale]);
 
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
+    if (e.button !== 0) return;
+    if (isPet) petGestureRef.current.active = false;
     const adapter = (window as any).getLAppAdapter?.();
     if (!adapter || !canvasRef.current) return;
 
@@ -211,6 +261,14 @@ export const useLive2DModel = ({
     if (!view || !model) return;
 
     const canvas = canvasRef.current;
+    if (isPet) {
+      const hit = hitPetModelTriangles(canvas, model, e.clientX, e.clientY);
+      if (hit) {
+        petGestureRef.current = { active: true, moved: false, startX: e.screenX, startY: e.screenY, lastX: e.screenX, lastY: e.screenY };
+        setIsDragging(false);
+      }
+      return;
+    }
     const rect = canvas.getBoundingClientRect();
     const x = e.clientX - rect.left; // Screen X relative to canvas
     const y = e.clientY - rect.top; // Screen Y relative to canvas
@@ -239,9 +297,28 @@ export const useLive2DModel = ({
         modelStartPos.current = { x: matrix[12], y: matrix[13] };
       }
     }
-  }, [canvasRef, modelInfo]);
+  }, [canvasRef, modelInfo, isPet]);
 
   const handleMouseMove = useCallback((e: React.MouseEvent) => {
+    if (isPet) {
+      const gesture = petGestureRef.current;
+      if (!gesture.active) return;
+      if (e.buttons === 0) {
+        // Focus transitions may report a passive move between press and release.
+        // Keep an undragged click for mouseup, but never move from that event.
+        if (gesture.moved) { gesture.active = false; setIsDragging(false); }
+        return;
+      }
+      const distance = Math.hypot(e.screenX - gesture.startX, e.screenY - gesture.startY);
+      if (!gesture.moved && distance < DRAG_DISTANCE_THRESHOLD_PX) return;
+      gesture.moved = true;
+      setIsDragging(true);
+      const dx = e.screenX - gesture.lastX;
+      const dy = e.screenY - gesture.lastY;
+      gesture.lastX = e.screenX; gesture.lastY = e.screenY;
+      if (dx || dy) void window.astra?.movePet({ dx, dy });
+      return;
+    }
     const adapter = (window as any).getLAppAdapter?.();
     const view = LAppDelegate.getInstance().getView();
     const model = adapter?.getModel();
@@ -311,29 +388,19 @@ export const useLive2DModel = ({
     }
     // --- End Continue Drag Logic ---
 
-    // --- Pet Hover Logic (Unchanged) ---
-    if (isPet && !isDragging && !isPotentialTapRef.current && electronApi && adapter && view && model && canvasRef.current) {
-      const canvas = canvasRef.current;
-      const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      const scale = canvas.width / canvas.clientWidth;
-      const scaledX = x * scale;
-      const scaledY = y * scale;
-      const modelX = view._deviceToScreen.transformX(scaledX);
-      const modelY = view._deviceToScreen.transformY(scaledY);
-
-      const currentHitState = model.anyhitTest(modelX, modelY) !== null || model.isHitOnModel(modelX, modelY);
-
-      if (currentHitState !== isHoveringModelRef.current) {
-        isHoveringModelRef.current = currentHitState;
-        electronApi.ipcRenderer.send('update-component-hover', 'live2d-model', currentHitState);
-      }
-    }
-    // --- End Pet Hover Logic ---
-  }, [isPet, isDragging, electronApi, canvasRef]);
+  }, [isPet, isDragging, canvasRef]);
 
   const handleMouseUp = useCallback((e: React.MouseEvent) => {
+    if (isPet) {
+      const gesture = petGestureRef.current;
+      // Only a press that started on the model can open chat. A drag never
+      // opens it, including when the cursor returns to the starting point.
+      const openChat = e.button === 0 && gesture.active && !gesture.moved && Math.hypot(e.screenX - gesture.startX, e.screenY - gesture.startY) < DRAG_DISTANCE_THRESHOLD_PX;
+      gesture.active = false;
+      setIsDragging(false);
+      if (openChat) void window.astra?.setPetChatOpen(true);
+      return;
+    }
     const adapter = (window as any).getLAppAdapter?.();
     const model = adapter?.getModel();
     const view = LAppDelegate.getInstance().getView();
@@ -382,9 +449,18 @@ export const useLive2DModel = ({
 
     // Reset potential tap flag regardless of outcome
     isPotentialTapRef.current = false;
-  }, [isDragging, canvasRef, modelInfo]);
+  }, [isPet, isDragging, canvasRef, modelInfo]);
 
   const handleMouseLeave = useCallback(() => {
+    if (isPet) {
+      // Focus/enter/leave transitions can occur during a normal click. Only a
+      // real drag leaving the surface is cancelled; mouseup owns click state.
+      if (petGestureRef.current.moved) {
+        petGestureRef.current.active = false;
+        setIsDragging(false);
+      }
+      return;
+    }
     if (isDragging) {
       // If dragging and mouse leaves, treat it like a mouse up to end drag
       handleMouseUp({} as React.MouseEvent); // Pass a dummy event or adjust handleMouseUp signature
@@ -393,18 +469,7 @@ export const useLive2DModel = ({
     if (isPotentialTapRef.current) {
       isPotentialTapRef.current = false;
     }
-    // --- Pet Hover Logic (Unchanged) ---
-    if (isPet && electronApi && isHoveringModelRef.current) {
-      isHoveringModelRef.current = false;
-      electronApi.ipcRenderer.send('update-component-hover', 'live2d-model', false);
-    }
-  }, [isPet, isDragging, electronApi, handleMouseUp]);
-
-  useEffect(() => {
-    if (!isPet && electronApi && isHoveringModelRef.current) {
-      isHoveringModelRef.current = false;
-    }
-  }, [isPet, electronApi]);
+  }, [isPet, isDragging, handleMouseUp]);
 
   return {
     position,

@@ -1,17 +1,124 @@
-import { app, BrowserWindow, dialog, ipcMain, session, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, screen, session, type IpcMainInvokeEvent, type Rectangle } from 'electron';
 import { readFileSync, statSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
 import { request } from 'node:http';
 import { join, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Result, Mode } from '../shared/astra';
+import type { Result, Mode, PetState, PetCorner } from '../shared/astra';
 
 const runtime = join(process.env.XDG_RUNTIME_DIR || `/run/user/${process.getuid?.()}`, 'astra-companion');
 const rendererFile = join(__dirname, '../renderer/index.html');
 let mainWindow: BrowserWindow | null = null;
 let microphoneAllowed = false;
+// XWayland is scoped to this Electron process. GNOME/global display settings and
+// other applications retain their existing Wayland backend.
+const useXWayland = process.platform === 'linux' && Boolean(process.env.DISPLAY);
+if (useXWayland) app.commandLine?.appendSwitch('ozone-platform', 'x11');
+const pet: PetState = { mode: 'pet', chatOpen: false, pinned: true, corner: 'bottom-right' };
+const corners: PetCorner[] = ['bottom-right', 'bottom-left', 'top-right', 'top-left'];
+let petAnchor: Rectangle | null = null;
+let normalBounds: Rectangle | null = null;
+let lastAppliedBounds: Rectangle | null = null;
+let previewTimer: ReturnType<typeof setTimeout> | null = null;
+let previewGeneration = 0;
+function workArea(bounds?: Rectangle | null): Rectangle {
+  const display = bounds ? screen?.getDisplayMatching(bounds) : screen?.getPrimaryDisplay();
+  return display?.workArea || { x: 0, y: 0, width: 1920, height: 1080 };
+}
+function clampBounds(bounds: Rectangle, area = workArea(bounds)): Rectangle {
+  const width = Math.min(Math.max(1, Math.round(bounds.width)), area.width);
+  const height = Math.min(Math.max(1, Math.round(bounds.height)), area.height);
+  return { width, height, x: Math.round(Math.min(Math.max(bounds.x, area.x), area.x + area.width - width)),
+    y: Math.round(Math.min(Math.max(bounds.y, area.y), area.y + area.height - height)) };
+}
+function cornerBounds(corner: PetCorner, area = workArea(petAnchor)): Rectangle {
+  const width = Math.min(320, area.width); const height = Math.min(460, area.height);
+  const margin = Math.min(16, Math.max(0, (area.width - width) / 2), Math.max(0, (area.height - height) / 2));
+  return clampBounds({ width, height, x: corner.endsWith('right') ? area.x + area.width - width - margin : area.x + margin,
+    y: corner.startsWith('bottom') ? area.y + area.height - height - margin : area.y + margin }, area);
+}
+function petSnapshot(): PetState { return { ...pet }; }
+function publishPet(): Result<PetState> {
+  const state = petSnapshot();
+  mainWindow?.webContents.send('astra:pet-state-changed', state);
+  mainWindow?.webContents.send('astra:mode-changed', state.mode);
+  writeStatus();
+  scheduleOwnWindowPreview();
+  return { ok: true, data: state };
+}
+function scheduleOwnWindowPreview(): void {
+  // Explicit local diagnostics only: this captures our own renderer, never the
+  // desktop, microphone or other windows.
+  if (process.env.AC1_PET_CAPTURE !== '1') return;
+  if (previewTimer) clearTimeout(previewTimer);
+  const generation = ++previewGeneration;
+  previewTimer = setTimeout(async () => {
+    const window = mainWindow; if (!window || window.isDestroyed()) return;
+    try {
+      const picture = await window.webContents.capturePage();
+      if (generation !== previewGeneration || window !== mainWindow) return;
+      const temporary = join(runtime, `desktop.pet.preview.${process.pid}.tmp`);
+      writeFileSync(temporary, picture.toPNG(), { mode: 0o600 });
+      renameSync(temporary, join(runtime, 'desktop.pet.preview.png'));
+      writeStatus({ own_window_preview_saved: true });
+    } catch { writeStatus({ own_window_preview_saved: false }); }
+  }, 600);
+}
+function nativePetStatus(): Record<string, unknown> {
+  const window = mainWindow && !mainWindow.isDestroyed?.() ? mainWindow : null;
+  return { ...petSnapshot(), requested_window_backend: useXWayland ? 'x11' : 'native', transparent_window: true,
+    transparency_requested: pet.mode === 'pet', click_through: false,
+    always_on_top: window?.isAlwaysOnTop?.() ?? false,
+    native_window_id: process.platform === 'linux' ? window?.getNativeWindowHandle?.().readUInt32LE(0) : undefined,
+    requested_bounds: lastAppliedBounds, actual_bounds: window?.getBounds?.() || lastAppliedBounds };
+}
+function applyPresentation(): void {
+  if (!mainWindow) return;
+  if (mainWindow.isMaximized()) mainWindow.unmaximize();
+  if (pet.mode === 'pet') {
+    mainWindow.setMinimumSize?.(1, 1); mainWindow.setResizable?.(false);
+    mainWindow.setBackgroundColor('#00000000'); mainWindow.setAlwaysOnTop?.(pet.pinned, 'floating');
+    petAnchor = clampBounds(petAnchor || cornerBounds(pet.corner));
+    const area = workArea(petAnchor);
+    const width = pet.chatOpen ? Math.min(1020, area.width) : petAnchor.width;
+    const height = pet.chatOpen ? Math.min(720, area.height) : petAnchor.height;
+    lastAppliedBounds = clampBounds({ width, height, x: petAnchor.x + petAnchor.width - width, y: petAnchor.y + petAnchor.height - height }, area);
+  } else {
+    mainWindow.setAlwaysOnTop?.(false); mainWindow.setBackgroundColor('#111827');
+    const area = workArea(petAnchor);
+    lastAppliedBounds = clampBounds(normalBounds || { x: area.x + (area.width - Math.min(1360, area.width)) / 2,
+      y: area.y + (area.height - Math.min(860, area.height)) / 2, width: 1360, height: 860 }, area);
+    mainWindow.setResizable?.(true);
+    mainWindow.setMinimumSize?.(Math.min(900, area.width), Math.min(650, area.height));
+  }
+  mainWindow.setBounds?.(lastAppliedBounds);
+}
+function changeMode(mode: Mode): Result<PetState> {
+  if (pet.mode === 'window' && mode === 'pet') normalBounds = mainWindow?.getBounds?.() || normalBounds;
+  pet.mode = mode; pet.chatOpen = false;
+  applyPresentation(); return publishPet();
+}
+function setPetChat(open: boolean): Result<PetState> {
+  if (pet.mode === 'pet') { pet.chatOpen = open; applyPresentation(); }
+  return publishPet();
+}
+function snapPet(corner: PetCorner): Result<PetState> {
+  pet.corner = corner; petAnchor = cornerBounds(corner);
+  applyPresentation(); return publishPet();
+}
+function showPetMenu(): void {
+  if (!mainWindow) return;
+  Menu.buildFromTemplate([
+    { label: pet.mode === 'pet' && pet.chatOpen ? '收起聊天面板' : '打开聊天面板', click: () => { if (pet.mode !== 'pet') changeMode('pet'); setPetChat(!pet.chatOpen); mainWindow?.show(); } },
+    { label: pet.mode === 'pet' ? '切回普通窗口' : '切换为桌宠', click: () => changeMode(pet.mode === 'pet' ? 'window' : 'pet') },
+    { type: 'separator' },
+    { label: '放在角落', submenu: corners.map((corner, index) => ({ label: ['右下角', '左下角', '右上角', '左上角'][index], click: () => { if (pet.mode !== 'pet') changeMode('pet'); snapPet(corner); } })) },
+    { label: '桌宠置顶', type: 'checkbox', checked: pet.pinned, click: () => { pet.pinned = !pet.pinned; applyPresentation(); publishPet(); } },
+    { type: 'separator' }, { label: '退出 Astra', click: () => app.quit() },
+  ]).popup({ window: mainWindow });
+}
 const status: Record<string, unknown> = { pid: process.pid, started_at: new Date().toISOString(), renderer_loaded: false, react_mounted: false, ready: false, ready_to_show: false, live2d_first_frame: false, load_failure: null, closed: false };
 function writeStatus(patch: Record<string, unknown> = {}): void {
-  Object.assign(status, patch, { updated_at: new Date().toISOString() });
+  Object.assign(status, patch, { updated_at: new Date().toISOString(), pet: nativePetStatus() });
   status.ready = Boolean(status.renderer_loaded && status.react_mounted && status.ready_to_show && !status.load_failure && !status.closed);
   try {
     mkdirSync(runtime, { recursive: true, mode: 0o700 });
@@ -126,6 +233,7 @@ function setupIPC(): void {
   handle('astra:live2d-frame', (p) => {
     if (p?.webgl !== true || !Number.isInteger(p.width) || p.width < 1 || p.width > 16384 || !Number.isInteger(p.height) || p.height < 1 || p.height > 16384) return { ok: false, error_code: 'INVALID_PARAMS' };
     writeStatus({ live2d_first_frame: true, webgl_frame: { width: p.width, height: p.height }, live2d_ready_at: new Date().toISOString() });
+    scheduleOwnWindowPreview();
     return { ok: true };
   });
   handle('astra:project-grant', async () => {
@@ -200,18 +308,44 @@ function setupIPC(): void {
   });
   handle('astra:mode', async (mode: Mode) => {
     if (mode !== 'window' && mode !== 'pet') return { ok: false, error_code: 'INVALID_PARAMS' };
-    if (mode === 'pet') {
-      const choice = await dialog.showMessageBox(mainWindow!, { type: 'info', message: '桌宠模式是实验功能', detail: 'Wayland 无法保证全局置顶、定位或鼠标穿透。窗口保持可点击，可通过右上角“返回窗口”恢复。', buttons: ['取消', '进入实验模式'], defaultId: 0, cancelId: 0 });
-      if (choice.response !== 1) return { ok: false, error_code: 'CANCELLED' };
-    }
-    mainWindow?.setBackgroundColor(mode === 'pet' ? '#18202b' : '#111827');
-    mainWindow?.webContents.send('astra:mode-changed', mode);
-    return { ok: true, data: { mode, transparency: false, always_on_top: false, click_through: false } };
+    return changeMode(mode);
+  });
+  handle('astra:pet-state', (p) => {
+    if (p !== undefined && !exactKeys(p, [])) return { ok: false, error_code: 'INVALID_PARAMS' };
+    return { ok: true, data: petSnapshot() };
+  });
+  handle('astra:pet-chat', (open) => {
+    if (typeof open !== 'boolean') return { ok: false, error_code: 'INVALID_PARAMS' };
+    return setPetChat(open);
+  });
+  handle('astra:pet-move', (delta) => {
+    if (!exactKeys(delta, ['dx','dy']) || !['dx','dy'].every((key) => typeof delta[key] === 'number' && Number.isFinite(delta[key]) && Math.abs(delta[key]) <= 2000)) return { ok: false, error_code: 'INVALID_PARAMS' };
+    if (pet.mode !== 'pet') return { ok: false, error_code: 'NOT_PET_MODE' };
+    const anchor = petAnchor || cornerBounds(pet.corner);
+    if (pet.chatOpen && lastAppliedBounds) {
+      // Expansion may have shifted the role to keep the chat on-screen (e.g.
+      // from a left corner). A drag starts from its displayed position.
+      const moved = clampBounds({ ...lastAppliedBounds, x: lastAppliedBounds.x + delta.dx, y: lastAppliedBounds.y + delta.dy });
+      petAnchor = { ...anchor, x: moved.x + moved.width - anchor.width, y: moved.y + moved.height - anchor.height };
+    } else petAnchor = clampBounds({ ...anchor, x: anchor.x + delta.dx, y: anchor.y + delta.dy });
+    applyPresentation(); return publishPet();
+  });
+  handle('astra:pet-snap', (corner) => {
+    if (!corners.includes(corner)) return { ok: false, error_code: 'INVALID_PARAMS' };
+    return snapPet(corner);
+  });
+  handle('astra:pet-pin', (pinned) => {
+    if (typeof pinned !== 'boolean') return { ok: false, error_code: 'INVALID_PARAMS' };
+    pet.pinned = pinned; applyPresentation(); return publishPet();
+  });
+  handle('astra:pet-menu', (p) => {
+    if (p !== undefined && !exactKeys(p, [])) return { ok: false, error_code: 'INVALID_PARAMS' };
+    showPetMenu(); return { ok: true };
   });
   for (const name of ['minimize', 'maximize', 'close']) ipcMain.on(`astra:window-${name}`, (event) => {
     if (!trusted(event)) return;
     if (name === 'minimize') mainWindow?.minimize();
-    if (name === 'maximize') mainWindow?.isMaximized() ? mainWindow.unmaximize() : mainWindow?.maximize();
+    if (name === 'maximize' && pet.mode === 'window') mainWindow?.isMaximized() ? mainWindow.unmaximize() : mainWindow?.maximize();
     if (name === 'close') mainWindow?.close();
   });
 }
@@ -243,7 +377,8 @@ app.whenReady().then(() => {
     try { callback({ requestHeaders: { ...details.requestHeaders, Authorization: `Bearer ${readToken('backend.token')}`, Origin: 'http://astra.localhost' } }); }
     catch { callback({ cancel: true }); }
   });
-  mainWindow = new BrowserWindow({ width: 1360, height: 860, minWidth: 900, minHeight: 650, title: 'Astra Companion · AC1', frame: true, show: false, backgroundColor: '#111827', autoHideMenuBar: true,
+  petAnchor = cornerBounds(pet.corner);
+  mainWindow = new BrowserWindow({ ...petAnchor, title: 'Astra Companion · AC1', frame: false, transparent: true, hasShadow: false, resizable: false, show: false, backgroundColor: '#00000000', autoHideMenuBar: true,
     webPreferences: { preload: join(__dirname, '../preload/index.js'), sandbox: true, contextIsolation: true, nodeIntegration: false, webSecurity: true, allowRunningInsecureContent: false, spellcheck: false },
   });
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -255,7 +390,18 @@ app.whenReady().then(() => {
   mainWindow.webContents.on('did-fail-load', (_event, code, _description, _url, isMainFrame) => { if (isMainFrame) writeStatus({ load_failure: { code }, renderer_loaded: false }); });
   mainWindow.webContents.on('render-process-gone', (_event, details) => writeStatus({ load_failure: { reason: details.reason }, ready_to_show: false }));
   mainWindow.on('closed', () => { microphoneAllowed = false; writeStatus({ closed: true, ready_to_show: false }); mainWindow = null; });
-  mainWindow.once('ready-to-show', () => { writeStatus({ ready_to_show: true }); mainWindow?.show(); }); setupIPC();
+  mainWindow.on('move', () => {
+    const bounds = mainWindow?.getBounds?.();
+    if (pet.mode === 'window' && bounds) normalBounds = bounds;
+    if (pet.mode === 'pet' && bounds && petAnchor && lastAppliedBounds && (bounds.x !== lastAppliedBounds.x || bounds.y !== lastAppliedBounds.y)) {
+      petAnchor = clampBounds({ ...petAnchor, x: petAnchor.x + bounds.x - lastAppliedBounds.x, y: petAnchor.y + bounds.y - lastAppliedBounds.y });
+      lastAppliedBounds = bounds;
+    }
+    writeStatus();
+  });
+  const displayChanged = () => { if (pet.mode === 'pet') petAnchor = cornerBounds(pet.corner); applyPresentation(); publishPet(); };
+  screen?.on('display-removed', displayChanged); screen?.on('display-metrics-changed', displayChanged);
+  mainWindow.once('ready-to-show', () => { applyPresentation(); writeStatus({ ready_to_show: true }); mainWindow?.show(); publishPet(); }); setupIPC();
   if (process.env.ELECTRON_RENDERER_URL) mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL);
   else mainWindow.loadFile(rendererFile);
 });

@@ -47,7 +47,9 @@ export class LAppGlManager {
       return;
     }
 
-     gl = canvas.getContext("webgl2");
+     // The desktop remains visible around the model; geometric hit testing
+     // does not require retaining or reading back the GPU drawing buffer.
+     gl = canvas.getContext("webgl2", { alpha: true });
 
      if (!gl) {
        // gl初期化失敗
