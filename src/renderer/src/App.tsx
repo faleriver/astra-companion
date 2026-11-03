@@ -37,6 +37,7 @@ import WebSocketStatus from "./components/canvas/ws-status";
 import Subtitle from "./components/canvas/subtitle";
 import AstraPanel from "./components/astra/astra-panel";
 import { ModeProvider, useMode } from "./context/mode-context";
+import CharacterActions from './components/pet/character-actions';
 
 function AppContent(): JSX.Element {
   const [showSidebar, setShowSidebar] = useState(true);
@@ -110,6 +111,7 @@ function AppContent(): JSX.Element {
     </div>
     {isPet && <div className="pet-controls" aria-label="桌宠控制">
       <button className={chatOpen ? 'selected' : ''} title={chatOpen ? '收起聊天' : '打开聊天'} aria-label={chatOpen ? '收起聊天' : '打开聊天'} onClick={() => setChatOpen(!chatOpen)}><FiMessageCircle />{(companion.pendingCount>0||companion.memoryPendingCount>0)&&<i className="pet-notification-dot" />}</button>
+      <CharacterActions chatOpen={chatOpen} />
       <button className={micOn ? 'recording' : ''} title={micOn ? '结束录音并发送' : '语音输入'} aria-label={micOn ? '结束录音并发送' : '语音输入'} onClick={() => void handleMicToggle()}><FiMic /></button>
       <button title="停止生成、语音和本机命令" aria-label="停止生成、语音和本机命令" onClick={() => interrupt(true,true)}><FiSquare /></button>
       <button title={pinned ? '桌宠菜单 · 已置顶' : '桌宠菜单'} aria-label="桌宠菜单" onClick={() => void window.astra?.petMenu()}><FiMoreHorizontal /></button>

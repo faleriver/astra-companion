@@ -264,6 +264,7 @@ export const useLive2DModel = ({
     if (isPet) {
       const hit = hitPetModelTriangles(canvas, model, e.clientX, e.clientY);
       if (hit) {
+        model.setCompanionInteraction?.(true);
         petGestureRef.current = { active: true, moved: false, startX: e.screenX, startY: e.screenY, lastX: e.screenX, lastY: e.screenY };
         setIsDragging(false);
       }
@@ -285,6 +286,7 @@ export const useLive2DModel = ({
     // --- End Check ---
 
     if (hitAreaName !== null || isHitOnModel) {
+      model.setCompanionInteraction?.(true);
       // Record potential tap/drag start
       mouseDownTimeRef.current = Date.now();
       mouseDownPosRef.current = { x: e.clientX, y: e.clientY }; // Use clientX/Y for distance check
@@ -313,14 +315,16 @@ export const useLive2DModel = ({
       const gesture = petGestureRef.current;
       if (!gesture.active) return;
       if (e.buttons === 0) {
+        hoveredModel?.setCompanionInteraction?.(false);
         // Focus transitions may report a passive move between press and release.
         // Keep an undragged click for mouseup, but never move from that event.
-        if (gesture.moved) { gesture.active = false; setIsDragging(false); }
+        if (gesture.moved) { gesture.active = false; hoveredModel?.setCompanionInteraction?.(false); setIsDragging(false); }
         return;
       }
       const distance = Math.hypot(e.screenX - gesture.startX, e.screenY - gesture.startY);
       if (!gesture.moved && distance < DRAG_DISTANCE_THRESHOLD_PX) return;
       gesture.moved = true;
+      hoveredModel?.setCompanionInteraction?.(true);
       hoveredModel?.clearCompanionPointer?.();
       setIsDragging(true);
       const dx = e.screenX - gesture.lastX;
@@ -401,6 +405,7 @@ export const useLive2DModel = ({
   }, [isPet, isDragging, canvasRef]);
 
   const handleMouseUp = useCallback((e: React.MouseEvent) => {
+    (window as any).getLAppAdapter?.()?.getModel?.()?.setCompanionInteraction?.(false);
     if (isPet) {
       const gesture = petGestureRef.current;
       // Only a press that started on the model can open chat. A drag never
@@ -466,10 +471,12 @@ export const useLive2DModel = ({
 
   const handleMouseLeave = useCallback(() => {
     (window as any).getLAppAdapter?.()?.getModel?.()?.clearCompanionPointer?.();
+    (window as any).getLAppAdapter?.()?.getModel?.()?.setCompanionInteraction?.(false);
     if (isPet) {
       // Focus/enter/leave transitions can occur during a normal click. Only a
       // real drag leaving the surface is cancelled; mouseup owns click state.
       if (petGestureRef.current.moved) {
+        (window as any).getLAppAdapter?.()?.getModel?.()?.setCompanionInteraction?.(false);
         petGestureRef.current.active = false;
         setIsDragging(false);
       }
@@ -481,6 +488,7 @@ export const useLive2DModel = ({
     }
     // Reset potential tap if mouse leaves before mouse up
     if (isPotentialTapRef.current) {
+      (window as any).getLAppAdapter?.()?.getModel?.()?.setCompanionInteraction?.(false);
       isPotentialTapRef.current = false;
     }
   }, [isPet, isDragging, handleMouseUp]);

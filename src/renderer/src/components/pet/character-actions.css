@@ -1,0 +1,19 @@
+.pet-character-actions { position:relative; flex-shrink:0; width:34px; height:30px; }
+.pet-character-actions-menu { position:fixed; right:38px; bottom:54px; width:244px; max-width:calc(100vw - 24px); max-height:calc(100vh - 70px); overflow:auto; box-sizing:border-box; z-index:76; padding:10px; border:1px solid #a99bb847; border-radius:15px; background:#192131f8; color:#e8e8f6; box-shadow:0 8px 28px #0005; font:12px/1.5 system-ui,"Noto Sans CJK SC",sans-serif; color-scheme:dark; scrollbar-width:thin; scrollbar-color:#69748b transparent; }
+.pet-character-actions-title { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:4px 5px 9px; }
+.pet-character-actions-title strong { font-size:13px; font-weight:600; }
+.pet-character-actions-title>span { font-size:9px; color:#8f9bb2; }
+.pet-controls .pet-character-actions-menu>button { display:flex; align-items:center; justify-content:flex-start; gap:11px; width:100%; height:auto; min-height:48px; padding:7px 9px; text-align:left; border-radius:9px; }
+.pet-controls .pet-character-actions-menu>button svg { flex-shrink:0; width:17px; height:17px; color:#b9a9df; }
+.pet-character-actions-menu>button>span { display:flex; flex-direction:column; align-items:flex-start; gap:1px; }
+.pet-character-actions-menu strong { font-weight:550; font-size:12px; color:#e4e6f2; }
+.pet-character-actions-menu small { font-size:10px; color:#8e9bb3; }
+.pet-controls .pet-character-actions-menu>button:disabled { opacity:.42; cursor:default; background:transparent; }
+.pet-controls .pet-character-actions-menu>button:disabled:hover { color:#b7c1d8; background:transparent; }
+.pet-controls .pet-character-actions-menu>.pet-character-actions-settings { justify-content:space-between; min-height:34px; margin-top:7px; padding-top:9px; border-top:1px solid #ffffff0c; border-radius:0 0 7px 7px; font-size:11px; color:#c6badf; }
+.pet-controls .pet-character-actions-settings .pet-actions-settings-arrow { transform:rotate(180deg); width:13px; height:13px; }
+.pet-character-actions-note { margin:0 3px 6px; padding:8px; border:1px solid #b79e6b29; border-radius:8px; background:#9a845411; color:#c4b79b; font-size:10px; line-height:1.7; }
+.pet-character-actions-footnote { display:block; padding:7px 5px 1px; color:#77859c; font-size:9px; }
+.pet-character-actions>button:focus-visible,.pet-character-actions-menu>button:focus-visible { outline:2px solid #c2b0ee; outline-offset:2px; }
+@media(max-width:340px){.pet-character-actions-menu{right:12px;}}
+@media(prefers-reduced-motion:reduce){.pet-character-actions,.pet-character-actions *{transition:none!important;animation:none!important;}}

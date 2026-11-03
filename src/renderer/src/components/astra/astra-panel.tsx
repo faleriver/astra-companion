@@ -13,6 +13,7 @@ import HostAccessPanel from './host-access-panel';
 import ApprovalPanel from './approval-panel';
 import { companionStatus } from '@/utils/companion-status';
 import CharacterMotionSettings from './character-motion-settings';
+import CharacterAppearanceSettings from './character-appearance-settings';
 import '@/product.css';
 
 const emptyState: AstraState = { projects: [], todos: [], reminders: [], memories: [], memory_proposals: [], approvals: [], settings: {}, study_sessions: [], audit: [], services: [], apps: [], focus: 'off' };
@@ -117,6 +118,7 @@ export default function AstraPanel(): JSX.Element | null {
 
         {tab === '总览' && <>
           <CharacterMotionSettings />
+          <CharacterAppearanceSettings />
           <section><h3>陪伴与专注</h3><p>对话与语音在本机运行。聊天记录与长期记忆分别管理；关闭记忆不会自动删除聊天记录。</p>
             <div className="astra-row">{(['work', 'rest', 'off'] as const).map((value, i) => <button key={value} className={state.focus === value ? 'active' : ''} disabled={busy} onClick={(e) => click(e, () => void run(api.setFocus(value)))}>{['工作专注', '休闲陪伴', '关闭主动提醒'][i]}</button>)}</div>
             <small>工作时减少动画打扰；提醒按你的设置保留，不主动插话。</small>

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useAiState } from '@/context/ai-state-context';
+import { useMode } from '@/context/mode-context';
 import { useVAD } from '@/context/vad-context';
 import { useGenerationSession } from '@/hooks/utils/use-generation-session';
 import { companionMotionRuntime, characterActivity } from '../../../WebSDK/src/companionmotion';
@@ -10,6 +11,7 @@ export function useCharacterBehavior(): void {
   const { aiState } = useAiState();
   const { micOn } = useVAD();
   const generation = useGenerationSession();
+  const { mode, chatOpen } = useMode();
   useEffect(() => {
     const state = generation.active;
     const phase = state && !state.stopping ? state.state : '';
@@ -26,6 +28,12 @@ export function useCharacterBehavior(): void {
     return () => observer.disconnect();
   }, [aiState, micOn, generation.active]);
   useEffect(() => {
+    const update = () => companionMotionRuntime.update({ desktopIdleEligible: mode === 'pet' && !chatOpen && document.visibilityState === 'visible' });
+    update();
+    document.addEventListener('visibilitychange', update);
+    return () => { document.removeEventListener('visibilitychange', update); companionMotionRuntime.update({ desktopIdleEligible: false }); };
+  }, [mode, chatOpen]);
+  useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
     const reduce = () => characterMotionPreferences.setReducedMotion(media.matches);
     reduce(); media.addEventListener('change', reduce);
@@ -33,7 +41,7 @@ export function useCharacterBehavior(): void {
       const value = (event as CustomEvent).detail;
       if (value === 'work' || value === 'rest' || value === 'off') companionMotionRuntime.update({ focus: value });
     };
-    const stop = () => companionMotionRuntime.update({ activity: 'idle' });
+    const stop = () => { companionMotionRuntime.update({ activity: 'idle' }); companionMotionRuntime.cancel(); };
     window.addEventListener('astra-focus', focus);
     window.addEventListener('astra-stop-audio', stop);
     window.addEventListener('astra-backend-offline', stop);

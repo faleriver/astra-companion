@@ -166,3 +166,127 @@ test('the actual model update still blinks during neutral Idle and preserves exp
   rms=0;motion.companionMotionRuntime.update({...natural,mode:'off'});for(let n=0;n<150;n++)model.update();
   assert.ok(Math.abs(values.ParamAngleX)<.00001);assert.equal(values.ParamA,0);assert.equal(values.ParamEyeLOpen,.15);
 });
+
+test('four public gestures have distinct bounded trajectories and return fully to idle', () => {
+  const signatures=[];
+  for(const kind of ['greet','nod','curious','look-around']) {
+    const moving=new motion.CompanionMotionController(), baseline=new motion.CompanionMotionController();
+    assert.equal(moving.play(kind,natural),true);
+    const first=advance(moving,.8), idle=advance(baseline,.8);
+    signatures.push(JSON.stringify(Object.fromEntries(Object.entries(first).map(([key,value])=>[key,Math.round((value-idle[key])*100)]))));
+    assert.ok(maxAbs(first)>0);
+    const ended=advance(moving,5), endIdle=advance(baseline,5);
+    for(const key of Object.keys(ended))assert.ok(Math.abs(ended[key]-endIdle[key])<.00001,kind+':'+key);
+  }
+  assert.equal(new Set(signatures).size,4);
+});
+
+test('gesture transitions remain finite and bounded with extreme gaze and changing activity', () => {
+  for(const kind of ['greet','nod','curious','look-around']) {
+    const controller=new motion.CompanionMotionController();controller.point(1,-1);controller.play(kind,natural);
+    let last=controller.sample(0,natural);
+    for(let n=0;n<150;n++) {
+      const value=controller.sample(1/30,{...natural,activity:n<60?'listening':'speaking'});
+      assert.ok(Object.values(value).every(Number.isFinite));
+      assert.ok(Math.abs(value.angleX)<=8.2 && Math.abs(value.angleY)<=6.4 && Math.abs(value.angleZ)<=5);
+      assert.ok(Math.abs(value.bodyX)<=1.5 && Math.abs(value.eyeX)<=.65 && Math.abs(value.eyeY)<=.5);
+      for(const key of Object.keys(value))assert.ok(Math.abs(value[key]-last[key])<1.3,kind+':'+key);
+      last=value;
+    }
+  }
+});
+
+test('gesture request validation preserves default nod and binds each exact preview revision', () => {
+  const runtime=motion.companionMotionRuntime, start=runtime.getPreviewRevision();
+  runtime.preview('not-a-gesture');assert.equal(runtime.getPreviewRevision(),start);
+  runtime.preview('curious');assert.equal(runtime.getPreviewRevision(),start+1);assert.equal(runtime.getPreviewGesture(),'curious');
+  runtime.preview();assert.equal(runtime.getPreviewRevision(),start+2);assert.equal(runtime.getPreviewGesture(),'nod');
+  const cancelled=runtime.getCancelRevision();runtime.cancel();assert.equal(runtime.getCancelRevision(),cancelled+1);
+});
+
+test('manual gestures honor quiet/work scaling and refuse reduced/off without latent playback', () => {
+  const a=new motion.CompanionMotionController(), b=new motion.CompanionMotionController(), c=new motion.CompanionMotionController();
+  assert.equal(a.play('greet',natural),true);assert.equal(b.play('greet',quiet),true);assert.equal(c.play('greet',{...natural,focus:'work'}),true);
+  const x=advance(a,.8), y=advance(b,.8,quiet), z=advance(c,.8,{...natural,focus:'work'});
+  for(const key of Object.keys(x)) {assert.ok(Math.abs(y[key]-x[key]*.24)<1e-10);assert.ok(Math.abs(z[key]-x[key]*.3)<1e-10);}
+  for(const profile of [{...natural,reducedMotion:true},{...natural,mode:'off'}]) {
+    const disabled=new motion.CompanionMotionController();assert.equal(disabled.play('greet',profile),false);
+    assert.equal(maxAbs(advance(disabled,4,profile)),0);
+  }
+});
+
+test('desktop idle waits twenty seconds and then leaves long quiet intervals between glances', () => {
+  const desktop={...natural,desktopIdleEligible:true};
+  const a=new motion.CompanionMotionController(), b=new motion.CompanionMotionController();
+  assert.deepEqual(plain(advance(a,19,desktop)),plain(advance(b,19,natural)));
+  const active=advance(a,1.8,desktop), idle=advance(b,1.8,natural);assert.ok(Math.abs(active.angleX-idle.angleX)>1);
+  const finished=advance(a,5,desktop), finishedIdle=advance(b,5,natural);assert.ok(Math.abs(finished.angleX-finishedIdle.angleX)<.00001);
+  const waiting=advance(a,46.5,desktop), waitingIdle=advance(b,46.5,natural);assert.ok(Math.abs(waiting.angleX-waitingIdle.angleX)<.00001);
+  const again=advance(a,1.5,desktop), againIdle=advance(b,1.5,natural);assert.ok(Math.abs(again.angleX-againIdle.angleX)>1);
+});
+
+test('automatic glances never run in a window, open chat, quiet/work/reduced/off or a busy activity', () => {
+  for(const profile of [natural,{...natural,desktopIdleEligible:false},
+    {...natural,desktopIdleEligible:true,mode:'quiet'},{...natural,desktopIdleEligible:true,mode:'off'},
+    {...natural,desktopIdleEligible:true,reducedMotion:true},{...natural,desktopIdleEligible:true,focus:'work'},
+    ...['listening','thinking','speaking'].map(activity=>({...natural,desktopIdleEligible:true,activity}))]) {
+    const a=new motion.CompanionMotionController(), b=new motion.CompanionMotionController();
+    assert.deepEqual(plain(advance(a,90,profile)),plain(advance(b,90,{...profile,desktopIdleEligible:false})));
+  }
+});
+
+test('hover cancels an automatic glance and postpones it rather than fighting the user gaze', () => {
+  const desktop={...natural,desktopIdleEligible:true};
+  const a=new motion.CompanionMotionController(), b=new motion.CompanionMotionController();
+  advance(a,20.8,desktop);advance(b,20.8,natural);a.point(.7,.3);b.point(.7,.3);
+  const settled=advance(a,4,desktop), idle=advance(b,4,natural);
+  for(const key of Object.keys(settled))assert.ok(Math.abs(settled[key]-idle[key])<.00001,key);
+  const waiting=advance(a,30,desktop), waitingIdle=advance(b,30,natural);
+  assert.ok(Math.abs(waiting.angleX-waitingIdle.angleX)<.00001);
+});
+
+test('dragging cancels gesture playback and suppresses new/manual/automatic gestures until release', () => {
+  const desktop={...natural,desktopIdleEligible:true};
+  const a=new motion.CompanionMotionController(), b=new motion.CompanionMotionController();
+  a.play('curious',natural);advance(a,.8);advance(b,.8);a.setInteraction(true);
+  assert.equal(a.play('greet',natural),false);
+  const held=advance(a,80,desktop), idle=advance(b,80,natural);
+  for(const key of Object.keys(held))assert.ok(Math.abs(held[key]-idle[key])<.00001,key);
+  a.setInteraction(false);assert.equal(a.play('greet',natural),true);
+});
+
+test('listening and stop cancellation return an automatic or manual pose to the correct idle path', () => {
+  const desktop={...natural,desktopIdleEligible:true};
+  const a=new motion.CompanionMotionController(), b=new motion.CompanionMotionController();
+  advance(a,20.8,desktop);advance(b,20.8,natural);
+  const listening={...desktop,activity:'listening'};
+  const active=advance(a,4,listening), reference=advance(b,4,{...listening,desktopIdleEligible:false});
+  for(const key of Object.keys(active))assert.ok(Math.abs(active[key]-reference[key])<.00001,key);
+  a.play('curious',natural);advance(a,.5);advance(b,.5);a.cancel();
+  const cancelled=advance(a,5), idle=advance(b,5);
+  for(const key of Object.keys(cancelled))assert.ok(Math.abs(cancelled[key]-idle[key])<.00001,key);
+});
+
+test('real behavior hook uses mode and document visibility, and its stop listener cancels animations', () => {
+  const cleanups=[], windowEvents=new Map(), documentEvents=new Map();
+  const doc={visibilityState:'visible',documentElement:{getAttribute:()=>null},
+    addEventListener:(name,callback)=>documentEvents.set(name,callback),removeEventListener:name=>documentEvents.delete(name)};
+  const runtime=motion.companionMotionRuntime;runtime.update(natural);
+  const {useCharacterBehavior}=load('../src/renderer/src/hooks/canvas/use-character-behavior.ts',{
+    react:{useEffect:callback=>{const cleanup=callback();if(cleanup)cleanups.push(cleanup);}},
+    '@/context/ai-state-context':{useAiState:()=>({aiState:'idle'})},
+    '@/context/vad-context':{useVAD:()=>({micOn:false})},
+    '@/context/mode-context':{useMode:()=>({mode:'pet',chatOpen:false})},
+    '@/hooks/utils/use-generation-session':{useGenerationSession:()=>({active:null})},
+    '../../../WebSDK/src/companionmotion':motion,
+    '@/utils/character-motion':{characterMotionPreferences:{setReducedMotion(){}}},
+  },{document:doc,window:{matchMedia:()=>({matches:false,addEventListener(){},removeEventListener(){}}),
+    addEventListener:(name,callback)=>windowEvents.set(name,callback),removeEventListener:name=>windowEvents.delete(name)},
+    MutationObserver:class{observe(){}disconnect(){}}});
+  useCharacterBehavior();assert.equal(runtime.getProfile().desktopIdleEligible,true);
+  doc.visibilityState='hidden';documentEvents.get('visibilitychange')();assert.equal(runtime.getProfile().desktopIdleEligible,false);
+  doc.visibilityState='visible';documentEvents.get('visibilitychange')();assert.equal(runtime.getProfile().desktopIdleEligible,true);
+  runtime.update({activity:'speaking'});const before=runtime.getCancelRevision();windowEvents.get('astra-stop-audio')();
+  assert.equal(runtime.getCancelRevision(),before+1);assert.equal(runtime.getProfile().activity,'idle');
+  for(const cleanup of cleanups)cleanup();assert.equal(runtime.getProfile().desktopIdleEligible,false);
+});

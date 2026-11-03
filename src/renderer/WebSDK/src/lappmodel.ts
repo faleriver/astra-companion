@@ -41,6 +41,7 @@ import { TextureInfo } from "./lapptexturemanager";
 import { LAppWavFileHandler } from "./lappwavfilehandler";
 import { CubismMoc } from "@framework/model/cubismmoc";
 import { CompanionMotionController, companionMotionRuntime, neutralIdleMotion } from './companionmotion';
+import { CompanionAppearanceController, companionAppearanceRuntime } from './companionappearance';
 
 enum LoadStep {
   LoadAssets,
@@ -73,12 +74,16 @@ enum LoadStep {
  * モデル生成、機能コンポーネント生成、更新処理とレンダリングの呼び出しを行う。
  */
 export class LAppModel extends CubismUserModel {
+  private _companionAppearance = new CompanionAppearanceController();
+  private _companionExpressionActive = false;
   private _companionMotion = new CompanionMotionController();
   private _companionIdleActive = true;
   private _companionPreviewRevision = companionMotionRuntime.getPreviewRevision();
+  private _companionCancelRevision = companionMotionRuntime.getCancelRevision();
 
   public setCompanionPointer(x: number, y: number): void { this._companionMotion.point(x, y); }
   public clearCompanionPointer(): void { this._companionMotion.releasePointer(); }
+  public setCompanionInteraction(active: boolean): void { this._companionMotion.setInteraction(active); }
   public reactToCompanionTap(): void { this._companionMotion.tap(companionMotionRuntime.getProfile()); }
   /**
    * model3.jsonが置かれたディレクトリとファイルパスからモデルを生成する
@@ -560,14 +565,23 @@ export class LAppModel extends CubismUserModel {
       }
     }
 
+    this._companionAppearance?.apply(this._model, deltaTimeSeconds,
+      companionAppearanceRuntime.getStyle(), this._companionExpressionActive,
+      this._modelSetting?.getModelFileName());
+
     if (this._expressionManager != null) {
       this._expressionManager.updateMotion(this._model, deltaTimeSeconds); // 表情でパラメータ更新（相対変化）
     }
 
+    const cancelled = companionMotionRuntime.getCancelRevision();
+    if (cancelled !== this._companionCancelRevision) {
+      this._companionCancelRevision = cancelled;
+      this._companionMotion.cancel();
+    }
     const preview = companionMotionRuntime.getPreviewRevision();
     if (preview !== this._companionPreviewRevision) {
       this._companionPreviewRevision = preview;
-      this.reactToCompanionTap();
+      this._companionMotion.play(companionMotionRuntime.getPreviewGesture(), companionMotionRuntime.getProfile());
     }
     const pose = this._companionMotion.sample(deltaTimeSeconds, companionMotionRuntime.getProfile());
     // Optional authored non-idle motions retain ownership while playing.
@@ -774,6 +788,7 @@ export class LAppModel extends CubismUserModel {
     }
 
     if (motion != null) {
+      this._companionExpressionActive = expressionId !== this._modelSetting?.getExpressionName(0);
       this._expressionManager.startMotionPriority(
         motion,
         false,

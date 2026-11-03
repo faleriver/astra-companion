@@ -15,6 +15,7 @@ import { useConfig } from '@/context/character-config-context';
 import { useWebSocket } from '@/context/websocket-context';
 import { FaTools, FaCheck, FaTimes } from 'react-icons/fa';
 import { FiStar } from 'react-icons/fi';
+import ChatText from './chat-text';
 
 // Main component
 function ChatHistoryPanel(): JSX.Element {
@@ -107,6 +108,9 @@ function ChatHistoryPanel(): JSX.Element {
                     avatarPosition={msg.role === 'ai' ? 'tl' : 'tr'}
                     avatarSpacer={false}
                   >
+                    <ChatMessage.CustomContent>
+                      <ChatText text={msg.memory_invalidated ? `[记忆已变化；此旧回答仅作可见历史，不自动回灌]\n${msg.content}` : msg.content} />
+                    </ChatMessage.CustomContent>
                     <ChatAvatar>
                       {msg.role === 'ai' ? (
                         msg.avatar ? (
