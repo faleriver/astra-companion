@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "synthetic_native_input": "emoji",
+  "unicode_seen": "✨",
+  "color_glyph_visually_confirmed": true,
+  "screenshot": "tests/character_native_emoji.png",
+  "path": "Owned X11 keyboard/composition input -> native Send button -> actual backend -> assistant chat rendering",
+  "scope": "One synthetic native chat, no Core tools/approval, memory consent, microphone or voice preference changes. No physical human audio/input acceptance claimed.",
+  "notes": "Initial ASCII sentence was composed by the existing Chinese IME; that synthetic draft was cleared. Enter committed the raw word emoji before clicking Send. No global IME configuration changed. Temporary per-process IME environment removed on final normal restart."
+}

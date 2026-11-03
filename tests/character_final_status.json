@@ -1,0 +1,120 @@
+{
+  "passed": true,
+  "timestamp_utc": "2026-11-03T07:11:58.074490+00:00",
+  "launch": "Original GNOME Exec scripts/launch.sh; only desktop restarted normally with original parent input-method environment, without temporary capture or test IME overrides",
+  "services": {
+    "ollama": {
+      "owned_process": true,
+      "ready": true,
+      "model_available": true,
+      "model": "gemma4:12b-it-qat",
+      "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+      "identity": {
+        "ok": true,
+        "error_code": null,
+        "model": "gemma4:12b-it-qat",
+        "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+        "runner_version": "0.40.13",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "gemma4",
+          "families": [
+            "gemma4"
+          ],
+          "parameter_size": "11.9B",
+          "quantization_level": "Q4_0"
+        },
+        "capabilities": [
+          "completion",
+          "vision",
+          "audio",
+          "tools",
+          "thinking"
+        ],
+        "thinking": {
+          "values": [
+            false,
+            true
+          ],
+          "default": true
+        }
+      },
+      "loaded_models": []
+    },
+    "core": {
+      "owned_process": true,
+      "ready": true
+    },
+    "backend": {
+      "owned_process": true,
+      "ready": true
+    },
+    "desktop": {
+      "owned_process": true,
+      "ready": true,
+      "renderer_ready": true,
+      "live2d_first_frame": true,
+      "visual_desktop_verified": false
+    }
+  },
+  "desktop": {
+    "pid": 30202,
+    "started_at": "2026-11-03T07:11:16.095Z",
+    "renderer_loaded": true,
+    "react_mounted": true,
+    "ready": true,
+    "ready_to_show": true,
+    "live2d_first_frame": true,
+    "load_failure": null,
+    "closed": false,
+    "updated_at": "2026-11-03T07:11:57.765Z",
+    "pet": {
+      "mode": "pet",
+      "chatOpen": false,
+      "pinned": true,
+      "corner": "bottom-right",
+      "requested_window_backend": "x11",
+      "transparent_window": true,
+      "transparency_requested": true,
+      "click_through": false,
+      "always_on_top": true,
+      "native_window_id": 39845891,
+      "requested_bounds": {
+        "width": 320,
+        "height": 460,
+        "x": 1584,
+        "y": 724
+      },
+      "actual_bounds": {
+        "x": 1584,
+        "y": 724,
+        "width": 320,
+        "height": 460
+      }
+    },
+    "webgl_frame": {
+      "width": 640,
+      "height": 920
+    },
+    "live2d_ready_at": "2026-11-03T07:11:18.178Z",
+    "frame_stats": {
+      "measured_at": "2026-11-03T07:11:57.765Z",
+      "frames": 56,
+      "interval_ms": 2023,
+      "mode": "rest",
+      "fps": 27.7
+    }
+  },
+  "settings": {
+    "enable_memory": false,
+    "voice_enabled": false,
+    "cloud_enabled": false,
+    "allow_project_content_to_cloud": false
+  },
+  "approval_mode": "per_action",
+  "admin_active": false,
+  "temporary_preview_removed": true,
+  "physical_audio_retested": false,
+  "scope": "Four services ready, actual transparent collapsed pet and Live2D first frame. Visual tests use owned-window captures and synthetic input, not physical human or new audio acceptance."
+}

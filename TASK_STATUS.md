@@ -3,6 +3,21 @@
 Implementation started 2026-11-01, Asia/Shanghai. User authorized installation and
 local implementation. NVIDIA/system Python/proxy/desktop configuration retained.
 
+## Current character — desktop gestures, light appearance and Unicode emoji
+
+2026-11-03: retained mao_pro with four local gesture sequences and a desktop
+feather menu. Visible collapsed natural-idle pets occasionally look around;
+focus/quiet/off/reduced-motion, activity and interaction suppress or defer it.
+Light facial presets preserve explicit emotions and WAV lips. A tested extra
+canvas filter produced an edge artifact and was removed from the final build.
+
+Unicode transport already worked in the original first answer; the increment
+clarifies the presentation prompt and uses grapheme-preserving color emoji text
+rendering. A real native input/send/reply visibly rendered a yellow sparkle.
+576 regressions, types, Electron/Web builds and actual menu/alpha/drag checks pass.
+Existing voice, consent and per-action confirmation remain; physical audio and
+model technical accuracy are not newly accepted. See [CHARACTER_BEHAVIOR.md](docs/CHARACTER_BEHAVIOR.md).
+
 ## Current presentation — compact chat and smooth character motion
 
 2026-11-02: refined dark chat presentation, SVG controls, clearer message hierarchy,

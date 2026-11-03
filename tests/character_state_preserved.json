@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "checks": {
+    "global_settings": true,
+    "memory_count": true,
+    "candidate_count": true,
+    "approval_mode": true,
+    "admin_session": true,
+    "controlled_configs": true,
+    "no_pending_approvals": true
+  },
+  "settings": {
+    "enable_memory": false,
+    "voice_enabled": false,
+    "cloud_enabled": false,
+    "allow_project_content_to_cloud": false
+  },
+  "approval_mode": "per_action",
+  "scope": "Only visual preferences/presentation changed. No user memory enabled, voice preference, administrator session, model configuration or host policy altered."
+}

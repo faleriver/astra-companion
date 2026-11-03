@@ -1083,10 +1083,10 @@ index 0000000..e6a55b2
 +    return result
 diff --git a/src/open_llm_vtuber/ac1_presentation_prompt.py b/src/open_llm_vtuber/ac1_presentation_prompt.py
 new file mode 100644
-index 0000000..5467665
+index 0000000..3a11daf
 --- /dev/null
 +++ b/src/open_llm_vtuber/ac1_presentation_prompt.py
-@@ -0,0 +1,10 @@
+@@ -0,0 +1,12 @@
 +"""Only the checksum-known upstream expression demonstration is compressible."""
 +import hashlib
 +
@@ -1095,7 +1095,9 @@ index 0000000..5467665
 +
 +def expression_prompt(source, mapping, enabled):
 +    if enabled and hashlib.sha256(source.encode()).hexdigest() == UPSTREAM_EXPRESSION_SHA256:
-+        return "\n可选表情标签仅限：" + mapping + "。使用时保留方括号，不使用未列出的标签。\n"
++        return ("\n角色动作标签仅限：" + mapping + "，使用时保留方括号；这些标签只控制角色，不是聊天表情。"
++                "聊天可自然使用真正的 Unicode emoji（如 😊、✨），用户要求 emoji 时直接输出字符。"
++                "闲聊适量使用，不强加到技术代码、工具回执或每句话；不用未列出的动作标签。\n")
 +    return source.replace("[<insert_emomap_keys>]", mapping)
 diff --git a/src/open_llm_vtuber/ac1_runtime.py b/src/open_llm_vtuber/ac1_runtime.py
 new file mode 100644

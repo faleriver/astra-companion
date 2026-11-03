@@ -1,0 +1,47 @@
+{
+  "passed": true,
+  "cases": 4,
+  "records": [
+    {
+      "case": "transparent_character_and_vector_toolbar",
+      "passed": true,
+      "file": "tests/character_collapsed.png",
+      "size": [
+        640,
+        920
+      ],
+      "transparent_pixels": 478174
+    },
+    {
+      "case": "transparent_pixel_does_not_open_chat",
+      "passed": true
+    },
+    {
+      "case": "character_opens_same_session_and_compact_chat",
+      "passed": true,
+      "file": "tests/character_chat.png",
+      "size": [
+        2040,
+        1440
+      ],
+      "transparent_pixels": 783363
+    },
+    {
+      "case": "drag_moves_native_window_without_opening_chat",
+      "passed": true,
+      "before": {
+        "x": 1564,
+        "y": 714,
+        "width": 320,
+        "height": 460
+      },
+      "after": {
+        "x": 1544,
+        "y": 704,
+        "width": 320,
+        "height": 460
+      }
+    }
+  ],
+  "scope": "XSendEvent only to owned native Astra window; same-session open/close, real alpha and drag. No production memory, microphone, voice setting or command approval changed. Not physical human input acceptance."
+}

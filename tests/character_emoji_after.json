@@ -1,0 +1,130 @@
+{
+  "passed": true,
+  "checks": {
+    "locked_model": true,
+    "unicode_emoji_received": true,
+    "no_control_tags_in_display": true,
+    "completed": true,
+    "no_tools": true,
+    "no_errors": true,
+    "settings_preserved": true,
+    "no_memory_saved": true
+  },
+  "prompt": "请用一句自然的问候向我打招呼，并在句末放三个真正的 emoji 表情。不要把方括号里的角色动作标签当作 emoji。",
+  "reply": "嗨，很高兴见到你！✨😊👋",
+  "generations": [
+    {
+      "type": "model_generation_stats",
+      "model": "gemma4:12b-it-qat",
+      "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+      "done_reason": "stop",
+      "thinking_seen": false,
+      "tool_calls_buffered": 0,
+      "tool_calls_discarded": false,
+      "first_content_seconds": 12.461685021999983,
+      "first_thinking_seconds": null,
+      "duration_seconds": 13.356543914999975,
+      "request": {
+        "model": "gemma4:12b-it-qat",
+        "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+        "options": {
+          "temperature": 1.0,
+          "top_k": 64,
+          "top_p": 0.95,
+          "num_ctx": 4096,
+          "num_predict": 768
+        },
+        "think": false,
+        "keep_alive": 300,
+        "tools": [],
+        "truncate": false,
+        "shift": false
+      },
+      "total_duration": 13329138598,
+      "load_duration": 11413239577,
+      "prompt_eval_count": 360,
+      "prompt_eval_duration": 840198000,
+      "eval_count": 11,
+      "eval_duration": 901714000,
+      "request_id": "b56fa5a4299e477b84907bee514891f1",
+      "mode": "normal",
+      "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+      "memory_revision": 0,
+      "allocation": {
+        "method": "estimated-conservative-calibrated-v2",
+        "input_tokens_estimated": 698,
+        "calibration_factor": 0.6,
+        "input_tokens_limit": 3072,
+        "removed_old_turns": 0,
+        "num_ctx": 4096,
+        "num_predict": 768,
+        "reserve_tokens": 256,
+        "breakdown": {
+          "v1_total": 1162,
+          "template_overhead": 88,
+          "system_messages_v1": 950,
+          "user_messages_v1": 121,
+          "assistant_messages_v1": 0,
+          "tool_messages_v1": 0,
+          "tool_schema_v1": 0,
+          "thinking_string_v1": 0,
+          "thinking_characters": 0,
+          "tool_result_bytes": 0
+        }
+      },
+      "round": 1,
+      "total_output_used": 11,
+      "final_content_seen": true,
+      "name": "Astra"
+    }
+  ],
+  "stages": [
+    {
+      "type": "generation-state",
+      "state": "queued",
+      "elapsed_seconds": 0,
+      "request_id": "b56fa5a4299e477b84907bee514891f1",
+      "mode": "normal",
+      "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+      "memory_revision": null
+    },
+    {
+      "type": "generation-state",
+      "state": "preparing",
+      "final_content_seen": false,
+      "budget_failure": null,
+      "elapsed_seconds": 0.0,
+      "request_id": "b56fa5a4299e477b84907bee514891f1",
+      "mode": "normal",
+      "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+      "memory_revision": null
+    },
+    {
+      "type": "generation-state",
+      "state": "answering",
+      "final_content_seen": false,
+      "budget_failure": null,
+      "elapsed_seconds": 12.498,
+      "request_id": "b56fa5a4299e477b84907bee514891f1",
+      "mode": "normal",
+      "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+      "memory_revision": 0
+    },
+    {
+      "type": "generation-state",
+      "state": "completed",
+      "final_content_seen": true,
+      "budget_failure": null,
+      "elapsed_seconds": 13.602,
+      "request_id": "b56fa5a4299e477b84907bee514891f1",
+      "mode": "normal",
+      "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+      "memory_revision": 0
+    }
+  ],
+  "tools": [],
+  "errors": [],
+  "audio_chunks": 2,
+  "total_seconds": 13.624321115000043,
+  "scope": "One first answer on authenticated real Gemma/backend. No cherry-picking, voice/consent/permission changes or tool calls. Frontend color glyphs checked separately."
+}

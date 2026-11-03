@@ -1,0 +1,124 @@
+{
+  "passed": true,
+  "timestamp_utc": "2026-11-03T07:05:32.543589+00:00",
+  "pid": 26927,
+  "native_window_id": 39845891,
+  "trigger_logical_coordinates": [
+    136,
+    434
+  ],
+  "first_item_logical_coordinates": [
+    160.0,
+    165
+  ],
+  "menu_screenshot": "tests/character_actions_menu.png",
+  "menu_metadata": {
+    "size": [
+      640,
+      920
+    ],
+    "depth": 32,
+    "alpha_from_ximage": true,
+    "bits_per_pixel": 32
+  },
+  "menu_open_observed": {
+    "roi_pixels": 318176,
+    "changed_pixels_threshold_8": 309360,
+    "changed_fraction": 0.972292,
+    "mean_max_channel_delta": 211.4579,
+    "changed_bbox_in_roi": [
+      0,
+      16,
+      488,
+      652
+    ]
+  },
+  "menu_close_observed": {
+    "roi_pixels": 318176,
+    "changed_pixels_threshold_8": 309399,
+    "changed_fraction": 0.972415,
+    "mean_max_channel_delta": 211.455,
+    "changed_bbox_in_roi": [
+      0,
+      16,
+      488,
+      652
+    ]
+  },
+  "newly_opaque_menu_pixels": 233353,
+  "removed_menu_pixels_after_selection": 233322,
+  "chat_remained_collapsed": true,
+  "configured_menu_action_count": 4,
+  "selected_action": "greet",
+  "frames": [
+    {
+      "file": "tests/character_action_frame_1.png",
+      "size": [
+        640,
+        920
+      ],
+      "depth": 32,
+      "alpha_from_ximage": true,
+      "bits_per_pixel": 32
+    },
+    {
+      "file": "tests/character_action_frame_2.png",
+      "size": [
+        640,
+        920
+      ],
+      "depth": 32,
+      "alpha_from_ximage": true,
+      "bits_per_pixel": 32
+    },
+    {
+      "file": "tests/character_action_frame_3.png",
+      "size": [
+        640,
+        920
+      ],
+      "depth": 32,
+      "alpha_from_ximage": true,
+      "bits_per_pixel": 32
+    }
+  ],
+  "character_roi": [
+    96,
+    129,
+    544,
+    819
+  ],
+  "frame_intervals_seconds": [
+    0.604,
+    0.603
+  ],
+  "changes": [
+    {
+      "roi_pixels": 309120,
+      "changed_pixels_threshold_8": 17893,
+      "changed_fraction": 0.057884,
+      "mean_max_channel_delta": 2.1292,
+      "changed_bbox_in_roi": [
+        0,
+        53,
+        342,
+        601
+      ]
+    },
+    {
+      "roi_pixels": 309120,
+      "changed_pixels_threshold_8": 8777,
+      "changed_fraction": 0.028394,
+      "mean_max_channel_delta": 1.0096,
+      "changed_bbox_in_roi": [
+        0,
+        54,
+        342,
+        465
+      ]
+    }
+  ],
+  "motion_observed": true,
+  "scope": "XSendEvent and XGetImage only on the exact owned collapsed Astra window. No screen/root/other window, clipboard, AI, Core, microphone, audio or permission requests.",
+  "limitations": "The menu screenshot requires visual review of all four labels. Pixel changes establish rendered movement only, not semantic correctness of every gesture or physical human acceptance. Off/reduced-motion modes intentionally disable selection."
+}

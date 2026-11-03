@@ -77,6 +77,22 @@ class EmotionBackend(unittest.TestCase):
         text = '😊 ❤️ [unknown] []int [1, 2, 3]'
         self.assertEqual(EmotionTagProcessor(MAP).process(text), (text, []))
 
+    def test_joined_unicode_emoji_survive_chunked_display_and_action_extraction(self):
+        expected = '你好👩🏽‍💻❤️🇨🇳1️⃣！'
+        rows = asyncio.run(pipeline(['你好👩', '🏽\u200d💻', '❤️', '🇨', '🇳1', '️⃣！', '[joy]']))
+        self.assertEqual(''.join(row.display_text.text for row in rows), expected)
+        self.assertEqual([value for row in rows for value in row.actions.expressions or []], [3])
+
+    def test_presentation_prompt_distinguishes_real_emoji_from_private_character_controls(self):
+        from src.open_llm_vtuber.ac1_presentation_prompt import expression_prompt
+        source = (BACKEND / 'prompts/utils/live2d_expression_prompt.txt').read_text()
+        prompt = expression_prompt(source, '[joy], [neutral]', True)
+        self.assertIn('Unicode emoji', prompt)
+        self.assertIn('不是聊天表情', prompt)
+        self.assertIn('[joy]', prompt)
+        self.assertEqual(expression_prompt(source + '\nUSER_RULE', '[joy]', True),
+                         (source + '\nUSER_RULE').replace('[<insert_emomap_keys>]', '[joy]'))
+
     def test_links_quotes_escaped_brackets_and_array_indices_are_not_controls(self):
         for text in ('[joy](https://example.invalid)', '[joy][reference]', '[joy]: /path',
                      r'\[joy]', '"[joy]"', "'[joy]'", 'names[joy]', '[joy]int{1}', 'matrix[[joy]]'):

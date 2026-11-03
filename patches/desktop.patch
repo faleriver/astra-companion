@@ -17445,7 +17445,7 @@ index 6bd2ca1..5d82049 100644
      }
    }
 diff --git a/package.json b/package.json
-index c77387a..512f31b 100644
+index c77387a..dc6f2b0 100644
 --- a/package.json
 +++ b/package.json
 @@ -1,72 +1,71 @@
@@ -17485,7 +17485,7 @@ index c77387a..512f31b 100644
 +    "extract-translations": "i18next-scanner --config i18next-scanner.config.js",
 +    "typecheck:main": "tsc --noEmit -p tsconfig.main.json",
 +    "test:security": "node --test tests/security.test.mjs",
-+    "test": "node --test tests/security.test.mjs tests/websocket.test.mjs tests/pcm-worklet.test.mjs tests/audio-playback.test.mjs tests/backend-model-status.test.mjs tests/audio-diagnostics.test.mjs tests/mt1-generation.test.mjs tests/mt1-memory-ipc.test.mjs tests/expression-delivery.test.mjs tests/host-access-ipc.test.mjs tests/pet-window.test.mjs tests/pet-live2d.test.mjs tests/product-memory-ui.test.mjs tests/product-permissions-ui.test.mjs tests/session-memory.test.mjs tests/character-motion.test.mjs"
++    "test": "node --test tests/security.test.mjs tests/websocket.test.mjs tests/pcm-worklet.test.mjs tests/audio-playback.test.mjs tests/backend-model-status.test.mjs tests/audio-diagnostics.test.mjs tests/mt1-generation.test.mjs tests/mt1-memory-ipc.test.mjs tests/expression-delivery.test.mjs tests/host-access-ipc.test.mjs tests/pet-window.test.mjs tests/pet-live2d.test.mjs tests/product-memory-ui.test.mjs tests/product-permissions-ui.test.mjs tests/session-memory.test.mjs tests/character-motion.test.mjs tests/character-appearance.test.mjs tests/emoji-text.test.mjs"
    },
 -  "dependencies": {
 +  "dependencies": {},
@@ -19308,20 +19308,102 @@ index eaeccd4..0bae68a 100644
  /**
   * Copyright(c) Live2D Inc. All rights reserved.
   *
+diff --git a/src/renderer/WebSDK/src/companionappearance.ts b/src/renderer/WebSDK/src/companionappearance.ts
+new file mode 100644
+index 0000000..73d6c18
+--- /dev/null
++++ b/src/renderer/WebSDK/src/companionappearance.ts
+@@ -0,0 +1,74 @@
++/** Small reversible adjustments to the existing rig, separate from speech. */
++export type CharacterAppearanceStyle = 'soft' | 'bright' | 'original';
++export interface AppearanceOffsets { cheek: number; eyeSmile: number; mouthCorner: number; }
++const styles = new Set(['soft', 'bright', 'original']);
++let style: CharacterAppearanceStyle = 'soft';
++export const companionAppearanceRuntime = {
++  getStyle: (): CharacterAppearanceStyle => style,
++  setStyle(value: CharacterAppearanceStyle): void { if (styles.has(value)) style = value; },
++};
++const offsets: Record<CharacterAppearanceStyle, AppearanceOffsets> = {
++  soft: { cheek: .12, eyeSmile: .055, mouthCorner: .14 },
++  bright: { cheek: .2, eyeSmile: .11, mouthCorner: .23 },
++  original: { cheek: 0, eyeSmile: 0, mouthCorner: 0 },
++};
++export function appearanceOffsets(value: CharacterAppearanceStyle): AppearanceOffsets {
++  return { ...(offsets[value] || offsets.original) };
++}
++
++/** This preset was reviewed against mao_pro's authored facial parameters.
++ * Do not apply its rig-specific mouth corner to an arbitrary future model.
++ * Accept the canonical name, model3 URL, or actual Moc filename from setting.
++ */
++export function supportsCompanionAppearance(identity: unknown): boolean {
++  if (typeof identity !== 'string' || identity.length > 2048) return false;
++  const file = identity.split(/[?#]/, 1)[0].replace(/\\/g, '/').split('/').pop();
++  return file === 'mao_pro' || file === 'mao_pro.model3.json' || file === 'mao_pro.moc3';
++}
++
++interface RigParameterId { getString(): { s: string }; }
++interface AppearanceRig {
++  getParameterCount(): number;
++  getParameterId(index: number): RigParameterId | string;
++  addParameterValueByIndex(index: number, value: number, weight?: number): void;
++}
++const ids = { ParamCheek: 'cheek', ParamEyeLSmile: 'eyeSmile', ParamEyeRSmile: 'eyeSmile', ParamMouthUp: 'mouthCorner' } as const;
++const bindings = new WeakMap<object, Map<number, keyof AppearanceOffsets>>();
++function availableParameters(model: AppearanceRig): Map<number, keyof AppearanceOffsets> {
++  const cached = bindings.get(model); if (cached) return cached;
++  const result = new Map<number, keyof AppearanceOffsets>();
++  try {
++    const count = model.getParameterCount();
++    if (!Number.isSafeInteger(count) || count < 0 || count > 4096) return result;
++    for (let index = 0; index < count; index += 1) {
++      const handle = model.getParameterId(index);
++      const name = typeof handle === 'string' ? handle : handle?.getString()?.s;
++      if (Object.prototype.hasOwnProperty.call(ids, name)) result.set(index, ids[name as keyof typeof ids]);
++    }
++    bindings.set(model, result);
++  } catch { /* An unsupported rig keeps its original appearance. */ }
++  return result;
++}
++
++/** Call after saveParameters/eye blink, before expressions/physics/WAV lips.
++ * No modified values are saved as a baseline. Explicit emotion owns the face:
++ * when active this frame receives zero appearance writes, without a fade delay.
++ */
++export class CompanionAppearanceController {
++  private current: AppearanceOffsets = appearanceOffsets('original');
++  apply(model: AppearanceRig, deltaSeconds: number, value: CharacterAppearanceStyle, expressionActive = false, modelIdentity?: string): number {
++    if (expressionActive || !supportsCompanionAppearance(modelIdentity)) { this.current = appearanceOffsets('original'); return 0; }
++    const dt = Number.isFinite(deltaSeconds) ? Math.max(0, Math.min(.1, deltaSeconds)) : 0;
++    const amount = 1 - Math.exp(-dt / .22);
++    const target = appearanceOffsets(value);
++    for (const key of Object.keys(target) as (keyof AppearanceOffsets)[]) this.current[key] += (target[key] - this.current[key]) * amount;
++    if (!model || typeof model.addParameterValueByIndex !== 'function') return 0;
++    let applied = 0;
++    for (const [index, key] of availableParameters(model)) {
++      const offset = this.current[key];
++      if (Math.abs(offset) < .000001) continue;
++      model.addParameterValueByIndex(index, offset); applied += 1;
++    }
++    return applied;
++  }
++}
 diff --git a/src/renderer/WebSDK/src/companionmotion.ts b/src/renderer/WebSDK/src/companionmotion.ts
 new file mode 100644
-index 0000000..46da4aa
+index 0000000..556b409
 --- /dev/null
 +++ b/src/renderer/WebSDK/src/companionmotion.ts
-@@ -0,0 +1,103 @@
+@@ -0,0 +1,159 @@
 +/** Small, bounded pose offsets. This layer never owns the mouth or expression. */
 +export type CharacterMotionMode = 'natural' | 'quiet' | 'off';
 +export type CharacterActivity = 'idle' | 'listening' | 'thinking' | 'speaking';
++export type CharacterGesture = 'greet' | 'nod' | 'curious' | 'look-around';
 +export interface CharacterMotionProfile {
 +  mode: CharacterMotionMode;
 +  reducedMotion: boolean;
 +  focus: 'work' | 'rest' | 'off';
 +  activity: CharacterActivity;
++  desktopIdleEligible?: boolean;
 +}
 +export interface CharacterPose {
 +  angleX: number; angleY: number; angleZ: number;
@@ -19330,14 +19412,39 @@ index 0000000..46da4aa
 +const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 +const smooth = (from: number, to: number, delta: number, seconds: number) => from + (to - from) * (1 - Math.exp(-delta / seconds));
 +const zeroPose = (): CharacterPose => ({ angleX: 0, angleY: 0, angleZ: 0, bodyX: 0, eyeX: 0, eyeY: 0, breath: 0 });
++const gestures = new Set<CharacterGesture>(['greet', 'nod', 'curious', 'look-around']);
++type GestureFrame = readonly [number, Partial<CharacterPose>];
++const gestureFrames: Record<CharacterGesture, readonly GestureFrame[]> = {
++  nod: [[0, {}], [.28, {angleY:-3.3,angleZ:.35}], [.43, {angleY:-3.3,angleZ:.35}], [1.15, {}]],
++  greet: [[0, {}], [.5, {angleX:3,angleY:-.8,angleZ:1.2,bodyX:.55}], [.9, {angleX:3,angleY:-.8,angleZ:1.2,bodyX:.55}],
++    [1.3, {angleX:2,angleY:-2.5,angleZ:.7,bodyX:.4}], [1.55, {angleX:2,angleY:-2.5,angleZ:.7,bodyX:.4}], [2.35, {}]],
++  curious: [[0, {}], [.65, {angleX:1.8,angleY:.7,angleZ:3.4,eyeY:.1}], [1.45, {angleX:1.8,angleY:.7,angleZ:3.4,eyeY:.1}], [2.45, {}]],
++  'look-around': [[0, {}], [.65, {angleX:-4.1,angleY:.3,bodyX:-.55,eyeX:-.2}], [1, {angleX:-4.1,angleY:.3,bodyX:-.55,eyeX:-.2}],
++    [1.65, {angleX:3.6,angleY:.1,bodyX:.55,eyeX:.2}], [2, {angleX:3.6,angleY:.1,bodyX:.55,eyeX:.2}], [2.85, {}]],
++};
++function gesturePose(kind: CharacterGesture, age: number): CharacterPose {
++  const frames = gestureFrames[kind];
++  if (age < 0 || age >= frames[frames.length - 1][0]) return zeroPose();
++  const right = frames.findIndex(frame => frame[0] >= age);
++  if (right <= 0) return zeroPose();
++  const [fromTime, from] = frames[right - 1]; const [toTime, to] = frames[right];
++  const progress = clamp((age - fromTime) / (toTime - fromTime), 0, 1);
++  const eased = progress * progress * (3 - 2 * progress);
++  const result = zeroPose();
++  for (const key of Object.keys(result) as (keyof CharacterPose)[]) result[key] = (from[key] || 0) + ((to[key] || 0) - (from[key] || 0)) * eased;
++  return result;
++}
 +
-+let profile: CharacterMotionProfile = { mode: 'natural', reducedMotion: false, focus: 'off', activity: 'idle' };
-+let previewRevision = 0;
++let profile: CharacterMotionProfile = { mode: 'natural', reducedMotion: false, focus: 'off', activity: 'idle', desktopIdleEligible: false };
++let previewRevision = 0; let previewGesture: CharacterGesture = 'nod'; let cancelRevision = 0;
 +export const companionMotionRuntime = {
 +  getProfile: () => profile,
 +  update(patch: Partial<CharacterMotionProfile>): void { profile = { ...profile, ...patch }; },
-+  preview(): void { previewRevision += 1; },
++  preview(gesture: CharacterGesture = 'nod'): void { if (gestures.has(gesture)) { previewGesture = gesture; previewRevision += 1; } },
 +  getPreviewRevision: () => previewRevision,
++  getPreviewGesture: () => previewGesture,
++  cancel(): void { cancelRevision += 1; },
++  getCancelRevision: () => cancelRevision,
 +};
 +
 +export function motionIntensity(value: CharacterMotionProfile): number {
@@ -19358,22 +19465,52 @@ index 0000000..46da4aa
 +  private pointer = { x: 0, y: 0, until: 0 };
 +  private gaze = { x: 0, y: 0 };
 +  private weights = { listening: 0, thinking: 0, speaking: 0 };
-+  private tapAt = -100;
++  private lastManualAt = -100;
++  private gesture: { kind: CharacterGesture; started: number; automatic: boolean } | null = null;
++  private interacting = false;
++  private nextAutomaticAt = 20;
++  private automaticIndex = 0;
 +  private output = zeroPose();
 +
++  private postponeAutomatic(seconds = 45): void {
++    this.nextAutomaticAt = Math.max(this.nextAutomaticAt, this.time + seconds);
++    if (this.gesture?.automatic) this.gesture = null;
++  }
 +  point(x: number, y: number): void {
 +    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
 +    this.pointer = { x: clamp(x, -1, 1), y: clamp(y, -1, 1), until: this.time + 2.4 };
++    this.postponeAutomatic();
 +  }
-+  releasePointer(): void { this.pointer.until = 0; }
-+  tap(value: CharacterMotionProfile): boolean {
-+    if (!motionIntensity(value) || this.time - this.tapAt < 1.2) return false;
-+    this.tapAt = this.time; return true;
++  releasePointer(): void { this.pointer.until = 0; this.postponeAutomatic(); }
++  setInteraction(active: boolean): void {
++    this.interacting = active;
++    this.postponeAutomatic();
++    if (active) this.gesture = null;
++  }
++  cancel(): void { this.gesture = null; this.postponeAutomatic(); }
++  tap(value: CharacterMotionProfile): boolean { return this.play('nod', value); }
++  play(kind: CharacterGesture, value: CharacterMotionProfile): boolean {
++    if (!gestures.has(kind) || !motionIntensity(value) || this.interacting || this.time - this.lastManualAt < 1.2) return false;
++    this.lastManualAt = this.time;
++    this.gesture = { kind, started: this.time, automatic: false };
++    this.nextAutomaticAt = this.time + 50;
++    return true;
 +  }
 +  sample(deltaSeconds: number, value: CharacterMotionProfile): CharacterPose {
 +    const delta = Number.isFinite(deltaSeconds) ? clamp(deltaSeconds, 0, .1) : 0;
 +    this.time += delta;
 +    const intensity = motionIntensity(value);
++    const automaticAllowed = value.desktopIdleEligible === true && value.mode === 'natural'
++      && !value.reducedMotion && value.focus !== 'work' && value.activity === 'idle'
++      && !this.interacting && this.pointer.until <= this.time;
++    if (!intensity) this.gesture = null;
++    if (!automaticAllowed) this.postponeAutomatic(value.desktopIdleEligible ? 45 : 20);
++    if (this.gesture && this.time - this.gesture.started >= gestureFrames[this.gesture.kind].at(-1)![0]) this.gesture = null;
++    if (automaticAllowed && !this.gesture && this.time >= this.nextAutomaticAt) {
++      this.gesture = { kind: 'look-around', started: this.time, automatic: true };
++      const intervals = [53, 67, 47, 61, 73];
++      this.nextAutomaticAt = this.time + intervals[this.automaticIndex++ % intervals.length];
++    }
 +    const pointerActive = this.pointer.until > this.time && intensity > 0;
 +    this.gaze.x = smooth(this.gaze.x, pointerActive ? this.pointer.x : 0, delta, .28);
 +    this.gaze.y = smooth(this.gaze.y, pointerActive ? this.pointer.y : 0, delta, .32);
@@ -19381,19 +19518,18 @@ index 0000000..46da4aa
 +      this.weights[key] = smooth(this.weights[key], value.activity === key ? 1 : 0, delta, .4);
 +    }
 +    const t = this.time;
-+    const tapAge = t - this.tapAt;
-+    const nod = tapAge >= 0 && tapAge < .85 ? Math.sin(Math.PI * tapAge / .85) : 0;
++    const gesture = this.gesture ? gesturePose(this.gesture.kind, t - this.gesture.started) : zeroPose();
 +    const { listening, thinking, speaking } = this.weights;
 +    const target: CharacterPose = {
-+      angleX: intensity * (1.05 * Math.sin(t * .57) + this.gaze.x * 3.4 + thinking * 1.2),
-+      angleY: intensity * (.55 * Math.sin(t * .82) + this.gaze.y * 2.6 - listening * .8 - nod * 2.8 + speaking * .65 * Math.sin(t * 2.2)),
-+      angleZ: intensity * (.7 * Math.sin(t * .43) + listening * 1.4 - thinking * 1.8 + nod * .45),
-+      bodyX: intensity * (.35 * Math.sin(t * .38) + this.gaze.x * .5),
-+      eyeX: intensity * (this.gaze.x * .42 + thinking * .07),
-+      eyeY: intensity * (this.gaze.y * .34 + thinking * .08),
++      angleX: intensity * clamp(1.05 * Math.sin(t * .57) + this.gaze.x * 3.4 + thinking * 1.2 + gesture.angleX, -8.2, 8.2),
++      angleY: intensity * clamp(.55 * Math.sin(t * .82) + this.gaze.y * 2.6 - listening * .8 + speaking * .65 * Math.sin(t * 2.2) + gesture.angleY, -6.4, 6.4),
++      angleZ: intensity * clamp(.7 * Math.sin(t * .43) + listening * 1.4 - thinking * 1.8 + gesture.angleZ, -5, 5),
++      bodyX: intensity * clamp(.35 * Math.sin(t * .38) + this.gaze.x * .5 + gesture.bodyX, -1.5, 1.5),
++      eyeX: intensity * clamp(this.gaze.x * .42 + thinking * .07 + gesture.eyeX, -.65, .65),
++      eyeY: intensity * clamp(this.gaze.y * .34 + thinking * .08 + gesture.eyeY, -.5, .5),
 +      breath: intensity * (.23 + .15 * Math.sin(t * (2 * Math.PI / 4.8))),
 +    };
-+    // The motion has a fade-in/out of its own; mode/state switches never snap.
++    // Mode, state, gesture and cancellation transitions share a short ease.
 +    for (const key of Object.keys(target) as (keyof CharacterPose)[]) {
 +      this.output[key] = smooth(this.output[key], target[key], delta, .16);
 +    }
@@ -19517,7 +19653,7 @@ index 548c139..3e816b1 100644
       if (!gl) {
         // gl初期化失敗
 diff --git a/src/renderer/WebSDK/src/lappmodel.ts b/src/renderer/WebSDK/src/lappmodel.ts
-index 00ab2c2..d2cb1d8 100644
+index 00ab2c2..60147da 100644
 --- a/src/renderer/WebSDK/src/lappmodel.ts
 +++ b/src/renderer/WebSDK/src/lappmodel.ts
 @@ -8,10 +8,6 @@
@@ -19531,29 +19667,34 @@ index 00ab2c2..d2cb1d8 100644
  import { CubismEyeBlink } from "@framework/effect/cubismeyeblink";
  import { ICubismModelSetting } from "@framework/icubismmodelsetting";
  import { CubismIdHandle } from "@framework/id/cubismid";
-@@ -44,6 +40,7 @@ import { LAppPal } from "./lapppal";
+@@ -44,6 +40,8 @@ import { LAppPal } from "./lapppal";
  import { TextureInfo } from "./lapptexturemanager";
  import { LAppWavFileHandler } from "./lappwavfilehandler";
  import { CubismMoc } from "@framework/model/cubismmoc";
 +import { CompanionMotionController, companionMotionRuntime, neutralIdleMotion } from './companionmotion';
++import { CompanionAppearanceController, companionAppearanceRuntime } from './companionappearance';
  
  enum LoadStep {
    LoadAssets,
-@@ -76,6 +73,13 @@ enum LoadStep {
+@@ -76,6 +74,17 @@ enum LoadStep {
   * モデル生成、機能コンポーネント生成、更新処理とレンダリングの呼び出しを行う。
   */
  export class LAppModel extends CubismUserModel {
++  private _companionAppearance = new CompanionAppearanceController();
++  private _companionExpressionActive = false;
 +  private _companionMotion = new CompanionMotionController();
 +  private _companionIdleActive = true;
 +  private _companionPreviewRevision = companionMotionRuntime.getPreviewRevision();
++  private _companionCancelRevision = companionMotionRuntime.getCancelRevision();
 +
 +  public setCompanionPointer(x: number, y: number): void { this._companionMotion.point(x, y); }
 +  public clearCompanionPointer(): void { this._companionMotion.releasePointer(); }
++  public setCompanionInteraction(active: boolean): void { this._companionMotion.setInteraction(active); }
 +  public reactToCompanionTap(): void { this._companionMotion.tap(companionMotionRuntime.getProfile()); }
    /**
     * model3.jsonが置かれたディレクトリとファイルパスからモデルを生成する
     * @param dir
-@@ -275,6 +279,8 @@ export class LAppModel extends CubismUserModel {
+@@ -275,6 +284,8 @@ export class LAppModel extends CubismUserModel {
      const setupEyeBlink = (): void => {
        if (this._modelSetting.getEyeBlinkParameterCount() > 0) {
          this._eyeBlink = CubismEyeBlink.create(this._modelSetting);
@@ -19562,7 +19703,7 @@ index 00ab2c2..d2cb1d8 100644
          this._state = LoadStep.SetupBreath;
        }
  
-@@ -284,34 +290,9 @@ export class LAppModel extends CubismUserModel {
+@@ -284,34 +295,9 @@ export class LAppModel extends CubismUserModel {
  
      // Breath
      const setupBreath = (): void => {
@@ -19600,7 +19741,7 @@ index 00ab2c2..d2cb1d8 100644
        this._state = LoadStep.LoadUserData;
  
        // callback
-@@ -543,7 +524,8 @@ export class LAppModel extends CubismUserModel {
+@@ -543,7 +529,8 @@ export class LAppModel extends CubismUserModel {
    public update(): void {
      if (this._state != LoadStep.CompleteSetup) return;
  
@@ -19610,7 +19751,7 @@ index 00ab2c2..d2cb1d8 100644
      this._userTimeSeconds += deltaTimeSeconds;
  
      this._dragManager.update(deltaTimeSeconds);
-@@ -571,7 +553,7 @@ export class LAppModel extends CubismUserModel {
+@@ -571,39 +558,42 @@ export class LAppModel extends CubismUserModel {
      //--------------------------------------------------------------------------
  
      // まばたき
@@ -19619,7 +19760,14 @@ index 00ab2c2..d2cb1d8 100644
        if (this._eyeBlink != null) {
          // メインモーションの更新がないとき
          this._eyeBlink.updateParameters(this._model, deltaTimeSeconds); // 目パチ
-@@ -582,28 +564,22 @@ export class LAppModel extends CubismUserModel {
+       }
+     }
+ 
++    this._companionAppearance?.apply(this._model, deltaTimeSeconds,
++      companionAppearanceRuntime.getStyle(), this._companionExpressionActive,
++      this._modelSetting?.getModelFileName());
++
+     if (this._expressionManager != null) {
        this._expressionManager.updateMotion(this._model, deltaTimeSeconds); // 表情でパラメータ更新（相対変化）
      }
  
@@ -19645,10 +19793,15 @@ index 00ab2c2..d2cb1d8 100644
 -    // 呼吸など
 -    if (this._breath != null) {
 -      this._breath.updateParameters(this._model, deltaTimeSeconds);
++    const cancelled = companionMotionRuntime.getCancelRevision();
++    if (cancelled !== this._companionCancelRevision) {
++      this._companionCancelRevision = cancelled;
++      this._companionMotion.cancel();
++    }
 +    const preview = companionMotionRuntime.getPreviewRevision();
 +    if (preview !== this._companionPreviewRevision) {
 +      this._companionPreviewRevision = preview;
-+      this.reactToCompanionTap();
++      this._companionMotion.play(companionMotionRuntime.getPreviewGesture(), companionMotionRuntime.getProfile());
 +    }
 +    const pose = this._companionMotion.sample(deltaTimeSeconds, companionMotionRuntime.getProfile());
 +    // Optional authored non-idle motions retain ownership while playing.
@@ -19664,7 +19817,7 @@ index 00ab2c2..d2cb1d8 100644
      }
  
      // 物理演算の設定
-@@ -688,6 +664,7 @@ export class LAppModel extends CubismUserModel {
+@@ -688,6 +678,7 @@ export class LAppModel extends CubismUserModel {
            }
          })
          .then((arrayBuffer) => {
@@ -19672,7 +19825,7 @@ index 00ab2c2..d2cb1d8 100644
            motion = this.loadMotion(
              arrayBuffer,
              arrayBuffer.byteLength,
-@@ -723,6 +700,7 @@ export class LAppModel extends CubismUserModel {
+@@ -723,6 +714,7 @@ export class LAppModel extends CubismUserModel {
            if (LAppDefine.DebugLogEnable) {
              console.log(`[APP] startMotion: Starting fetched motion '${name}'`);
            }
@@ -19680,7 +19833,7 @@ index 00ab2c2..d2cb1d8 100644
            this._motionManager.startMotionPriority(
              motion,
              autoDelete,
-@@ -739,6 +717,7 @@ export class LAppModel extends CubismUserModel {
+@@ -739,6 +731,7 @@ export class LAppModel extends CubismUserModel {
        }
        motion.setFinishedMotionHandler(onFinishedMotionHandler);
        // Start the motion if found in cache
@@ -19688,7 +19841,13 @@ index 00ab2c2..d2cb1d8 100644
        return this._motionManager.startMotionPriority(
            motion,
            autoDelete, // Should be false for cached motions? Let's assume true based on original code.
-@@ -800,6 +779,18 @@ export class LAppModel extends CubismUserModel {
+@@ -795,11 +788,24 @@ export class LAppModel extends CubismUserModel {
+     }
+ 
+     if (motion != null) {
++      this._companionExpressionActive = expressionId !== this._modelSetting?.getExpressionName(0);
+       this._expressionManager.startMotionPriority(
+         motion,
          false,
          LAppDefine.PriorityForce
        );
@@ -19707,7 +19866,7 @@ index 00ab2c2..d2cb1d8 100644
      } else {
        if (this._debugMode) {
          LAppPal.printMessage(`[APP]expression[${expressionId}] is null`);
-@@ -934,6 +925,7 @@ export class LAppModel extends CubismUserModel {
+@@ -934,6 +940,7 @@ export class LAppModel extends CubismUserModel {
              return;
            }
  
@@ -19715,7 +19874,7 @@ index 00ab2c2..d2cb1d8 100644
            const tmpMotion: CubismMotion = this.loadMotion(
              arrayBuffer,
              arrayBuffer.byteLength,
-@@ -1013,6 +1005,11 @@ export class LAppModel extends CubismUserModel {
+@@ -1013,6 +1020,11 @@ export class LAppModel extends CubismUserModel {
  
      this.getRenderer().setRenderState(frameBuffer, viewport);
      this.getRenderer().drawModel();
@@ -19727,7 +19886,7 @@ index 00ab2c2..d2cb1d8 100644
    }
  
    /**
-@@ -1161,95 +1158,9 @@ export class LAppModel extends CubismUserModel {
+@@ -1161,95 +1173,9 @@ export class LAppModel extends CubismUserModel {
     * @param tapMotionsConfig The tap motion configuration from modelInfo
     */
    public startTapMotion(hitAreaName: string | null, tapMotionsConfig: any): void {
@@ -19826,7 +19985,7 @@ index 00ab2c2..d2cb1d8 100644
    }
  
    /**
-@@ -1292,6 +1203,7 @@ export class LAppModel extends CubismUserModel {
+@@ -1292,6 +1218,7 @@ export class LAppModel extends CubismUserModel {
        this._idParamBodyAngleX = idManager.getId(
          CubismDefaultParameterId.ParamBodyAngleX
        );
@@ -19834,7 +19993,7 @@ index 00ab2c2..d2cb1d8 100644
      } else {
        // Initialize handles with null to avoid undefined errors
        this._idParamAngleX = null;
-@@ -1300,6 +1212,7 @@ export class LAppModel extends CubismUserModel {
+@@ -1300,6 +1227,7 @@ export class LAppModel extends CubismUserModel {
        this._idParamEyeBallX = null;
        this._idParamEyeBallY = null;
        this._idParamBodyAngleX = null;
@@ -19842,7 +20001,7 @@ index 00ab2c2..d2cb1d8 100644
      }
  
      if (LAppDefine.MOCConsistencyValidationEnable) {
-@@ -1334,6 +1247,7 @@ export class LAppModel extends CubismUserModel {
+@@ -1334,6 +1262,7 @@ export class LAppModel extends CubismUserModel {
    _idParamEyeBallX: CubismIdHandle; // パラメータID: ParamEyeBallX
    _idParamEyeBallY: CubismIdHandle; // パラメータID: ParamEyeBAllY
    _idParamBodyAngleX: CubismIdHandle; // パラメータID: ParamBodyAngleX
@@ -20096,7 +20255,7 @@ index 0000000..400c536
 +}
 +registerProcessor('astra-pcm', AstraPCMProcessor);
 diff --git a/src/renderer/src/App.tsx b/src/renderer/src/App.tsx
-index 9fb874e..738463a 100644
+index 9fb874e..5a1fcb7 100644
 --- a/src/renderer/src/App.tsx
 +++ b/src/renderer/src/App.tsx
 @@ -2,10 +2,11 @@
@@ -20127,12 +20286,13 @@ index 9fb874e..738463a 100644
  import { ProactiveSpeakProvider } from "./context/proactive-speak-context";
  import { ScreenCaptureProvider } from "./context/screen-capture-context";
  import { GroupProvider } from "./context/group-context";
-@@ -28,131 +35,87 @@ import "@chatscope/chat-ui-kit-styles/dist/default/styles.min.css";
+@@ -28,131 +35,89 @@ import "@chatscope/chat-ui-kit-styles/dist/default/styles.min.css";
  import Background from "./components/canvas/background";
  import WebSocketStatus from "./components/canvas/ws-status";
  import Subtitle from "./components/canvas/subtitle";
 +import AstraPanel from "./components/astra/astra-panel";
  import { ModeProvider, useMode } from "./context/mode-context";
++import CharacterActions from './components/pet/character-actions';
  
  function AppContent(): JSX.Element {
    const [showSidebar, setShowSidebar] = useState(true);
@@ -20322,6 +20482,7 @@ index 9fb874e..738463a 100644
 +    </div>
 +    {isPet && <div className="pet-controls" aria-label="桌宠控制">
 +      <button className={chatOpen ? 'selected' : ''} title={chatOpen ? '收起聊天' : '打开聊天'} aria-label={chatOpen ? '收起聊天' : '打开聊天'} onClick={() => setChatOpen(!chatOpen)}><FiMessageCircle />{(companion.pendingCount>0||companion.memoryPendingCount>0)&&<i className="pet-notification-dot" />}</button>
++      <CharacterActions chatOpen={chatOpen} />
 +      <button className={micOn ? 'recording' : ''} title={micOn ? '结束录音并发送' : '语音输入'} aria-label={micOn ? '结束录音并发送' : '语音输入'} onClick={() => void handleMicToggle()}><FiMic /></button>
 +      <button title="停止生成、语音和本机命令" aria-label="停止生成、语音和本机命令" onClick={() => interrupt(true,true)}><FiSquare /></button>
 +      <button title={pinned ? '桌宠菜单 · 已置顶' : '桌宠菜单'} aria-label="桌宠菜单" onClick={() => void window.astra?.petMenu()}><FiMoreHorizontal /></button>
@@ -20442,10 +20603,10 @@ index 0000000..9f850a8
 +.cs-message__text-content{white-space:pre-wrap;overflow-wrap:anywhere}
 diff --git a/src/renderer/src/components/astra/astra-panel.tsx b/src/renderer/src/components/astra/astra-panel.tsx
 new file mode 100644
-index 0000000..c848f9a
+index 0000000..e58e22d
 --- /dev/null
 +++ b/src/renderer/src/components/astra/astra-panel.tsx
-@@ -0,0 +1,163 @@
+@@ -0,0 +1,165 @@
 +import { useCallback, useEffect, useState } from 'react';
 +import type { AstraState, Result, Row } from '../../../../shared/astra';
 +import { useVAD } from '@/context/vad-context';
@@ -20461,6 +20622,7 @@ index 0000000..c848f9a
 +import ApprovalPanel from './approval-panel';
 +import { companionStatus } from '@/utils/companion-status';
 +import CharacterMotionSettings from './character-motion-settings';
++import CharacterAppearanceSettings from './character-appearance-settings';
 +import '@/product.css';
 +
 +const emptyState: AstraState = { projects: [], todos: [], reminders: [], memories: [], memory_proposals: [], approvals: [], settings: {}, study_sessions: [], audit: [], services: [], apps: [], focus: 'off' };
@@ -20565,6 +20727,7 @@ index 0000000..c848f9a
 +
 +        {tab === '总览' && <>
 +          <CharacterMotionSettings />
++          <CharacterAppearanceSettings />
 +          <section><h3>陪伴与专注</h3><p>对话与语音在本机运行。聊天记录与长期记忆分别管理；关闭记忆不会自动删除聊天记录。</p>
 +            <div className="astra-row">{(['work', 'rest', 'off'] as const).map((value, i) => <button key={value} className={state.focus === value ? 'active' : ''} disabled={busy} onClick={(e) => click(e, () => void run(api.setFocus(value)))}>{['工作专注', '休闲陪伴', '关闭主动提醒'][i]}</button>)}</div>
 +            <small>工作时减少动画打扰；提醒按你的设置保留，不主动插话。</small>
@@ -20608,6 +20771,55 @@ index 0000000..c848f9a
 +      <footer>本地模型与数据 · 操作以真实回执为准</footer>
 +    </aside>
 +  </div>;
++}
+diff --git a/src/renderer/src/components/astra/character-appearance-settings.css b/src/renderer/src/components/astra/character-appearance-settings.css
+new file mode 100644
+index 0000000..9864129
+--- /dev/null
++++ b/src/renderer/src/components/astra/character-appearance-settings.css
+@@ -0,0 +1,14 @@
++.character-appearance-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
++.character-appearance-heading p{margin:2px 0 12px!important;font-size:12px}
++.character-appearance-local{flex-shrink:0;color:#a99bc5;font-size:10px;padding:4px 8px;border-radius:12px;background:#b29ad410}
++.character-appearance-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 12px}
++.character-appearance-options>button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:6px;padding:12px!important;min-width:0;background:#ffffff03;border:1px solid #ffffff12}
++.character-appearance-options>button[aria-pressed=true]{background:#ba9feb14;border-color:#b49ae574;color:#f1eafa}
++.character-appearance-options strong{font-size:13px;font-weight:600}
++.character-appearance-options>button>span{font-size:11px;line-height:1.65;color:#a9b2c5}
++.character-appearance-options>button:focus-visible{outline:2px solid #b8abf0;outline-offset:3px}
++.appearance-swatch{display:block;width:28px;height:28px;border-radius:50%;background:linear-gradient(145deg,#f7d5c6,#d3b9db);border:1px solid #e6d3f22e;margin-bottom:2px;position:relative}
++.appearance-swatch>span{position:absolute;width:8px;height:3px;border-bottom:1px solid #71526c;border-radius:0 0 50% 50%;top:13px;left:9px}
++.appearance-bright{background:linear-gradient(145deg,#ffd8b5,#d8b4e3)}.appearance-bright>span{height:4px;border-bottom-width:2px}
++.appearance-original{background:linear-gradient(145deg,#d2c5b6,#9ca5bc)}
++@media(max-width:620px){.character-appearance-options{grid-template-columns:1fr}.character-appearance-options>button{display:grid;grid-template-columns:30px 1fr;column-gap:10px;row-gap:2px;padding:10px 12px!important}.appearance-swatch{grid-row:span 2}.character-appearance-options>button>span{grid-column:2}}
+diff --git a/src/renderer/src/components/astra/character-appearance-settings.tsx b/src/renderer/src/components/astra/character-appearance-settings.tsx
+new file mode 100644
+index 0000000..bced78e
+--- /dev/null
++++ b/src/renderer/src/components/astra/character-appearance-settings.tsx
+@@ -0,0 +1,23 @@
++import { useCharacterAppearance } from '@/hooks/utils/use-character-appearance';
++import { characterAppearancePreferences, type CharacterAppearanceStyle } from '@/utils/character-appearance';
++import './character-appearance-settings.css';
++
++const styles: { value: CharacterAppearanceStyle; label: string; detail: string }[] = [
++  { value: 'soft', label: '柔和', detail: '轻柔笑意，淡淡红晕' },
++  { value: 'bright', label: '明快', detail: '更有精神，笑意更鲜明' },
++  { value: 'original', label: '原始', detail: '恢复角色原有面容' },
++];
++export default function CharacterAppearanceSettings(): JSX.Element {
++  const { style } = useCharacterAppearance();
++  return <section className="character-appearance-settings" aria-labelledby="character-appearance-title">
++    <div className="character-appearance-heading"><div><h3 id="character-appearance-title">表情风格</h3><p>在原有形象上，添一点喜欢的神采。</p></div><span className="character-appearance-local">本机外观</span></div>
++    <div className="character-appearance-options" role="group" aria-label="人物形象风格">
++      {styles.map((item) => <button type="button" key={item.value} aria-pressed={style === item.value}
++        onClick={() => characterAppearancePreferences.setStyle(item.value)}>
++        <i className={`appearance-swatch appearance-${item.value}`} aria-hidden="true"><span /></i>
++        <strong>{item.label}</strong><span>{item.detail}</span>
++      </button>)}
++    </div>
++    <small>微调现有角色的神态，聊天中的情绪和语音口型优先。可随时恢复原始；此偏好仅保存在本机。</small>
++  </section>;
 +}
 diff --git a/src/renderer/src/components/astra/character-motion-settings.css b/src/renderer/src/components/astra/character-motion-settings.css
 new file mode 100644
@@ -22900,6 +23112,123 @@ index 0000000..ebbfd32
 +   {(generation.candidate||core.memoryPendingCount>0)&&<button className="session-chip session-attention" onClick={()=>openSettings('记忆')}>{Math.max(core.memoryPendingCount||0,generation.candidate?1:0)} 条记忆待确认</button>}
 + </div>;
 +}
+diff --git a/src/renderer/src/components/pet/character-actions.css b/src/renderer/src/components/pet/character-actions.css
+new file mode 100644
+index 0000000..6967eb4
+--- /dev/null
++++ b/src/renderer/src/components/pet/character-actions.css
+@@ -0,0 +1,19 @@
++.pet-character-actions { position:relative; flex-shrink:0; width:34px; height:30px; }
++.pet-character-actions-menu { position:fixed; right:38px; bottom:54px; width:244px; max-width:calc(100vw - 24px); max-height:calc(100vh - 70px); overflow:auto; box-sizing:border-box; z-index:76; padding:10px; border:1px solid #a99bb847; border-radius:15px; background:#192131f8; color:#e8e8f6; box-shadow:0 8px 28px #0005; font:12px/1.5 system-ui,"Noto Sans CJK SC",sans-serif; color-scheme:dark; scrollbar-width:thin; scrollbar-color:#69748b transparent; }
++.pet-character-actions-title { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:4px 5px 9px; }
++.pet-character-actions-title strong { font-size:13px; font-weight:600; }
++.pet-character-actions-title>span { font-size:9px; color:#8f9bb2; }
++.pet-controls .pet-character-actions-menu>button { display:flex; align-items:center; justify-content:flex-start; gap:11px; width:100%; height:auto; min-height:48px; padding:7px 9px; text-align:left; border-radius:9px; }
++.pet-controls .pet-character-actions-menu>button svg { flex-shrink:0; width:17px; height:17px; color:#b9a9df; }
++.pet-character-actions-menu>button>span { display:flex; flex-direction:column; align-items:flex-start; gap:1px; }
++.pet-character-actions-menu strong { font-weight:550; font-size:12px; color:#e4e6f2; }
++.pet-character-actions-menu small { font-size:10px; color:#8e9bb3; }
++.pet-controls .pet-character-actions-menu>button:disabled { opacity:.42; cursor:default; background:transparent; }
++.pet-controls .pet-character-actions-menu>button:disabled:hover { color:#b7c1d8; background:transparent; }
++.pet-controls .pet-character-actions-menu>.pet-character-actions-settings { justify-content:space-between; min-height:34px; margin-top:7px; padding-top:9px; border-top:1px solid #ffffff0c; border-radius:0 0 7px 7px; font-size:11px; color:#c6badf; }
++.pet-controls .pet-character-actions-settings .pet-actions-settings-arrow { transform:rotate(180deg); width:13px; height:13px; }
++.pet-character-actions-note { margin:0 3px 6px; padding:8px; border:1px solid #b79e6b29; border-radius:8px; background:#9a845411; color:#c4b79b; font-size:10px; line-height:1.7; }
++.pet-character-actions-footnote { display:block; padding:7px 5px 1px; color:#77859c; font-size:9px; }
++.pet-character-actions>button:focus-visible,.pet-character-actions-menu>button:focus-visible { outline:2px solid #c2b0ee; outline-offset:2px; }
++@media(max-width:340px){.pet-character-actions-menu{right:12px;}}
++@media(prefers-reduced-motion:reduce){.pet-character-actions,.pet-character-actions *{transition:none!important;animation:none!important;}}
+diff --git a/src/renderer/src/components/pet/character-actions.tsx b/src/renderer/src/components/pet/character-actions.tsx
+new file mode 100644
+index 0000000..25edd67
+--- /dev/null
++++ b/src/renderer/src/components/pet/character-actions.tsx
+@@ -0,0 +1,86 @@
++import { useEffect, useRef, useState } from 'react';
++import { FiArrowLeft, FiCheck, FiCompass, FiSmile, FiFeather } from 'react-icons/fi';
++import { useCharacterMotion } from '@/hooks/utils/use-character-motion';
++import { characterMotionPreferences } from '@/utils/character-motion';
++import './character-actions.css';
++
++type Gesture = 'greet' | 'nod' | 'curious' | 'look-around';
++const actions: { gesture: Gesture; label: string; detail: string; icon: typeof FiSmile }[] = [
++  { gesture: 'greet', label: '打招呼', detail: '轻轻转身，向你致意', icon: FiSmile },
++  { gesture: 'nod', label: '点点头', detail: '一个轻快的认可', icon: FiCheck },
++  { gesture: 'curious', label: '好奇歪头', detail: '停一会儿，再回正', icon: FiCompass },
++  { gesture: 'look-around', label: '左右看看', detail: '轻轻环顾桌面', icon: FiArrowLeft },
++];
++
++export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): JSX.Element {
++  const [open, setOpen] = useState(false);
++  const wrapperRef = useRef<HTMLDivElement>(null);
++  const triggerRef = useRef<HTMLButtonElement>(null);
++  const menuRef = useRef<HTMLDivElement>(null);
++  const { mode, reducedMotion } = useCharacterMotion();
++  const disabled = mode === 'off' || reducedMotion;
++  const close = (restoreFocus = false) => {
++    setOpen(false);
++    if (restoreFocus) triggerRef.current?.focus();
++  };
++  useEffect(() => { setOpen(false); }, [chatOpen]);
++  useEffect(() => {
++    if (!open) return;
++    const frame = requestAnimationFrame(() => {
++      menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')?.focus();
++    });
++    const outside = (event: PointerEvent) => {
++      if (event.target instanceof Node && !wrapperRef.current?.contains(event.target)) close();
++    };
++    const dismiss = () => close();
++    const visibility = () => { if (document.visibilityState === 'hidden') close(); };
++    document.addEventListener('pointerdown', outside, true);
++    document.addEventListener('visibilitychange', visibility);
++    window.addEventListener('blur', dismiss);
++    window.addEventListener('resize', dismiss);
++    return () => {
++      cancelAnimationFrame(frame);
++      document.removeEventListener('pointerdown', outside, true);
++      document.removeEventListener('visibilitychange', visibility);
++      window.removeEventListener('blur', dismiss);
++      window.removeEventListener('resize', dismiss);
++    };
++  }, [open, disabled]);
++  const moveFocus = (event: React.KeyboardEvent<HTMLDivElement>) => {
++    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); return; }
++    if (event.key === 'Tab') { close(true); return; }
++    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
++    event.preventDefault();
++    const buttons = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') || []);
++    if (!buttons.length) return;
++    const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
++    const index = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1
++      : (current + (event.key === 'ArrowUp' ? -1 : 1) + buttons.length) % buttons.length;
++    buttons[index].focus();
++  };
++  return <div className="pet-character-actions" ref={wrapperRef}
++    onPointerDown={(event) => event.stopPropagation()} onMouseDown={(event) => event.stopPropagation()}
++    onMouseUp={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
++    <button ref={triggerRef} type="button" className={open ? 'selected' : ''} title="角色小动作"
++      aria-label="角色小动作" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? 'pet-character-actions-menu' : undefined}
++      onClick={() => open ? close(true) : setOpen(true)}
++      onKeyDown={(event) => { if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); setOpen(true); } }}>
++      <FiFeather />
++    </button>
++    {open && <div className="pet-character-actions-menu" id="pet-character-actions-menu" ref={menuRef}
++      role="menu" aria-label="角色小动作" onKeyDown={moveFocus}>
++      <div className="pet-character-actions-title"><strong>陪你动一动</strong><span>本地小动作</span></div>
++      {disabled && <p className="pet-character-actions-note" role="note">{reducedMotion
++        ? '系统已开启减少动态效果，增强动作暂停。'
++        : '增强动作已关闭，可在角色动作设置中开启。'}</p>}
++      {actions.map((action) => <button key={action.gesture} type="button" role="menuitem" disabled={disabled}
++        onClick={() => { if (disabled) return; characterMotionPreferences.preview(action.gesture); close(true); }}>
++        <action.icon aria-hidden="true" /><span><strong>{action.label}</strong><small>{action.detail}</small></span>
++      </button>)}
++      <button className="pet-character-actions-settings" type="button" role="menuitem" onClick={() => {
++        close(); window.dispatchEvent(new CustomEvent('astra-open-assistant', { detail: { tab: '总览' } }));
++      }}>角色动作设置 <FiArrowLeft className="pet-actions-settings-arrow" aria-hidden="true" /></button>
++      <span className="pet-character-actions-footnote">只播放动画，不发送聊天或启动录音</span>
++    </div>}
++  </div>;
++}
 diff --git a/src/renderer/src/components/sidebar/bottom-tab.tsx b/src/renderer/src/components/sidebar/bottom-tab.tsx
 index ae67d9e..c67589f 100644
 --- a/src/renderer/src/components/sidebar/bottom-tab.tsx
@@ -22958,7 +23287,7 @@ index ae67d9e..c67589f 100644
 -
 -export default BottomTab
 diff --git a/src/renderer/src/components/sidebar/chat-history-panel.tsx b/src/renderer/src/components/sidebar/chat-history-panel.tsx
-index 89e7035..0575d3b 100644
+index 89e7035..fd85f69 100644
 --- a/src/renderer/src/components/sidebar/chat-history-panel.tsx
 +++ b/src/renderer/src/components/sidebar/chat-history-panel.tsx
 @@ -5,7 +5,6 @@
@@ -22969,12 +23298,13 @@ index 89e7035..0575d3b 100644
  import { Box, Spinner, Flex, Text, Icon } from '@chakra-ui/react';
  import { sidebarStyles, chatPanelStyles } from './sidebar-styles';
  import { MainContainer, ChatContainer, MessageList as ChatMessageList, Message as ChatMessage, Avatar as ChatAvatar } from '@chatscope/chat-ui-kit-react';
-@@ -15,15 +14,14 @@ import { Global } from '@emotion/react';
+@@ -15,15 +14,15 @@ import { Global } from '@emotion/react';
  import { useConfig } from '@/context/character-config-context';
  import { useWebSocket } from '@/context/websocket-context';
  import { FaTools, FaCheck, FaTimes } from 'react-icons/fa';
 -import { useTranslation } from 'react-i18next';
 +import { FiStar } from 'react-icons/fi';
++import ChatText from './chat-text';
  
  // Main component
  function ChatHistoryPanel(): JSX.Element {
@@ -22987,7 +23317,7 @@ index 89e7035..0575d3b 100644
  
    const validMessages = messages.filter((msg) => msg.content || // Keep messages with content
       (msg.type === 'tool_call_status' && msg.status === 'running') || // Keep running tools
-@@ -35,23 +33,20 @@ function ChatHistoryPanel(): JSX.Element {
+@@ -35,23 +34,20 @@ function ChatHistoryPanel(): JSX.Element {
      <Box
        h="full"
        overflow="hidden"
@@ -23019,7 +23349,7 @@ index 89e7035..0575d3b 100644
              ) : (
                validMessages.map((msg) => {
                  // Check if it's a tool call message
-@@ -69,7 +64,7 @@ function ChatHistoryPanel(): JSX.Element {
+@@ -69,7 +65,7 @@ function ChatHistoryPanel(): JSX.Element {
                        />
                        <Text {...sidebarStyles.toolCallIndicator.text}>
                          {/* {msg.tool_name}: {msg.status === 'running' ? 'Running...' : msg.content} */}
@@ -23028,7 +23358,7 @@ index 89e7035..0575d3b 100644
                        </Text>
                        {/* Show spinner if running, checkmark if completed, maybe error icon? */}
                        {msg.status === "running" && (
-@@ -100,7 +95,8 @@ function ChatHistoryPanel(): JSX.Element {
+@@ -100,7 +96,8 @@ function ChatHistoryPanel(): JSX.Element {
                    <ChatMessage
                      key={msg.id}
                      model={{
@@ -23038,7 +23368,17 @@ index 89e7035..0575d3b 100644
                        sentTime: msg.timestamp,
                        sender: msg.role === 'ai'
                          ? (msg.name || confName || 'AI')
-@@ -121,7 +117,8 @@ function ChatHistoryPanel(): JSX.Element {
+@@ -111,6 +108,9 @@ function ChatHistoryPanel(): JSX.Element {
+                     avatarPosition={msg.role === 'ai' ? 'tl' : 'tr'}
+                     avatarSpacer={false}
+                   >
++                    <ChatMessage.CustomContent>
++                      <ChatText text={msg.memory_invalidated ? `[记忆已变化；此旧回答仅作可见历史，不自动回灌]\n${msg.content}` : msg.content} />
++                    </ChatMessage.CustomContent>
+                     <ChatAvatar>
+                       {msg.role === 'ai' ? (
+                         msg.avatar ? (
+@@ -121,7 +121,8 @@ function ChatHistoryPanel(): JSX.Element {
                              onError={(e) => {
                                const target = e.target as HTMLImageElement;
                                const fallbackName = msg.name || confName || 'A';
@@ -23048,6 +23388,28 @@ index 89e7035..0575d3b 100644
                              }}
                            />
                          ) : (
+diff --git a/src/renderer/src/components/sidebar/chat-text.css b/src/renderer/src/components/sidebar/chat-text.css
+new file mode 100644
+index 0000000..ef27201
+--- /dev/null
++++ b/src/renderer/src/components/sidebar/chat-text.css
+@@ -0,0 +1,2 @@
++.astra-chat-text { font-family:system-ui,"Noto Sans CJK SC",sans-serif; white-space:pre-wrap; overflow-wrap:anywhere; }
++.astra-chat-text .astra-emoji { font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif; font-size:1.08em; font-style:normal; font-weight:400; line-height:inherit; }
+diff --git a/src/renderer/src/components/sidebar/chat-text.tsx b/src/renderer/src/components/sidebar/chat-text.tsx
+new file mode 100644
+index 0000000..d67b185
+--- /dev/null
++++ b/src/renderer/src/components/sidebar/chat-text.tsx
+@@ -0,0 +1,8 @@
++import { splitDisplayText } from '@/utils/emoji-text';
++import './chat-text.css';
++
++export default function ChatText({ text }: { text: string }): JSX.Element {
++  return <div className="astra-chat-text">{splitDisplayText(text).map((part, index) => part.emoji
++    ? <span className="astra-emoji" key={index}>{part.text}</span>
++    : part.text)}</div>;
++}
 diff --git a/src/renderer/src/components/sidebar/sidebar-styles.tsx b/src/renderer/src/components/sidebar/sidebar-styles.tsx
 index 8631d1b..c6d3a23 100644
 --- a/src/renderer/src/components/sidebar/sidebar-styles.tsx
@@ -24366,12 +24728,13 @@ index 727b292..66ca9f7 100644
 +export {};
 diff --git a/src/renderer/src/hooks/canvas/use-character-behavior.ts b/src/renderer/src/hooks/canvas/use-character-behavior.ts
 new file mode 100644
-index 0000000..783fb96
+index 0000000..dc94c3a
 --- /dev/null
 +++ b/src/renderer/src/hooks/canvas/use-character-behavior.ts
-@@ -0,0 +1,42 @@
+@@ -0,0 +1,50 @@
 +import { useEffect } from 'react';
 +import { useAiState } from '@/context/ai-state-context';
++import { useMode } from '@/context/mode-context';
 +import { useVAD } from '@/context/vad-context';
 +import { useGenerationSession } from '@/hooks/utils/use-generation-session';
 +import { companionMotionRuntime, characterActivity } from '../../../WebSDK/src/companionmotion';
@@ -24382,6 +24745,7 @@ index 0000000..783fb96
 +  const { aiState } = useAiState();
 +  const { micOn } = useVAD();
 +  const generation = useGenerationSession();
++  const { mode, chatOpen } = useMode();
 +  useEffect(() => {
 +    const state = generation.active;
 +    const phase = state && !state.stopping ? state.state : '';
@@ -24398,6 +24762,12 @@ index 0000000..783fb96
 +    return () => observer.disconnect();
 +  }, [aiState, micOn, generation.active]);
 +  useEffect(() => {
++    const update = () => companionMotionRuntime.update({ desktopIdleEligible: mode === 'pet' && !chatOpen && document.visibilityState === 'visible' });
++    update();
++    document.addEventListener('visibilitychange', update);
++    return () => { document.removeEventListener('visibilitychange', update); companionMotionRuntime.update({ desktopIdleEligible: false }); };
++  }, [mode, chatOpen]);
++  useEffect(() => {
 +    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
 +    const reduce = () => characterMotionPreferences.setReducedMotion(media.matches);
 +    reduce(); media.addEventListener('change', reduce);
@@ -24405,7 +24775,7 @@ index 0000000..783fb96
 +      const value = (event as CustomEvent).detail;
 +      if (value === 'work' || value === 'rest' || value === 'off') companionMotionRuntime.update({ focus: value });
 +    };
-+    const stop = () => companionMotionRuntime.update({ activity: 'idle' });
++    const stop = () => { companionMotionRuntime.update({ activity: 'idle' }); companionMotionRuntime.cancel(); };
 +    window.addEventListener('astra-focus', focus);
 +    window.addEventListener('astra-stop-audio', stop);
 +    window.addEventListener('astra-backend-offline', stop);
@@ -24413,7 +24783,7 @@ index 0000000..783fb96
 +  }, []);
 +}
 diff --git a/src/renderer/src/hooks/canvas/use-live2d-model.ts b/src/renderer/src/hooks/canvas/use-live2d-model.ts
-index 8d82060..5558293 100644
+index 8d82060..8498253 100644
 --- a/src/renderer/src/hooks/canvas/use-live2d-model.ts
 +++ b/src/renderer/src/hooks/canvas/use-live2d-model.ts
 @@ -25,6 +25,49 @@ interface Position {
@@ -24491,13 +24861,14 @@ index 8d82060..5558293 100644
      const adapter = (window as any).getLAppAdapter?.();
      if (!adapter || !canvasRef.current) return;
  
-@@ -211,6 +261,14 @@ export const useLive2DModel = ({
+@@ -211,6 +261,15 @@ export const useLive2DModel = ({
      if (!view || !model) return;
  
      const canvas = canvasRef.current;
 +    if (isPet) {
 +      const hit = hitPetModelTriangles(canvas, model, e.clientX, e.clientY);
 +      if (hit) {
++        model.setCompanionInteraction?.(true);
 +        petGestureRef.current = { active: true, moved: false, startX: e.screenX, startY: e.screenY, lastX: e.screenX, lastY: e.screenY };
 +        setIsDragging(false);
 +      }
@@ -24506,7 +24877,15 @@ index 8d82060..5558293 100644
      const rect = canvas.getBoundingClientRect();
      const x = e.clientX - rect.left; // Screen X relative to canvas
      const y = e.clientY - rect.top; // Screen Y relative to canvas
-@@ -239,9 +297,38 @@ export const useLive2DModel = ({
+@@ -227,6 +286,7 @@ export const useLive2DModel = ({
+     // --- End Check ---
+ 
+     if (hitAreaName !== null || isHitOnModel) {
++      model.setCompanionInteraction?.(true);
+       // Record potential tap/drag start
+       mouseDownTimeRef.current = Date.now();
+       mouseDownPosRef.current = { x: e.clientX, y: e.clientY }; // Use clientX/Y for distance check
+@@ -239,9 +299,40 @@ export const useLive2DModel = ({
          modelStartPos.current = { x: matrix[12], y: matrix[13] };
        }
      }
@@ -24527,14 +24906,16 @@ index 8d82060..5558293 100644
 +      const gesture = petGestureRef.current;
 +      if (!gesture.active) return;
 +      if (e.buttons === 0) {
++        hoveredModel?.setCompanionInteraction?.(false);
 +        // Focus transitions may report a passive move between press and release.
 +        // Keep an undragged click for mouseup, but never move from that event.
-+        if (gesture.moved) { gesture.active = false; setIsDragging(false); }
++        if (gesture.moved) { gesture.active = false; hoveredModel?.setCompanionInteraction?.(false); setIsDragging(false); }
 +        return;
 +      }
 +      const distance = Math.hypot(e.screenX - gesture.startX, e.screenY - gesture.startY);
 +      if (!gesture.moved && distance < DRAG_DISTANCE_THRESHOLD_PX) return;
 +      gesture.moved = true;
++      hoveredModel?.setCompanionInteraction?.(true);
 +      hoveredModel?.clearCompanionPointer?.();
 +      setIsDragging(true);
 +      const dx = e.screenX - gesture.lastX;
@@ -24546,7 +24927,7 @@ index 8d82060..5558293 100644
      const adapter = (window as any).getLAppAdapter?.();
      const view = LAppDelegate.getInstance().getView();
      const model = adapter?.getModel();
-@@ -311,29 +398,22 @@ export const useLive2DModel = ({
+@@ -311,29 +402,23 @@ export const useLive2DModel = ({
      }
      // --- End Continue Drag Logic ---
  
@@ -24569,6 +24950,7 @@ index 8d82060..5558293 100644
 -        isHoveringModelRef.current = currentHitState;
 -        electronApi.ipcRenderer.send('update-component-hover', 'live2d-model', currentHitState);
 +  const handleMouseUp = useCallback((e: React.MouseEvent) => {
++    (window as any).getLAppAdapter?.()?.getModel?.()?.setCompanionInteraction?.(false);
 +    if (isPet) {
 +      const gesture = petGestureRef.current;
 +      // Only a press that started on the model can open chat. A drag never
@@ -24589,7 +24971,7 @@ index 8d82060..5558293 100644
      const adapter = (window as any).getLAppAdapter?.();
      const model = adapter?.getModel();
      const view = LAppDelegate.getInstance().getView();
-@@ -382,9 +462,19 @@ export const useLive2DModel = ({
+@@ -382,29 +467,31 @@ export const useLive2DModel = ({
  
      // Reset potential tap flag regardless of outcome
      isPotentialTapRef.current = false;
@@ -24598,10 +24980,12 @@ index 8d82060..5558293 100644
  
    const handleMouseLeave = useCallback(() => {
 +    (window as any).getLAppAdapter?.()?.getModel?.()?.clearCompanionPointer?.();
++    (window as any).getLAppAdapter?.()?.getModel?.()?.setCompanionInteraction?.(false);
 +    if (isPet) {
 +      // Focus/enter/leave transitions can occur during a normal click. Only a
 +      // real drag leaving the surface is cancelled; mouseup owns click state.
 +      if (petGestureRef.current.moved) {
++        (window as any).getLAppAdapter?.()?.getModel?.()?.setCompanionInteraction?.(false);
 +        petGestureRef.current.active = false;
 +        setIsDragging(false);
 +      }
@@ -24610,8 +24994,10 @@ index 8d82060..5558293 100644
      if (isDragging) {
        // If dragging and mouse leaves, treat it like a mouse up to end drag
        handleMouseUp({} as React.MouseEvent); // Pass a dummy event or adjust handleMouseUp signature
-@@ -393,18 +483,7 @@ export const useLive2DModel = ({
+     }
+     // Reset potential tap if mouse leaves before mouse up
      if (isPotentialTapRef.current) {
++      (window as any).getLAppAdapter?.()?.getModel?.()?.setCompanionInteraction?.(false);
        isPotentialTapRef.current = false;
      }
 -    // --- Pet Hover Logic (Unchanged) ---
@@ -25201,6 +25587,15 @@ index 602097d..9f07552 100644
 +  const addAudioTask = async (options: AudioTaskOptions) => { if (state.current.aiState !== 'interrupted') audioTaskQueue.addTask(() => handleAudioPlayback(options)); };
 +  return { addAudioTask, appendResponse, stopCurrentAudioAndLipSync };
  };
+diff --git a/src/renderer/src/hooks/utils/use-character-appearance.ts b/src/renderer/src/hooks/utils/use-character-appearance.ts
+new file mode 100644
+index 0000000..f8a6824
+--- /dev/null
++++ b/src/renderer/src/hooks/utils/use-character-appearance.ts
+@@ -0,0 +1,3 @@
++import { useSyncExternalStore } from 'react';
++import { characterAppearancePreferences } from '@/utils/character-appearance';
++export const useCharacterAppearance = () => useSyncExternalStore(characterAppearancePreferences.subscribe, characterAppearancePreferences.getSnapshot);
 diff --git a/src/renderer/src/hooks/utils/use-character-motion.ts b/src/renderer/src/hooks/utils/use-character-motion.ts
 new file mode 100644
 index 0000000..42ef42c
@@ -26193,14 +26588,41 @@ index 0000000..8e774c4
 +    ttsLabel: status.tts_available === true ? '本地合成可用' : status.tts_available === false ? '本地合成未就绪' : '合成状态未报告',
 +  };
 +}
+diff --git a/src/renderer/src/utils/character-appearance.ts b/src/renderer/src/utils/character-appearance.ts
+new file mode 100644
+index 0000000..e669862
+--- /dev/null
++++ b/src/renderer/src/utils/character-appearance.ts
+@@ -0,0 +1,21 @@
++import { companionAppearanceRuntime, type CharacterAppearanceStyle } from '../../WebSDK/src/companionappearance';
++export type { CharacterAppearanceStyle } from '../../WebSDK/src/companionappearance';
++export interface CharacterAppearancePreferences { style: CharacterAppearanceStyle; }
++const validStyles = new Set(['soft', 'bright', 'original']);
++const key = 'astra.character-appearance.v1';
++let initial: CharacterAppearanceStyle = 'soft';
++try { const saved = localStorage.getItem(key); if (saved && validStyles.has(saved)) initial = saved as CharacterAppearanceStyle; } catch { /* Storage is optional. */ }
++let snapshot: CharacterAppearancePreferences = { style: initial };
++const listeners = new Set<() => void>();
++companionAppearanceRuntime.setStyle(initial);
++export const characterAppearancePreferences = {
++  getSnapshot: (): CharacterAppearancePreferences => snapshot,
++  subscribe(listener: () => void): () => void { listeners.add(listener); return () => { listeners.delete(listener); }; },
++  setStyle(style: CharacterAppearanceStyle): void {
++    if (!validStyles.has(style)) return;
++    if (style !== snapshot.style) {
++      snapshot = { style }; companionAppearanceRuntime.setStyle(style); listeners.forEach((listener) => listener());
++    }
++    try { localStorage.setItem(key, style); } catch { /* The selected style still works for this run. */ }
++  },
++};
 diff --git a/src/renderer/src/utils/character-motion.ts b/src/renderer/src/utils/character-motion.ts
 new file mode 100644
-index 0000000..7428d13
+index 0000000..14f4b0f
 --- /dev/null
 +++ b/src/renderer/src/utils/character-motion.ts
 @@ -0,0 +1,25 @@
-+import { companionMotionRuntime, type CharacterMotionMode } from '../../WebSDK/src/companionmotion';
-+export type { CharacterMotionMode } from '../../WebSDK/src/companionmotion';
++import { companionMotionRuntime, type CharacterMotionMode, type CharacterGesture } from '../../WebSDK/src/companionmotion';
++export type { CharacterMotionMode, CharacterGesture } from '../../WebSDK/src/companionmotion';
 +export interface CharacterMotionPreferences { mode: CharacterMotionMode; reducedMotion: boolean; }
 +const validModes = new Set(['natural', 'quiet', 'off']);
 +const key = 'astra.character-motion.v1';
@@ -26222,7 +26644,7 @@ index 0000000..7428d13
 +    try { localStorage.setItem(key, mode); } catch { /* The active choice still works without storage. */ }
 +  },
 +  setReducedMotion(reducedMotion: boolean): void { if (typeof reducedMotion === 'boolean') change({ reducedMotion }); },
-+  preview(): void { companionMotionRuntime.preview(); },
++  preview(gesture: CharacterGesture = 'nod'): void { companionMotionRuntime.preview(gesture); },
 +};
 diff --git a/src/renderer/src/utils/companion-status.ts b/src/renderer/src/utils/companion-status.ts
 new file mode 100644
@@ -26239,6 +26661,29 @@ index 0000000..e0c33f7
 +  subscribe:(fn:()=>void)=>{listeners.add(fn);return()=>{listeners.delete(fn);};},
 +  update(data:AstraState|null){value=data ? {connected:true,memoryEnabled:data.settings.enable_memory===true,memoryCount:data.memories.length,memoryPendingCount:data.memory_proposals.filter(row=>row.status==='pending').length,pendingCount:data.approvals.filter(row=>row.status==='pending').length,hostEnabled:data.host_access?.enabled===true,adminActive:typeof data.host_access?.admin_active==='boolean'?data.host_access.admin_active:null,approvalMode:data.host_access?.approval_mode==='per_action'?'per_action':data.host_access?.approval_mode==='session_auto'?'session_auto':'unknown'}:{...value,connected:false,adminActive:null,approvalMode:'unknown'};listeners.forEach(fn=>fn());},
 +};
+diff --git a/src/renderer/src/utils/emoji-text.ts b/src/renderer/src/utils/emoji-text.ts
+new file mode 100644
+index 0000000..64ff943
+--- /dev/null
++++ b/src/renderer/src/utils/emoji-text.ts
+@@ -0,0 +1,17 @@
++export interface DisplaySegment { text: string; emoji: boolean; }
++const emoji = /\p{Extended_Pictographic}|\p{Regional_Indicator}|[0-9#*]\uFE0F?\u20E3/u;
++
++/** Preserve Unicode clusters and literal text. This never interprets markup. */
++export function splitDisplayText(text: string): DisplaySegment[] {
++  if (!text) return [];
++  const Segmenter = (Intl as typeof Intl & { Segmenter?: new (locale: string, options: { granularity: string }) => { segment(value: string): Iterable<{ segment: string }> } }).Segmenter;
++  if (!Segmenter) return [{ text, emoji: false }];
++  const parts: DisplaySegment[] = [];
++  for (const { segment } of new Segmenter('und', { granularity: 'grapheme' }).segment(text)) {
++    const isEmoji = emoji.test(segment);
++    const previous = parts[parts.length - 1];
++    if (previous && !isEmoji && !previous.emoji) previous.text += segment;
++    else parts.push({ text: segment, emoji: isEmoji });
++  }
++  return parts;
++}
 diff --git a/src/renderer/src/utils/generation-session.ts b/src/renderer/src/utils/generation-session.ts
 new file mode 100644
 index 0000000..64b1e15
@@ -26734,12 +27179,153 @@ index 0000000..63dbdf6
 +  const result = view({ selected_model: 'fixture:selected', model: 'fixture:actual-request', digest: 'a'.repeat(64), loaded_models: [{ name: 'fixture:resident', digest: 'b'.repeat(64), context_length: 4096 }], load_state: 'unloaded' });
 +  assert.equal(result.selectedModel, 'fixture:selected'); assert.equal(result.model, 'fixture:actual-request'); assert.equal(result.residents.length, 1); assert.equal(result.residents[0].model, 'fixture:resident'); assert.equal(result.residents[0].digest, 'b'.repeat(64));
 +});
+diff --git a/tests/character-appearance.test.mjs b/tests/character-appearance.test.mjs
+new file mode 100644
+index 0000000..d6a145d
+--- /dev/null
++++ b/tests/character-appearance.test.mjs
+@@ -0,0 +1,135 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync } from 'node:fs';
++import vm from 'node:vm';
++import ts from 'typescript';
++
++function load(file, dependencies = {}, globals = {}) {
++  const exports = {};
++  const code = ts.transpileModule(readFileSync(new URL(file, import.meta.url), 'utf8'), {
++    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
++  }).outputText;
++  vm.runInNewContext(code, { exports, require(name) { assert.ok(name in dependencies, name); return dependencies[name]; }, ...globals });
++  return exports;
++}
++const appearance = load('../src/renderer/WebSDK/src/companionappearance.ts');
++function rig(ids = ['ParamCheek','ParamEyeLSmile','ParamEyeRSmile','ParamMouthUp','ParamA','ParamEyeLOpen']) {
++  const writes=[];
++  return { writes, getParameterCount:()=>ids.length,
++    getParameterId:index=>({getString:()=>({s:ids[index]})}),
++    getParameterIndex(){ throw new Error('Must not synthesize absent rig parameters'); },
++    addParameterValueByIndex(index,value){writes.push([ids[index],value]);} };
++}
++const plain=value=>JSON.parse(JSON.stringify(value));
++
++test('appearance presets are small static facial offsets without blink, pupil, or phoneme ownership', () => {
++  for(const style of ['soft','bright','original']) {
++    const offsets=appearance.appearanceOffsets(style);
++    assert.deepEqual(Object.keys(offsets).sort(),['cheek','eyeSmile','mouthCorner']);
++    assert.ok(Object.values(offsets).every(value=>Number.isFinite(value)&&value>=0&&value<=.23));
++  }
++  assert.deepEqual(plain(appearance.appearanceOffsets('original')),{cheek:0,eyeSmile:0,mouthCorner:0});
++  assert.deepEqual(plain(appearance.appearanceOffsets('arbitrary')),{cheek:0,eyeSmile:0,mouthCorner:0});
++});
++
++test('the rig receives only available smile parameters and never creates virtual parameters or mouth opening', () => {
++  const model=rig();const controller=new appearance.CompanionAppearanceController();
++  for(let i=0;i<120;i++)controller.apply(model,1/30,'soft',false,'mao_pro.moc3');
++  assert.equal(model.writes.length,480);
++  assert.deepEqual([...new Set(model.writes.map(([id])=>id))],['ParamCheek','ParamEyeLSmile','ParamEyeRSmile','ParamMouthUp']);
++  assert.ok(model.writes.slice(-4).every(([,value])=>value>0&&value<.15));
++});
++
++test('explicit emotions receive zero appearance writes immediately, then restoration fades in', () => {
++  const model=rig();const controller=new appearance.CompanionAppearanceController();
++  for(let i=0;i<60;i++)controller.apply(model,1/30,'bright',false,'mao_pro.moc3');
++  const before=model.writes.length;
++  assert.equal(controller.apply(model,1/30,'bright',true,'mao_pro.moc3'),0);assert.equal(model.writes.length,before);
++  controller.apply(model,1/30,'bright',false,'mao_pro.moc3');
++  assert.ok(model.writes.slice(-4).every(([,value])=>value>0&&value<.04));
++});
++
++test('returning to original settles without changing saved baseline or retaining visible enhancement', () => {
++  const model=rig();const controller=new appearance.CompanionAppearanceController();
++  for(let i=0;i<90;i++)controller.apply(model,1/30,'soft',false,'mao_pro.moc3');
++  model.writes.length=0;
++  for(let i=0;i<150;i++)controller.apply(model,1/30,'original',false,'mao_pro.moc3');
++  model.writes.length=0;assert.equal(controller.apply(model,1/30,'original',false,'mao_pro.moc3'),0);assert.equal(model.writes.length,0);
++});
++
++test('unknown and partial rigs degrade safely using only existing parameter IDs', () => {
++  const controller=new appearance.CompanionAppearanceController();const unknown=rig(['ParamA','ParamEyeLOpen']);
++  assert.equal(controller.apply(unknown,.1,'soft',false,'mao_pro.moc3'),0);assert.equal(unknown.writes.length,0);
++  const partial=rig(['ParamCheek']);assert.equal(controller.apply(partial,.1,'soft',false,'mao_pro.moc3'),1);
++  assert.equal(partial.writes[0][0],'ParamCheek');
++  assert.equal(controller.apply({addParameterValueByIndex(){throw new Error('Must not write malformed model');}},.1,'soft',false,'mao_pro.moc3'),0);
++});
++
++test('nonfinite or delayed frames cannot introduce NaN or a large appearance jump', () => {
++  const a=new appearance.CompanionAppearanceController(),b=new appearance.CompanionAppearanceController();const x=rig(),y=rig();
++  assert.equal(a.apply(x,NaN,'soft',false,'mao_pro.moc3'),0);assert.equal(a.apply(x,-1,'soft',false,'mao_pro.moc3'),0);
++  a.apply(x,1000,'soft',false,'mao_pro.moc3');b.apply(y,.1,'soft',false,'mao_pro.moc3');assert.deepEqual(x.writes,y.writes);
++});
++
++test('preferences validate saved values and persist only the chosen visual enum', () => {
++  const writes=[],updates=[];
++  const {characterAppearancePreferences:p}=load('../src/renderer/src/utils/character-appearance.ts',{
++    '../../WebSDK/src/companionappearance':{companionAppearanceRuntime:{setStyle:value=>updates.push(value)}}
++  },{localStorage:{getItem:()=>'{private-invalid}',setItem:(...args)=>writes.push(args)}});
++  assert.deepEqual(plain(p.getSnapshot()),{style:'soft'});
++  let changes=0;const unsubscribe=p.subscribe(()=>changes++);
++  p.setStyle('bright');p.setStyle('original');p.setStyle('root');unsubscribe();
++  assert.equal(changes,2);assert.deepEqual(plain(p.getSnapshot()),{style:'original'});
++  assert.deepEqual(writes,[['astra.character-appearance.v1','bright'],['astra.character-appearance.v1','original']]);
++  assert.deepEqual(updates,['soft','bright','original']);
++});
++
++
++test('only the reviewed mao_pro identity can enable facial adjustments', () => {
++  for (const identity of ['mao_pro', 'mao_pro.moc3', 'http://127.0.0.1:12393/live2d-models/mao_pro/runtime/mao_pro.model3.json?rev=1']) assert.equal(appearance.supportsCompanionAppearance(identity), true);
++  for (const identity of [undefined, null, 4, '', 'other.model3.json', 'mao_pro.moc3.exe']) {
++    assert.equal(appearance.supportsCompanionAppearance(identity), false);
++    const model=rig();
++    assert.equal(new appearance.CompanionAppearanceController().apply(model,.1,'soft',false,identity),0);
++    assert.equal(model.writes.length,0);
++  }
++});
++
++test('the authored mao model binds real lips separately from every adjusted parameter', () => {
++  const model = JSON.parse(readFileSync(new URL('../../../upstream/Open-LLM-VTuber/live2d-models/mao_pro/runtime/mao_pro.model3.json', import.meta.url), 'utf8'));
++  assert.equal(model.FileReferences.Moc, 'mao_pro.moc3');
++  assert.deepEqual(model.Groups.find(group=>group.Name==='LipSync').Ids,['ParamA']);
++  const expression = JSON.parse(readFileSync(new URL('../../../upstream/Open-LLM-VTuber/live2d-models/mao_pro/runtime/expressions/exp_01.exp3.json', import.meta.url), 'utf8'));
++  const ids = new Set(expression.Parameters.map(parameter=>parameter.Id));
++  for (const id of ['ParamCheek','ParamEyeLSmile','ParamEyeRSmile','ParamMouthUp']) assert.ok(ids.has(id));
++});
++
++test('real model expression selection suspends appearance until default reset, ahead of expressions and WAV lips', () => {
++  const source=readFileSync(new URL('../src/renderer/WebSDK/src/lappmodel.ts',import.meta.url),'utf8');
++  const exports={};
++  const motion=load('../src/renderer/WebSDK/src/companionmotion.ts');
++  const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
++  vm.runInNewContext(code+';exports.LoadStep=LoadStep;',{exports,require(name){
++    return ({'@framework/model/cubismusermodel':{CubismUserModel:class{}},'./companionappearance':appearance,'./companionmotion':motion,
++      './lapppal':{LAppPal:{getDeltaTime:()=>1/30}},'./lappdefine':{PriorityForce:3}})[name]||{};
++  }});
++  const model=Object.create(exports.LAppModel.prototype), order=[], values={};
++  const ids=['ParamCheek','ParamEyeLSmile','ParamEyeRSmile','ParamMouthUp'];
++  Object.assign(model,{_state:exports.LoadStep.CompleteSetup,_userTimeSeconds:0,_companionIdleActive:true,
++    _companionAppearance:new appearance.CompanionAppearanceController(),_companionExpressionActive:false,
++    _companionMotion:new motion.CompanionMotionController(),_companionPreviewRevision:motion.companionMotionRuntime.getPreviewRevision(),
++    _companionCancelRevision:motion.companionMotionRuntime.getCancelRevision(),
++    _modelSetting:{getModelFileName:()=>'mao_pro.moc3',getExpressionName:()=>'exp_01'},
++    _dragManager:{update(){},getX:()=>0,getY:()=>0},_motionManager:{isFinished:()=>false,updateMotion:()=>true},
++    _model:{getParameterCount:()=>ids.length,getParameterId:index=>ids[index],addParameterValueByIndex(index,value){values[ids[index]]+=value;order.push('appearance');},
++      loadParameters(){for(const id of ids)values[id]=0;values.ParamA=0;},saveParameters(){order.push('save');},addParameterValueById(id,value,weight=1){values[id]=(values[id]||0)+value*weight;},update(){order.push('render');}},
++    _expressions:{getValue:()=>({})},_expressionManager:{startMotionPriority(){},updateMotion(){order.push('expression');}},
++    _eyeBlink:{updateParameters(){order.push('blink');}},_physics:{evaluate(){order.push('physics');}},
++    _lipsync:true,_wavFileHandler:{update(){order.push('wav');},getRms:()=>.2},_lipSyncIds:{getSize:()=>1,at:()=>'ParamA'}});
++  appearance.companionAppearanceRuntime.setStyle('soft');model.setExpression('exp_01');model.update();
++  assert.ok(values.ParamCheek>0);assert.ok(order.indexOf('save')<order.indexOf('appearance'));
++  assert.ok(order.indexOf('blink')<order.indexOf('appearance'));assert.ok(order.indexOf('appearance')<order.indexOf('expression'));
++  assert.ok(order.indexOf('expression')<order.indexOf('wav'));assert.ok(values.ParamA>0);
++  model.setExpression('exp_04');order.length=0;model.update();assert.equal(values.ParamCheek,0);assert.ok(!order.includes('appearance'));
++  model.setExpression('exp_01');model.update();assert.ok(values.ParamCheek>0);assert.ok(values.ParamA>0);
++});
 diff --git a/tests/character-motion.test.mjs b/tests/character-motion.test.mjs
 new file mode 100644
-index 0000000..fdc1fd0
+index 0000000..007abf4
 --- /dev/null
 +++ b/tests/character-motion.test.mjs
-@@ -0,0 +1,168 @@
+@@ -0,0 +1,292 @@
 +import test from 'node:test';
 +import assert from 'node:assert/strict';
 +import { readFileSync } from 'node:fs';
@@ -26907,6 +27493,188 @@ index 0000000..fdc1fd0
 +  assert.ok(order.indexOf('blink')<order.indexOf('expression'));assert.ok(order.indexOf('physics')<order.indexOf('ParamA'));assert.ok(order.indexOf('ParamA')<order.indexOf('render'));
 +  rms=0;motion.companionMotionRuntime.update({...natural,mode:'off'});for(let n=0;n<150;n++)model.update();
 +  assert.ok(Math.abs(values.ParamAngleX)<.00001);assert.equal(values.ParamA,0);assert.equal(values.ParamEyeLOpen,.15);
++});
++
++test('four public gestures have distinct bounded trajectories and return fully to idle', () => {
++  const signatures=[];
++  for(const kind of ['greet','nod','curious','look-around']) {
++    const moving=new motion.CompanionMotionController(), baseline=new motion.CompanionMotionController();
++    assert.equal(moving.play(kind,natural),true);
++    const first=advance(moving,.8), idle=advance(baseline,.8);
++    signatures.push(JSON.stringify(Object.fromEntries(Object.entries(first).map(([key,value])=>[key,Math.round((value-idle[key])*100)]))));
++    assert.ok(maxAbs(first)>0);
++    const ended=advance(moving,5), endIdle=advance(baseline,5);
++    for(const key of Object.keys(ended))assert.ok(Math.abs(ended[key]-endIdle[key])<.00001,kind+':'+key);
++  }
++  assert.equal(new Set(signatures).size,4);
++});
++
++test('gesture transitions remain finite and bounded with extreme gaze and changing activity', () => {
++  for(const kind of ['greet','nod','curious','look-around']) {
++    const controller=new motion.CompanionMotionController();controller.point(1,-1);controller.play(kind,natural);
++    let last=controller.sample(0,natural);
++    for(let n=0;n<150;n++) {
++      const value=controller.sample(1/30,{...natural,activity:n<60?'listening':'speaking'});
++      assert.ok(Object.values(value).every(Number.isFinite));
++      assert.ok(Math.abs(value.angleX)<=8.2 && Math.abs(value.angleY)<=6.4 && Math.abs(value.angleZ)<=5);
++      assert.ok(Math.abs(value.bodyX)<=1.5 && Math.abs(value.eyeX)<=.65 && Math.abs(value.eyeY)<=.5);
++      for(const key of Object.keys(value))assert.ok(Math.abs(value[key]-last[key])<1.3,kind+':'+key);
++      last=value;
++    }
++  }
++});
++
++test('gesture request validation preserves default nod and binds each exact preview revision', () => {
++  const runtime=motion.companionMotionRuntime, start=runtime.getPreviewRevision();
++  runtime.preview('not-a-gesture');assert.equal(runtime.getPreviewRevision(),start);
++  runtime.preview('curious');assert.equal(runtime.getPreviewRevision(),start+1);assert.equal(runtime.getPreviewGesture(),'curious');
++  runtime.preview();assert.equal(runtime.getPreviewRevision(),start+2);assert.equal(runtime.getPreviewGesture(),'nod');
++  const cancelled=runtime.getCancelRevision();runtime.cancel();assert.equal(runtime.getCancelRevision(),cancelled+1);
++});
++
++test('manual gestures honor quiet/work scaling and refuse reduced/off without latent playback', () => {
++  const a=new motion.CompanionMotionController(), b=new motion.CompanionMotionController(), c=new motion.CompanionMotionController();
++  assert.equal(a.play('greet',natural),true);assert.equal(b.play('greet',quiet),true);assert.equal(c.play('greet',{...natural,focus:'work'}),true);
++  const x=advance(a,.8), y=advance(b,.8,quiet), z=advance(c,.8,{...natural,focus:'work'});
++  for(const key of Object.keys(x)) {assert.ok(Math.abs(y[key]-x[key]*.24)<1e-10);assert.ok(Math.abs(z[key]-x[key]*.3)<1e-10);}
++  for(const profile of [{...natural,reducedMotion:true},{...natural,mode:'off'}]) {
++    const disabled=new motion.CompanionMotionController();assert.equal(disabled.play('greet',profile),false);
++    assert.equal(maxAbs(advance(disabled,4,profile)),0);
++  }
++});
++
++test('desktop idle waits twenty seconds and then leaves long quiet intervals between glances', () => {
++  const desktop={...natural,desktopIdleEligible:true};
++  const a=new motion.CompanionMotionController(), b=new motion.CompanionMotionController();
++  assert.deepEqual(plain(advance(a,19,desktop)),plain(advance(b,19,natural)));
++  const active=advance(a,1.8,desktop), idle=advance(b,1.8,natural);assert.ok(Math.abs(active.angleX-idle.angleX)>1);
++  const finished=advance(a,5,desktop), finishedIdle=advance(b,5,natural);assert.ok(Math.abs(finished.angleX-finishedIdle.angleX)<.00001);
++  const waiting=advance(a,46.5,desktop), waitingIdle=advance(b,46.5,natural);assert.ok(Math.abs(waiting.angleX-waitingIdle.angleX)<.00001);
++  const again=advance(a,1.5,desktop), againIdle=advance(b,1.5,natural);assert.ok(Math.abs(again.angleX-againIdle.angleX)>1);
++});
++
++test('automatic glances never run in a window, open chat, quiet/work/reduced/off or a busy activity', () => {
++  for(const profile of [natural,{...natural,desktopIdleEligible:false},
++    {...natural,desktopIdleEligible:true,mode:'quiet'},{...natural,desktopIdleEligible:true,mode:'off'},
++    {...natural,desktopIdleEligible:true,reducedMotion:true},{...natural,desktopIdleEligible:true,focus:'work'},
++    ...['listening','thinking','speaking'].map(activity=>({...natural,desktopIdleEligible:true,activity}))]) {
++    const a=new motion.CompanionMotionController(), b=new motion.CompanionMotionController();
++    assert.deepEqual(plain(advance(a,90,profile)),plain(advance(b,90,{...profile,desktopIdleEligible:false})));
++  }
++});
++
++test('hover cancels an automatic glance and postpones it rather than fighting the user gaze', () => {
++  const desktop={...natural,desktopIdleEligible:true};
++  const a=new motion.CompanionMotionController(), b=new motion.CompanionMotionController();
++  advance(a,20.8,desktop);advance(b,20.8,natural);a.point(.7,.3);b.point(.7,.3);
++  const settled=advance(a,4,desktop), idle=advance(b,4,natural);
++  for(const key of Object.keys(settled))assert.ok(Math.abs(settled[key]-idle[key])<.00001,key);
++  const waiting=advance(a,30,desktop), waitingIdle=advance(b,30,natural);
++  assert.ok(Math.abs(waiting.angleX-waitingIdle.angleX)<.00001);
++});
++
++test('dragging cancels gesture playback and suppresses new/manual/automatic gestures until release', () => {
++  const desktop={...natural,desktopIdleEligible:true};
++  const a=new motion.CompanionMotionController(), b=new motion.CompanionMotionController();
++  a.play('curious',natural);advance(a,.8);advance(b,.8);a.setInteraction(true);
++  assert.equal(a.play('greet',natural),false);
++  const held=advance(a,80,desktop), idle=advance(b,80,natural);
++  for(const key of Object.keys(held))assert.ok(Math.abs(held[key]-idle[key])<.00001,key);
++  a.setInteraction(false);assert.equal(a.play('greet',natural),true);
++});
++
++test('listening and stop cancellation return an automatic or manual pose to the correct idle path', () => {
++  const desktop={...natural,desktopIdleEligible:true};
++  const a=new motion.CompanionMotionController(), b=new motion.CompanionMotionController();
++  advance(a,20.8,desktop);advance(b,20.8,natural);
++  const listening={...desktop,activity:'listening'};
++  const active=advance(a,4,listening), reference=advance(b,4,{...listening,desktopIdleEligible:false});
++  for(const key of Object.keys(active))assert.ok(Math.abs(active[key]-reference[key])<.00001,key);
++  a.play('curious',natural);advance(a,.5);advance(b,.5);a.cancel();
++  const cancelled=advance(a,5), idle=advance(b,5);
++  for(const key of Object.keys(cancelled))assert.ok(Math.abs(cancelled[key]-idle[key])<.00001,key);
++});
++
++test('real behavior hook uses mode and document visibility, and its stop listener cancels animations', () => {
++  const cleanups=[], windowEvents=new Map(), documentEvents=new Map();
++  const doc={visibilityState:'visible',documentElement:{getAttribute:()=>null},
++    addEventListener:(name,callback)=>documentEvents.set(name,callback),removeEventListener:name=>documentEvents.delete(name)};
++  const runtime=motion.companionMotionRuntime;runtime.update(natural);
++  const {useCharacterBehavior}=load('../src/renderer/src/hooks/canvas/use-character-behavior.ts',{
++    react:{useEffect:callback=>{const cleanup=callback();if(cleanup)cleanups.push(cleanup);}},
++    '@/context/ai-state-context':{useAiState:()=>({aiState:'idle'})},
++    '@/context/vad-context':{useVAD:()=>({micOn:false})},
++    '@/context/mode-context':{useMode:()=>({mode:'pet',chatOpen:false})},
++    '@/hooks/utils/use-generation-session':{useGenerationSession:()=>({active:null})},
++    '../../../WebSDK/src/companionmotion':motion,
++    '@/utils/character-motion':{characterMotionPreferences:{setReducedMotion(){}}},
++  },{document:doc,window:{matchMedia:()=>({matches:false,addEventListener(){},removeEventListener(){}}),
++    addEventListener:(name,callback)=>windowEvents.set(name,callback),removeEventListener:name=>windowEvents.delete(name)},
++    MutationObserver:class{observe(){}disconnect(){}}});
++  useCharacterBehavior();assert.equal(runtime.getProfile().desktopIdleEligible,true);
++  doc.visibilityState='hidden';documentEvents.get('visibilitychange')();assert.equal(runtime.getProfile().desktopIdleEligible,false);
++  doc.visibilityState='visible';documentEvents.get('visibilitychange')();assert.equal(runtime.getProfile().desktopIdleEligible,true);
++  runtime.update({activity:'speaking'});const before=runtime.getCancelRevision();windowEvents.get('astra-stop-audio')();
++  assert.equal(runtime.getCancelRevision(),before+1);assert.equal(runtime.getProfile().activity,'idle');
++  for(const cleanup of cleanups)cleanup();assert.equal(runtime.getProfile().desktopIdleEligible,false);
++});
+diff --git a/tests/emoji-text.test.mjs b/tests/emoji-text.test.mjs
+new file mode 100644
+index 0000000..491c505
+--- /dev/null
++++ b/tests/emoji-text.test.mjs
+@@ -0,0 +1,52 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync } from 'node:fs';
++import { createRequire } from 'node:module';
++import vm from 'node:vm';
++import ts from 'typescript';
++import React from 'react';
++import { renderToStaticMarkup } from 'react-dom/server';
++const require = createRequire(import.meta.url);
++function load(file, dependencies = {}, globals = {}) {
++  const exports = {};
++  const code = ts.transpileModule(readFileSync(new URL(file, import.meta.url), 'utf8'), {
++    fileName: file, compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
++  }).outputText;
++  vm.runInNewContext(code, { exports, Intl, require(name) {
++    if (name in dependencies) return dependencies[name];
++    if (name === 'react/jsx-runtime') return require(name);
++    throw new Error('Unexpected dependency: ' + name);
++  }, ...globals });
++  return exports;
++}
++const emoji = load('../src/renderer/src/utils/emoji-text.ts');
++const rows = text => JSON.parse(JSON.stringify(emoji.splitDisplayText(text)));
++
++test('common emoji are displayed separately without removing or replacing original text', () => {
++  const text = '你好 😊 ❤️ ✨ 😂'; const parts = rows(text);
++  assert.equal(parts.map(part => part.text).join(''), text);
++  assert.deepEqual(parts.filter(part => part.emoji).map(part => part.text), ['😊', '❤️', '✨', '😂']);
++});
++test('joined families, skin tones, flags and keycaps stay in whole grapheme clusters', () => {
++  const parts = rows('👩🏽‍💻👨‍👩‍👧‍👦🇨🇳1️⃣');
++  assert.deepEqual(parts, ['👩🏽‍💻','👨‍👩‍👧‍👦','🇨🇳','1️⃣'].map(text => ({text,emoji:true})));
++});
++test('plain text, code and control-looking strings retain exact literal semantics', () => {
++  const text = 'let x = [joy]; 123 # * :joy: <img src=x onerror=alert(1)>\n```go\nreturn "😊"\n```';
++  assert.equal(rows(text).map(part => part.text).join(''), text);
++  assert.equal(rows('123 # * :joy: [joy]')[0].emoji, false);
++});
++test('missing Segmenter falls back to intact text rather than splitting joined emoji', () => {
++  const fallback = load('../src/renderer/src/utils/emoji-text.ts', {}, {Intl:{}});
++  const text = '👩🏽‍💻你好';
++  assert.equal(fallback.splitDisplayText(text)[0].text, text);
++});
++test('rendering preserves emoji as text and escapes HTML without accepting unsafe markup', () => {
++  const {default: ChatText} = load('../src/renderer/src/components/sidebar/chat-text.tsx', {
++    '@/utils/emoji-text': emoji, './chat-text.css': {},
++  });
++  const html = renderToStaticMarkup(React.createElement(ChatText, {text:'你好😊 <img src=x onerror=alert(1)> & [joy]'}));
++  assert.match(html, /class="astra-emoji">😊<\/span>/);
++  assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt;'));
++  assert.ok(!html.includes('<img')); assert.ok(html.includes('[joy]'));
 +});
 diff --git a/tests/evidence/npm-audit.json b/tests/evidence/npm-audit.json
 new file mode 100644
