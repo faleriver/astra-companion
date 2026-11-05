@@ -549,6 +549,23 @@ export const chatPanelStyles = css`
     border-radius:9px!important;
     margin-top:3px!important;
   }
+  .astra-dragon-avatar {
+    position:relative;
+    display:block;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    border-radius:50%;
+  }
+  /* Crop the 224px portrait square at (315, 75) from the original 906×1400 image. */
+  .astra-dragon-avatar > img {
+    position:absolute;
+    width:404.4643%;
+    max-width:none;
+    height:auto;
+    left:-140.625%;
+    top:-33.4821%;
+  }
   .cs-message--outgoing .cs-avatar { display:none!important; }
   .cs-message--outgoing .cs-message__content-wrapper { margin-right:0!important; }
   .cs-message__header {

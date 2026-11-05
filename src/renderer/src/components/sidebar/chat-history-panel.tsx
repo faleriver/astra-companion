@@ -6,6 +6,7 @@
 /* eslint-disable import/no-extraneous-dependencies */
 /* eslint-disable react/require-default-props */
 import { Box, Spinner, Flex, Text, Icon } from '@chakra-ui/react';
+import { useSyncExternalStore } from 'react';
 import { sidebarStyles, chatPanelStyles } from './sidebar-styles';
 import { MainContainer, ChatContainer, MessageList as ChatMessageList, Message as ChatMessage, Avatar as ChatAvatar } from '@chatscope/chat-ui-kit-react';
 import '@chatscope/chat-ui-kit-styles/dist/default/styles.min.css';
@@ -24,15 +25,20 @@ import { parseWebSearchReceipt } from '../../../../shared/web-search';
 import { useGenerationSession } from '@/hooks/utils/use-generation-session';
 import { generationSession } from '@/utils/generation-session';
 import { useChatScroll } from '@/hooks/sidebar/use-chat-scroll';
+import { characterModelPreferences } from '@/utils/character-model';
 import './chat-scroll.css';
 
 // Main component
 function ChatHistoryPanel(): JSX.Element {
   const { messages, currentHistoryUid } = useChatHistory(); // Get messages directly from context
   const scroll = useChatScroll(messages, currentHistoryUid);
-  const { confName } = useConfig();
+  const { confName, confUid } = useConfig();
   const { baseUrl } = useWebSocket();
   const { active } = useGenerationSession();
+  const { model } = useSyncExternalStore(characterModelPreferences.subscribe, characterModelPreferences.getSnapshot);
+  const dragonAvatar = model === 'white-dragon'
+    ? new URL('./characters/white-dragon.png', document.baseURI).href
+    : null;
   const userName = "你";
 
   const validMessages = messages.filter((msg) => msg.content || // Keep messages with content
@@ -116,6 +122,9 @@ function ChatHistoryPanel(): JSX.Element {
                 // Render Standard Chat Message (human or ai text)
                 const time = messageTime(msg.timestamp);
                 const copy = msg.memory_invalidated ? `[记忆已变化；此旧回答仅作可见历史，不自动回灌]\n${msg.content}` : msg.content;
+                const speaker = msg.name?.trim();
+                const isAstra = (speaker === 'Astra' || (!speaker && confUid === 'astra_local_001'))
+                  && (!msg.avatar || msg.avatar === 'mao.png');
                 return (
                   <ChatMessage
                     key={msg.id}
@@ -139,7 +148,11 @@ function ChatHistoryPanel(): JSX.Element {
                     </ChatMessage.CustomContent>
                     <ChatAvatar>
                       {msg.role === 'ai' ? (
-                        msg.avatar ? (
+                        dragonAvatar && isAstra ? (
+                          <span className="astra-dragon-avatar" aria-hidden="true">
+                            <img src={dragonAvatar} alt="" />
+                          </span>
+                        ) : msg.avatar ? (
                           <img
                             src={`${baseUrl}/avatars/${msg.avatar}`}
                             alt="avatar"

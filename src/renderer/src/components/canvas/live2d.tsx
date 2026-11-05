@@ -13,6 +13,7 @@ import { useLive2DExpression } from "@/hooks/canvas/use-live2d-expression";
 import { useForceIgnoreMouse } from "@/hooks/utils/use-force-ignore-mouse";
 import { useMode } from "@/context/mode-context";
 import { useCharacterBehavior } from '@/hooks/canvas/use-character-behavior';
+import { useWhiteDragonBehavior } from '@/hooks/canvas/use-white-dragon-behavior';
 import { characterModelPreferences } from '@/utils/character-model';
 import { characterMotionPreferences } from '@/utils/character-motion';
 import { toaster } from '@/components/ui/toaster';
@@ -77,6 +78,7 @@ export const Live2D = memo(
     useInterrupt();
     useAudioTask();
     useCharacterBehavior();
+    useWhiteDragonBehavior(showDragon, dragonMotion);
 
     // Let a sentence-final expression remain visible after silent replies.
     // A stop still resets immediately; subsequent activity cancels this timer.

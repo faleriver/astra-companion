@@ -10,8 +10,9 @@ import { voiceOutputEnabled } from '@/utils/voice-output';
 import { localAudioPlayback } from '@/utils/audio-playback';
 import { reportAudioDiagnostic } from '@/utils/audio-diagnostics';
 import { generationSession } from '@/utils/generation-session';
+import { whiteDragonReactions } from '@/utils/white-dragon-reactions';
 import { toaster } from '@/components/ui/toaster';
-interface AudioTaskOptions { audioBase64: string; volumes: number[]; sliceLength: number; displayText?: DisplayText | null; expressions?: string[] | number[] | null; speaker_uid?: string; forwarded?: boolean; requestId?: string; }
+interface AudioTaskOptions { audioBase64: string; volumes: number[]; sliceLength: number; displayText?: DisplayText | null; expressions?: string[] | number[] | null; expressionModel?: string; speaker_uid?: string; forwarded?: boolean; requestId?: string; }
 export const useAudioTask = () => {
   const { aiState, backendSynthComplete, setBackendSynthComplete } = useAiState();
   const { setSubtitleText } = useSubtitle(); const { appendResponse, appendAIMessage } = useChatHistory();
@@ -35,6 +36,9 @@ export const useAudioTask = () => {
     const adapter = (window as any).getLAppAdapter?.();
     const expression = expressions?.[expressions.length - 1];
     if (adapter && expression !== undefined) setExpression(expression, adapter);
+    if (options.requestId && !forwarded && expression !== undefined) {
+      whiteDragonReactions.receiveReply(options.requestId, expression, options.expressionModel);
+    }
     // Expressions are independent of speech, including a trailing action-only
     // frame. Keep empty action frames out of chat and leave the last subtitle.
     if (!audioBase64) return;

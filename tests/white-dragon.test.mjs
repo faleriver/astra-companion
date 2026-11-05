@@ -10,7 +10,7 @@ const source = ts.transpileModule(readFileSync(file, 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
 vm.runInNewContext(source, { exports });
-const { createDragonMesh, dragonBlink, dragonMouth, fitDragon, hitDragon, poseDragon } = exports;
+const { createDragonMesh, dragonBlink, dragonMouth, fitDragon, hitDragon, poseDragon, sampleDragonEffect } = exports;
 
 const idle = { angleX: 0, angleY: 0, angleZ: 0, bodyX: 0, eyeX: 0, eyeY: 0, breath: 0 };
 
@@ -64,7 +64,9 @@ test('gesture and appendage limits keep all texture triangles oriented over vari
     pose.angleX = frame % 2 ? -8.2 : 8.2;
     pose.angleY = frame % 3 ? -6.4 : 6.4;
     pose.angleZ = frame % 4 ? -5 : 5;
-    poseDragon(mesh, pose, frame * .27, 1);
+    const gesture = ['peek', 'flutter', 'nestle'][frame % 3];
+    const effect = sampleDragonEffect({ gesture, emotion: 'shy' }, (frame * .27) % 2.95, 1);
+    poseDragon(mesh, pose, frame * .27, 1, effect);
     for (let start = 0; start < mesh.indices.length; start += 3) {
       const a = mesh.indices[start] * 2;
       const b = mesh.indices[start + 1] * 2;
@@ -74,6 +76,42 @@ test('gesture and appendage limits keep all texture triangles oriented over vari
       assert.ok(area > .0002);
     }
   }
+});
+
+test('peek eases into a lean and one-eye wink before returning to the original pose', () => {
+  const cue = { gesture: 'peek' };
+  const entry = sampleDragonEffect(cue, 0, 1);
+  const wink = sampleDragonEffect(cue, .69, 1);
+  const settle = sampleDragonEffect(cue, 2.44, 1);
+  assert.ok(Object.values(entry).every(value => value === 0));
+  assert.ok(wink.angleX > 1.7 && wink.angleY > 2);
+  assert.ok(wink.leftLid > .65 && wink.rightLid === 0);
+  assert.ok(Object.values(settle).every(value => Math.abs(value) < .01));
+  assert.equal(sampleDragonEffect(cue, 2.45, 1), null);
+});
+
+test('shy coloring and nestling can blend together, with bounded duration and motion reduction', () => {
+  const cue = { gesture: 'nestle', emotion: 'shy' };
+  const natural = sampleDragonEffect(cue, .75, 1);
+  const quiet = sampleDragonEffect(cue, .75, .24);
+  assert.ok(natural.blush > .5);
+  assert.ok(natural.wingLift < -.3 && natural.angleZ > 3);
+  assert.ok(natural.leftLid > .2 && natural.leftLid === natural.rightLid);
+  assert.ok(Math.abs(quiet.wingLift - .24 * natural.wingLift) < 1e-10);
+  assert.ok(Math.abs(quiet.blush - .24 * natural.blush) < 1e-10);
+  assert.equal(sampleDragonEffect(cue, .75, 0), null);
+  assert.equal(sampleDragonEffect(cue, 3, 1), null);
+});
+
+test('contextual reactions differ and unknown cues cannot produce a pose', () => {
+  const concerned = sampleDragonEffect({ emotion: 'concerned' }, .7, 1);
+  const happy = sampleDragonEffect({ emotion: 'happy' }, .7, 1);
+  const curious = sampleDragonEffect({ emotion: 'curious' }, .7, 1);
+  assert.ok(concerned.angleZ < 0 && curious.angleZ > 0);
+  assert.ok(happy.wingLift > 0 && happy.blush > concerned.blush);
+  assert.equal(sampleDragonEffect({ emotion: 'unknown' }, .7, 1), null);
+  assert.equal(sampleDragonEffect({ gesture: 'toString' }, .7, 1), null);
+  assert.equal(sampleDragonEffect({ emotion: 'warm' }, NaN, 1), null);
 });
 
 test('hit testing uses visible texture coverage and ignores transparent gaps within the mesh', () => {

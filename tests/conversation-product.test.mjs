@@ -22,6 +22,23 @@ const format=load('../src/renderer/src/utils/chat-format.ts');
 const history=load('../src/renderer/src/utils/conversation-history.ts',{'./chat-format':format});
 const plain=value=>JSON.parse(JSON.stringify(value));
 
+test('the caption is available only in a collapsed pet and preserves a polite live region while idle',()=>{
+  const subtitle = { subtitleText: '正在准备回答…', showSubtitle: true };
+  const {default:Subtitle}=load('../src/renderer/src/components/canvas/subtitle.tsx',{
+    '@/context/subtitle-context':{useSubtitle:()=>subtitle},
+  });
+  const render=(collapsedPet,active)=>renderToStaticMarkup(React.createElement(Subtitle,{collapsedPet,active}));
+  assert.equal(render(false,true),''); // Expanded chat and the ordinary window use the composer status.
+  const idle=render(true,false);
+  assert.match(idle,/data-visible="false" role="status" aria-atomic="true"/);
+  assert.doesNotMatch(idle,/正在准备回答/);
+  assert.match(render(true,true),/data-visible="true"[^>]*><p>正在准备回答…<\/p>/);
+  subtitle.subtitleText='语音内容 <script>test</script>';
+  assert.match(render(true,true),/语音内容 &lt;script&gt;test&lt;\/script&gt;/);
+  subtitle.showSubtitle=false;
+  assert.doesNotMatch(render(true,true),/语音内容|data-visible="true"/);
+});
+
 test('search results escape source text, hide browser actions on Web and preserve provider error details',()=>{
   const {default:Results,searchReceiptError}=load('../src/renderer/src/components/search/web-search-results.tsx',{
     '../conversation/copy-button':{default:()=>null},'./web-search.css':{},

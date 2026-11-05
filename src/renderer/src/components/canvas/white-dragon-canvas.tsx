@@ -11,7 +11,10 @@ import {
   dragonMouth,
   fitDragon,
   hitDragon,
+  isDragonEffectCue,
   poseDragon,
+  sampleDragonEffect,
+  type DragonEffectCue,
   type DragonLayout,
 } from '@/utils/white-dragon-rig';
 import { createDragonAlphaMask, createDragonRenderer, prepareDragonArtwork, type DragonRenderer } from '@/utils/white-dragon-renderer';
@@ -21,6 +24,8 @@ export interface WhiteDragonMotionPort {
   leave(): void;
   interact(active: boolean): void;
   tap(): void;
+  playEffect(cue: DragonEffectCue): boolean;
+  clearEffect(): void;
 }
 
 interface Props {
@@ -55,12 +60,6 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
     const image = new Image();
     const mesh = createDragonMesh();
     const motion = new CompanionMotionController();
-    const port: WhiteDragonMotionPort = {
-      point: (x, y) => motion.point(x, y),
-      leave: () => motion.releasePointer(),
-      interact: (active) => motion.setInteraction(active),
-      tap: () => { motion.tap(companionMotionRuntime.getProfile()); },
-    };
     let renderer: DragonRenderer | null = null;
     let artwork: HTMLCanvasElement | null = null;
     let layout: DragonLayout | null = null;
@@ -70,6 +69,8 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
     let lastFrame: number | undefined;
     let elapsed = 0;
     let mouth = 0;
+    let interacting = false;
+    let activeEffect: { cue: DragonEffectCue; start: number } | null = null;
     let appendageIntensity = motionIntensity(companionMotionRuntime.getProfile());
     let ready = false;
     let alive = true;
@@ -77,6 +78,27 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
     let lastDesktop = desktop.current;
     let previewRevision = companionMotionRuntime.getPreviewRevision();
     let cancelRevision = companionMotionRuntime.getCancelRevision();
+
+    const clearEffect = () => { activeEffect = null; };
+    const port: WhiteDragonMotionPort = {
+      point: (x, y) => motion.point(x, y),
+      leave: () => motion.releasePointer(),
+      interact: (active) => {
+        interacting = active;
+        motion.setInteraction(active);
+        if (active) clearEffect();
+      },
+      tap: () => {
+        if (motion.tap(companionMotionRuntime.getProfile())) clearEffect();
+      },
+      playEffect: (cue) => {
+        if (!ready || failed || interacting || document.visibilityState !== 'visible'
+          || !motionIntensity(companionMotionRuntime.getProfile()) || !isDragonEffectCue(cue)) return false;
+        activeEffect = { cue: { ...cue }, start: elapsed };
+        return true;
+      },
+      clearEffect,
+    };
 
     const release = () => {
       cancelAnimationFrame(request);
@@ -134,20 +156,33 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
         cancelRevision = nextCancel;
         previewRevision = nextPreview;
         motion.cancel();
+        clearEffect();
       } else if (previewRevision !== nextPreview) {
         previewRevision = nextPreview;
-        motion.play(companionMotionRuntime.getPreviewGesture(), profile);
+        if (motion.play(companionMotionRuntime.getPreviewGesture(), profile)) clearEffect();
       }
-      const pose = motion.sample(delta, profile);
-      appendageIntensity += (motionIntensity(profile) - appendageIntensity) * (1 - Math.exp(-delta / .18));
-      poseDragon(mesh, pose, elapsed, appendageIntensity);
+      const pose = motion.sample(delta, { ...profile, desktopIdleEligible: false });
+      const intensity = motionIntensity(profile);
+      appendageIntensity += (intensity - appendageIntensity) * (1 - Math.exp(-delta / .18));
+      const effect = activeEffect && sampleDragonEffect(activeEffect.cue, elapsed - activeEffect.start, intensity);
+      if (!effect) clearEffect();
+      poseDragon(mesh, pose, elapsed, appendageIntensity, effect);
       const targetMouth = dragonMouth(currentRms());
       const speed = targetMouth > mouth ? .032 : .068;
       mouth = targetMouth === 0 && profile.activity !== 'speaking'
         ? 0 : mouth + (targetMouth - mouth) * (1 - Math.exp(-delta / speed));
+      const leftBlink = dragonBlink(elapsed);
+      const rightBlink = dragonBlink(elapsed - .011);
       try {
-        renderer.draw({ layout, viewWidth, viewHeight, eyeX: pose.eyeX, eyeY: pose.eyeY,
-          leftBlink: dragonBlink(elapsed), rightBlink: dragonBlink(elapsed - .011), mouth });
+        renderer.draw({
+          layout, viewWidth, viewHeight,
+          eyeX: pose.eyeX + (effect?.eyeX ?? 0),
+          eyeY: pose.eyeY + (effect?.eyeY ?? 0),
+          leftBlink: leftBlink + (1 - leftBlink) * (effect?.leftLid ?? 0),
+          rightBlink: rightBlink + (1 - rightBlink) * (effect?.rightLid ?? 0),
+          blush: effect?.blush ?? 0,
+          mouth,
+        });
       } catch (error) {
         fail(error);
         return;
@@ -164,8 +199,11 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
       if (document.visibilityState !== 'visible') {
         cancelAnimationFrame(request);
         request = 0;
+        interacting = false;
+        motion.setInteraction(false);
         motion.cancel();
         motion.releasePointer();
+        clearEffect();
       } else {
         schedule();
       }

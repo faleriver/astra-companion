@@ -123,6 +123,7 @@ function AppContent(): JSX.Element {
   const layoutStyle={'--workspace-sidebar-width':sidebarExpanded?'var(--workspace-expanded-sidebar-width,230px)':'72px','--workspace-character-width':characterShown?'260px':'0px'} as CSSProperties;
   return <div className={`companion-layout ${!characterShown?'character-hidden':''}`} style={layoutStyle}>
     {!isPet&&<><div className="workspace-backdrop"/>{isElectron&&<TitleBar/>}</>}
+    <Subtitle collapsedPet={isPet && !chatOpen} active={isThinkingSpeaking} />
     <Box id="astra-character-stage" aria-hidden={!characterShown} position="fixed" overflow="hidden" bottom={isPet?0:64} right={0}
       width={isPet?'min(320px, 100vw)':'260px'} height={isPet?'min(460px, 100vh)':'min(520px, calc(100vh - 235px))'} zIndex={5}>
       <Live2D/>
@@ -158,7 +159,6 @@ function AppContent(): JSX.Element {
       <div className="chat-history-region"><div className="pet-chat-history"><ChatHistoryPanel/></div><div className="chat-footer-space"/></div>
     </section>
     <div className={isPet?'astra-footer pet-footer':'astra-footer workspace-footer'} style={{display:isPet&&!chatOpen?'none':undefined}}><Footer/></div>
-    <div className={isPet?'pet-subtitle':'window-subtitle'} style={!isPet?{display:'none'}:{}}>{isPet&&isThinkingSpeaking&&<Subtitle/>}</div>
     {!isPet&&<aside className="workspace-character" aria-label="桌面陪伴" aria-hidden={!characterShown}><div className="character-welcome"><span>ASTRA COMPANION</span><h2>我在这里</h2><p>一起学习、写代码，<br/>也可以只是聊聊天。</p><small>{generation.active&&!['completed','cancelled','error','timeout','incomplete','budget_exceeded'].includes(generation.active.state)?phaseLabels[generation.active.state]:'安静陪伴中'}</small></div><div className="workspace-character-actions"><button onClick={()=>characterMotionPreferences.preview('greet')}><FiSmile/>打个招呼</button>{isElectron&&<button onClick={()=>setMode('pet')}><FiMinimize2/>回到桌面</button>}</div></aside>}
     {isPet&&<div className="pet-controls" aria-label="桌宠控制">
       <button className={chatOpen?'selected':''} title={chatOpen?'收起聊天':'打开聊天'} aria-label={chatOpen?'收起聊天':'打开聊天'} onClick={()=>setChatOpen(!chatOpen)}><FiMessageCircle/>{(companion.pendingCount>0||companion.memoryPendingCount>0)&&<i className="pet-notification-dot"/>}</button>

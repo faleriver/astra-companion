@@ -17,10 +17,13 @@ uniform sampler2D artwork;
 uniform vec4 leftEye;
 uniform vec4 rightEye;
 uniform vec2 eyeSlopes;
+uniform vec4 leftCheek;
+uniform vec4 rightCheek;
 uniform vec4 mouth;
 uniform vec2 gaze;
 uniform vec2 blink;
 uniform float opening;
+uniform float blush;
 in vec2 uv;
 out vec4 outputColor;
 
@@ -46,6 +49,11 @@ vec4 eyeShape(vec4 base, vec4 eye, float slope, float close) {
     * (1.0 - smoothstep(0.045, 0.095, abs(local.y)));
   adjusted.rgb = mix(adjusted.rgb, vec3(0.25, 0.18, 0.29) * adjusted.a, lash);
   return mix(base, adjusted, border);
+}
+
+float cheekMask(vec4 cheek) {
+  vec2 local = (uv - cheek.xy) / cheek.zw;
+  return 1.0 - smoothstep(0.10, 1.0, dot(local, local));
 }
 
 void main() {
@@ -75,6 +83,11 @@ void main() {
       smoothstep(-0.35, 0.76, shape.y));
     color.rgb = mix(color.rgb, shade * color.a, coverage * 0.93);
   }
+  if (blush > 0.0 && color.a > 0.98) {
+    float skin = smoothstep(0.012, 0.054, color.r - color.g);
+    float tint = max(cheekMask(leftCheek), cheekMask(rightCheek)) * blush * skin;
+    color.rgb += vec3(0.012, -0.066, -0.034) * tint;
+  }
   color.rgb = clamp(color.rgb + detail, vec3(0.0), vec3(color.a));
   // Reject very faint isolated pixels at the outside of the transparent asset.
   outputColor = color * smoothstep(0.012, 0.038, color.a);
@@ -90,6 +103,7 @@ interface DragonDraw {
   eyeX: number;
   eyeY: number;
   mouth: number;
+  blush: number;
 }
 
 export interface DragonRenderer {
@@ -251,11 +265,14 @@ export function createDragonRenderer(canvas: HTMLCanvasElement, image: HTMLCanva
     gl.uniform4f(gl.getUniformLocation(program, 'leftEye'), ...dragonLandmarks.leftEye);
     gl.uniform4f(gl.getUniformLocation(program, 'rightEye'), ...dragonLandmarks.rightEye);
     gl.uniform2f(gl.getUniformLocation(program, 'eyeSlopes'), ...dragonLandmarks.eyeSlopes);
+    gl.uniform4f(gl.getUniformLocation(program, 'leftCheek'), ...dragonLandmarks.leftCheek);
+    gl.uniform4f(gl.getUniformLocation(program, 'rightCheek'), ...dragonLandmarks.rightCheek);
     gl.uniform4f(gl.getUniformLocation(program, 'mouth'), ...dragonLandmarks.mouth);
     const frame = gl.getUniformLocation(program, 'frame');
     const gaze = gl.getUniformLocation(program, 'gaze');
     const blink = gl.getUniformLocation(program, 'blink');
     const opening = gl.getUniformLocation(program, 'opening');
+    const blush = gl.getUniformLocation(program, 'blush');
     gl.clearColor(0, 0, 0, 0);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -270,6 +287,7 @@ export function createDragonRenderer(canvas: HTMLCanvasElement, image: HTMLCanva
         gl.uniform2f(gaze, state.eyeX, state.eyeY);
         gl.uniform2f(blink, state.leftBlink, state.rightBlink);
         gl.uniform1f(opening, state.mouth);
+        gl.uniform1f(blush, state.blush);
         gl.drawElements(gl.TRIANGLES, mesh.indices.length, gl.UNSIGNED_SHORT, 0);
       },
       dispose,
