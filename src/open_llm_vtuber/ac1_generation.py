@@ -74,6 +74,17 @@ def request_identity(data, session_id, *, summary=False):
 
 
 @dataclass(repr=False)
+class NormalRetry:
+    """One failed text turn, bound to the same conversation and history tail."""
+    history_uid: str
+    memory_policy_revision: int
+    text: str
+    history_tail: dict
+    prior_messages: list | None = None
+    memory_tokens: int | None = None
+
+
+@dataclass(repr=False)
 class GenerationTurn:
     request_id: str
     session_id: str
@@ -99,6 +110,8 @@ class GenerationTurn:
     allow_memory_proposals: bool = True
     desktop_authorized: bool = False
     memory_policy_checker: object = field(default=None, repr=False)
+    normal_retry: NormalRetry | None = None
+    retrying_normal: NormalRetry | None = None
 
     def identity(self):
         return {"request_id": self.request_id, "mode": self.mode,
@@ -115,13 +128,15 @@ class GenerationTurn:
             except Exception:
                 raise GenerationError("CLIENT_DISCONNECTED") from None
 
-    async def stage(self, state):
+    async def stage(self, state, *, reason_code=None, normal_retry_available=False):
         if self.state != state:
             self.state = state
             await self.emit({"type": "generation-state", "state": state,
                              "final_content_seen": self.final_content_seen,
                              "budget_failure": self.budget_failure or None,
-                             "elapsed_seconds": round(time.monotonic() - self.started, 3)})
+                             "elapsed_seconds": round(time.monotonic() - self.started, 3),
+                             **({"reason_code": reason_code} if reason_code else {}),
+                             **({"normal_retry_available": True} if normal_retry_available else {})})
 
     async def ensure_current(self):
         if not self.active:
@@ -158,6 +173,7 @@ class GenerationTurn:
         self.memory_bundle.clear()
         self.host_access_status = None
         self.memory_policy_checker = None
+        self.retrying_normal = None
 
 
 @contextmanager

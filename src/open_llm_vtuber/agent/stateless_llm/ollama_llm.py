@@ -257,6 +257,8 @@ class OllamaLLM(AsyncLLM):
                                     await turn.stage('answering')
                                 yield content
                             if msg.get('tool_calls'):
+                                if turn:
+                                    turn.normal_retry = None
                                 buffer.add(msg['tool_calls'])
                             if item.get('done') is True:
                                 done = True

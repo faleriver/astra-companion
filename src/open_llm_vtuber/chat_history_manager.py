@@ -29,6 +29,12 @@ def store_message(conf_uid, history_uid, role, content, name=None, avatar=None, 
     history.append(message)
     if len(history) > 101:
         del history[1:len(history) - 100]
+    return message
+
+
+def is_current_history_tail(conf_uid, history_uid, message):
+    history = _histories.get((conf_uid, history_uid))
+    return bool(history and history[-1] is message)
 
 
 def get_metadata(conf_uid, history_uid):

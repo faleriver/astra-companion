@@ -15,9 +15,10 @@ from .conversation_utils import (
 )
 from .types import WebSocketSend
 from .tts_manager import TTSTaskManager
-from ..chat_history_manager import store_message
+from ..chat_history_manager import is_current_history_tail, store_message
 from ..service_context import ServiceContext
-from ..ac1_generation import current_turn, turn_scope, GenerationError
+from ..ac1_generation import current_turn, turn_scope, GenerationError, NormalRetry
+from ..ac1_session_memory import settings
 from ..ac1_transcript import add_entry, summarize
 from ..ac1_budget import BudgetError
 from ..ac1_auto_memory import save_user_statement
@@ -55,6 +56,15 @@ async def _process_single_conversation(
     full_response = ""  # Initialize full_response here
 
     try:
+        turn = current_turn()
+        retry_source = turn.retrying_normal if turn else None
+        if retry_source:
+            if (context.history_uid != retry_source.history_uid
+                    or settings(context)["revision"] != retry_source.memory_policy_revision
+                    or not is_current_history_tail(context.character_config.conf_uid, retry_source.history_uid, retry_source.history_tail)):
+                raise GenerationError("NORMAL_RETRY_UNAVAILABLE")
+            context.agent_engine._memory = retry_source.prior_messages.copy()
+
         # Send initial signals
         await send_conversation_start_signals(websocket_send)
         logger.info(f"New Conversation Chain {session_emoji} started!")
@@ -64,16 +74,17 @@ async def _process_single_conversation(
             user_input, context.asr_engine, websocket_send
         )
 
-        turn = current_turn()
         metadata = metadata or {}
-        search = await current_search(input_text, turn, allow_automatic=not images and not (
-            metadata.get('proactive_speak') or metadata.get('skip_memory') or metadata.get('skip_history')))
+        retrying = retry_source is not None
+        search = (None, False) if retrying else await current_search(
+            input_text, turn, allow_automatic=not images and not (
+                metadata.get('proactive_speak') or metadata.get('skip_memory') or metadata.get('skip_history')))
         is_web_search = search[0] is not None
         metadata = {**metadata, '_ac1_web_search': search}
         user_entry = None
         if turn:
             await turn.ensure_current()
-            if not is_web_search:
+            if not is_web_search and not retrying:
                 user_entry = await add_entry(context, turn, "user", input_text)
 
         # Create batch input
@@ -86,8 +97,8 @@ async def _process_single_conversation(
 
         # Store user message (check if we should skip storing to history)
         skip_history = metadata.get("skip_history", False)
-        if context.history_uid and not skip_history:
-            store_message(
+        if context.history_uid and not skip_history and not retrying:
+            user_row = store_message(
                 conf_uid=context.character_config.conf_uid,
                 history_uid=context.history_uid,
                 role="human",
@@ -95,6 +106,10 @@ async def _process_single_conversation(
                 name=context.character_config.human_name,
                 replay=not is_web_search,
             )
+            if (turn and turn.mode == "deep" and turn.desktop_authorized and user_row and user_entry
+                    and isinstance(user_input, str) and input_text.strip() and not images and not is_web_search):
+                turn.normal_retry = NormalRetry(context.history_uid, settings(context)["revision"],
+                                               input_text, user_row, memory_tokens=turn.profile["memory_tokens"])
 
         if skip_history:
             logger.debug("Skipping history storage for this turn")
@@ -156,21 +171,26 @@ async def _process_single_conversation(
             client_uid=client_uid,
         )
 
+        retry_source = turn.normal_retry if turn else None
+        retryable_partial = (retry_source is not None and retry_source.prior_messages is not None
+                             and turn.completion_state == "budget_exceeded")
         if context.history_uid and full_response:
-            store_message(
+            assistant_row = store_message(
                 conf_uid=context.character_config.conf_uid,
                 history_uid=context.history_uid,
                 role="ai",
                 content=full_response,
                 name=context.character_config.character_name,
                 avatar=context.character_config.avatar,
-                replay=not is_web_search,
+                replay=not (is_web_search or retryable_partial),
             )
+            if retryable_partial and assistant_row:
+                retry_source.history_tail = assistant_row
             logger.info("Stored assistant response ({} characters)", len(full_response))
 
         if turn:
             await turn.ensure_current()
-            if not is_web_search:
+            if not is_web_search and not retryable_partial:
                 await add_entry(context, turn, "assistant", full_response)
             if (user_entry and full_response and turn.final_content_seen and turn.completion_state == "completed"
                     and not images and not skip_history and not metadata.get("skip_memory")):
@@ -251,6 +271,19 @@ async def process_single_conversation(context, websocket_send, client_uid, user_
             # The native HTTP stream, tool iterator and reaped TTS workers have
             # ended before publishing a terminal state that permits a new send.
             turn.close()
+        source = turn.normal_retry
+        can_retry = (
+            source is not None and source.prior_messages is not None
+            and (terminal == "budget_exceeded" or terminal == "timeout" and not turn.final_content_seen)
+            and context.history_uid == source.history_uid
+            and settings(context)["revision"] == source.memory_policy_revision
+            and is_current_history_tail(context.character_config.conf_uid, source.history_uid, source.history_tail)
+        )
+        if not can_retry:
+            turn.normal_retry = None
+        reason_code = error_code
+        if terminal == "budget_exceeded" and reason_code is None:
+            reason_code = "GENERATION_OUTPUT_BUDGET_EXCEEDED"
         try:
             if error_code:
                 if error_code == "MEMORY_REVISION_CHANGED":
@@ -258,7 +291,7 @@ async def process_single_conversation(context, websocket_send, client_uid, user_
                 await turn.emit({"type":"interrupt-signal","text":"conversation-interrupted"})
                 await turn.emit({"type":"error","message":error_code})
                 await turn.emit({"type":"control","text":"conversation-chain-end"})
-            await turn.stage(terminal)
+            await turn.stage(terminal, reason_code=reason_code, normal_retry_available=can_retry)
         except GenerationError:
             pass  # Disconnected clients cannot receive cleanup diagnostics.
     return result

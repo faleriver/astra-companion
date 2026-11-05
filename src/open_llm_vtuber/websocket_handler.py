@@ -24,6 +24,7 @@ from .chat_history_manager import (
     delete_history,
     get_history_list,
     get_metadata,
+    is_current_history_tail,
 )
 from .config_manager.utils import scan_config_alts_directory, scan_bg_directory
 from .conversations.conversation_handler import (
@@ -96,6 +97,7 @@ class WebSocketHandler:
             "mic-audio-end": self._handle_conversation_trigger,
             "raw-audio-data": self._handle_raw_audio_data,
             "text-input": self._handle_conversation_trigger,
+            "retry-normal": self._handle_normal_retry,
             "summary-input": self._handle_conversation_trigger,
             "remember-input": self._handle_remember_input,
             "session-memory-settings": self._handle_session_memory_settings,
@@ -364,6 +366,8 @@ class WebSocketHandler:
                 previous = self._last_memory_revision
                 self._last_memory_revision = revision
                 if previous is not None and previous != revision:
+                    for turn in self.current_turns.values():
+                        turn.normal_retry = None
                     for connection in list(self.client_connections.values()):
                         try:
                             await connection.send_json({"type":"memory-revision", "memory_revision":revision})
@@ -483,8 +487,10 @@ class WebSocketHandler:
         context._ac1_memory_settings_changing = True
         try:
             turn = self.current_turns.get(client_uid)
-            if turn and turn.active:
-                turn.cancel_reason = 'SESSION_MEMORY_CHANGED'
+            if turn:
+                turn.normal_retry = None
+                if turn.active:
+                    turn.cancel_reason = 'SESSION_MEMORY_CHANGED'
             task = self.current_conversation_tasks.get(client_uid)
             if task is not None and not task.done():
                 if not task.cancelling(): task.cancel()
@@ -594,6 +600,9 @@ class WebSocketHandler:
             except asyncio.CancelledError:
                 pass
         context._ac1_transcript = []
+        turn = self.current_turns.get(client_uid)
+        if turn:
+            turn.normal_retry = None
         context.agent_engine._memory = []
         context._ac1_session_id = uuid4().hex
         await websocket.send_json({"type":"transcript-reset", "session_id":context._ac1_session_id})
@@ -629,6 +638,9 @@ class WebSocketHandler:
         )
         if history_uid == context.history_uid:
             context.history_uid = None
+            turn = self.current_turns.get(client_uid)
+            if turn:
+                turn.normal_retry = None
 
     async def _handle_audio_data(
         self, websocket: WebSocket, client_uid: str, data: WSMessage
@@ -672,7 +684,7 @@ class WebSocketHandler:
                     )
 
     async def _handle_conversation_trigger(
-        self, websocket: WebSocket, client_uid: str, data: WSMessage
+        self, websocket: WebSocket, client_uid: str, data: WSMessage, *, normal_retry=None
     ) -> None:
         """Handle triggers that start a conversation"""
         if data.get("images") or data.get("type") == "ai-speak-signal":
@@ -710,6 +722,9 @@ class WebSocketHandler:
             if turn.request_id in seen or len(seen) >= 200:
                 raise GenerationError("REQUEST_ID_REUSED_OR_LIMIT")
             seen.add(turn.request_id)
+            if normal_retry is not None:
+                turns[client_uid].normal_retry = None
+                turn.retrying_normal = normal_retry
             # Reserve before any await so two WS handlers cannot race the
             # existing one-generation task gate.
             self.current_turns[client_uid] = turn
@@ -734,6 +749,30 @@ class WebSocketHandler:
             current_conversation_tasks=self.current_conversation_tasks,
             broadcast_to_group=self.broadcast_to_group,
         )
+
+    async def _handle_normal_retry(self, websocket, client_uid, data):
+        from .ac1_session_memory import settings
+
+        if set(data) != {"type", "request_id", "retry_of"}:
+            await self._reject_generation(websocket, {"request_id": data.get("request_id")}, "INVALID_NORMAL_RETRY_FIELDS")
+            return
+        context = self.client_contexts[client_uid]
+        previous = self.current_turns.get(client_uid)
+        source = previous.normal_retry if previous else None
+        if not (getattr(websocket, 'scope', {}).get('ac1_desktop_authorized') is True
+                and source is not None and source.prior_messages is not None
+                and not previous.active and previous.mode == "deep"
+                and previous.state in {"timeout", "budget_exceeded"}
+                and data["retry_of"] == previous.request_id
+                and previous.session_id == getattr(context, "_ac1_session_id", None)
+                and source.history_uid == context.history_uid
+                and source.memory_policy_revision == settings(context)["revision"]
+                and is_current_history_tail(context.character_config.conf_uid, source.history_uid, source.history_tail)):
+            await self._reject_generation(websocket, data, "NORMAL_RETRY_UNAVAILABLE")
+            return
+        await self._handle_conversation_trigger(websocket, client_uid, {
+            "type": "text-input", "mode": "normal", "request_id": data["request_id"], "text": source.text,
+        }, normal_retry=source)
 
     async def _reject_generation(self, websocket, data, code):
         request_id = data.get("request_id")

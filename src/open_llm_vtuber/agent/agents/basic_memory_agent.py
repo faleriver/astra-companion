@@ -546,16 +546,19 @@ class BasicMemoryAgent(AgentInterface):
             from ...ac1_budget import estimate_tokens, memory_prompt
             client = MemoryClient()
             try:
+                memory_limit = turn.profile["memory_tokens"]
+                if turn.retrying_normal and turn.retrying_normal.memory_tokens is not None:
+                    memory_limit = turn.retrying_normal.memory_tokens
                 bundle = await client.bundle(self._to_text_prompt(input_data), turn.session_id,
-                    turn.profile["memory_tokens"], getattr(self, "_mt1_project_ids", []))
+                    memory_limit, getattr(self, "_mt1_project_ids", []))
                 revision = bundle["memory_revision"]
                 if type(revision) is not int or not isinstance(bundle.get("items"), list):
                     raise ValueError()
                 if getattr(self, "_mt1_memory_revision", revision) != revision:
                     self._memory = []
                 self._mt1_memory_revision = revision
-                items = bundle["items"] if bundle.get("enabled") and turn.profile["memory_tokens"] else []
-                while items and estimate_tokens(memory_prompt(items)) > turn.profile["memory_tokens"]:
+                items = bundle["items"] if bundle.get("enabled") and memory_limit else []
+                while items and estimate_tokens(memory_prompt(items)) > memory_limit:
                     items.pop()
                 fingerprint = hashlib.sha256(json.dumps([(x["id"], x["version"]) for x in items]).encode()).hexdigest()
                 if getattr(self, "_mt1_bundle_fingerprint", fingerprint) != fingerprint:
@@ -564,7 +567,7 @@ class BasicMemoryAgent(AgentInterface):
                 turn.memory_revision = revision
                 turn.revision_checker = client.revision
                 turn.memory_bundle = {**bundle, "items": items,
-                    "budget": {"limit": turn.profile["memory_tokens"], "estimated_tokens": estimate_tokens(memory_prompt(items)) if items else 0, "estimated": True, "method":"estimated-conservative-injection-v1"}}
+                    "budget": {"limit": memory_limit, "estimated_tokens": estimate_tokens(memory_prompt(items)) if items else 0, "estimated": True, "method":"estimated-conservative-injection-v1"}}
                 await turn.emit({"type": "memory-bundle", **turn.memory_bundle})
                 await turn.ensure_current()
                 if not items:
@@ -720,12 +723,15 @@ class BasicMemoryAgent(AgentInterface):
                         yield event
                 return
 
-            host_context, host_events = await self._host_context(input_data)
+            retrying = bool(active_turn and active_turn.retrying_normal)
+            host_context, host_events = ('', []) if retrying else await self._host_context(input_data)
             host_enabled = bool(active_turn and (active_turn.host_access_status or {}).get('enabled'))
-            project_context, project_events = ('', []) if host_enabled else await self._project_context(input_data)
+            project_context, project_events = ('', []) if retrying or host_enabled else await self._project_context(input_data)
             memory_context = await self._accepted_memory_context(input_data)
             for event in host_events + project_events:
                 yield event
+            retry_source = active_turn.normal_retry if active_turn else None
+            prior_messages = self._memory.copy() if retry_source else None
             messages = self._to_messages(input_data)
             from ...ac1_companion_style import companion_note
             messages.insert(0, {"role": "system", "content": await companion_note()})
@@ -742,8 +748,9 @@ class BasicMemoryAgent(AgentInterface):
             tools = None
             tool_mode = None
             llm_supports_native_tools = False
+            selected = []
 
-            if self._use_mcpp and self._tool_manager:
+            if not retrying and self._use_mcpp and self._tool_manager:
                 tools = None
                 if isinstance(self._llm, ClaudeAsyncLLM):
                     tool_mode = "Claude"
@@ -763,7 +770,7 @@ class BasicMemoryAgent(AgentInterface):
                         f"No tools available/formatted for '{tool_mode}' mode, despite MCP being enabled."
                     )
 
-            if self._tool_executor is not None:
+            if not retrying and self._tool_executor is not None:
                 from ..stateless_llm.ollama_llm import relevant_tools
                 from ...ac1_tool_policy import turn_policy
                 selected = relevant_tools(tools or [], messages)
@@ -774,6 +781,10 @@ class BasicMemoryAgent(AgentInterface):
                 )
                 if tool_mode == "OpenAI":
                     tools = selected
+            if retry_source and not (host_context or host_events or project_context or project_events or selected or tool_mode == "Claude"):
+                retry_source.prior_messages = prior_messages
+            if retrying:
+                messages.insert(0, {"role": "system", "content": "本轮仅重试文字回答，工具未启用，只回答问题，不声称执行过操作。"})
 
             if self._use_mcpp and tool_mode == "Claude":
                 logger.debug(
