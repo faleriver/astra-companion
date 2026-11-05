@@ -20705,7 +20705,7 @@ index 0000000..9f850a8
 +.cs-message__text-content{white-space:pre-wrap;overflow-wrap:anywhere}
 diff --git a/src/renderer/src/components/astra/astra-panel.tsx b/src/renderer/src/components/astra/astra-panel.tsx
 new file mode 100644
-index 0000000..2947b41
+index 0000000..d02a97d
 --- /dev/null
 +++ b/src/renderer/src/components/astra/astra-panel.tsx
 @@ -0,0 +1,253 @@
@@ -20917,7 +20917,7 @@ index 0000000..2947b41
 +              })}
 +            </div>
 +            <small>{companionStyles.find(({ value }) => value === state.settings.companion_style)?.description
-+              || '连接后读取陪伴风格。'} 亲密陪伴允许亲昵称呼和非露骨的成人暧昧。</small>
++              || '连接后读取陪伴风格。'} 你主动提出时，亲密陪伴可以进行成年人自愿的露骨角色互动。</small>
 +          </section>
 +          <CharacterMotionSettings />
 +          <CharacterAppearanceSettings />
