@@ -4,8 +4,8 @@
     "path": "upstream/Open-LLM-VTuber",
     "upstream_tag": "v1.2.1",
     "base_commit": "3afa41014b4548a0842e9ee2f576f4b164b48886",
-    "local_commit": "e8dbf74119104c122533d172a81ff3883b573fcb",
-    "patch_sha256": "5b6a7633e13d684b4194da942d9cdbd77bb58768125cd04b0efe8fe5c8c66ac2",
+    "local_commit": "b86f3483343be7178b12a9ea4d701a18a25c9475",
+    "patch_sha256": "57d5762fd2ddc8ba3a56451bf6de62a434f05a3d33664f5231594c40dd92ffad",
     "submodules": "06a659b114fff788cf0daaa86e484576db4975bf frontend (06a659b)",
     "mcp_seed_sha256": "2b7bafeefb318e2709f8cb8c4d311b2d82e6b92bcfd6346566c5f88e63334a72"
   },

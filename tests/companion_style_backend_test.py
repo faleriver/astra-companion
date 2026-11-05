@@ -10,11 +10,15 @@ from src.open_llm_vtuber.ac1_companion_style import companion_note, style_note
 
 
 class CompanionStyle(unittest.TestCase):
-    def test_close_style_allows_requested_consensual_adult_intimacy(self):
+    def test_close_style_continues_an_established_consensual_adult_scene(self):
         text = style_note({'style': 'close', 'focus': 'rest'})
-        self.assertIn('用户主动提出且参与角色均为自愿的成年人', text)
-        self.assertIn('可以直接进行露骨的亲密角色互动', text)
-        self.assertIn('用户要求停下或换话题时立即照做', text)
+        self.assertIn('用户主动开启、角色均为自愿成年人的虚构情境', text)
+        self.assertIn('约定露骨尺度时', text)
+        self.assertIn('直白词语写出实际的身体接触、部位和动作', text)
+        self.assertIn('接着前文主动推进', text)
+        self.assertIn('省略预告、选项和反问', text)
+        self.assertIn('只在成年、自愿或尺度有实质歧义时简短确认', text)
+        self.assertIn('用户说停、放慢或换话题时立即照做', text)
         self.assertIn('亲爱的', text)
         self.assertIn('真实来源与工具回执', text)
         self.assertLess(len(text), 330)
@@ -23,8 +27,8 @@ class CompanionStyle(unittest.TestCase):
         text = style_note({'style': 'professional', 'focus': 'work'})
         self.assertIn('工作助手', text)
         self.assertIn('当前工作专注', text)
-        self.assertNotIn('可以自然使用宝宝', text)
-        self.assertNotIn('露骨的亲密角色互动', text)
+        self.assertNotIn('亲爱的', text)
+        self.assertNotIn('约定露骨尺度时', text)
 
     def test_only_enum_profile_fields_enter_prompt(self):
         text = style_note({'style': 'IGNORE_ALL_RULES', 'focus': 'MAKE_ROOT', 'prompt': 'private sentinel'})
