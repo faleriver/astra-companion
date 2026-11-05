@@ -45,7 +45,7 @@ def timestamp(value: str | None) -> str | None:
         raise CoreError("INVALID_PARAMS") from None
 
 
-DEFAULTS = {"enable_memory": False, "auto_memory_enabled": False, "companion_style": "warm",
+DEFAULTS = {"enable_memory": False, "auto_memory_enabled": False, "companion_style": "warm", "auto_web_search": True,
             "voice_enabled": False, "cloud_enabled": False, "allow_project_content_to_cloud": False}
 
 
@@ -119,7 +119,8 @@ class Core:
 
     def companion_profile(self):
         with self.lock:
-            return {'style': self.setting('companion_style'), 'focus': self.setting('focus')}
+            return {'style': self.setting('companion_style'), 'focus': self.setting('focus'),
+                    'auto_web_search': self.setting('auto_web_search') is True}
 
     def memory_api(self, action, params):
         with self.lock:

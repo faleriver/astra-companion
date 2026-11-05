@@ -61,13 +61,14 @@ def error(code, call, *args):
     assert raised.value.code == code
 
 
-def test_api_role_isolation_and_profile_only_returns_style_and_focus(core):
+def test_api_role_isolation_and_profile_exposes_only_companion_preferences(core):
     client = TestClient(create_app(core, 'ui', 'tools', scheduler=False, memory_token='backend'))
-    assert client.get(PROFILE, headers=TOKEN).json()['data'] == {'style': 'warm', 'focus': 'rest'}
-    core.call_ui('settings.update', {'companion_style': 'close'})
+    assert client.get(PROFILE, headers=TOKEN).json()['data'] == {'style': 'warm', 'focus': 'rest', 'auto_web_search': True}
+    core.call_ui('settings.update', {'companion_style': 'close', 'auto_web_search': False})
     core.call_ui('focus.set', {'mode': 'work'})
-    assert client.get(PROFILE, headers=TOKEN).json()['data'] == {'style': 'close', 'focus': 'work'}
+    assert client.get(PROFILE, headers=TOKEN).json()['data'] == {'style': 'close', 'focus': 'work', 'auto_web_search': False}
     error('INVALID_PARAMS', core.call_ui, 'settings.update', {'companion_style': 'unknown'})
+    error('INVALID_PARAMS', core.call_ui, 'settings.update', {'auto_web_search': 'true'})
     assert client.post('/api/action', headers=TOKEN, json={'action': 'settings.update', 'params': {'auto_memory_enabled': True}}).status_code == 403
     for role in ('ui', 'tools', 'missing'):
         headers = {'Authorization': f'Bearer {role}'}

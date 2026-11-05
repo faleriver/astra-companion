@@ -38,6 +38,7 @@ class Settings(Strict):
     enable_memory: bool | None = None
     auto_memory_enabled: bool | None = None
     companion_style: CompanionStyle | None = None
+    auto_web_search: bool | None = None
     voice_enabled: bool | None = None
     cloud_enabled: Literal[False] | None = None
     allow_project_content_to_cloud: Literal[False] | None = None

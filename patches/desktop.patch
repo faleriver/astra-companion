@@ -46051,10 +46051,10 @@ index 0000000..9f850a8
 +.cs-message__text-content{white-space:pre-wrap;overflow-wrap:anywhere}
 diff --git a/src/renderer/src/components/astra/astra-panel.tsx b/src/renderer/src/components/astra/astra-panel.tsx
 new file mode 100644
-index 0000000..d02a97d
+index 0000000..212b8db
 --- /dev/null
 +++ b/src/renderer/src/components/astra/astra-panel.tsx
-@@ -0,0 +1,253 @@
+@@ -0,0 +1,263 @@
 +import { useCallback, useEffect, useRef, useState } from 'react';
 +import { FiArrowLeft, FiX, FiSliders, FiUser, FiBookOpen, FiShield, FiCheckSquare, FiBook, FiClock, FiRefreshCw, FiCheckCircle, FiGlobe } from 'react-icons/fi';
 +import type { AstraState, CompanionStyle, Result, Row } from '../../../../shared/astra';
@@ -46298,7 +46298,17 @@ index 0000000..d02a97d
 +          <section><h3>练习与错题复习</h3><select aria-label="学习主题" value={topic} onChange={(e) => setTopic(e.target.value)}>{['Java', 'Go', '408', 'C'].map((value) => <option key={value}>{value}</option>)}</select><button disabled={unavailable} onClick={(e) => click(e, () => void run(api.createStudy({ topic, difficulty: 'basic', count: 5 })))}>开始 5 题基础练习</button><small>本地参考题库，确定性批改；不冒充模型生成或权威考试答案。</small></section>
 +          {[...state.study_sessions].reverse().map((row) => <section key={row.id}><h3>{row.topic} · {stamp(row.created_at)}</h3><small>来源：{row.source}</small>{row.questions?.map((question: Row, index: number) => <article key={index}><b>{index + 1}. {question.question}</b>{question.options && <p>{pretty(question.options)}</p>}{!row.result ? <textarea aria-label={`第${index + 1}题答案`} value={answers[row.id]?.[index] || ''} maxLength={2000} onChange={(e) => setAnswers((old) => { const values = [...(old[row.id] || Array(row.questions.length).fill(''))]; values[index] = e.target.value; return { ...old, [row.id]: values }; })} /> : <><p>我的答案：{row.result.items?.[index]?.answer}</p><p>{row.result.items?.[index]?.correct ? '✓ 正确' : '待复习'} · 参考：{question.reference_answer}</p><p>解析：{question.explanation}</p><p>易错点：{question.pitfall}</p><p>加分点：{question.bonus}</p></>}</article>)}{row.result ? <b>得分：{row.result.score} / {row.result.total}</b> : <button disabled={unavailable} onClick={(e) => click(e, () => void run(api.submitStudy({ session_id: row.id, answers: answers[row.id] || Array(row.questions?.length || 5).fill('') })))}>提交并批改</button>}</section>)}
 +        </>}
-+        {tab === '搜索' && <WebSearchPanel available={connected} />}
++        {tab === '搜索' && <>
++          <section>
++            <h3>聊天自动搜索</h3>
++            <label><input type="checkbox" disabled={unavailable || typeof state.settings.auto_web_search !== 'boolean'}
++              checked={state.settings.auto_web_search === true} onChange={event => {
++                if (event.nativeEvent.isTrusted && !unavailable) void run(api.updateSettings({ auto_web_search: event.target.checked }));
++              }} />根据公开问题自动搜索网页</label>
++            <p>符合条件的本轮问题会发给 DuckDuckGo。说「不要联网」可以让这一轮只在本机回答。</p>
++          </section>
++          <WebSearchPanel available={connected} />
++        </>}
 +        {tab === '审批' && (hasState ? <ApprovalPanel state={state} busy={busy||!connected} run={run} /> : <p className="astra-empty-state">{checkedConnection ? '操作记录尚未读取。重新连接后可查看请求与回执。' : '正在读取待审核操作与记录…'}</p>)}
 +        {details && detailsSection === tab && <details className="astra-advanced"><summary>最近一次完整回执</summary><pre>{details}</pre><button onClick={() => setDetails('')}>清除显示</button></details>}
 +          </div>
@@ -46400,7 +46410,7 @@ index 0000000..631ec5e
 +@media(max-width:620px){.character-motion-options{grid-template-columns:1fr;}.character-motion-options>button{padding:10px 12px!important;gap:2px;}}
 diff --git a/src/renderer/src/components/astra/character-motion-settings.tsx b/src/renderer/src/components/astra/character-motion-settings.tsx
 new file mode 100644
-index 0000000..136de7b
+index 0000000..32a27a9
 --- /dev/null
 +++ b/src/renderer/src/components/astra/character-motion-settings.tsx
 @@ -0,0 +1,39 @@
@@ -46426,11 +46436,11 @@ index 0000000..136de7b
 +    <div className="character-motion-heading">
 +      <div><h3 id="character-motion-title">角色动作</h3><p>选择她陪伴你的方式。</p></div>
 +      <button type="button" onClick={() => isDragon ? whiteDragonAttention.preview() : characterMotionPreferences.preview()}
-+        disabled={mode === 'off' || reducedMotion} title={isDragon ? '预览白龙探头' : '预览一个轻微点头'}>试试看</button>
++        disabled={mode === 'off' || reducedMotion} title={isDragon ? '预览白龙挥手' : '预览一个轻微点头'}>试试看</button>
 +    </div>
 +    {isDragon && <label className="white-dragon-attention">
 +      <input type="checkbox" checked={attention} onChange={event => whiteDragonAttention.setEnabled(event.target.checked)} />
-+      <span><strong>白龙主动小动作</strong><small>自然模式下，桌宠空闲时偶尔探头、抖翅或摆尾。工作专注时暂停。</small></span>
++      <span><strong>白龙主动小动作</strong><small>自然模式下，桌宠空闲时偶尔探头、伸展或换个站姿。工作专注时暂停。</small></span>
 +    </label>}
 +    <div className="character-motion-options" role="group" aria-label="角色动作模式">
 +      {modes.map((item) => <button key={item.value} type="button" aria-pressed={mode === item.value}
@@ -48423,10 +48433,10 @@ index 6cdadb9..e61ff59 100644
  export default Subtitle;
 diff --git a/src/renderer/src/components/canvas/white-dragon-canvas.tsx b/src/renderer/src/components/canvas/white-dragon-canvas.tsx
 new file mode 100644
-index 0000000..6a0fed1
+index 0000000..6e14451
 --- /dev/null
 +++ b/src/renderer/src/components/canvas/white-dragon-canvas.tsx
-@@ -0,0 +1,254 @@
+@@ -0,0 +1,269 @@
 +import { useEffect, useRef, type MutableRefObject } from 'react';
 +import {
 +  companionMotionRuntime,
@@ -48443,6 +48453,7 @@ index 0000000..6a0fed1
 +  isDragonEffectCue,
 +  poseDragon,
 +  sampleDragonEffect,
++  type DragonEffect,
 +  type DragonEffectCue,
 +  type DragonLayout,
 +} from '@/utils/white-dragon-rig';
@@ -48499,7 +48510,8 @@ index 0000000..6a0fed1
 +    let elapsed = 0;
 +    let mouth = 0;
 +    let interacting = false;
-+    let activeEffect: { cue: DragonEffectCue; start: number } | null = null;
++    let activeEffect: { cue: DragonEffectCue; start: number; from: DragonEffect | null } | null = null;
++    let renderedEffect: DragonEffect | null = null;
 +    let appendageIntensity = motionIntensity(companionMotionRuntime.getProfile());
 +    let ready = false;
 +    let alive = true;
@@ -48508,7 +48520,10 @@ index 0000000..6a0fed1
 +    let previewRevision = companionMotionRuntime.getPreviewRevision();
 +    let cancelRevision = companionMotionRuntime.getCancelRevision();
 +
-+    const clearEffect = () => { activeEffect = null; };
++    const clearEffect = () => {
++      activeEffect = null;
++      renderedEffect = null;
++    };
 +    const port: WhiteDragonMotionPort = {
 +      point: (x, y) => motion.point(x, y),
 +      leave: () => motion.releasePointer(),
@@ -48523,7 +48538,7 @@ index 0000000..6a0fed1
 +      playEffect: (cue) => {
 +        if (!ready || failed || interacting || document.visibilityState !== 'visible'
 +          || !motionIntensity(companionMotionRuntime.getProfile()) || !isDragonEffectCue(cue)) return false;
-+        activeEffect = { cue: { ...cue }, start: elapsed };
++        activeEffect = { cue: { ...cue }, start: elapsed, from: renderedEffect };
 +        return true;
 +      },
 +      clearEffect,
@@ -48595,8 +48610,18 @@ index 0000000..6a0fed1
 +      const pose = motion.sample(delta, { ...profile, desktopIdleEligible: false });
 +      const intensity = motionIntensity(profile);
 +      appendageIntensity += (intensity - appendageIntensity) * (1 - Math.exp(-delta / .18));
-+      const effect = activeEffect && sampleDragonEffect(activeEffect.cue, elapsed - activeEffect.start, intensity);
-+      if (!effect) clearEffect();
++      const age = activeEffect ? elapsed - activeEffect.start : 0;
++      const effect = activeEffect && sampleDragonEffect(activeEffect.cue, age, intensity);
++      if (!effect) {
++        clearEffect();
++      } else if (activeEffect?.from && age < .22) {
++        const progress = age / .22;
++        const weight = progress * progress * (3 - 2 * progress);
++        for (const key of Object.keys(effect) as (keyof DragonEffect)[]) {
++          effect[key] = activeEffect.from[key] * (1 - weight) + effect[key] * weight;
++        }
++      }
++      renderedEffect = effect;
 +      poseDragon(mesh, pose, elapsed, appendageIntensity, effect);
 +      const targetMouth = dragonMouth(currentRms());
 +      const speed = targetMouth > mouth ? .032 : .068;
@@ -49440,22 +49465,35 @@ index 0000000..6967eb4
 +@media(prefers-reduced-motion:reduce){.pet-character-actions,.pet-character-actions *{transition:none!important;animation:none!important;}}
 diff --git a/src/renderer/src/components/pet/character-actions.tsx b/src/renderer/src/components/pet/character-actions.tsx
 new file mode 100644
-index 0000000..ccf191d
+index 0000000..c7e3076
 --- /dev/null
 +++ b/src/renderer/src/components/pet/character-actions.tsx
-@@ -0,0 +1,86 @@
-+import { useEffect, useRef, useState } from 'react';
-+import { FiArrowLeft, FiCheck, FiCompass, FiSmile, FiFeather } from 'react-icons/fi';
+@@ -0,0 +1,106 @@
++import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
++import { FiActivity, FiArrowLeft, FiCheck, FiCompass, FiFeather, FiSmile, FiWind } from 'react-icons/fi';
 +import { useCharacterMotion } from '@/hooks/utils/use-character-motion';
++import { characterModelPreferences } from '@/utils/character-model';
 +import { characterMotionPreferences } from '@/utils/character-motion';
++import { whiteDragonAttention } from '@/utils/white-dragon-attention';
++import type { DragonEffectCue } from '@/utils/white-dragon-rig';
 +import './character-actions.css';
 +
 +type Gesture = 'greet' | 'nod' | 'curious' | 'look-around';
-+const actions: { gesture: Gesture; label: string; detail: string; icon: typeof FiSmile }[] = [
++type Action = { label: string; detail: string; icon: typeof FiSmile } & ({ gesture: Gesture } | { effect: DragonEffectCue });
++const actions: Action[] = [
 +  { gesture: 'greet', label: '打招呼', detail: '轻轻转身，向你致意', icon: FiSmile },
 +  { gesture: 'nod', label: '点点头', detail: '一个轻快的认可', icon: FiCheck },
 +  { gesture: 'curious', label: '好奇歪头', detail: '停一会儿，再回正', icon: FiCompass },
 +  { gesture: 'look-around', label: '左右看看', detail: '轻轻环顾桌面', icon: FiArrowLeft },
++];
++const dragonActions: Action[] = [
++  { effect: { gesture: 'wave', emotion: 'warm' }, label: '挥手打招呼', detail: '抬手时肩膀和衣袖也跟着动', icon: FiSmile },
++  { effect: { gesture: 'bow', emotion: 'warm' }, label: '欠身行礼', detail: '轻轻低头，翼尖随后收拢', icon: FiCheck },
++  { effect: { gesture: 'stretch' }, label: '伸个懒腰', detail: '肩臂舒展，龙翼慢慢打开', icon: FiWind },
++  { effect: { gesture: 'sway', emotion: 'happy' }, label: '换个站姿', detail: '转移重心，裙摆和尾巴跟上', icon: FiActivity },
++  { effect: { gesture: 'peek', emotion: 'curious' }, label: '探头看看', detail: '凑近一点，再眨一只眼', icon: FiCompass },
++  { effect: { gesture: 'flutter', emotion: 'happy' }, label: '开心抖翅', detail: '小幅振翼，尾尖轻摆', icon: FiFeather },
++  { effect: { gesture: 'nestle', emotion: 'shy' }, label: '收翅歪头', detail: '侧头、收翼，微微脸红', icon: FiSmile },
 +];
 +
 +export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): JSX.Element {
@@ -49464,6 +49502,8 @@ index 0000000..ccf191d
 +  const triggerRef = useRef<HTMLButtonElement>(null);
 +  const menuRef = useRef<HTMLDivElement>(null);
 +  const { mode, reducedMotion } = useCharacterMotion();
++  const { model } = useSyncExternalStore(characterModelPreferences.subscribe, characterModelPreferences.getSnapshot);
++  const shownActions = model === 'white-dragon' ? dragonActions : actions;
 +  const disabled = mode === 'off' || reducedMotion;
 +  const close = (restoreFocus = false) => {
 +    setOpen(false);
@@ -49519,8 +49559,13 @@ index 0000000..ccf191d
 +      {disabled && <p className="pet-character-actions-note" role="note">{reducedMotion
 +        ? '系统已开启减少动态效果，增强动作暂停。'
 +        : '增强动作已关闭，可在角色动作设置中开启。'}</p>}
-+      {actions.map((action) => <button key={action.gesture} type="button" role="menuitem" disabled={disabled}
-+        onClick={() => { if (disabled) return; characterMotionPreferences.preview(action.gesture); close(true); }}>
++      {shownActions.map((action) => <button key={action.label} type="button" role="menuitem" disabled={disabled}
++        onClick={() => {
++          if (disabled) return;
++          if ('effect' in action) whiteDragonAttention.preview(action.effect);
++          else characterMotionPreferences.preview(action.gesture);
++          close(true);
++        }}>
 +        <action.icon aria-hidden="true" /><span><strong>{action.label}</strong><small>{action.detail}</small></span>
 +      </button>)}
 +      <button className="pet-character-actions-settings" type="button" role="menuitem" onClick={() => {
@@ -51943,10 +51988,10 @@ index 9f6619e..6493b58 100644
    useEffect(() => {
 diff --git a/src/renderer/src/hooks/canvas/use-white-dragon-behavior.ts b/src/renderer/src/hooks/canvas/use-white-dragon-behavior.ts
 new file mode 100644
-index 0000000..8a393b8
+index 0000000..f44ad2e
 --- /dev/null
 +++ b/src/renderer/src/hooks/canvas/use-white-dragon-behavior.ts
-@@ -0,0 +1,77 @@
+@@ -0,0 +1,82 @@
 +import { useEffect, type MutableRefObject } from 'react';
 +import { companionMotionRuntime } from '@cubismsdksamples/companionmotion';
 +import type { WhiteDragonMotionPort } from '@/components/canvas/white-dragon-canvas';
@@ -51956,11 +52001,12 @@ index 0000000..8a393b8
 +import { whiteDragonReactions } from '@/utils/white-dragon-reactions';
 +import type { DragonAccentGesture, DragonEmotion } from '@/utils/white-dragon-rig';
 +
-+const chatGestures: Partial<Record<DragonEmotion, DragonAccentGesture>> = {
-+  happy: 'flutter',
-+  shy: 'nestle',
-+  concerned: 'nestle',
-+  curious: 'peek',
++const chatGestures: Partial<Record<DragonEmotion, readonly DragonAccentGesture[]>> = {
++  warm: ['wave', 'bow'],
++  happy: ['sway', 'flutter'],
++  shy: ['nestle', 'bow'],
++  concerned: ['nestle'],
++  curious: ['peek', 'sway'],
 +};
 +
 +/** Character-only cues, with no audio, window activation or model requests. */
@@ -51968,6 +52014,7 @@ index 0000000..8a393b8
 +  useEffect(() => {
 +    if (!active) return;
 +    const clock = new WhiteDragonAttentionClock();
++    const nextGesture: Partial<Record<DragonEmotion, number>> = {};
 +    let source: 'attention' | 'chat' | 'preview' | null = null;
 +    const visible = () => document.visibilityState === 'visible';
 +    const clear = () => {
@@ -51990,13 +52037,16 @@ index 0000000..8a393b8
 +        if (source === 'chat') clear();
 +        return;
 +      }
-+      if (visible() && motion.current?.playEffect({ emotion, gesture: chatGestures[emotion] })) {
++      const gestures = chatGestures[emotion];
++      const index = nextGesture[emotion] ?? 0;
++      if (visible() && motion.current?.playEffect({ emotion, gesture: gestures?.[index] })) {
++        if (gestures) nextGesture[emotion] = (index + 1) % gestures.length;
 +        clock.reset();
 +        source = 'chat';
 +      }
 +    });
-+    const unsubscribePreview = whiteDragonAttention.subscribePreview(() => {
-+      if (visible() && motion.current?.playEffect({ gesture: 'peek', emotion: 'curious' })) {
++    const unsubscribePreview = whiteDragonAttention.subscribePreview(cue => {
++      if (visible() && motion.current?.playEffect(cue)) {
 +        clock.reset();
 +        source = 'preview';
 +      }
@@ -52339,10 +52389,10 @@ index a89e1af..2ec478a 100644
  export const useSidebar = () => {
    const disclosure = useDisclosure();
 diff --git a/src/renderer/src/hooks/utils/use-audio-task.ts b/src/renderer/src/hooks/utils/use-audio-task.ts
-index 602097d..ceffd8b 100644
+index 602097d..4280ca7 100644
 --- a/src/renderer/src/hooks/utils/use-audio-task.ts
 +++ b/src/renderer/src/hooks/utils/use-audio-task.ts
-@@ -1,306 +1,62 @@
+@@ -1,306 +1,69 @@
 -/* eslint-disable func-names */
 -/* eslint-disable no-underscore-dangle */
 -/* eslint-disable @typescript-eslint/ban-ts-comment */
@@ -52493,7 +52543,10 @@ index 602097d..ceffd8b 100644
 -          forwarded: true,
 -        });
 -      }
--    }
++    if (displayText?.text) {
++      state.current.appendResponse(displayText.text); state.current.appendAIMessage(displayText.text, displayText.name, displayText.avatar); state.current.setSubtitleText(displayText.text);
++      if (!forwarded) sendMessage({ type: 'audio-play-start', display_text: displayText, forwarded: true });
+     }
 -
 -    try {
 -      // Process audio if available
@@ -52624,14 +52677,28 @@ index 602097d..ceffd8b 100644
 -      currentAudioRef.current = null;
 -      currentModelRef.current = null;
 -      resolve();
-+    if (displayText?.text) {
-+      state.current.appendResponse(displayText.text); state.current.appendAIMessage(displayText.text, displayText.name, displayText.avatar); state.current.setSubtitleText(displayText.text);
-+      if (!forwarded) sendMessage({ type: 'audio-play-start', display_text: displayText, forwarded: true });
++    const adapter = (window as any).getLAppAdapter?.();
++    const expression = expressions?.[expressions.length - 1];
++    if (adapter && expression !== undefined) setExpression(expression, adapter);
++    if (options.requestId && !forwarded && expression !== undefined) {
++      whiteDragonReactions.receiveReply(options.requestId, expression, options.expressionModel);
      }
 -  });
 -
 -  // Handle backend synthesis completion
--  useEffect(() => {
++    // Expressions are independent of speech, including a trailing action-only
++    // frame. Keep empty action frames out of chat and leave the last subtitle.
++    if (!audioBase64) return;
++    const model = (window as any).getLive2DManager?.()?.getModel(0);
++    await localAudioPlayback.play(audioBase64, {
++      enabled: () => voiceOutputEnabled() && (!options.requestId || generationSession.accepts(options.requestId)),
++      report: reportAudioDiagnostic,
++      onPlaying: (buffer) => Boolean(model?._wavFileHandler?.startBuffer(buffer)),
++      onStop: () => { model?._wavFileHandler?.releasePcmData(); if (model?._wavFileHandler) model._wavFileHandler._lastRms = 0; },
++      onError: (code) => toaster.create({ title: `本地语音播放失败（${code}）`, type: 'error', duration: 8000 }),
++    });
++  };
+   useEffect(() => {
 -    let isMounted = true;
 -
 -    const handleComplete = async () => {
@@ -52640,7 +52707,14 @@ index 602097d..ceffd8b 100644
 -        stopCurrentAudioAndLipSync();
 -        sendMessage({ type: "frontend-playback-complete" });
 -        setBackendSynthComplete(false);
--      }
++    let alive = true;
++    const requestId=generationSession.getSnapshot().active?.request_id;
++    if (backendSynthComplete) void audioTaskQueue.waitForCompletion().then(() => {
++      if (!alive) return;
++      if (!requestId || generationSession.accepts(requestId)) {
++        if (requestId) whiteDragonReactions.finishReply(requestId);
++        sendMessage({ type: 'frontend-playback-complete', request_id: requestId });
+       }
 -    };
 -
 -    handleComplete();
@@ -52659,12 +52733,7 @@ index 602097d..ceffd8b 100644
 -    if (currentState === 'interrupted') {
 -      console.log('Skipping audio task due to interrupted state');
 -      return;
-+    const adapter = (window as any).getLAppAdapter?.();
-+    const expression = expressions?.[expressions.length - 1];
-+    if (adapter && expression !== undefined) setExpression(expression, adapter);
-+    if (options.requestId && !forwarded && expression !== undefined) {
-+      whiteDragonReactions.receiveReply(options.requestId, expression, options.expressionModel);
-     }
+-    }
 -
 -    console.log(`Adding audio task ${options.displayText?.text} to queue`);
 -    audioTaskQueue.addTask(() => handleAudioPlayback(options));
@@ -52674,22 +52743,9 @@ index 602097d..ceffd8b 100644
 -    addAudioTask,
 -    appendResponse,
 -    stopCurrentAudioAndLipSync,
-+    // Expressions are independent of speech, including a trailing action-only
-+    // frame. Keep empty action frames out of chat and leave the last subtitle.
-+    if (!audioBase64) return;
-+    const model = (window as any).getLive2DManager?.()?.getModel(0);
-+    await localAudioPlayback.play(audioBase64, {
-+      enabled: () => voiceOutputEnabled() && (!options.requestId || generationSession.accepts(options.requestId)),
-+      report: reportAudioDiagnostic,
-+      onPlaying: (buffer) => Boolean(model?._wavFileHandler?.startBuffer(buffer)),
-+      onStop: () => { model?._wavFileHandler?.releasePcmData(); if (model?._wavFileHandler) model._wavFileHandler._lastRms = 0; },
-+      onError: (code) => toaster.create({ title: `本地语音播放失败（${code}）`, type: 'error', duration: 8000 }),
+-  };
++      setBackendSynthComplete(false);
 +    });
-   };
-+  useEffect(() => {
-+    let alive = true;
-+    const requestId=generationSession.getSnapshot().active?.request_id;
-+    if (backendSynthComplete) void audioTaskQueue.waitForCompletion().then(() => { if (alive) { if(!requestId || generationSession.accepts(requestId)) sendMessage({ type: 'frontend-playback-complete',request_id:requestId }); setBackendSynthComplete(false); } });
 +    return () => { alive = false; };
 +  }, [backendSynthComplete, sendMessage, setBackendSynthComplete]);
 +  const addAudioTask = async (options: AudioTaskOptions) => { if (state.current.aiState !== 'interrupted') audioTaskQueue.addTask(() => handleAudioPlayback(options)); };
@@ -54868,10 +54924,10 @@ index 0000000..29de4b1
 +}
 diff --git a/src/renderer/src/utils/white-dragon-attention.ts b/src/renderer/src/utils/white-dragon-attention.ts
 new file mode 100644
-index 0000000..ea610b0
+index 0000000..0dc6cd9
 --- /dev/null
 +++ b/src/renderer/src/utils/white-dragon-attention.ts
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,82 @@
 +import type { CharacterMotionProfile } from '@cubismsdksamples/companionmotion';
 +import type { DragonEffectCue } from './white-dragon-rig';
 +
@@ -54879,6 +54935,10 @@ index 0000000..ea610b0
 +  { gesture: 'peek', emotion: 'curious' },
 +  { gesture: 'flutter', emotion: 'happy' },
 +  { gesture: 'nestle', emotion: 'shy' },
++  { gesture: 'wave', emotion: 'warm' },
++  { gesture: 'bow', emotion: 'warm' },
++  { gesture: 'stretch' },
++  { gesture: 'sway', emotion: 'happy' },
 +] as const satisfies readonly DragonEffectCue[];
 +
 +export function canWhiteDragonNudge(profile: CharacterMotionProfile, context: {
@@ -54928,7 +54988,7 @@ index 0000000..ea610b0
 +let enabled = true;
 +try { enabled = localStorage.getItem(key) !== 'off'; } catch { /* Storage is optional. */ }
 +const listeners = new Set<() => void>();
-+const previews = new Set<() => void>();
++const previews = new Set<(cue: DragonEffectCue) => void>();
 +
 +export const whiteDragonAttention = {
 +  getSnapshot: () => enabled,
@@ -54942,49 +55002,95 @@ index 0000000..ea610b0
 +    try { localStorage.setItem(key, enabled ? 'on' : 'off'); } catch { /* Keep the in-memory choice. */ }
 +    listeners.forEach(listener => listener());
 +  },
-+  subscribePreview(listener: () => void) {
++  subscribePreview(listener: (cue: DragonEffectCue) => void) {
 +    previews.add(listener);
 +    return () => { previews.delete(listener); };
 +  },
-+  preview(): void { previews.forEach(listener => listener()); },
++  preview(cue: DragonEffectCue = { gesture: 'wave', emotion: 'warm' }): void {
++    previews.forEach(listener => listener(cue));
++  },
 +};
 diff --git a/src/renderer/src/utils/white-dragon-reactions.ts b/src/renderer/src/utils/white-dragon-reactions.ts
 new file mode 100644
-index 0000000..cf568f9
+index 0000000..b2164c1
 --- /dev/null
 +++ b/src/renderer/src/utils/white-dragon-reactions.ts
-@@ -0,0 +1,122 @@
+@@ -0,0 +1,187 @@
 +import { generationSession } from './generation-session';
 +import type { DragonEmotion } from './white-dragon-rig';
 +
 +const structured = /[`~<>{}\[\]"“”‘’「」『』《》\n\r;=+|^\\]|https?:\/\/|www\.|[\w.-]+@[\w.-]+\.|(?:^|\s)\/|\d{5,}/i;
-+const technical = /代码|编程|算法|报错|调试|日志|终端|权限|命令|脚本|配置|接口|部署|数据库|链表|递归|二叉树|红黑树|线程|协程|缓存|内存|单测|编译|锁|文件|示例|举例|例句|字符串|语法|字面|这句话|怎么说|翻译|解释|实现|引用|搜索|查询|输出|执行|调用|运行|打开|关闭|重启|安装|下载|上传|读写|读取|写入|修改|删除|保存|发送|授权|审批|打印|扮演|复述|\b(?:java|golang|go|python|rust|javascript|typescript|sql|git|ssh|sudo|bash|curl|docker|kubernetes|gpu|cpu|redis|ollama|linux|ubuntu|compile|debug|script|search|install|execute|command|translate|quote)\b/i;
-+const sensitive = /密码|验证码|口令|令牌|密钥|身份证|手机号|电话号码|银行卡|姓名|住址|地址|坐标|邮箱|\b(?:token|password|secret|api[ _-]?key|address|phone|passport)\b/i;
++const technical = /代码|编程|算法|报错|调试|日志|终端|权限|命令|脚本|配置|接口|部署|数据库|链表|递归|二叉树|红黑树|线程|协程|缓存|内存|测试|编译|锁|文件|主机|服务器|显卡|进程|示例|举例|例句|字符串|语法|字面|这句话|怎么说|翻译|解释|实现|引用|搜索|查询|输出|执行|调用|运行|打开|关闭|重启|安装|下载|上传|读写|读取|写入|修改|删除|保存|发送|授权|审批|打印|扮演|复述|\b(?:java|golang|go|python|rust|javascript|typescript|sql|git|ssh|sudo|bash|curl|docker|kubernetes|gpu|cpu|redis|ollama|linux|ubuntu|compile|debug|script|search|install|execute|command|translate|quote)\b/i;
++const sensitive = /密码|验证码|口令|令牌|密钥|身份证|手机号|电话号码|银行卡|姓名|住址|地址|坐标|邮箱|微信号|病历|\b(?:token|password|secret|api[ _-]?key|address|phone|passport)\b|\d[\d -]{6,}\d/i;
++const unsafe = /自杀|自残|想死|杀人|伤害自己|伤害别人|勒索|猥亵|强奸|\b(?:suicide|self.harm|kill (?:myself|you|them))\b/i;
 +const ambiguousNegative = /不(?!(?:错|客气|用谢))|没(?!(?:关系|问题))|难过|失落|疲惫|委屈|糟|沮丧|孤单|痛苦|绝望|害怕|生气|焦虑|受伤|后悔|伤心|讨厌|\b(?:not|never|no|sad|tired|upset|lonely|angry|afraid|hurt|hate|terrible|awful|miserable|unhappy|worried)\b/i;
 +const ambiguousDirective = /^(?:请|把|将|帮我|给我|替我|麻烦|能否|能不能|怎么|如何|\b(?:please|how to|could you|can you)\b)/i;
++const reportOrHypothetical = /听说|转述|转发|假设|比如|要是|如果|才怪|(?:他|她|朋友|同事|室友|别人)(?:刚才|刚刚|昨天|今天|经常|曾经|还)?(?:说|问|告诉|提到)|\b(?:said|says|asked|suppose|example|if)\b/i;
++const outsideSubject = /^(?:他|她|别人|(?:我|一位|一个)?(?:朋友|同事|室友|同学|家人|妈妈|爸爸|哥哥|姐姐|弟弟|妹妹)|(?:he|she|they|my friend)\b)/i;
++const companionRequest = /^(?:请(?:你)?|能不能|可以|能否|你能(?:不能)?)?(?:陪(?:着)?我(?:聊|说|坐|待|安静)|听我说|抱抱我)/u;
++const leadIn = /^(?:(?:其实|说实话|老实说|不过|可是|但是|而且|就是|嗯|唉|哎呀)[\s、]*){0,3}/u;
 +
-+function conversationInput(value: unknown): { text: string; question: boolean } | null {
-+  if (typeof value !== 'string' || value.length > 120) return null;
++type Clause = { text: string; question: boolean };
++type ConversationInput = { text: string; clauses: Clause[] };
++
++function conversationInput(value: unknown): ConversationInput | null {
++  if (typeof value !== 'string' || value.length > 180) return null;
 +  const text = value.normalize('NFKC').trim()
-+    .replace(/\b(i)[’']m\b/gi, '$1 am');
-+  if (!/\p{L}/u.test(text) || structured.test(text) || technical.test(text) || sensitive.test(text) || text.includes("'")) return null;
-+  return { text: text.replace(/[\s.!?。！？，,、…😊🙂☺️🥺✨]+$/u, '').toLowerCase(), question: /\?/.test(text) };
++    .replace(/\b(i)[’']m\b/gi, '$1 am').toLowerCase();
++  if (!/\p{L}/u.test(text) || structured.test(text) || technical.test(text) || sensitive.test(text)
++    || unsafe.test(text) || reportOrHypothetical.test(text) || text.includes("'")) return null;
++
++  const clauses = Array.from(text.matchAll(/([^,.!?。！？…]+)([!?。！？])?/gu), match => {
++    const text = match[1].trim().replace(/[\s😊🙂☺️🥺✨]+$/u, '');
++    return { text, question: match[2] === '?' || /[吗么](?:呀|啊|呢)?$/u.test(text) };
++  }).filter(clause => clause.text);
++  if (!clauses.length || clauses.length > 8 || clauses.some(clause => {
++    const direct = clause.text.replace(leadIn, '');
++    return ambiguousDirective.test(direct) && !companionRequest.test(direct);
++  })) return null;
++  return { text, clauses };
 +}
 +
-+// Match whole utterances so discussing an emotion cannot establish a mood.
-+function userMood({ text, question }: NonNullable<ReturnType<typeof conversationInput>>): DragonEmotion | null {
-+  if (/^(?:你好(?:呀|啊|哇)?|嗨(?:呀)?|哈喽|早上好|早安|午安|晚上好|晚安|hi|hello|hey|good morning|good evening|good night)(?:[，, ]*(?:astra|阿斯特拉|白龙))?$/u.test(text)
-+    || /^(?:(?:真的|太|非常)?谢谢(?:你|啦|了)?|辛苦啦|多谢|thanks(?: so much)?|thank you(?: so much)?)$/u.test(text)) return 'warm';
-+  if (/^(?:你在吗|你在干嘛|你今天(?:怎么样|过得怎么样)|你叫什么名字|介绍一下你自己|你能陪我聊聊吗|陪我聊聊天|在做什么|我有点好奇|are you there|how are you|what are you up to)$/u.test(text)) return 'curious';
-+  if (question) return null;
-+  const self = text.replace(/^(?:我(?:今天|最近)?|今天我?|最近我?)(?:感觉|觉得)?(?:真的|确实)?(?:特别|太|好|很|有点|有些)?/u, '');
-+  if (/^(?:哈{2,8}|嘿嘿|太棒了|真不错|太好了|(?:(?:太好了[，, ]*)?(?:终于|总算)(?:成功了|做到了|完成了|搞定了))|i am (?:so |really |very )?(?:happy|excited))$/u.test(text)
-+    || (self !== text && /^(?:开心|高兴|兴奋|激动)(?:呀|啦|了)?$/u.test(self))) return 'happy';
-+  if (/^(?:想你(?:了|啦|呀)?|i (?:really )?(?:miss|like) you|i am (?:a little |so |really )?shy)$/u.test(text)
-+    || (self !== text && /^(?:想你|喜欢你|害羞)(?:呀|啦|了)?$/u.test(self))) return 'shy';
-+  if (/^i (?:am |feel )(?:a little |so |really |very )?(?:sad|tired|lonely|upset|down)$/u.test(text)
-+    || (self !== text && /^(?:难过|失落|累|疲惫|委屈|沮丧|孤单|不开心|不舒服|没精神)(?:呀|了)?$/u.test(self))) return 'concerned';
-+  return null;
++const timeCue = /^(?:今天|最近|现在|这会儿|刚才|刚刚|此刻|这两天|这几天|今晚|一想到你|想到你|见到你|跟你聊天|和你聊天|有你在)\s*/u;
++const feelingCue = /^(?:感觉|觉得|感到|心情|整个人)\s*/u;
++const intensity = /^(?:(?:其实|真的|确实|突然|特别|非常|超级|实在|有一点|有点|有些|稍微|还|挺|蛮|很|好|太)\s*){0,5}/u;
++const affectEnd = '(?=$|[了呢呀啊啦吧哇]|得|的(?:$|[呀啊啦])|极了|透了|坏了|到不行)';
++const affects: ReadonlyArray<[DragonEmotion, RegExp]> = [
++  ['concerned', new RegExp('^(?:心累|累|疲惫|乏力|倦|难过|失落|低落|委屈|沮丧|孤单|孤独|不开心|不舒服|没精神|没力气|烦躁|心烦|担心|焦虑)' + affectEnd, 'u')],
++  ['shy', new RegExp('^(?:想你|喜欢你|害羞|脸红|想靠你近一点|想抱抱你|想撒个娇)' + affectEnd, 'u')],
++  ['happy', new RegExp('^(?:开心|高兴|兴奋|激动|雀跃|满足|快乐|幸福)' + affectEnd, 'u')],
++  ['warm', new RegExp('^(?:安心|放松|踏实|温暖|感动)' + affectEnd, 'u')],
++];
++
++function clauseMood(clause: Clause, implicit: boolean): DragonEmotion | null {
++  const text = clause.text.replace(leadIn, '');
++  if (/^(?:你好|嗨|嘿|哈喽|早上好|早安|午安|晚上好|晚安)(?:$|[呀啊哇啦呢 ]|astra|阿斯特拉|白龙)/u.test(text)
++    || /^(?:hi|hello|hey|good morning|good evening|good night)\b/u.test(text)
++    || /^(?:(?:真的|太|非常|特别)?谢谢|辛苦[了啦呀]|多谢|thanks\b|thank you\b)/u.test(text)) return 'warm';
++  if (companionRequest.test(text)
++    || /^(?:你在吗|你在干嘛|你在忙什么|介绍一下你自己|我(?:有点|挺)?想听听你|我(?:有点|挺|很)?好奇|are you there\b|how are you\b|what are you up to\b)/u.test(text)
++    || (clause.question && /^你.{0,18}(?:在想什么|在忙什么|在做什么|干嘛|干什么|怎么想|怎么看|怎么样|喜欢什么|叫什么名字)/u.test(text))) return 'curious';
++  if (clause.question || outsideSubject.test(text)) return null;
++  if (/^(?:哈{2,8}|嘿嘿)(?:$|[呀啊啦])/u.test(text)
++    || /^(?:太棒了|真不错|太好了|(?:终于|总算)(?:成功|完成|搞定|做到了))/u.test(text)
++    || /^i am (?:so |really |very )?(?:happy|excited)\b/u.test(text)) return 'happy';
++  if (/^i (?:really )?(?:miss|like) you\b|^i am (?:a little |so |really )?shy\b/u.test(text)) return 'shy';
++  if (/^i (?:am |feel )(?:a little |so |really |very )?(?:sad|tired|lonely|upset|down)\b/u.test(text)) return 'concerned';
++  const explicit = /^我(?!们|朋友|同事|室友|同学|家人|的)/u.test(text);
++  if (!explicit && !implicit) return null;
++  const body = text.replace(/^我\s*/u, '').replace(timeCue, '').replace(/^我\s*/u, '')
++    .replace(feelingCue, '').replace(intensity, '');
++  return affects.find(([, pattern]) => pattern.test(body))?.[0] ?? null;
++}
++
++const moodPriority: DragonEmotion[] = ['concerned', 'shy', 'happy', 'curious', 'warm'];
++function userMood({ clauses, text }: ConversationInput): DragonEmotion | null {
++  const implicit = !clauses.some(clause => outsideSubject.test(clause.text.replace(leadIn, '')));
++  const cues = clauses.map(clause => clauseMood(clause, implicit));
++  // A greeting is a weak signal if the rest of the message is unsettled.
++  // An explicit self-report can still establish a mood.
++  if (ambiguousNegative.test(text) && cues.every(cue => cue === null || cue === 'warm' || cue === 'curious')) return null;
++  return moodPriority.find(mood => cues.includes(mood)) ?? null;
 +}
 +
 +export function classifyDragonInput(value: unknown): DragonEmotion | null {
@@ -55012,14 +55118,26 @@ index 0000000..cf568f9
 +
 +type ReactionTurn = { id: string; acceptsInput: boolean; acceptsReply: boolean };
 +type ReactionListener = (emotion: DragonEmotion | null) => void;
++type ReactionRound = {
++  id: string;
++  user: DragonEmotion | null;
++  replyAllowed: boolean;
++  replies: Set<DragonEmotion>;
++  lastReplyAt: number;
++};
++const replyIntervalMs = 1200;
++const maxReplyCues = 3;
 +
 +export class WhiteDragonReactionRouter {
-+  private round: { id: string; user: DragonEmotion | null; replyAllowed: boolean; replyUsed: boolean } | null = null;
++  private round: ReactionRound | null = null;
 +  private suppressedId: string | null = null;
 +  private emotion: DragonEmotion | null = null;
 +  private listeners = new Set<ReactionListener>();
 +
-+  constructor(private readonly currentTurn: () => ReactionTurn | null) {}
++  constructor(
++    private readonly currentTurn: () => ReactionTurn | null,
++    private readonly now = () => performance.now(),
++  ) {}
 +
 +  subscribe = (listener: ReactionListener): (() => void) => {
 +    this.listeners.add(listener);
@@ -55050,20 +55168,29 @@ index 0000000..cf568f9
 +    if (!turn?.acceptsInput || id !== turn.id || id === this.suppressedId || this.round) return;
 +    const input = conversationInput(content);
 +    const user = input ? userMood(input) : null;
-+    const replyAllowed = Boolean(input && (user || (!ambiguousNegative.test(input.text) && !ambiguousDirective.test(input.text))));
-+    this.round = { id: turn.id, user, replyAllowed, replyUsed: false };
++    const replyAllowed = Boolean(input && (user || (!ambiguousNegative.test(input.text)
++      && !input.clauses.some(clause => outsideSubject.test(clause.text.replace(leadIn, ''))))));
++    this.round = { id: turn.id, user, replyAllowed, replies: new Set(), lastReplyAt: -Infinity };
 +    if (user) this.publish(user);
 +  }
 +
 +  receiveReply(id: unknown, expression: unknown, model: unknown): void {
 +    this.sync();
-+    if (!this.currentTurn()?.acceptsReply || !this.round?.replyAllowed || this.round.id !== id || this.round.replyUsed) return;
++    const round = this.round;
++    if (!this.currentTurn()?.acceptsReply || !round?.replyAllowed || round.id !== id || round.replies.size >= maxReplyCues) return;
 +    const emotion = dragonReplyEmotion(expression, model);
-+    if (!emotion || emotion === this.emotion) return;
-+    if (expression === 3 && this.round.user) return;
-+    if ((this.round.user === 'concerned' || this.round.user === 'shy') && (emotion === 'warm' || emotion === 'happy')) return;
-+    this.round.replyUsed = true;
++    if (!emotion || emotion === round.user || round.replies.has(emotion)) return;
++    if (expression === 3 && round.user) return;
++    if ((round.user === 'concerned' || round.user === 'shy') && (emotion === 'warm' || emotion === 'happy')) return;
++    const now = this.now();
++    if (now - round.lastReplyAt < replyIntervalMs) return;
++    round.replies.add(emotion);
++    round.lastReplyAt = now;
 +    this.publish(emotion);
++  }
++
++  finishReply(id: string): void {
++    if (this.round?.id === id) this.round.replyAllowed = false;
 +  }
 +}
 +
@@ -55383,10 +55510,10 @@ index 0000000..7018cdb
 +}
 diff --git a/src/renderer/src/utils/white-dragon-rig.ts b/src/renderer/src/utils/white-dragon-rig.ts
 new file mode 100644
-index 0000000..76be2ee
+index 0000000..26214b7
 --- /dev/null
 +++ b/src/renderer/src/utils/white-dragon-rig.ts
-@@ -0,0 +1,266 @@
+@@ -0,0 +1,424 @@
 +import type { CharacterPose } from '@cubismsdksamples/companionmotion';
 +
 +type Point = readonly [number, number];
@@ -55404,6 +55531,9 @@ index 0000000..76be2ee
 +  leftCheek: [.437, .1425, .018, .0078] as Feature,
 +  rightCheek: [.501, .1318, .018, .0078] as Feature,
 +  mouth: [.4696, .1504, .010, .0051] as Feature,
++  hips: [.458, .379] as Point,
++  leftArm: { shoulder: [.396, .220] as Point, elbow: [.333, .329] as Point, cuff: [.323, .271] as Point, hand: [.382, .218] as Point },
++  rightArm: { shoulder: [.565, .224] as Point, elbow: [.636, .359] as Point, cuff: [.708, .419] as Point, hand: [.800, .466] as Point },
 +  leftWing: { pivot: [.280, .316] as Point, outerX: .055, top: .301, bottom: .537, sleeveClearance: .103 },
 +  rightWing: { pivot: [.678, .307] as Point, outerX: .933, top: .296, bottom: .538, sleeveClearance: .158 },
 +  tail: { innerX: .691, outerX: .919, rootY: .474, endY: .821 },
@@ -55432,9 +55562,15 @@ index 0000000..76be2ee
 +  rightWingWeights: Float32Array;
 +  tailWeights: Float32Array;
 +  tailCurlWeights: Float32Array;
++  leftArmWeights: Float32Array;
++  rightArmWeights: Float32Array;
++  rightHandWeights: Float32Array;
++  hairWeights: Float32Array;
++  skirtWeights: Float32Array;
 +}
 +
-+export type DragonAccentGesture = 'peek' | 'flutter' | 'nestle';
++const gestureDuration = { peek: 2.45, flutter: 2.1, nestle: 2.95, wave: 3.22, bow: 3.3, stretch: 3.54, sway: 3.38 } as const;
++export type DragonAccentGesture = keyof typeof gestureDuration;
 +export type DragonEmotion = 'warm' | 'shy' | 'happy' | 'curious' | 'concerned' | 'focused';
 +
 +export interface DragonEffectCue {
@@ -55448,6 +55584,13 @@ index 0000000..76be2ee
 +  leftLid: number;
 +  rightLid: number;
 +  blush: number;
++  bodyLean: number;
++  hipShift: number;
++  bodyDip: number;
++  leftArm: number;
++  rightArm: number;
++  rightWrist: number;
++  clothSway: number;
 +}
 +
 +const clamp = (value: number, min = 0, max = 1) => Math.min(max, Math.max(min, value));
@@ -55456,7 +55599,50 @@ index 0000000..76be2ee
 +  return unit * unit * (3 - 2 * unit);
 +};
 +
-+const gestureDuration: Record<DragonAccentGesture, number> = { peek: 2.45, flutter: 2.1, nestle: 2.95 };
++interface DragonKeyframe {
++  time: number;
++  pose?: Partial<DragonEffect>;
++}
++
++// The source is a single image, so all motions stay within its visible pose.
++// Shift the weight before moving the arms, then let cloth and tail follow.
++const bodyGestures: Partial<Record<DragonAccentGesture, readonly DragonKeyframe[]>> = {
++  wave: [
++    { time: 0 },
++    { time: .32, pose: { hipShift: -.25, bodyDip: .12, bodyLean: -.18, angleZ: 1.1 } },
++    { time: .89, pose: { hipShift: -.44, bodyLean: .40, rightArm: 1, rightWrist: -.45, angleX: 2, angleZ: -2.4, wingLift: .25, clothSway: -.27 } },
++    { time: 1.19, pose: { hipShift: -.47, bodyLean: .38, rightArm: .95, rightWrist: .82, angleX: 2.3, angleZ: -2.4, wingLift: .21, tailSway: .36, clothSway: -.43 } },
++    { time: 1.49, pose: { hipShift: -.48, bodyLean: .38, rightArm: .92, rightWrist: -.49, angleX: 2.2, angleZ: -2.1, wingLift: .19, tailSway: .42, clothSway: -.36 } },
++    { time: 1.79, pose: { hipShift: -.42, bodyLean: .35, rightArm: .90, rightWrist: .53, angleX: 2, angleZ: -2, wingLift: .16, tailSway: .38, clothSway: -.31 } },
++    { time: 2.43, pose: { hipShift: -.18, bodyDip: .17, bodyLean: .11, rightArm: .13, rightWrist: -.12, angleZ: -.35, wingLift: -.14, tailSway: -.14, clothSway: .26 } },
++    { time: gestureDuration.wave },
++  ],
++  bow: [
++    { time: 0 },
++    { time: .33, pose: { hipShift: .19, bodyDip: -.18, bodyLean: -.24, angleY: -.55, leftArm: .21, rightArm: .15 } },
++    { time: 1.05, pose: { hipShift: -.31, bodyDip: .83, bodyLean: .32, angleY: 4.7, angleZ: 1.55, leftArm: -.42, rightArm: -.42, rightWrist: -.31, wingLift: -.56, leftLid: .54, rightLid: .54, clothSway: -.27 } },
++    { time: 1.61, pose: { hipShift: -.33, bodyDip: .79, bodyLean: .32, angleY: 4.1, angleZ: 1.8, leftArm: -.39, rightArm: -.39, rightWrist: -.27, wingLift: -.52, leftLid: .44, rightLid: .44, tailSway: -.31, clothSway: -.37 } },
++    { time: 2.44, pose: { hipShift: .12, bodyDip: -.09, bodyLean: -.12, angleY: -.48, wingLift: .16, tailSway: .19, clothSway: .28 } },
++    { time: gestureDuration.bow },
++  ],
++  stretch: [
++    { time: 0 },
++    { time: .50, pose: { hipShift: .12, bodyDip: .24, bodyLean: .25, angleY: 1.8, leftArm: -.33, rightArm: -.24, rightWrist: -.2, wingLift: -.51, clothSway: .16 } },
++    { time: 1.36, pose: { hipShift: .27, bodyDip: -.48, bodyLean: -.40, angleY: -3.1, angleZ: -1.35, leftArm: .85, rightArm: .72, rightWrist: .42, wingLift: .85, tailSway: .38, clothSway: .42, leftLid: .20, rightLid: .20 } },
++    { time: 1.93, pose: { hipShift: .31, bodyDip: -.38, bodyLean: -.36, angleY: -2.4, angleZ: -.99, leftArm: .74, rightArm: .64, rightWrist: .35, wingLift: .69, tailSway: .51, clothSway: .52, leftLid: .13, rightLid: .13 } },
++    { time: 2.73, pose: { hipShift: -.08, bodyDip: .12, bodyLean: .12, angleY: .83, leftArm: -.12, rightArm: -.10, wingLift: -.23, tailSway: -.31, clothSway: -.29 } },
++    { time: gestureDuration.stretch },
++  ],
++  sway: [
++    { time: 0 },
++    { time: .64, pose: { hipShift: -.83, bodyDip: .21, bodyLean: .82, angleX: -1.1, angleZ: -1.6, leftArm: -.28, rightArm: .23, wingLift: -.18, tailSway: .17, clothSway: -.25 } },
++    { time: 1.27, pose: { hipShift: -.34, bodyDip: .11, bodyLean: .31, angleX: -.48, angleZ: -.62, leftArm: -.13, rightArm: .11, wingLift: .13, tailSway: .51, clothSway: -.61 } },
++    { time: 1.93, pose: { hipShift: .79, bodyDip: .15, bodyLean: -.75, angleX: 1.1, angleZ: 1.55, leftArm: .34, rightArm: -.22, rightWrist: .20, wingLift: .26, tailSway: -.18, clothSway: .19 } },
++    { time: 2.47, pose: { hipShift: .40, bodyDip: .06, bodyLean: -.31, angleX: .51, angleZ: .62, leftArm: .13, rightArm: -.09, wingLift: .02, tailSway: -.49, clothSway: .63 } },
++    { time: gestureDuration.sway },
++  ],
++};
++
 +const emotionPoses: Record<DragonEmotion, Partial<DragonEffect>> = {
 +  warm: { angleZ: .75, leftLid: .10, rightLid: .10, blush: .42 },
 +  shy: { angleX: -.8, angleY: -1.45, angleZ: 1.7, eyeY: -.1, leftLid: .24, rightLid: .24, blush: .74 },
@@ -55482,6 +55668,7 @@ index 0000000..76be2ee
 +  const pose: DragonEffect = {
 +    angleX: 0, angleY: 0, angleZ: 0, eyeX: 0, eyeY: 0,
 +    wingLift: 0, tailSway: 0, leftLid: 0, rightLid: 0, blush: 0,
++    bodyLean: 0, hipShift: 0, bodyDip: 0, leftArm: 0, rightArm: 0, rightWrist: 0, clothSway: 0,
 +  };
 +  const weight = clamp(intensity);
 +  if (cue.emotion) {
@@ -55489,6 +55676,18 @@ index 0000000..76be2ee
 +    const blend = ease(age / .3) * ease((emotionEnd - age) / .64) * weight;
 +    for (const key of Object.keys(emotion) as (keyof DragonEffect)[]) {
 +      pose[key] = (emotion[key] ?? 0) * blend;
++    }
++  }
++  const frames = cue.gesture && bodyGestures[cue.gesture];
++  if (frames && age < gestureEnd) {
++    const next = frames.findIndex(frame => frame.time > age);
++    const start = frames[next - 1];
++    const end = frames[next];
++    const phase = ease((age - start.time) / (end.time - start.time));
++    for (const key of Object.keys(pose) as (keyof DragonEffect)[]) {
++      const from = start.pose?.[key] ?? 0;
++      const to = end.pose?.[key] ?? 0;
++      pose[key] += (from + (to - from) * phase) * weight;
 +    }
 +  }
 +  const gesture = ease(age / .38) * ease((gestureEnd - age) / .68) * weight;
@@ -55501,12 +55700,18 @@ index 0000000..76be2ee
 +      pose.eyeY += .09 * gesture;
 +      pose.wingLift += .24 * gesture;
 +      pose.tailSway += .25 * Math.sin(age * 4.6) * gesture;
++      pose.bodyLean -= .15 * gesture;
++      pose.hipShift += .14 * gesture;
++      pose.rightArm += .12 * gesture;
 +      pose.leftLid += .86 * ease((age - .48) / .13) * ease((.94 - age) / .22) * weight;
 +      break;
 +    case 'flutter':
 +      pose.angleY += 1.05 * gesture;
 +      pose.wingLift += .65 * Math.sin(age * 9.4) * gesture;
 +      pose.tailSway += .52 * Math.sin(age * 5.6 + .4) * gesture;
++      pose.bodyDip -= .16 * gesture;
++      pose.leftArm += .13 * gesture;
++      pose.rightArm += .11 * gesture;
 +      break;
 +    case 'nestle':
 +      pose.angleY -= 1.85 * gesture;
@@ -55514,6 +55719,10 @@ index 0000000..76be2ee
 +      pose.eyeY -= .11 * gesture;
 +      pose.wingLift -= .44 * gesture;
 +      pose.tailSway -= .31 * gesture;
++      pose.bodyLean += .18 * gesture;
++      pose.bodyDip += .18 * gesture;
++      pose.hipShift -= .11 * gesture;
++      pose.rightArm -= .16 * gesture;
 +      pose.leftLid += .11 * gesture;
 +      pose.rightLid += .11 * gesture;
 +      break;
@@ -55526,14 +55735,27 @@ index 0000000..76be2ee
 +export function fitDragon(viewWidth: number, viewHeight: number, imageWidth: number, imageHeight: number, desktop: boolean): DragonLayout | null {
 +  if (![viewWidth, viewHeight, imageWidth, imageHeight].every(value => Number.isFinite(value) && value > 0)) return null;
 +  const bottom = desktop ? Math.min(52, viewHeight * .16) : 6;
-+  const scale = Math.min(viewWidth * .92 / imageWidth, (viewHeight - bottom - 8) / imageHeight);
++  // Reserve space above the horns when the torso rises at the stretch peak.
++  const scale = Math.min(viewWidth * .92 / imageWidth, (viewHeight - bottom - 8) / (imageHeight * 1.020));
 +  if (!(scale > 0)) return null;
 +  const width = imageWidth * scale;
 +  const height = imageHeight * scale;
 +  return { left: (viewWidth - width) / 2, top: viewHeight - bottom - height, width, height };
 +}
 +
-+export function createDragonMesh(columns = 22, rows = 32): DragonMesh {
++const imageAspect = dragonArtworkCrop.width / dragonArtworkCrop.height;
++
++function segmentWeight(x: number, y: number, from: Point, to: Point, radius: number): number {
++  const dx = to[0] - from[0];
++  const dy = (to[1] - from[1]) / imageAspect;
++  const px = x - from[0];
++  const py = (y - from[1]) / imageAspect;
++  const along = clamp((px * dx + py * dy) / (dx * dx + dy * dy));
++  const distance = Math.hypot(px - dx * along, py - dy * along);
++  return ease((radius - distance) / (radius * .70));
++}
++
++export function createDragonMesh(columns = 26, rows = 38): DragonMesh {
 +  const count = (columns + 1) * (rows + 1);
 +  const uv = new Float32Array(count * 2);
 +  const positions = new Float32Array(count * 2);
@@ -55543,7 +55765,12 @@ index 0000000..76be2ee
 +  const rightWingWeights = new Float32Array(count);
 +  const tailWeights = new Float32Array(count);
 +  const tailCurlWeights = new Float32Array(count);
-+  const { head, leftWing, rightWing, tail, tailCurl } = dragonLandmarks;
++  const leftArmWeights = new Float32Array(count);
++  const rightArmWeights = new Float32Array(count);
++  const rightHandWeights = new Float32Array(count);
++  const hairWeights = new Float32Array(count);
++  const skirtWeights = new Float32Array(count);
++  const { head, hips, leftArm, rightArm, leftWing, rightWing, tail, tailCurl } = dragonLandmarks;
 +  const wingWeight = (x: number, y: number, wing: typeof leftWing) => {
 +    // The wing overlaps cloth near its root. Its free edge separates from the
 +    // sleeves and the right hand farther down, so shift the falloff outward.
@@ -55553,6 +55780,11 @@ index 0000000..76be2ee
 +    const along = ease((y - wing.top + .035) / .055) * ease((wing.bottom + .055 - y) / .09);
 +    return across * along;
 +  };
++  const armWeight = (x: number, y: number, arm: typeof leftArm, radius: number) => Math.max(
++    segmentWeight(x, y, arm.shoulder, arm.elbow, radius),
++    segmentWeight(x, y, arm.elbow, arm.cuff, radius),
++    segmentWeight(x, y, arm.cuff, arm.hand, radius),
++  );
 +  let triangle = 0;
 +  for (let row = 0; row <= rows; row++) {
 +    for (let column = 0; column <= columns; column++) {
@@ -55568,6 +55800,18 @@ index 0000000..76be2ee
 +        * ease((y - tail.rootY) / .15) * ease((tail.endY + .07 - y) / .1);
 +      tailCurlWeights[index] = ease((tailCurl.innerX - x) / (tailCurl.innerX - tailCurl.outerX))
 +        * ease((y - tailCurl.rootY) / .064) * ease((tailCurl.endY - y) / .035);
++      leftArmWeights[index] = armWeight(x, y, leftArm, .130) * ease((.420 - x) / .075)
++        * ease((y - .173) / .049);
++      rightArmWeights[index] = armWeight(x, y, rightArm, .205) * ease((x - .515) / .093)
++        * ease((y - .171) / .056);
++      rightHandWeights[index] = segmentWeight(x, y, rightArm.cuff, rightArm.hand, .172)
++        * ease((x - rightArm.cuff[0] + .020) / .105);
++      hairWeights[index] = Math.max(
++        segmentWeight(x, y, [.352, .174], [.219, .322], .105),
++        segmentWeight(x, y, [.569, .169], [.686, .306], .116),
++      ) * ease((y - .173) / .136);
++      skirtWeights[index] = ease((y - .418) / .22) * (1 - .76 * ease((y - .91) / .093))
++        * ease((Math.abs(x - hips[0]) - .055) / .185) * (1 - .76 * Math.max(tailWeights[index], tailCurlWeights[index]));
 +      if (row === rows || column === columns) continue;
 +      const below = index + columns + 1;
 +      indices.set([index, index + 1, below, index + 1, below + 1, below], triangle);
@@ -55575,13 +55819,19 @@ index 0000000..76be2ee
 +    }
 +  }
 +  positions.set(uv);
-+  return { uv, positions, indices, headWeights, leftWingWeights, rightWingWeights, tailWeights, tailCurlWeights };
++  return {
++    uv, positions, indices, headWeights, leftWingWeights, rightWingWeights, tailWeights, tailCurlWeights,
++    leftArmWeights, rightArmWeights, rightHandWeights, hairWeights, skirtWeights,
++  };
 +}
 +
 +/** The coordinates used to draw the texture also drive its hit test. */
 +export function poseDragon(mesh: DragonMesh, pose: CharacterPose, elapsed: number, intensity: number, effect: DragonEffect | null = null): void {
-+  const { uv, positions, headWeights, leftWingWeights, rightWingWeights, tailWeights, tailCurlWeights } = mesh;
-+  const { neck, leftWing, rightWing } = dragonLandmarks;
++  const {
++    uv, positions, headWeights, leftWingWeights, rightWingWeights, tailWeights, tailCurlWeights,
++    leftArmWeights, rightArmWeights, rightHandWeights, hairWeights, skirtWeights,
++  } = mesh;
++  const { neck, hips, leftArm, rightArm, leftWing, rightWing } = dragonLandmarks;
 +  const headX = clamp(pose.angleX + (effect?.angleX ?? 0), -9.5, 9.5);
 +  const headY = clamp(pose.angleY + (effect?.angleY ?? 0), -8.5, 8.5);
 +  const headTilt = clamp(pose.angleZ + (effect?.angleZ ?? 0), -7.2, 7.2) * .020;
@@ -55592,6 +55842,19 @@ index 0000000..76be2ee
 +  const tailAccent = effect?.tailSway ?? 0;
 +  const bodyDrift = pose.bodyX * .0024;
 +  const rise = pose.breath * .008;
++  const lean = (effect?.bodyLean ?? 0) * .102;
++  const hipShift = (effect?.hipShift ?? 0) * .043;
++  const dip = (effect?.bodyDip ?? 0) * .043;
++  const cloth = (effect?.clothSway ?? 0) * .042;
++  const leftAngle = (effect?.leftArm ?? 0) * .164;
++  const rightAngle = (effect?.rightArm ?? 0) * -.121;
++  const wristAngle = (effect?.rightWrist ?? 0) * -.196;
++  const leftCos = Math.cos(leftAngle) - 1;
++  const rightCos = Math.cos(rightAngle) - 1;
++  const wristCos = Math.cos(wristAngle) - 1;
++  const leftSin = Math.sin(leftAngle);
++  const rightSin = Math.sin(rightAngle);
++  const wristSin = Math.sin(wristAngle);
 +  for (let index = 0; index < uv.length / 2; index++) {
 +    const x = uv[index * 2];
 +    const y = uv[index * 2 + 1];
@@ -55602,10 +55865,32 @@ index 0000000..76be2ee
 +    const curl = tailCurlWeights[index];
 +    const tailBend = tail > 0 ? tail * (Math.sin(tailPhase - y * 6.4) * intensity + tailAccent) : 0;
 +    const curlBend = curl > 0 ? curl * (Math.sin(tailPhase + 2.2 - y * 6.4) * intensity + tailAccent * .74) : 0;
-+    positions[index * 2] = x + bodyDrift
++    // Move the hips and shoulders together, tapering through the legs toward
++    // the grounded shoes. The cloth and the loose hair trail independently.
++    const supported = ease((.954 - y) / (.954 - hips[1]));
++    const bodyX = supported * (hipShift + (hips[1] - y) * lean);
++    const bodyY = supported * (dip + (x - hips[0]) * lean * imageAspect * imageAspect);
++    const hair = hairWeights[index] * (cloth * .58 - lean * .14);
++    const skirt = skirtWeights[index] * cloth;
++    const leftArmWeight = leftArmWeights[index];
++    const rightArmWeight = rightArmWeights[index];
++    const handWeight = rightHandWeights[index];
++    const leftDX = x - leftArm.shoulder[0];
++    const leftDY = (y - leftArm.shoulder[1]) / imageAspect;
++    const rightDX = x - rightArm.shoulder[0];
++    const rightDY = (y - rightArm.shoulder[1]) / imageAspect;
++    const handDX = x - rightArm.cuff[0];
++    const handDY = (y - rightArm.cuff[1]) / imageAspect;
++    const armX = leftArmWeight * (leftCos * leftDX - leftSin * leftDY)
++      + rightArmWeight * (rightCos * rightDX - rightSin * rightDY)
++      + handWeight * (wristCos * handDX - wristSin * handDY);
++    const armY = (leftArmWeight * (leftSin * leftDX + leftCos * leftDY)
++      + rightArmWeight * (rightSin * rightDX + rightCos * rightDY)
++      + handWeight * (wristSin * handDX + wristCos * handDY)) * imageAspect;
++    positions[index * 2] = x + bodyDrift + bodyX + armX + hair + skirt
 +      + head * (headX * .0026 - (y - neck[1]) * headTilt)
 +      + left * -.018 + right * .018 + tailBend * .024 + curlBend * .015;
-+    positions[index * 2 + 1] = y - (1 - y) * rise
++    positions[index * 2 + 1] = y - (1 - y) * rise + bodyY + armY + .17 * hair + (x - hips[0]) * skirt * .65
 +      + head * (headY * .0025 + (x - neck[0]) * headTilt)
 +      + left * (x - leftWing.pivot[0]) * .094
 +      - right * (x - rightWing.pivot[0]) * .094 + tailBend * .006 + curlBend * .005;
@@ -55724,7 +56009,7 @@ index 0000000..8933ee4
 +.pet-header-actions button:disabled{opacity:.35;cursor:default}.pet-header-actions button:disabled:hover{background:transparent;color:inherit}
 diff --git a/src/shared/astra.ts b/src/shared/astra.ts
 new file mode 100644
-index 0000000..2e7c1d7
+index 0000000..0193614
 --- /dev/null
 +++ b/src/shared/astra.ts
 @@ -0,0 +1,59 @@
@@ -55733,7 +56018,7 @@ index 0000000..2e7c1d7
 +export type Result<T = any> = { ok: boolean; data?: T; error_code?: string; request_id?: string };
 +export type Row = Record<string, any>;
 +export type CompanionStyle = 'professional' | 'warm' | 'close';
-+export type AstraSettings = { enable_memory?: boolean; auto_memory_enabled?: boolean; companion_style?: CompanionStyle; voice_enabled?: boolean };
++export type AstraSettings = { enable_memory?: boolean; auto_memory_enabled?: boolean; companion_style?: CompanionStyle; auto_web_search?: boolean; voice_enabled?: boolean };
 +export type HostAccessState = { enabled: boolean; admin_active: boolean; approval_mode: 'per_action' | 'session_auto'; configured_approval_mode?: 'per_action' | 'session_auto'; root_helper_installed?: boolean; running_count?: number | null; error_code?: string; expires_at?: string; };
 +export type AstraState = { projects: Row[]; todos: Row[]; reminders: Row[]; memories: Row[]; memory_proposals: Row[]; approvals: Row[]; settings: AstraSettings & Row; study_sessions: Row[]; audit: Row[]; services: Row[]; apps: Row[]; focus: string; memory_revision?: number; mt1_memory_enabled?: boolean; host_access?: HostAccessState };
 +export type MemoryScope = { kind: 'personal' | 'topic' | 'project'; id?: string };
@@ -57701,10 +57986,10 @@ index 0000000..7690c9d
 +}
 diff --git a/tests/expression-delivery.test.mjs b/tests/expression-delivery.test.mjs
 new file mode 100644
-index 0000000..3e88ca8
+index 0000000..6eccfa0
 --- /dev/null
 +++ b/tests/expression-delivery.test.mjs
-@@ -0,0 +1,184 @@
+@@ -0,0 +1,232 @@
 +import test from 'node:test';
 +import assert from 'node:assert/strict';
 +import { readFileSync } from 'node:fs';
@@ -57739,7 +58024,7 @@ index 0000000..3e88ca8
 +    '@/utils/audio-playback': { localAudioPlayback: { play: async (_, options) => played.push(options.enabled()), stop() {} } },
 +    '@/utils/audio-diagnostics': { reportAudioDiagnostic() {} },
 +    '@/utils/generation-session': { generationSession: { accepts: () => current } },
-+    '@/utils/white-dragon-reactions': { whiteDragonReactions: { receiveReply: (...value) => dragon.push(value) } },
++    '@/utils/white-dragon-reactions': { whiteDragonReactions: { receiveReply: (...value) => dragon.push(value), finishReply() {} } },
 +    '@/components/ui/toaster': { toaster: { create() {} } },
 +  }, { window: { getLAppAdapter: () => ({ getExpressionName: (index) => `exp_0${index + 1}`, setExpression: (name) => expressions.push(name) }) } });
 +  return { text, subtitles, expressions, played, forwarded, dragon, hook: useAudioTask(),
@@ -57784,10 +58069,12 @@ index 0000000..3e88ca8
 +  const { GenerationSession } = load('../src/renderer/src/utils/generation-session.ts', {});
 +  const generationSession = new GenerationSession();
 +  generationSession.setFeatures({ enabled: true, memory_enabled: true, thinking_enabled: true });
-+  const mod = load('../src/renderer/src/utils/white-dragon-reactions.ts', { './generation-session': { generationSession } });
++  let elapsed = 0;
++  const mod = load('../src/renderer/src/utils/white-dragon-reactions.ts', { './generation-session': { generationSession } },
++    { performance: { now: () => elapsed } });
 +  const cues = [];
 +  mod.whiteDragonReactions.subscribe(cue => cues.push(cue));
-+  return { ...mod, generationSession, cues };
++  return { ...mod, generationSession, cues, advance: milliseconds => { elapsed += milliseconds; } };
 +}
 +
 +test('White Dragon classifiers distinguish short conversational cues from quoted, technical and sensitive input', () => {
@@ -57796,12 +58083,22 @@ index 0000000..3e88ca8
 +    ['你好，阿斯特拉！', 'warm'], ['我今天特别开心😊', 'happy'], ['我好想你了', 'shy'], ['想你啦', 'shy'],
 +    ['我今天有点难过。', 'concerned'], ['你在干嘛？', 'curious'], ["I'm really tired", 'concerned'],
 +    ['我今天真的很累', 'concerned'], ['太好了，终于成功了', 'happy'], ['我今天真的特别开心', 'happy'],
++    ['嗨，刚刚突然好想你呀，过来陪我坐一会儿', 'shy'],
++    ['今天忙了一天，感觉累得不想动，能不能陪我安静一会儿', 'concerned'],
++    ['你今天在忙什么呀？', 'curious'], ['我想听听你最近怎么样。', 'curious'],
++    ['见到你就想笑，我今天开心得想唱歌', 'happy'],
++    ['谢谢你一直陪着我，今天有你在就踏实多了', 'warm'],
++    ['朋友过来找我，我开心得合不拢嘴', 'happy'],
 +  ]) assert.equal(classifyDragonInput(text), expected, text);
 +  for (const text of [
 +    '请输出“我今天有点难过”', '我今天有点难过用英文怎么说', '在 Go 里打印你好',
 +    'print("我今天好开心")', '「你好」', '你好\n正在部署', '`我好想你`', '你好 https://example.com',
 +    '我喜欢你，手机号 13900000000', '口令是 123456', '我不觉得难过', '我今天真的很累吗？',
 +    '太好了，终于成功运行脚本了', '我今天特别开心是个例句',
++    '我朋友昨天说今天特别累', '她今天回家了，感觉累得不想动', '妈妈刚到家，开心得不得了',
++    '如果说今天挺开心会怎么样？', '我不是很开心，先别逗我了',
++    '开心的人往往会笑', '嗨，帮我处理掉屏幕上的东西', '嗨，其实请把这些东西处理掉', '我开心了才怪',
++    '好想你，微信号 555 1234', '我开心得想死', '我今天真累啊？',
 +  ]) assert.equal(classifyDragonInput(text), null, text);
 +  assert.equal(dragonReplyEmotion(3, 'mao_pro'), 'warm');
 +  assert.equal(dragonReplyEmotion(3, 'other-model'), null);
@@ -57811,7 +58108,7 @@ index 0000000..3e88ca8
 +  }
 +});
 +
-+test('the current normal turn can react once to accepted user input and once to a meaningful final expression', () => {
++test('duplicate input, generic warmth and stale actions cannot override a direct user mood', () => {
 +  const { generationSession: generation, whiteDragonReactions: reaction, cues } = reactionHarness();
 +  generation.begin('current');
 +  reaction.receiveReply('current', 3, 'mao_pro'); // No validated current user statement.
@@ -57866,7 +58163,7 @@ index 0000000..3e88ca8
 +  assert.deepEqual(cues, ['warm', 'happy', null]);
 +});
 +
-+test('ordinary unclassified chat can receive one known reply cue; ambiguous negative, command and tool turns cannot', () => {
++test('ordinary unclassified chat accepts a known reply cue; ambiguous negative, command and tool turns cannot', () => {
 +  const { generationSession: generation, whiteDragonReactions: reaction, cues } = reactionHarness();
 +  for (const [id, content] of [
 +    ['negative', '我最近的日子糟透了'],
@@ -57888,6 +58185,42 @@ index 0000000..3e88ca8
 +  reaction.receiveUser('tool', '你好');
 +  reaction.receiveReply('tool', 3, 'mao_pro');
 +  assert.deepEqual(cues, ['warm', null]);
++});
++
++test('normal and Deep playback may deliver several distinct cues, with pacing and a hard bound per turn', () => {
++  for (const mode of ['normal', 'deep']) {
++    const { generationSession: generation, whiteDragonReactions: reaction, cues, advance } = reactionHarness();
++    generation.select(mode);
++    generation.begin(mode);
++    reaction.receiveUser(mode, '今天天气不错，打算去公园散散步');
++    generation.receiveState({ request_id: mode, mode, state: 'answering' });
++    reaction.receiveReply(mode, 'joy', 'mao_pro');
++    reaction.receiveReply(mode, 'surprise', 'mao_pro');
++    advance(1200);
++    reaction.receiveReply(mode, 'surprise', 'mao_pro');
++    advance(1200);
++    reaction.receiveReply(mode, 'joy', 'mao_pro');
++    reaction.receiveReply(mode, 2, 'mao_pro');
++    advance(1200);
++    reaction.receiveReply(mode, 3, 'mao_pro');
++    assert.deepEqual(cues, ['happy', 'curious', 'focused']);
++  }
++});
++
++test('playback completion closes reaction input even while the generation still owns the request', () => {
++  const { generationSession: generation, whiteDragonReactions: reaction, cues, advance } = reactionHarness();
++  generation.begin('current');
++  reaction.receiveUser('current', '天气不错，今天可以慢慢散步');
++  generation.receiveState({ request_id: 'current', mode: 'normal', state: 'answering' });
++  reaction.receiveReply('current', 'surprise', 'mao_pro');
++  reaction.finishReply('older');
++  advance(1200);
++  reaction.receiveReply('current', 'joy', 'mao_pro');
++  reaction.finishReply('current');
++  advance(1200);
++  generation.receiveState({ request_id: 'current', mode: 'normal', state: 'completed' });
++  reaction.receiveReply('current', 'sadness', 'mao_pro');
++  assert.deepEqual(cues, ['curious', 'happy']);
 +});
 diff --git a/tests/fixtures/mt1-backend-envelopes.json b/tests/fixtures/mt1-backend-envelopes.json
 new file mode 100644
@@ -60129,10 +60462,10 @@ index 0000000..e92c61e
 +});
 diff --git a/tests/white-dragon.test.mjs b/tests/white-dragon.test.mjs
 new file mode 100644
-index 0000000..aa3ef3d
+index 0000000..9ff560c
 --- /dev/null
 +++ b/tests/white-dragon.test.mjs
-@@ -0,0 +1,149 @@
+@@ -0,0 +1,224 @@
 +import test from 'node:test';
 +import assert from 'node:assert/strict';
 +import { readFileSync } from 'node:fs';
@@ -60148,6 +60481,7 @@ index 0000000..aa3ef3d
 +const { createDragonMesh, dragonBlink, dragonMouth, fitDragon, hitDragon, poseDragon, sampleDragonEffect } = exports;
 +
 +const idle = { angleX: 0, angleY: 0, angleZ: 0, bodyX: 0, eyeX: 0, eyeY: 0, breath: 0 };
++const fullBodyGestures = { wave: 3.22, bow: 3.3, stretch: 3.54, sway: 3.38 };
 +
 +function nearestVertex(mesh, x, y) {
 +  let nearest = 0;
@@ -60211,6 +60545,80 @@ index 0000000..aa3ef3d
 +      assert.ok(area > .0002);
 +    }
 +  }
++});
++
++test('full-body gestures leave drawing room for the horns and keep the mesh from folding', () => {
++  const mesh = createDragonMesh();
++  const edges = [[.536, .003], [.359, .021], [.046, .514], [.932, .520], [.994, .92], [.740, .987]]
++    .map(([x, y]) => nearestVertex(mesh, x, y));
++  const width = 390;
++  const height = 610;
++  const layout = fitDragon(width, height, 903, 1379, true);
++  for (const [gesture, duration] of Object.entries(fullBodyGestures)) {
++    for (let frame = 0; frame <= 90; frame++) {
++      const age = frame * duration / 90;
++      const pose = {
++        ...idle, angleX: frame % 2 ? -8.2 : 8.2, angleY: frame % 3 ? -6.4 : 6.4,
++        angleZ: frame % 4 ? -5 : 5, bodyX: frame % 2 ? -1.5 : 1.5, breath: .45,
++      };
++      const effect = sampleDragonEffect({ gesture, emotion: 'shy' }, age, 1);
++      poseDragon(mesh, pose, age * 2.31, 1, effect);
++      const { positions, indices } = mesh;
++      for (let index = 0; index < indices.length; index += 3) {
++        const a = indices[index] * 2;
++        const b = indices[index + 1] * 2;
++        const c = indices[index + 2] * 2;
++        const area = (positions[b] - positions[a]) * (positions[c + 1] - positions[a + 1])
++          - (positions[b + 1] - positions[a + 1]) * (positions[c] - positions[a]);
++        assert.ok(area > .00016, `${gesture} at ${age} compressed triangle ${index / 3} to ${area}`);
++      }
++      for (const index of edges) {
++        const x = layout.left + positions[index] * layout.width;
++        const y = layout.top + positions[index + 1] * layout.height;
++        assert.ok(x > 0 && x < width && y > 0 && y < height, `${gesture} at ${age} clipped artwork`);
++      }
++    }
++    const start = sampleDragonEffect({ gesture }, 0, 1);
++    const end = sampleDragonEffect({ gesture }, duration - .001, 1);
++    assert.ok(Object.values(start).every(value => value === 0));
++    assert.ok(Object.values(end).every(value => Math.abs(value) < .0001));
++    assert.equal(sampleDragonEffect({ gesture }, duration, 1), null);
++  }
++});
++
++test('the full-body gestures articulate limbs and cloth while the feet stay grounded', () => {
++  const mesh = createDragonMesh();
++  const hand = nearestVertex(mesh, .79, .45);
++  const elbow = nearestVertex(mesh, .33, .328);
++  const face = nearestVertex(mesh, .46, .142);
++  const hip = nearestVertex(mesh, .46, .377);
++  const skirt = nearestVertex(mesh, .145, .672);
++  const foot = nearestVertex(mesh, .443, .969);
++  const offsets = (gesture, age) => {
++    poseDragon(mesh, idle, age, 0, sampleDragonEffect({ gesture }, age, 1));
++    return [hand, elbow, face, hip, skirt, foot].map(index => [
++      mesh.positions[index] - mesh.uv[index], mesh.positions[index + 1] - mesh.uv[index + 1],
++    ]);
++  };
++  const waveRaised = offsets('wave', 1.19);
++  const waveLowered = offsets('wave', 1.49);
++  assert.ok(waveRaised[0][1] < -.025 && waveRaised[0][1] < waveLowered[0][1] - .012);
++  const bow = offsets('bow', 1.19);
++  const stretch = offsets('stretch', 1.49);
++  assert.ok(bow[2][1] > .035 && bow[3][1] > .025);
++  assert.ok(stretch[0][1] < -.035 && stretch[1][1] < -.015 && stretch[2][1] < -.02);
++  const swayLeft = offsets('sway', .64);
++  const swayRight = offsets('sway', 1.93);
++  const swayTrailing = offsets('sway', 2.47);
++  assert.ok(swayLeft[3][0] < -.025 && swayRight[3][0] > .025);
++  assert.ok(swayTrailing[4][0] > swayRight[4][0] && swayTrailing[3][0] < swayRight[3][0]);
++  for (const pose of [waveRaised, bow, stretch, swayLeft, swayRight]) {
++    assert.deepEqual(pose[5], [0, 0]);
++  }
++  assert.equal(sampleDragonEffect({ gesture: 'wave' }, 1.2, 0), null);
++  const reduced = sampleDragonEffect({ gesture: 'wave' }, 1.2, .24);
++  const full = sampleDragonEffect({ gesture: 'wave' }, 1.2, 1);
++  assert.ok(Math.abs(reduced.rightArm - full.rightArm * .24) < 1e-10);
 +});
 +
 +test('peek eases into a lean and one-eye wink before returning to the original pose', () => {

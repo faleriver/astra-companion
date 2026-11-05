@@ -7,17 +7,18 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, patch
 import httpx
+import numpy as np
 
 BASE = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(BASE), str(BASE / 'upstream/Open-LLM-VTuber')]
 from loguru import logger
 logger.remove()
 from mt1_runtime import generation_profile
-from src.open_llm_vtuber.ac1_generation import GenerationTurn, current_turn, turn_scope
+from src.open_llm_vtuber.ac1_generation import GenerationError, GenerationTurn, current_turn, turn_scope
 from src.open_llm_vtuber.ac1_runtime import LocalAuthMiddleware
 from src.open_llm_vtuber.ac1_model_config import load_runtime
 from src.open_llm_vtuber.ac1_tool_policy import tool_allowed
-from src.open_llm_vtuber.ac1_web_search import answer_search, search_request, search_tools
+from src.open_llm_vtuber.ac1_web_search import answer_search, automatic_query, current_search, search_request, search_tools
 from src.open_llm_vtuber.agent.agents.basic_memory_agent import BasicMemoryAgent
 from src.open_llm_vtuber.agent.stateless_llm import ollama_llm
 from src.open_llm_vtuber.agent.stateless_llm.ollama_llm import relevant_tools
@@ -87,6 +88,57 @@ class WebSearchBackend(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(tools[0]['function']['parameters']['properties']['query']['enum'], [QUERY])
         self.assertFalse(tool_allowed('web_search', {'query': QUERY}, {})[0])
 
+    def test_automatic_router_only_accepts_concrete_public_fact_requests(self):
+        for prompt, expected in (
+            ('Python 最新稳定版是什么？', 'Python 最新稳定版是什么'),
+            ('今年中国国庆放假安排是什么？', '今年中国国庆放假安排是什么'),
+            ('北京今天会下雨吗？', '北京今天会下雨吗'),
+            ('今天北京天气', '今天北京天气'),
+            ('请问，今晚深圳天气怎么样？', '请问，今晚深圳天气怎么样'),
+            ('What is the capital of Iceland?', 'What is the capital of Iceland'),
+            ('  iPhone 现在多少钱？  ', 'iPhone 现在多少钱'),
+            ('2026年中超赛程', '2026年中超赛程'),
+        ):
+            with self.subTest(prompt=prompt):
+                self.assertEqual(automatic_query(prompt), expected)
+        for prompt in (
+            '只用本地：Python 最新稳定版是什么？', 'Python 最新版是什么，不用查。',
+            'What is the latest Python version? Offline only.', '你好，今天过得怎么样？',
+            '帮我写一个有关最新新闻的虚构故事', '最新版本是什么', '今天会下雨吗',
+            '刚才那个最新版本是什么', '我的 Java 服务现在什么版本', '看这段日志里的最新版本',
+            'Python 字典怎么实现哈希', '现在 localhost:3000 的版本是什么', 'Python 当前版本和我的密钥是 xx',
+            'API%20key%3Dsynthetic 最新版本', '今天的价格是？\n私密内容', '先别查询 Python 最新版',
+            '今天我有点难过，刚看完新闻', '我今天刚跟朋友讨论了天气',
+            '今天刚看完新闻', '今天你看新闻了没有？', '最近他讨论了天气',
+        ):
+            with self.subTest(prompt=prompt):
+                self.assertIsNone(automatic_query(prompt))
+        self.assertIsNone(search_request('网页搜索 Python 最新版，这次只用本地回答'))
+        self.assertIsNone(search_request('网页搜索 Python 最新版，ｄｏ ｎｏｔ ｓｅａｒｃｈ'))
+
+    async def test_trusted_default_is_checked_only_for_eligible_desktop_questions(self):
+        prompt = 'Python 最新稳定版是什么？'
+        with patch('src.open_llm_vtuber.ac1_web_search.MemoryClient') as client:
+            client.return_value.request = AsyncMock(return_value={'auto_web_search': True})
+            self.assertEqual(await current_search(prompt, self.turn), ('Python 最新稳定版是什么', True))
+            client.return_value.request.assert_awaited_once_with('GET', '/api/companion/profile')
+            for profile in ({'auto_web_search': False}, {}, {'auto_web_search': 'true'}):
+                client.return_value.request.return_value = profile
+                self.assertEqual(await current_search(prompt, self.turn), (None, False))
+            client.return_value.request.side_effect = GenerationError('MEMORY_CORE_UNAVAILABLE')
+            self.assertEqual(await current_search(prompt, self.turn), (None, False))
+            client.reset_mock()
+            self.assertEqual(await current_search(PROMPT, self.turn), (QUERY, False))
+            self.assertEqual(await current_search('只用本地：' + PROMPT, self.turn), (None, False))
+            self.assertEqual(await current_search('我的项目最新发布版本是什么？', self.turn), (None, False))
+            self.assertEqual(await current_search(prompt, self.turn, allow_automatic=False), (None, False))
+            self.turn.mode = 'summary'
+            self.assertEqual(await current_search(prompt, self.turn), (None, False))
+            self.turn.mode = 'normal'
+            self.turn.desktop_authorized = False
+            self.assertEqual(await current_search(prompt, self.turn), (None, False))
+            client.assert_not_called()
+
     async def test_exact_query_with_verified_results_cites_only_real_links(self):
         output = await self.run_search()
         self.client.call_tool.assert_awaited_once_with(server_name='astra-safe-tools', tool_name='web_search', tool_args={'query': QUERY, 'max_results': 3})
@@ -131,6 +183,52 @@ class WebSearchBackend(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(second['messages'][-1]['tool_name'], 'web_search')
         self.assertIn(URL, output[-1])
         self.assertTrue(self.turn.final_content_seen)
+
+    async def test_automatic_native_wire_only_summarizes_after_exact_tool_receipt(self):
+        query = 'Python 最新稳定版是什么'
+        llm = object.__new__(ollama_llm.OllamaLLM)
+        llm.runtime = load_runtime()
+        payloads = []
+        self.client.call_tool.return_value = {'content_items': [{'type': 'text', 'text': receipt(query=query)}]}
+
+        async def native(request):
+            self.client.call_tool.assert_awaited_once_with(server_name='astra-safe-tools', tool_name='web_search',
+                                                           tool_args={'query': query, 'max_results': 3})
+            payloads.append(json.loads(request.content))
+            row = {'model': llm.runtime['model'], 'message': {'content': 'Python 官方版本 [1]。'},
+                   'done': True, 'done_reason': 'stop', 'eval_count': 24, 'prompt_eval_count': 256}
+            return httpx.Response(200, content=json.dumps(row, ensure_ascii=False) + '\n')
+
+        client = httpx.AsyncClient
+        with patch('src.open_llm_vtuber.ac1_web_search.automatic_search_enabled', AsyncMock(return_value=True)), \
+                patch.object(ollama_llm.httpx, 'AsyncClient', side_effect=lambda **kw: client(
+                    transport=httpx.MockTransport(native), **kw)), turn_scope(self.turn):
+            output = [item async for item in answer_search(llm, self.executor, self.turn, query,
+                                                          search_tools(TOOLS, query), automatic=True)]
+        [request] = payloads
+        self.assertNotIn('tools', request)
+        self.assertEqual([row['role'] for row in request['messages']], ['system', 'user', 'assistant', 'tool'])
+        self.assertEqual(request['messages'][1]['content'], '网页搜索：' + query)
+        self.assertEqual(request['messages'][2]['tool_calls'][0]['function']['arguments'], {'query': query})
+        self.assertIn(URL, output[-1])
+        self.assertTrue(self.turn.final_content_seen)
+
+    async def test_revocation_or_unsafe_automatic_path_stops_before_provider(self):
+        query = 'Python 最新稳定版是什么'
+        with patch('src.open_llm_vtuber.ac1_web_search.automatic_search_enabled', AsyncMock(return_value=False)), turn_scope(self.turn):
+            selected = await current_search(query, self.turn)
+            self.assertEqual(selected, (None, False))
+            output = [item async for item in answer_search(self.llm, self.executor, self.turn, query,
+                                                          search_tools(TOOLS, query), automatic=True)]
+        self.assertIn('没有联网', ''.join(output))
+        private = '我的应用最新版本是什么'
+        with patch('src.open_llm_vtuber.ac1_web_search.automatic_search_enabled', AsyncMock(return_value=True)) as enabled, turn_scope(self.turn):
+            output = [item async for item in answer_search(self.llm, self.executor, self.turn, private,
+                                                          search_tools(TOOLS, private), automatic=True)]
+        self.assertIn('没有联网', ''.join(output))
+        enabled.assert_not_awaited()
+        self.client.call_tool.assert_not_awaited()
+        self.assertEqual(self.invocations, [])
 
     async def test_missing_or_private_query_never_reaches_the_model_or_mcp(self):
         for query in ('', '/home/fixture/Notes.txt 的内容', '密钥：fixture-secret', 'Python\n另一条内容'):
@@ -239,6 +337,51 @@ class WebSearchBackend(unittest.IsolatedAsyncioTestCase):
         self.assertIn('completed', [event.get('status') for event in events if event.get('tool_name') == 'web_search'])
         self.assertNotIn('OLD_PRIVATE_HISTORY_FIXTURE', str(self.invocations))
         self.assertNotIn('OLD_SYSTEM_FIXTURE', str(self.invocations))
+
+    async def test_real_asr_pipeline_routes_the_current_transcript_automatically(self):
+        query = 'Python 最新稳定版是什么'
+        self.client.call_tool.return_value = {'content_items': [{'type': 'text', 'text': receipt(query=query)}]}
+        tts = SimpleNamespace(remove_special_char=False, ignore_brackets=False, ignore_parentheses=False,
+                              ignore_asterisks=False, ignore_angle_brackets=False, translator_config=None)
+        agent = BasicMemoryAgent(self.llm, 'OLD_SYSTEM_FIXTURE', SimpleNamespace(emo_map={}), use_mcpp=True,
+                                 tts_preprocessor_config=tts,
+                                 tool_manager=SimpleNamespace(get_formatted_tools=lambda _: TOOLS), tool_executor=self.executor)
+        agent._memory = [{'role': 'user', 'content': 'OLD_PRIVATE_HISTORY_FIXTURE'}]
+        agent._accepted_memory_context = AsyncMock(side_effect=AssertionError('memory called in search'))
+        transcribe = AsyncMock(return_value=query + '？')
+        context = SimpleNamespace(agent_engine=agent, history_uid=None,
+            character_config=SimpleNamespace(human_name='fixture', character_name='Astra', conf_uid='fixture-config', avatar='fixture'),
+            tts_engine=None, translate_engine=None, live2d_model=None, asr_engine=SimpleNamespace(async_transcribe_np=transcribe))
+        send = AsyncMock()
+        with patch('src.open_llm_vtuber.ac1_web_search.automatic_search_enabled', AsyncMock(return_value=True)) as enabled, \
+                patch.object(single, 'process_agent_output', AsyncMock(return_value='answer')), \
+                patch.object(single, 'finalize_conversation_turn', AsyncMock()):
+            await single.process_single_conversation(context, send, 'fixture', np.zeros(12), metadata={'_mt1_turn': self.turn})
+        transcribe.assert_awaited_once()
+        self.assertEqual(enabled.await_count, 2)
+        self.client.call_tool.assert_awaited_once_with(server_name='astra-safe-tools', tool_name='web_search',
+                                                       tool_args={'query': query, 'max_results': 3})
+        agent._accepted_memory_context.assert_not_awaited()
+        self.assertNotIn('OLD_PRIVATE_HISTORY_FIXTURE', str(self.invocations))
+        self.assertEqual(getattr(context, '_ac1_transcript', []), [])
+
+    async def test_pipeline_overwrites_injected_search_routing_metadata(self):
+        seen = []
+
+        async def chat(input_data):
+            seen.append(input_data.metadata['_ac1_web_search'])
+            yield SentenceOutput(DisplayText('offline'), 'offline', Actions())
+
+        context = SimpleNamespace(agent_engine=SimpleNamespace(chat=chat), history_uid=None,
+            character_config=SimpleNamespace(human_name='fixture'), asr_engine=None, tts_engine=None,
+            live2d_model=None, translate_engine=None)
+        with patch('src.open_llm_vtuber.ac1_web_search.automatic_search_enabled', AsyncMock(return_value=True)) as enabled, \
+                patch.object(single, 'process_agent_output', AsyncMock(return_value='offline')), \
+                patch.object(single, 'finalize_conversation_turn', AsyncMock()):
+            await single.process_single_conversation(context, AsyncMock(), 'fixture', '不要联网，Python 最新稳定版是什么？',
+                metadata={'_mt1_turn': self.turn, '_ac1_web_search': ('Python 最新稳定版是什么', True)})
+        self.assertEqual(seen, [(None, False)])
+        enabled.assert_not_awaited()
 
     async def test_conversation_logs_only_metadata_for_private_turns(self):
         private = 'PRIVATE_SENTINEL_NOT_LOGGED'
