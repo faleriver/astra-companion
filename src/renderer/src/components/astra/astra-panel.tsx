@@ -206,7 +206,7 @@ export default function AstraPanel(): JSX.Element | null {
               })}
             </div>
             <small>{companionStyles.find(({ value }) => value === state.settings.companion_style)?.description
-              || '连接后读取陪伴风格。'} 亲密陪伴允许亲昵称呼和非露骨的成人暧昧。</small>
+              || '连接后读取陪伴风格。'} 你主动提出时，亲密陪伴可以进行成年人自愿的露骨角色互动。</small>
           </section>
           <CharacterMotionSettings />
           <CharacterAppearanceSettings />
