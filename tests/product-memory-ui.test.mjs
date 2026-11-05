@@ -141,6 +141,7 @@ test("draft normalization preserves explicit scope, replacement-independent fiel
 
 function renderPanel({
   enabled = false,
+  autoEnabled = false,
   feature = true,
   saved = [],
   pending = [],
@@ -189,7 +190,7 @@ function renderPanel({
     { window: { astra: api } },
   ).default;
   const state = {
-    settings: { enable_memory: enabled },
+    settings: { enable_memory: enabled, auto_memory_enabled: autoEnabled },
     mt1_memory_enabled: feature,
     memories: saved,
     memory_proposals: pending,
@@ -219,6 +220,17 @@ test("disabled memory renders manageable saved records without auto-enabling con
   assert.match(html, /开启后才能新增或使用记忆/);
   assert.match(html, /role="switch"[^>]*aria-label="使用长期记忆"/);
   assert.doesNotMatch(html, /role="switch"[^>]*checked/);
+});
+
+test("automatic memory shows committed consent and remains paused when long-term memory is off", () => {
+  const auto = { ...row, source_kind: "auto_user_statement" };
+  const disabled = renderPanel({ autoEnabled: true });
+  const enabled = renderPanel({ enabled: true, autoEnabled: true, saved: [auto] });
+  assert.match(disabled.html, /aria-label="从聊天中自动记住偏好"[^>]*disabled/);
+  assert.match(disabled.html, /自动保存已暂停/);
+  assert.match(enabled.html, /aria-label="从聊天中自动记住偏好"[^>]*checked/);
+  assert.match(enabled.html, /从你的聊天中自动提取/);
+  assert.equal(disabled.calls.length + enabled.calls.length, 0);
 });
 
 test("pending candidate remains explicitly unsaved with a separate confirmation and raw metadata folded into details", () => {
@@ -259,7 +271,7 @@ test("untrusted text stays escaped, summary provenance stays unverified and feat
   assert.doesNotMatch(html, /<img src=x/);
   assert.match(html, /内容仍需核实/);
   assert.match(html, /role="switch"[^>]*checked/);
-  assert.doesNotMatch(html, /role="switch"[^>]*disabled/);
+  assert.doesNotMatch(html, /aria-label="使用长期记忆"[^>]*disabled/);
 });
 
 test("chat-level proposal pause blocks only chat-sourced creation and does not revoke global consent or manual library controls", () => {
@@ -279,4 +291,92 @@ test("chat-level proposal pause blocks only chat-sourced creation and does not r
   assert.match(html, /role="switch"[^>]*checked/);
   assert.match(html, /更正/);
   assert.match(html, /导出记忆/);
+});
+
+const receipt = {
+  session_id: "current_chat", request_id: "current_turn", memory_id: row.id,
+  version: 1, saved_memory_revision: 6,
+};
+const committed = {
+  ...row, version: 1, status: "accepted", source_kind: "auto_user_statement",
+  source_ref: { kind: "auto_user_statement", session_id: receipt.session_id, request_id: receipt.request_id },
+};
+const { GenerationSession } = load("../src/renderer/src/utils/generation-session.ts");
+
+function notices() {
+  const generationSession = new GenerationSession();
+  generationSession.begin(receipt.request_id);
+  const session = { confirmed: true, pending: false, blocked: false, session_id: receipt.session_id };
+  const toasts = [];
+  const deletes = [];
+  const context = { data: { memory_revision: 6, memories: [committed] }, reads: 0 };
+  const api = {
+    async state() { context.reads++; return { ok: true, data: await context.data }; },
+    async deleteMemory(params) {
+      deletes.push(copy(params));
+      return { ok: true, data: { id: params.memory_id, deleted: true } };
+    },
+  };
+  const notification = load("../src/renderer/src/utils/auto-memory-notification.ts", {
+    "@/components/ui/toaster": { toaster: {
+      create: (toast) => toasts.push(toast),
+      getVisibleToasts: () => toasts,
+      dismiss: (id) => toasts.splice(toasts.findIndex((toast) => toast.id === id), 1),
+    } },
+    "./generation-session": { generationSession },
+    "./history-navigation": { historyNavigation: { getSnapshot: () => ({ blocked: false }) } },
+    "./session-memory": { sessionMemoryControls: { getSnapshot: () => session } },
+  }, { window: { astra: api } });
+  return { ...notification, context, deletes, generationSession, session, toasts };
+}
+
+test("automatic save notice comes from the matching persisted row, deduplicates and undoes that exact version", async () => {
+  const n = notices();
+  await n.notifyAutoMemorySaved({ ...receipt, content: "forged chat content" });
+  await n.notifyAutoMemorySaved(receipt);
+  assert.equal(n.toasts.length, 1);
+  assert.equal(n.toasts[0].description, committed.content);
+  assert.equal(n.generationSession.getSnapshot().active.invalidated, false);
+  assert.equal(n.generationSession.getSnapshot().memory_revision, null);
+  await n.toasts[0].action.onClick();
+  assert.deepEqual(n.deletes, [{ memory_id: receipt.memory_id, expected_version: 1 }]);
+  assert.equal(n.toasts.at(-1).title, "已撤销这条记忆");
+});
+
+test("wrong session, unknown or revoked request, stale Core state and forged source cannot produce a saved notice", async () => {
+  const n = notices();
+  await n.notifyAutoMemorySaved({ ...receipt, session_id: "other_chat" });
+  await n.notifyAutoMemorySaved({ ...receipt, request_id: "unknown_turn" });
+  assert.equal(n.context.reads, 0);
+  n.context.data = { memory_revision: 5, memories: [committed] };
+  await n.notifyAutoMemorySaved(receipt);
+  n.context.data = {
+    memory_revision: 6,
+    memories: [{ ...committed, source_ref: { ...committed.source_ref, request_id: "another_turn" } }],
+  };
+  await n.notifyAutoMemorySaved(receipt);
+  n.context.data = { memory_revision: 6, memories: [committed] };
+  n.generationSession.stopRequested();
+  await n.notifyAutoMemorySaved(receipt);
+  assert.equal(n.context.reads, 2);
+  assert.equal(n.toasts.length, 0);
+});
+
+test("session change during receipt verification and a corrected record during undo are both rejected", async () => {
+  const old = notices();
+  let complete;
+  old.context.data = new Promise((resolve) => { complete = resolve; });
+  const pending = old.notifyAutoMemorySaved(receipt);
+  old.dismissAutoMemoryNotices();
+  old.session.session_id = "next_chat";
+  complete({ memory_revision: 6, memories: [committed] });
+  await pending;
+  assert.equal(old.toasts.length, 0);
+
+  const current = notices();
+  await current.notifyAutoMemorySaved(receipt);
+  current.context.data = { memory_revision: 7, memories: [{ ...committed, version: 2 }] };
+  await current.toasts[0].action.onClick();
+  assert.equal(current.deletes.length, 0);
+  assert.match(current.toasts.at(-1).title, /已变化/);
 });

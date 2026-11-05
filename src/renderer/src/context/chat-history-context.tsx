@@ -123,7 +123,8 @@ export function ChatHistoryProvider({ children }: { children: React.ReactNode })
 
     setMessages((prevMessages) => {
       const existingMessageIndex = prevMessages.findIndex(
-        (msg) => msg.type === 'tool_call_status' && msg.tool_id === toolMessageData.tool_id!,
+        (msg) => msg.type === 'tool_call_status' && msg.tool_id === toolMessageData.tool_id
+          && msg.request_id === toolMessageData.request_id && msg.tool_name === toolMessageData.tool_name,
       );
 
       if (existingMessageIndex !== -1) {
@@ -134,19 +135,21 @@ export function ChatHistoryProvider({ children }: { children: React.ReactNode })
           ...existingMsg,
           status: toolMessageData.status, // Update status
           name: toolMessageData.name || existingMsg.name,
-          content: toolMessageData.content || existingMsg.content, // Update content (result/error or keep input)
+          content: toolMessageData.tool_name === 'web_search'
+            ? toolMessageData.content || '' : toolMessageData.content || existingMsg.content,
           timestamp: toolMessageData.timestamp!, // Update timestamp
         };
         return updatedMessages;
       } else {
         // Append new tool call message
         const newToolMessage: Message = {
-          id: toolMessageData.tool_id!, // Use tool_id as the main ID for uniqueness
+          id: [toolMessageData.request_id, toolMessageData.tool_id].filter(Boolean).join(':'),
           role: 'ai',
           type: 'tool_call_status',
           name: toolMessageData.name || '',
           tool_id: toolMessageData.tool_id,
           tool_name: toolMessageData.tool_name,
+          request_id: toolMessageData.request_id,
           status: toolMessageData.status,
           content: toolMessageData.content || '', // Initial content (input)
           timestamp: toolMessageData.timestamp!,

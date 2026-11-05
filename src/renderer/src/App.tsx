@@ -2,7 +2,7 @@
 // import { StrictMode } from 'react';
 import { Box, ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import { useState, useEffect, useRef, useSyncExternalStore, type CSSProperties } from "react";
-import { FiStar, FiPlus, FiSettings, FiMaximize2, FiX, FiMessageCircle, FiMic, FiSquare, FiMoreHorizontal, FiSidebar, FiSearch, FiBookOpen, FiCheckSquare, FiShield, FiHelpCircle, FiCommand, FiMinimize2, FiSmile, FiUser } from "react-icons/fi";
+import { FiStar, FiPlus, FiSettings, FiMaximize2, FiX, FiMessageCircle, FiMic, FiSquare, FiMoreHorizontal, FiSidebar, FiSearch, FiBookOpen, FiCheckSquare, FiShield, FiHelpCircle, FiCommand, FiMinimize2, FiSmile, FiUser, FiGlobe } from "react-icons/fi";
 // import Canvas from './components/canvas/canvas'; // Likely unused now
 import Footer from "./components/footer/footer";
 import { AiStateProvider, useAiState } from "./context/ai-state-context";
@@ -109,6 +109,7 @@ function AppContent(): JSX.Element {
   const commands:AppCommand[]=[
     {id:'new',label:'开始新对话',detail:'已保存的记忆由当前设置控制',shortcut:'Ctrl N',run:newChat},
     {id:'search',label:'搜索对话',detail:'查找当前服务运行期间的会话摘要',run:openHistory},
+    {id:'web-search',label:'网页搜索',detail:isElectron?'将提交的搜索词发送给 DuckDuckGo':'仅 Astra 桌面版可用',run:()=>openAssistant('搜索')},
     {id:'memory',label:'记忆与偏好',detail:'查看、采纳或更正记忆',run:()=>openAssistant('记忆')},
     {id:'tasks',label:'待办与提醒',detail:'安排计划与本机提醒',run:()=>openAssistant('待办')},
     {id:'permissions',label:'权限与访问',detail:'查看授权、管理员会话和逐次确认',run:()=>openAssistant('权限')},
@@ -133,6 +134,7 @@ function AppContent(): JSX.Element {
       <div className="workspace-history-content" hidden={!sidebarExpanded&&!isPet}><ConversationSidebar onNavigate={()=>{setHistoryOpen(false);if(!isPet&&narrow)setSidebarExpanded(false);focusComposer();}}/></div>
       {!sidebarExpanded&&!isPet&&<button className="sidebar-expand-control" aria-label="展开对话列表" title="展开对话列表" onClick={()=>setSidebarExpanded(true)}><FiSearch/></button>}
       <nav className="workspace-navigation" aria-label="应用功能">
+        <button aria-label={isElectron?'网页搜索':'网页搜索 · 仅桌面版'} title={isElectron?'网页搜索':'网页搜索仅在 Astra 桌面版可用'} onClick={()=>openAssistant('搜索')}><FiGlobe/><span>网页搜索</span></button>
         <button disabled={!isElectron} aria-label="记忆与偏好" title={isElectron?'记忆与偏好':'请在桌面版管理记忆'} onClick={()=>openAssistant('记忆')}><FiBookOpen/><span>记忆与偏好</span></button>
         <button disabled={!isElectron} aria-label="待办与提醒" title={isElectron?'待办与提醒':'请在桌面版管理待办'} onClick={()=>openAssistant('待办')}><FiCheckSquare/><span>待办与提醒</span></button>
         <button disabled={!isElectron} aria-label="权限与访问" title={isElectron?'权限与访问':'请在桌面版管理权限'} onClick={()=>openAssistant('权限')}><FiShield/><span>权限与访问</span>{companion.pendingCount>0&&<span className="workspace-count">{companion.pendingCount}</span>}</button>
@@ -152,7 +154,7 @@ function AppContent(): JSX.Element {
           {isPet&&<button onClick={()=>setChatOpen(false)} title="收起聊天面板" aria-label="收起聊天面板"><FiX/></button>}
         </div>
       </header>
-      <div className="pet-chat-connection"><ConnectionStatus compact/><small>{companion.pendingCount>0?`${companion.pendingCount} 项操作等待你确认`:'聊天与语音在本机运行'}</small></div>
+      <div className="pet-chat-connection"><ConnectionStatus compact/><small>{companion.pendingCount>0?`${companion.pendingCount} 项操作等待你确认`:isElectron?'本地模型与语音 · 网页搜索需联网':'本地模型与语音 · 网页搜索仅桌面版'}</small></div>
       <div className="chat-history-region"><div className="pet-chat-history"><ChatHistoryPanel/></div><div className="chat-footer-space"/></div>
     </section>
     <div className={isPet?'astra-footer pet-footer':'astra-footer workspace-footer'} style={{display:isPet&&!chatOpen?'none':undefined}}><Footer/></div>

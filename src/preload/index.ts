@@ -1,6 +1,9 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { AstraAPI, LegacyAPI } from '../shared/astra';
 const call = (channel: string, params?: unknown) => ipcRenderer.invoke(`astra:${channel}`, params);
+const userCall = (channel: string, params: unknown) => navigator.userActivation?.isActive
+  ? call(channel, params)
+  : Promise.resolve({ ok: false, error_code: 'USER_ACTIVATION_REQUIRED' });
 const subscribe = (channel: string, callback: (...args: any[]) => void) => {
   const listener = (_event: Electron.IpcRendererEvent, ...args: any[]) => callback(...args);
   ipcRenderer.on(`astra:${channel}`, listener);
@@ -8,6 +11,8 @@ const subscribe = (channel: string, callback: (...args: any[]) => void) => {
 };
 const astra: AstraAPI = {
   state: () => call('state'), backendStatus: () => call('backend-status'), systemSnapshot: () => call('system'),
+  webSearch: (params) => userCall('web-search', params),
+  openWebSource: (url) => userCall('open-web-source', url),
   grantProject: () => call('project-grant'), revokeProject: (root_id) => call('project-revoke', { root_id }), updateSettings: (p) => call('settings', p),
   hostAdminStart: () => call('host-admin-start'), hostAdminStop: () => call('host-admin-stop'), hostCancelCommands: () => call('host-cancel'),
   createTodo: (p) => call('todo-create', p), updateTodo: (p) => call('todo-update', p), completeTodo: (todo_id) => call('todo-complete', { todo_id }), deleteTodo: (todo_id) => call('todo-delete', { todo_id }),

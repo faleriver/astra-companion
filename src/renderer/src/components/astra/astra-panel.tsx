@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FiArrowLeft, FiX, FiSliders, FiUser, FiBookOpen, FiShield, FiCheckSquare, FiBook, FiClock, FiRefreshCw, FiCheckCircle } from 'react-icons/fi';
-import type { AstraState, Result, Row } from '../../../../shared/astra';
+import { FiArrowLeft, FiX, FiSliders, FiUser, FiBookOpen, FiShield, FiCheckSquare, FiBook, FiClock, FiRefreshCw, FiCheckCircle, FiGlobe } from 'react-icons/fi';
+import type { AstraState, CompanionStyle, Result, Row } from '../../../../shared/astra';
 import { useVAD } from '@/context/vad-context';
 import { useMode } from '@/context/mode-context';
 import { wsService } from '@/services/websocket-service';
@@ -15,12 +15,18 @@ import ApprovalPanel from './approval-panel';
 import { companionStatus } from '@/utils/companion-status';
 import CharacterMotionSettings from './character-motion-settings';
 import CharacterAppearanceSettings from './character-appearance-settings';
+import WebSearchPanel from '../search/web-search-panel';
 import '@/product.css';
 import { settingsSections, settingsSection, resolveSettingsSection, type SettingsSection } from './settings-navigation';
 import './settings-workspace.css';
 
 const emptyState: AstraState = { projects: [], todos: [], reminders: [], memories: [], memory_proposals: [], approvals: [], settings: {}, study_sessions: [], audit: [], services: [], apps: [], focus: 'off' };
-const sectionIcons = { 总览: FiSliders, 角色: FiUser, 记忆: FiBookOpen, 权限: FiShield, 待办: FiCheckSquare, 学习: FiBook, 审批: FiClock };
+const sectionIcons = { 总览: FiSliders, 角色: FiUser, 记忆: FiBookOpen, 权限: FiShield, 待办: FiCheckSquare, 搜索: FiGlobe, 学习: FiBook, 审批: FiClock };
+const companionStyles: { value: CompanionStyle; label: string; description: string }[] = [
+  { value: 'professional', label: '工作助手', description: '简洁直接，优先推进工作和学习任务。' },
+  { value: 'warm', label: '自然陪伴', description: '轻松、友好，按对话自然回应。' },
+  { value: 'close', label: '亲密陪伴', description: '语气更亲昵，也可以俏皮一点。' },
+];
 const focusableSelector = 'button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])';
 const errors: Record<string, string> = { CORE_OFFLINE: '本地核心服务未连接，请启动 Core 后重试', BACKEND_OFFLINE: '对话服务未连接', MEMORY_DISABLED: '请先开启长期记忆', NO_UI: '审批界面离线', CANCELLED: '已取消', EXPIRED: '请求已过期', STALE_APPROVAL: '请求已变化或过期，请刷新', FORBIDDEN: '此操作未授权', INVALID_PARAMS: '参数格式有误', PATH_DENIED: '此目录不可授权', LIMIT_EXCEEDED: '内容超过限制' };
 Object.assign(errors,{MEMORY_FEATURE_DISABLED:'记忆增强特性已关闭；现有记录保留',VERSION_CONFLICT:'版本已改变，请重新读取并预览',PREVIEW_CHANGED:'候选已修改，请重新预览当前版本',STALE_PROPOSAL:'候选已变化或失效，请重新预览',STALE_MEMORY:'记忆已变化，请重新读取后更正',STALE_SOURCE:'来源范围已失效，请重新选择',SOURCE_SCOPE_BOUND:'来源绑定的作用域不可扩大',SCOPE_UNAUTHORIZED:'此项目范围未获授权',SENSITIVE_MEMORY_REJECTED:'检测到敏感内容，未创建记忆',PERMISSION_IS_NOT_MEMORY:'授权与审批规则不能保存为可执行记忆'});
@@ -177,7 +183,7 @@ export default function AstraPanel(): JSX.Element | null {
         {editor && tab === '待办' && <section aria-label="编辑内容"><h3>修改待办</h3><textarea aria-label="编辑后的内容" value={editor.value} maxLength={300} onChange={(e) => setEditor({ ...editor, value: e.target.value })} /><div className="astra-row"><button disabled={!editor.value.trim() || unavailable} onClick={(e) => click(e, () => { const item = editor; void run(api.updateTodo({ todo_id: item.id, title: item.value.trim() })); setEditor(null); })}>保存更改</button><button onClick={() => setEditor(null)}>取消</button></div></section>}
 
         {tab === '总览' && <>
-          <section><h3>陪伴与专注</h3><p>对话与语音在本机运行。聊天记录与长期记忆分别管理；关闭记忆不会自动删除聊天记录。</p>
+          <section><h3>陪伴与专注</h3><p>模型和语音在本机运行，网页搜索需要联网。聊天记录与长期记忆分别管理。</p>
             <div className="astra-row">{(['work', 'rest', 'off'] as const).map((value, i) => <button key={value} className={hasState && state.focus === value ? 'active' : ''} disabled={unavailable} onClick={(e) => click(e, () => void run(api.setFocus(value)))}>{['工作专注', '休闲陪伴', '关闭主动提醒'][i]}</button>)}</div>
             <small>工作时减少动画打扰；提醒按你的设置保留，不主动插话。</small>
           </section>
@@ -186,6 +192,22 @@ export default function AstraPanel(): JSX.Element | null {
           <section><h3>窗口模式</h3><p>当前：{mode === 'window' ? '普通窗口（稳定）' : '透明桌宠'}</p><button onClick={() => setMode(mode === 'window' ? 'pet' : 'window')}>{mode === 'window' ? '切换透明桌宠' : '返回普通窗口'}</button><small>桌宠通过应用内 XWayland 兼容运行；点击角色聊天，拖动角色移动，右键打开位置和置顶菜单。</small></section>
         </>}
         {tab === '角色' && <>
+          <section>
+            <h3>陪伴风格</h3>
+            <p>选择 Astra 和你聊天时的语气。工作专注仍优先保持简洁。</p>
+            <div className="astra-row" role="group" aria-label="陪伴风格">
+              {companionStyles.map(({ value, label }) => {
+                const selected = state.settings.companion_style === value;
+                return <button key={value} type="button" className={selected ? 'active' : ''}
+                  aria-pressed={selected} disabled={unavailable}
+                  onClick={(event) => click(event, () => {
+                    if (!selected) void run(api.updateSettings({ companion_style: value }));
+                  })}>{label}</button>;
+              })}
+            </div>
+            <small>{companionStyles.find(({ value }) => value === state.settings.companion_style)?.description
+              || '连接后读取陪伴风格。'} 亲密陪伴允许亲昵称呼和非露骨的成人暧昧。</small>
+          </section>
           <CharacterMotionSettings />
           <CharacterAppearanceSettings />
           <section><h3>语音与隐私</h3><p>按下“开始录音”后才会请求麦克风。再次点击结束并发送，或在 60 秒后自动结束。</p>
@@ -219,6 +241,7 @@ export default function AstraPanel(): JSX.Element | null {
           <section><h3>练习与错题复习</h3><select aria-label="学习主题" value={topic} onChange={(e) => setTopic(e.target.value)}>{['Java', 'Go', '408', 'C'].map((value) => <option key={value}>{value}</option>)}</select><button disabled={unavailable} onClick={(e) => click(e, () => void run(api.createStudy({ topic, difficulty: 'basic', count: 5 })))}>开始 5 题基础练习</button><small>本地参考题库，确定性批改；不冒充模型生成或权威考试答案。</small></section>
           {[...state.study_sessions].reverse().map((row) => <section key={row.id}><h3>{row.topic} · {stamp(row.created_at)}</h3><small>来源：{row.source}</small>{row.questions?.map((question: Row, index: number) => <article key={index}><b>{index + 1}. {question.question}</b>{question.options && <p>{pretty(question.options)}</p>}{!row.result ? <textarea aria-label={`第${index + 1}题答案`} value={answers[row.id]?.[index] || ''} maxLength={2000} onChange={(e) => setAnswers((old) => { const values = [...(old[row.id] || Array(row.questions.length).fill(''))]; values[index] = e.target.value; return { ...old, [row.id]: values }; })} /> : <><p>我的答案：{row.result.items?.[index]?.answer}</p><p>{row.result.items?.[index]?.correct ? '✓ 正确' : '待复习'} · 参考：{question.reference_answer}</p><p>解析：{question.explanation}</p><p>易错点：{question.pitfall}</p><p>加分点：{question.bonus}</p></>}</article>)}{row.result ? <b>得分：{row.result.score} / {row.result.total}</b> : <button disabled={unavailable} onClick={(e) => click(e, () => void run(api.submitStudy({ session_id: row.id, answers: answers[row.id] || Array(row.questions?.length || 5).fill('') })))}>提交并批改</button>}</section>)}
         </>}
+        {tab === '搜索' && <WebSearchPanel available={connected} />}
         {tab === '审批' && (hasState ? <ApprovalPanel state={state} busy={busy||!connected} run={run} /> : <p className="astra-empty-state">{checkedConnection ? '操作记录尚未读取。重新连接后可查看请求与回执。' : '正在读取待审核操作与记录…'}</p>)}
         {details && detailsSection === tab && <details className="astra-advanced"><summary>最近一次完整回执</summary><pre>{details}</pre><button onClick={() => setDetails('')}>清除显示</button></details>}
           </div>

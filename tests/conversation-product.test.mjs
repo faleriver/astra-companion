@@ -22,6 +22,23 @@ const format=load('../src/renderer/src/utils/chat-format.ts');
 const history=load('../src/renderer/src/utils/conversation-history.ts',{'./chat-format':format});
 const plain=value=>JSON.parse(JSON.stringify(value));
 
+test('search results escape source text, hide browser actions on Web and preserve provider error details',()=>{
+  const {default:Results,searchReceiptError}=load('../src/renderer/src/components/search/web-search-results.tsx',{
+    '../conversation/copy-button':{default:()=>null},'./web-search.css':{},
+  },{window:{},URL});
+  const html=renderToStaticMarkup(React.createElement(Results,{
+    data:{provider:'DuckDuckGo',query:'Go',results:[
+      {title:'<img src=x>',url:'https://go.dev/doc/',snippet:'<script>snippet</script>'},
+    ]},
+  }));
+  assert.match(html,/&lt;img src=x&gt;/);
+  assert.match(html,/&lt;script&gt;snippet&lt;\/script&gt;/);
+  assert.doesNotMatch(html,/<img|<script|<a href|在浏览器打开/);
+  assert.match(html,/桌面版中打开来源/);
+  assert.match(searchReceiptError('Error: {"error_code":"WEB_SEARCH_BLOCKED"}'),/暂时拦截/);
+  assert.match(searchReceiptError('WEB_SEARCH_TIMEOUT'),/响应超时/);
+});
+
 test('fenced code keeps its exact body and language without interpreting HTML or image URLs',()=>{
   const body='if (x < y) {\n  return "😊";\n}\n';
   const blocks=plain(format.chatBlocks('说明\n\n```go\n'+body+'```\n完成'));

@@ -8,13 +8,25 @@ vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../src/renderer/src/
 const enabled={enabled:true,memory_enabled:true,thinking_enabled:true};
 const session=()=>{const s=new exports.GenerationSession();s.setFeatures(enabled);return s;};
 const backendCapture=JSON.parse(readFileSync(new URL('./fixtures/mt1-backend-envelopes.json',import.meta.url),'utf8'));
-test('T02 mode defaults normal, deep is one-shot and untrusted enums cannot become options',()=>{
+test('T02 mode defaults normal, deep persists through multiple turns and arbitrary options remain rejected',()=>{
   const s=session();assert.equal(s.getSnapshot().selection,'normal');s.select('deep');
-  const first=s.begin('request-one');assert.equal(first.mode,'deep');assert.equal(s.getSnapshot().selection,'normal');
+  const first=s.begin('request-one');assert.equal(first.mode,'deep');assert.equal(s.getSnapshot().selection,'deep');
   assert.throws(()=>s.select({think:true,options:{num_ctx:8192}}),/INVALID_GENERATION_MODE/);
   assert.throws(()=>s.begin('request-two'),/GENERATION_BUSY/);
   s.receiveState({request_id:'request-one',mode:'deep',state:'completed'});
-  assert.equal(s.begin('request-two').mode,'normal');
+  assert.equal(s.begin('request-two').mode,'deep');
+  s.failed();assert.equal(s.getSnapshot().selection,'deep');
+  assert.equal(s.begin('summary-request','summary').mode,'summary');
+  assert.equal(s.getSnapshot().selection,'deep');
+});
+test('confirmed chat mode stays in memory per history and new conversations begin normal',()=>{
+  const s=session();s.confirmHistory('history-a');s.select('deep');
+  s.resetSession();assert.equal(s.getSnapshot().selection,'normal');
+  s.confirmHistory('history-b');assert.equal(s.getSnapshot().selection,'normal');
+  s.resetSession();s.confirmHistory('history-a');assert.equal(s.getSnapshot().selection,'deep');
+  s.select('normal');s.resetSession();s.confirmHistory('history-a');assert.equal(s.getSnapshot().selection,'normal');
+  s.select('deep');s.forgetHistory('history-a');s.confirmHistory('history-a');assert.equal(s.getSnapshot().selection,'normal');
+  const fresh=session();fresh.confirmHistory('history-a');assert.equal(fresh.getSnapshot().selection,'normal');
 });
 test('C03 feature flags are separate and do not modify user consent or enable deep by memory alone',()=>{
   const s=new exports.GenerationSession();assert.throws(()=>s.select('deep'),/THINKING_DISABLED/);
@@ -37,6 +49,14 @@ test('T10 local stop blocks content but holds the slot until a backend terminal 
   assert.equal(s.receiveState({request_id:'old',mode:'normal',state:'cancelled'}),true);
   s.begin('new');assert.equal(s.accepts('new'),true);
   assert.equal(s.receiveState({request_id:'old',mode:'normal',state:'completed'}),false);
+});
+test('backend remembering stage displays a distinct busy state and can still be stopped',()=>{
+  const s=session();s.begin('remembering-turn');
+  assert.equal(s.receiveState({request_id:'remembering-turn',mode:'normal',state:'remembering',final_content_seen:true}),true);
+  assert.equal(exports.phaseLabels[s.getSnapshot().active.state],'正在整理记忆…');
+  assert.equal(s.isBusy(),true);assert.equal(s.stopRequested(),'remembering-turn');
+  assert.equal(s.receiveState({request_id:'remembering-turn',mode:'normal',state:'cancelled'}),true);
+  assert.equal(s.isBusy(),false);
 });
 test('M11/M16 captured-old-revision invalidation clears references and rejects late output',()=>{
   const s=session();s.revisionChanged(7);s.begin('active');
@@ -95,7 +115,8 @@ test('cross-end actual BUSY and invalid-fields envelopes release only the bound 
     const terminal=captured.events.find((event)=>event.type==='generation-state');
     assert.ok(terminal.mode);assert.equal(s.receiveState({...terminal,mode:'forged'}),false);assert.equal(s.isBusy(),true);
     assert.equal(s.receiveState(terminal),true);assert.equal(s.isBusy(),false);assert.equal(s.getSnapshot().active.state,'error');
-    assert.equal(s.getSnapshot().active.final_content_seen,false);assert.equal(s.begin(request.request_id+'_next').mode,'normal');
+    assert.equal(s.getSnapshot().active.final_content_seen,false);
+    assert.equal(s.begin(request.request_id+'_next').mode,request.mode==='deep'?'deep':'normal');
   }
 });
 test('session transcript reset rejects old source IDs and leaves unsent editor ownership unchanged',()=>{

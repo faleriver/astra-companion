@@ -7,7 +7,7 @@ import ts from 'typescript';
 import { resolve, dirname, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { harness } from './helpers/electron-harness.mjs';
+import { harness, webSearchModule } from './helpers/electron-harness.mjs';
 
 test('privileged handlers reject a different renderer and even a same-origin subframe', async () => {
   const h = await harness();
@@ -70,4 +70,64 @@ test('preload only exposes named functions, never raw IPC, capture or credential
   vm.runInNewContext(js, { exports: {}, process: { platform: 'linux' }, require: (name) => { assert.equal(name, 'electron'); return { contextBridge: { exposeInMainWorld(key, value) { exposed[key] = value; } }, ipcRenderer: { invoke() {}, send() {}, on() {}, removeListener() {} } }; } });
   assert.equal(typeof exposed.astra.resolveApproval, 'function');
   for (const object of Object.values(exposed)) for (const key of ['ipcRenderer', 'invoke', 'send', 'desktopCapturer', 'token', 'readFile', 'shell']) assert.equal(key in object, false);
+});
+
+test('web search IPC only accepts a bounded explicit query and never allows a different frame', async () => {
+  const h = await harness();
+  for (const params of [null, { query: '   ' }, { query: 'a\nb' }, { query: 'x'.repeat(281) },
+    { query: 'a', context: 'private' }, { query: 'a', max_results: 6 }, { query: 'a', max_results: 2.5 }]) {
+    assert.equal((await h.invoke('astra:web-search', params)).error_code, 'INVALID_PARAMS');
+  }
+  assert.equal((await h.handlers.get('astra:web-search')({
+    sender: h.contents, senderFrame: { url: h.contents.mainFrame.url },
+  }, { query: '公开资料' })).error_code, 'UNTRUSTED_SENDER');
+  assert.equal(h.network.length, 0);
+  assert.equal((await h.invoke('astra:web-search', { query: '  Go 官方文档 ', max_results: 3 })).ok, true);
+  assert.deepEqual(h.network.at(-1).body, { action: 'web.search', params: { query: 'Go 官方文档', max_results: 3 } });
+});
+
+test('external source opening denies local, private, malformed and credential-bearing URLs before shell launch', async () => {
+  const h = await harness();
+  for (const url of ['file:///etc/passwd', 'data:text/html,x', 'javascript:alert(1)', 'https://u:p@example.com',
+    'https://@example.com', 'https://localhost', 'https://foo.local/', 'http://2130706433', 'http://0x7f000001',
+    'http://172.17.0.2', 'http://[::ffff:127.0.0.1]', 'https://example.com:8443/', 'https://example.com/%0d']) {
+    assert.equal((await h.invoke('astra:open-web-source', url)).error_code, 'UNSAFE_WEB_SOURCE', url);
+  }
+  assert.equal(h.hostLookups.length, 0);
+  assert.equal(h.opened.length, 0);
+  h.resolveTo([{ address: '93.184.216.34', family: 4 }, { address: 'fc00::2', family: 6 }]);
+  assert.equal((await h.invoke('astra:open-web-source', 'https://public.example.com/')).error_code, 'UNSAFE_WEB_SOURCE');
+  assert.equal(h.opened.length, 0);
+  h.resolveTo([{ address: '93.184.216.34', family: 4 }, { address: '2606:4700::1', family: 6 }]);
+  assert.equal((await h.invoke('astra:open-web-source', 'https://public.example.com/docs')).ok, true);
+  assert.deepEqual(h.opened, ['https://public.example.com/docs']);
+  assert.equal((await h.handlers.get('astra:open-web-source')({ sender: {} }, 'https://example.com')).error_code, 'UNTRUSTED_SENDER');
+});
+
+test('preload search and opening require current renderer activation before sending IPC', async () => {
+  const exposed = {}; const invocations = []; const userActivation = { isActive: false };
+  const source = readFileSync(new URL('../src/preload/index.ts', import.meta.url), 'utf8');
+  const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
+  vm.runInNewContext(js, { exports: {}, process: { platform: 'linux' }, navigator: { userActivation }, require: () => ({
+    contextBridge: { exposeInMainWorld(key, value) { exposed[key] = value; } },
+    ipcRenderer: { invoke(...args) { invocations.push(args); return Promise.resolve({ ok: true }); } },
+  }) });
+  assert.equal((await exposed.astra.webSearch({ query: 'Go' })).error_code, 'USER_ACTIVATION_REQUIRED');
+  assert.equal((await exposed.astra.openWebSource('https://go.dev/')).error_code, 'USER_ACTIVATION_REQUIRED');
+  assert.equal(invocations.length, 0);
+  userActivation.isActive = true;
+  await exposed.astra.webSearch({ query: 'Go' }); await exposed.astra.openWebSource('https://go.dev/');
+  assert.deepEqual(invocations.map(([name]) => name), ['astra:web-search', 'astra:open-web-source']);
+});
+
+test('a search citation needs a successful bounded provider receipt and safe source URLs', () => {
+  const { parseWebSearchReceipt } = webSearchModule();
+  const data = { provider: 'DuckDuckGo', query: 'Go', fetched_at: '2026-11-05T08:20:00Z', untrusted: true,
+    results: [{ title: '<script>not markup</script>', url: 'https://go.dev/doc/', snippet: 'Reference' }] };
+  const receipt = (value) => JSON.stringify({ ok: true, data: value });
+  assert.equal(parseWebSearchReceipt(receipt(data)).results[0].title, data.results[0].title);
+  assert.equal(parseWebSearchReceipt(JSON.stringify({ ok: false, data })), null);
+  assert.equal(parseWebSearchReceipt(receipt({ ...data, untrusted: false })), null);
+  assert.equal(parseWebSearchReceipt(receipt({ ...data, results: [...data.results, { ...data.results[0], url: 'https://192.168.2.2' }] })), null);
+  assert.equal(parseWebSearchReceipt('assistant said: ' + receipt(data)), null);
 });

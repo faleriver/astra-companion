@@ -25,15 +25,15 @@ export default function SessionControls(){
   }catch{sessionMemoryControls.failed('MEMORY_SETTINGS_NOT_READY');}
  };
  const ready=generation.features.enabled&&generation.features.memory_enabled;
- const label=!core.connected?'记忆状态未连接':!core.memoryEnabled?'记忆已关闭':!ready?'记忆服务未就绪':memory.pending?'正在更新记忆设置':!memory.confirmed?'记忆设置待确认':memory.use_memory?memory.allow_proposals?'参考记忆':'参考记忆 · 候选已暂停':memory.allow_proposals?'不参考记忆 · 可提候选':'本聊天记忆暂停';
+ const label=!core.connected?'记忆状态未连接':!core.memoryEnabled?'记忆已关闭':!ready?'记忆服务未就绪':memory.pending?'正在更新记忆设置':!memory.confirmed?'记忆设置待确认':memory.use_memory?memory.allow_proposals?'参考记忆':'参考记忆 · 提取已暂停':memory.allow_proposals?'不参考记忆 · 允许提取':'本聊天记忆暂停';
  return <div className="session-controls">
    <div className="session-control-wrap"><button ref={button} className="session-chip" aria-expanded={open} aria-label="本聊天记忆设置" onClick={toggle}>{label} <span>⌄</span></button>
     {open&&createPortal(<div ref={popup} className="session-popover" style={position} role="group" aria-label="本聊天记忆设置面板">
      <div className="session-popover-title"><strong>本聊天的记忆</strong><button aria-label="关闭记忆设置" onClick={()=>setOpen(false)}>×</button></div>
      <label><input type="checkbox" checked={memory.use_memory} disabled={!core.connected||!core.memoryEnabled||!ready||!memory.confirmed||memory.pending||micOn} onChange={e=>send({use_memory:e.target.checked,allow_proposals:memory.allow_proposals})}/>参考已保存记忆</label>
-     <p>为回答使用已采纳的相关偏好。</p>
-     <label><input type="checkbox" checked={memory.allow_proposals} disabled={!core.connected||!core.memoryEnabled||!ready||!memory.confirmed||memory.pending||micOn} onChange={e=>send({use_memory:memory.use_memory,allow_proposals:e.target.checked})}/>允许本聊天提出记忆候选</label>
-     <p>保存前仍需你预览确认。</p>
+     <p>为回答使用已保存的相关偏好。</p>
+     <label><input type="checkbox" checked={memory.allow_proposals} disabled={!core.connected||!core.memoryEnabled||!ready||!memory.confirmed||memory.pending||micOn} onChange={e=>send({use_memory:memory.use_memory,allow_proposals:e.target.checked})}/>允许从本聊天提取记忆</label>
+     <p>手动候选需要确认。全局开启自动记忆后，本聊天也允许自动保存偏好。</p>
      {micOn&&<p>请先结束本次录音，再调整记忆设置。</p>}
      {!core.memoryEnabled&&<p>全局记忆尚未开启，可在记忆管理中选择开启。</p>}
      <small>更改时停止当前回复，已显示聊天保留，后续从新的上下文继续。不会改变全局开关或删除聊天记录；新聊天恢复默认，意外断线会先恢复本聊天设置。</small>

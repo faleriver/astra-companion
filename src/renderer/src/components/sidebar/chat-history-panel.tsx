@@ -19,6 +19,10 @@ import ChatText from './chat-text';
 import CopyButton from '../conversation/copy-button';
 import { messageTime } from '@/utils/conversation-history';
 import ChatWelcome from '../product/chat-welcome';
+import WebSearchResults, { searchReceiptError } from '../search/web-search-results';
+import { parseWebSearchReceipt } from '../../../../shared/web-search';
+import { useGenerationSession } from '@/hooks/utils/use-generation-session';
+import { generationSession } from '@/utils/generation-session';
 import { useChatScroll } from '@/hooks/sidebar/use-chat-scroll';
 import './chat-scroll.css';
 
@@ -28,6 +32,7 @@ function ChatHistoryPanel(): JSX.Element {
   const scroll = useChatScroll(messages, currentHistoryUid);
   const { confName } = useConfig();
   const { baseUrl } = useWebSocket();
+  const { active } = useGenerationSession();
   const userName = "你";
 
   const validMessages = messages.filter((msg) => msg.content || // Keep messages with content
@@ -54,6 +59,21 @@ function ChatHistoryPanel(): JSX.Element {
               validMessages.map((msg) => {
                 // Check if it's a tool call message
                 if (msg.type === 'tool_call_status') {
+                  if (msg.tool_name === 'web_search') {
+                    const data = msg.status === 'completed' && msg.request_id
+                      ? parseWebSearchReceipt(msg.content) : null;
+                    const running = msg.status === 'running' && active?.request_id === msg.request_id
+                      && generationSession.isBusy() && !active?.stopping && !active?.invalidated;
+                    const outcome = msg.status === 'error' ? searchReceiptError(msg.content)
+                      : msg.status === 'completed' ? '未收到有效的搜索回执。'
+                        : running ? '正在搜索公开网页…'
+                          : active && active.request_id === msg.request_id && active.state === 'timeout'
+                            ? '网页搜索超时，未收到结果。' : '网页搜索已结束，未收到结果。';
+                    return <section key={msg.id} className="web-search-tool" aria-label="网页搜索回执">
+                      {data ? <WebSearchResults data={data} />
+                        : <><strong>网页搜索</strong><p role="status">{outcome}</p></>}
+                    </section>;
+                  }
                   return (
                     // Render Tool Call Indicator using msg properties
                     <Flex

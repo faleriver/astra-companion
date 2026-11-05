@@ -355,7 +355,7 @@ export default function MemoryPanel({ state, busy, run }: Props) {
         <div className="memory-heading">
           <div>
             <h3>记忆与偏好</h3>
-            <p>Astra 可以在相关对话中参考你确认保存的内容。</p>
+            <p>Astra 可以在相关对话中参考已保存的偏好。</p>
           </div>
           <span className={`memory-state-badge ${writable ? "enabled" : ""}`}>
             {!feature ? "暂不可用" : writable ? "已开启" : "已关闭"}
@@ -364,7 +364,7 @@ export default function MemoryPanel({ state, busy, run }: Props) {
         <label className="memory-switch-row">
           <span>
             <strong>使用长期记忆</strong>
-            <small>保存前会先请你查看和确认。</small>
+            <small>开启后可以保存记忆，并在相关对话中使用。</small>
           </span>
           <input
             role="switch"
@@ -377,6 +377,32 @@ export default function MemoryPanel({ state, busy, run }: Props) {
                 act(
                   api.updateSettings({ enable_memory: event.target.checked }),
                 );
+            }}
+          />
+        </label>
+        <label className="memory-switch-row">
+          <span>
+            <strong>从聊天中自动记住偏好</strong>
+            <small id="astra-auto-memory-help">
+              {!feature
+                ? "自动保存服务暂不可用。"
+                : writable
+                  ? "保存后会通知你，可撤销或到记忆列表更正。手动添加和摘要仍需确认。"
+                  : state.settings.auto_memory_enabled === true
+                  ? "自动保存已暂停。再次开启长期记忆时，会恢复这项设置。"
+                  : "先开启长期记忆，才能使用自动保存。"}
+            </small>
+          </span>
+          <input
+            role="switch"
+            aria-label="从聊天中自动记住偏好"
+            aria-describedby="astra-auto-memory-help"
+            type="checkbox"
+            checked={writable && state.settings.auto_memory_enabled === true}
+            disabled={busy || !writable}
+            onChange={(event) => {
+              if (event.nativeEvent.isTrusted && writable && !busy)
+                act(api.updateSettings({ auto_memory_enabled: event.target.checked }));
             }}
           />
         </label>
@@ -752,7 +778,7 @@ export default function MemoryPanel({ state, busy, run }: Props) {
           ))}
           <div className="memory-export">
             <small>
-              已保存 {state.memories.length} 条 · 只保留你确认的内容
+              已保存 {state.memories.length} 条 · 可查看来源、更正或删除
             </small>
             <button
               disabled={busy}

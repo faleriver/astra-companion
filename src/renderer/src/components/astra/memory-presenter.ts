@@ -67,6 +67,7 @@ export function memorySourceLabel(row: Row): string {
       {
         manual: "由你填写",
         user_message: "来自你的发言",
+        auto_user_statement: "从你的聊天中自动提取",
         chat_summary: "来自所选聊天",
         model_proposal: "Astra 的建议",
         legacy_confirmed: "早期保存的记忆",

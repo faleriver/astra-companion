@@ -60,6 +60,9 @@ export interface MessageEvent {
   profile_revision?: number | string;
   memory_revision?: number;
   reason_code?: string;
+  saved_memory_revision?: number;
+  memory_id?: string;
+  session_id?: string;
   final_content_seen?: boolean;
   mt1?: {enabled:boolean;memory_enabled:boolean;thinking_enabled:boolean;profile_revision?:number};
   items?: unknown[];

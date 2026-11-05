@@ -23,6 +23,7 @@ import { useBrowser } from '@/context/browser-context';
 import { generationSession } from '@/utils/generation-session';
 import { sessionMemoryControls } from '@/utils/session-memory';
 import { historyNavigation } from '@/utils/history-navigation';
+import { dismissAutoMemoryNotices, notifyAutoMemorySaved } from '@/utils/auto-memory-notification';
 
 function WebSocketHandler({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
@@ -136,12 +137,16 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         generationSession.receiveTranscript(value);
         break;
       case 'transcript-reset':
+        dismissAutoMemoryNotices();
         generationSession.resetSession();
         window.dispatchEvent(new Event('astra-stop-audio'));clearResponse();setBackendSynthComplete(false);setSubtitleText('会话已切换，未发送草稿保留');
         break;
       case 'summary-candidate':
       case 'memory-candidate':
         generationSession.receiveCandidate(value);
+        break;
+      case 'memory-auto-saved':
+        void notifyAutoMemorySaved(value);
         break;
       case 'control':
         if (message.text) {
@@ -213,6 +218,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         if (message.messages && historyNavigation.acceptLoaded(message.history_uid, value.navigation_id)) {
           bootstrapHistoryExpected.current = false;
           confirmedHistoryRef.current = message.history_uid!;
+          generationSession.confirmHistory(message.history_uid!);
           setCurrentHistoryUid(message.history_uid!);
           setMessages(message.messages);
         }
@@ -230,6 +236,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         // No need to open mic here
         if (message.history_uid) {
           confirmedHistoryRef.current = message.history_uid;
+          generationSession.confirmHistory(message.history_uid);
           setCurrentHistoryUid(message.history_uid);
           setMessages([]);
           const newHistory: HistoryInfo = {
@@ -241,6 +248,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         }
         break;
       case 'history-deleted':
+        if (message.success && message.history_uid) generationSession.forgetHistory(message.history_uid);
         if (message.success && message.history_uid === confirmedHistoryRef.current) {
           confirmedHistoryRef.current = null;
           setCurrentHistoryUid(null);
@@ -319,6 +327,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
             id: message.tool_id,
             type: 'tool_call_status',
             role: 'ai',
+            request_id: message.request_id,
             tool_id: message.tool_id,
             tool_name: message.tool_name,
             name: message.name,
@@ -344,16 +353,18 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
       setSubtitleText('');clearResponse();setBackendSynthComplete(false);
     };
     const invalidate = () => {
+      dismissAutoMemoryNotices();
       clearPending();
       setMessages((previous) => previous.map((row) => row.role === 'ai' ? {...row,memory_invalidated:true} : row));
     };
-    const offline = () => {generationSession.failed();sessionMemoryControls.disconnected();historyNavigation.disconnected();bootstrapHistoryExpected.current=true;clearPending();};
-    const newSession = () => sessionMemoryControls.newChat();
+    const offline = () => {dismissAutoMemoryNotices();generationSession.failed();sessionMemoryControls.disconnected();historyNavigation.disconnected();bootstrapHistoryExpected.current=true;clearPending();};
+    const newSession = () => {dismissAutoMemoryNotices();sessionMemoryControls.newChat();};
+    const memoryPolicyChanging = () => {dismissAutoMemoryNotices();clearPending();};
     window.addEventListener('astra-session-changing',newSession);
-    window.addEventListener('astra-memory-policy-changing',clearPending);
+    window.addEventListener('astra-memory-policy-changing',memoryPolicyChanging);
     window.addEventListener('astra-memory-invalidated',invalidate);
     window.addEventListener('astra-backend-offline',offline);
-    return () => {window.removeEventListener('astra-session-changing',newSession);window.removeEventListener('astra-memory-policy-changing',clearPending);window.removeEventListener('astra-memory-invalidated',invalidate);window.removeEventListener('astra-backend-offline',offline);};
+    return () => {window.removeEventListener('astra-session-changing',newSession);window.removeEventListener('astra-memory-policy-changing',memoryPolicyChanging);window.removeEventListener('astra-memory-invalidated',invalidate);window.removeEventListener('astra-backend-offline',offline);};
   }, [setSubtitleText,clearResponse,setBackendSynthComplete,setMessages]);
 
   useEffect(() => {

@@ -1,18 +1,19 @@
 export type GenerationMode = 'normal' | 'deep';
-export type GenerationPhase = 'submitted' | 'queued' | 'preparing' | 'thinking' | 'answering' | 'waiting_tool' | 'waiting_approval' | 'completed' | 'cancelled' | 'timeout' | 'budget_exceeded' | 'incomplete' | 'error';
+export type GenerationPhase = 'submitted' | 'queued' | 'preparing' | 'thinking' | 'answering' | 'remembering' | 'waiting_tool' | 'waiting_approval' | 'completed' | 'cancelled' | 'timeout' | 'budget_exceeded' | 'incomplete' | 'error';
 export interface FeatureFlags { enabled: boolean; memory_enabled: boolean; thinking_enabled: boolean; }
 export interface BundleItem { id: string; version: number; content: string; type:string; source_kind: string; source_status:string; scope: string; reason: string; }
 export interface MemoryBundle { request_id: string; memory_revision: number|null; session_memory_disabled?:boolean; items: BundleItem[]; invalidated: boolean; enabled: boolean; error_code?: string; budget?: {limit:number;estimated_tokens:number;estimated:boolean}; }
 export interface TranscriptEntry { message_id: string; request_id: string; role: 'user' | 'assistant'; content: string; source_kind: 'user_statement' | 'assistant_final_unverified'; memory_revision?: number; }
 export interface CandidateNotice { request_id: string; proposal_id: string; content_hash: string; version: number; content: string; memory_revision:number; received_at_ms:number; }
+export type AutoMemoryReceipt = { session_id: string; request_id: string; memory_id: string; version: number; saved_memory_revision: number; };
 export interface GenerationRequest { request_id: string; mode: GenerationMode | 'summary'; state: GenerationPhase; elapsed_seconds: number; memory_revision?: number; profile_revision?: number | string; final_content_seen?:boolean; stopping: boolean; invalidated: boolean; }
 export interface GenerationSnapshot { selection: GenerationMode; features: FeatureFlags; active: GenerationRequest | null; bundle: MemoryBundle | null; transcript: TranscriptEntry[]; candidate: CandidateNotice | null; memory_revision: number | null; notice: string; }
-const phases = new Set<GenerationPhase>(['queued','preparing','thinking','answering','waiting_tool','waiting_approval','completed','cancelled','timeout','budget_exceeded','incomplete','error']);
+const phases = new Set<GenerationPhase>(['queued','preparing','thinking','answering','remembering','waiting_tool','waiting_approval','completed','cancelled','timeout','budget_exceeded','incomplete','error']);
 const terminal = new Set<GenerationPhase>(['completed','cancelled','timeout','budget_exceeded','incomplete','error']);
 const id = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 const integer = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 const text = (value: unknown, max: number): string => typeof value === 'string' ? value.slice(0, max) : '';
-export const phaseLabels: Record<GenerationPhase, string> = { submitted:'已发送，等待后端确认',queued:'排队中',preparing:'准备输入',thinking:'正在思考',answering:'正在回答',waiting_tool:'等待工具回执',waiting_approval:'等待你的审批',completed:'本轮完成',cancelled:'已取消',timeout:'已超时',budget_exceeded:'达到预算，结果未完整',incomplete:'回答未完整',error:'本轮未完成' };
+export const phaseLabels: Record<GenerationPhase, string> = { submitted:'已发送，等待后端确认',queued:'排队中',preparing:'准备输入',thinking:'正在思考',answering:'正在回答',remembering:'正在整理记忆…',waiting_tool:'等待工具回执',waiting_approval:'等待你的审批',completed:'本轮完成',cancelled:'已取消',timeout:'已超时',budget_exceeded:'达到预算，结果未完整',incomplete:'回答未完整',error:'本轮未完成' };
 
 /** Frontend metadata only. Thinking bodies and arbitrary options have no field here. */
 export class GenerationSession {
@@ -21,6 +22,8 @@ export class GenerationSession {
   private revoked = new Set<string>();
   private known = new Set<string>();
   private candidateOperations = new Set<string>();
+  private historyUid: string | null = null;
+  private deepHistories = new Set<string>();
   getSnapshot = (): GenerationSnapshot => this.snapshot;
   subscribe = (callback: () => void): (() => void) => { this.listeners.add(callback); return () => { this.listeners.delete(callback); }; };
   private change(patch: Partial<GenerationSnapshot>): void { this.snapshot = { ...this.snapshot, ...patch }; this.listeners.forEach((callback) => callback()); }
@@ -30,12 +33,31 @@ export class GenerationSession {
     if (!value || typeof value !== 'object') return;
     const flags = value as Record<string, unknown>;
     const features = { enabled:flags.enabled === true,memory_enabled:flags.memory_enabled === true,thinking_enabled:flags.thinking_enabled === true };
-    this.change({ features, ...(!features.enabled || !features.thinking_enabled ? { selection:'normal' as const } : {}) });
+    const selection = !features.enabled || !features.thinking_enabled ? 'normal'
+      : this.historyUid && this.deepHistories.has(this.historyUid) ? 'deep' : this.snapshot.selection;
+    this.change({ features, selection });
   }
   select(mode: GenerationMode): void {
     if (mode !== 'normal' && mode !== 'deep') throw new Error('INVALID_GENERATION_MODE');
     if (mode === 'deep' && (!this.snapshot.features.enabled || !this.snapshot.features.thinking_enabled)) throw new Error('THINKING_DISABLED');
+    if (this.historyUid) {
+      if (mode === 'deep') this.deepHistories.add(this.historyUid);
+      else this.deepHistories.delete(this.historyUid);
+    }
     this.change({ selection:mode });
+  }
+  confirmHistory(uid: string): void {
+    if (!id(uid)) return;
+    this.historyUid = uid;
+    const { features } = this.snapshot;
+    this.change({ selection: features.enabled && features.thinking_enabled && this.deepHistories.has(uid) ? 'deep' : 'normal' });
+  }
+  forgetHistory(uid: string): void {
+    this.deepHistories.delete(uid);
+    if (uid === this.historyUid) {
+      this.historyUid = null;
+      this.change({ selection: 'normal' });
+    }
   }
   begin(requestId: string, kind: 'chat' | 'summary' = 'chat'): GenerationRequest {
     if (!id(requestId) || this.known.has(requestId) || this.revoked.has(requestId)) throw new Error('INVALID_OR_REUSED_REQUEST_ID');
@@ -45,11 +67,19 @@ export class GenerationSession {
     this.known.add(requestId);
     if (this.known.size > 256) this.known.delete(this.known.values().next().value!);
     const active: GenerationRequest = { request_id:requestId,mode:kind === 'summary' ? 'summary' : this.snapshot.selection,state:'submitted',elapsed_seconds:0,stopping:false,invalidated:false };
-    this.change({ selection:'normal',active,bundle:null,candidate:null,notice:'' });
+    this.change({ active,bundle:null,candidate:null,notice:'' });
     return active;
   }
   accepts(requestId: unknown): boolean {
     return id(requestId) && requestId === this.snapshot.active?.request_id && !this.revoked.has(requestId);
+  }
+  autoMemoryReceipt(value: Record<string, unknown>, sessionId: string | null): AutoMemoryReceipt | null {
+    if (!id(value.session_id) || value.session_id !== sessionId || !id(value.request_id)
+      || !this.known.has(value.request_id) || !this.accepts(value.request_id)
+      || !id(value.memory_id) || !integer(value.version) || value.version === 0
+      || !integer(value.saved_memory_revision)) return null;
+    return { session_id: value.session_id, request_id: value.request_id, memory_id: value.memory_id,
+      version: value.version, saved_memory_revision: value.saved_memory_revision };
   }
   receiveState(value: Record<string, unknown>): boolean {
     const active = this.snapshot.active;
@@ -142,9 +172,10 @@ export class GenerationSession {
     const active = this.snapshot.active;
     if (active) this.revoke(active.request_id);
     this.candidateOperations.forEach((requestId) => this.revoke(requestId)); this.candidateOperations.clear();
-    this.change({selection:'normal',active:active ? {...active,state:'error',stopping:false} : null,bundle:null,candidate:null,transcript:[],notice:code});
+    this.change({active:active ? {...active,state:'error',stopping:false} : null,bundle:null,candidate:null,transcript:[],notice:code});
   }
   resetSession(): void {
+    this.historyUid = null;
     this.known.forEach((requestId) => this.revoke(requestId));this.known.clear();
     this.candidateOperations.forEach((requestId) => this.revoke(requestId)); this.candidateOperations.clear();
     this.change({selection:'normal',active:null,bundle:null,transcript:[],candidate:null,notice:''});

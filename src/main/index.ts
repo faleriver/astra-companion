@@ -1,9 +1,12 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, screen, session, type IpcMainInvokeEvent, type Rectangle } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, screen, session, shell, type IpcMainInvokeEvent, type Rectangle } from 'electron';
 import { readFileSync, statSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
 import { request } from 'node:http';
+import { lookup } from 'node:dns/promises';
+import { isIP } from 'node:net';
 import { join, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Result, Mode, PetState, PetCorner } from '../shared/astra';
+import { publicIpAddress, publicWebUrl, webSearchQuery } from '../shared/web-search';
 
 const runtime = join(process.env.XDG_RUNTIME_DIR || `/run/user/${process.getuid?.()}`, 'astra-companion');
 const rendererFile = join(__dirname, '../renderer/index.html');
@@ -249,6 +252,32 @@ function setupIPC(): void {
     'app-allow': 'app.allow', 'app-launch': 'app.launch', 'study-create': 'study.create', 'study-submit': 'study.submit',
   };
   for (const [channel, name] of Object.entries(actions)) handle(`astra:${channel}`, (params) => action(name, params));
+  handle('astra:web-search', (params) => {
+    if (!exactKeys(params, ['query', 'max_results'])) return { ok: false, error_code: 'INVALID_PARAMS' };
+    const query = webSearchQuery(params.query);
+    const limit = params.max_results;
+    if (!query || (limit !== undefined && (!Number.isInteger(limit) || limit < 1 || limit > 5))) {
+      return { ok: false, error_code: 'INVALID_PARAMS' };
+    }
+    return action('web.search', { query, ...(limit === undefined ? {} : { max_results: limit }) });
+  });
+  handle('astra:open-web-source', async (raw) => {
+    const url = publicWebUrl(raw);
+    if (!url) return { ok: false, error_code: 'UNSAFE_WEB_SOURCE' };
+    const hostname = url.hostname.replace(/^\[|\]$/g, '');
+    try {
+      if (!isIP(hostname)) {
+        const addresses = await lookup(hostname, { all: true });
+        if (!addresses.length || addresses.some(({ address, family }) => !publicIpAddress(address, family))) {
+          return { ok: false, error_code: 'UNSAFE_WEB_SOURCE' };
+        }
+      }
+      await shell.openExternal(url.href);
+      return { ok: true };
+    } catch {
+      return { ok: false, error_code: 'WEB_SOURCE_OPEN_FAILED' };
+    }
+  });
   handle('astra:memory-propose', (p) => {
     if (!exactKeys(p, ['type','content','scope','topic_tags','expires_at','replacement_for']) || !['preference','summary'].includes(p.type) || !validMemoryFields(p, true) || (p.replacement_for !== undefined && !isId(p.replacement_for))) return { ok:false,error_code:'INVALID_PARAMS' };
     return action('memory.propose', p);

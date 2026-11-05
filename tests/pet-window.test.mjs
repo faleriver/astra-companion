@@ -6,6 +6,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import { resolve, dirname, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { webSearchModule } from './helpers/electron-harness.mjs';
 
 async function petHarness() {
   const handlers = new Map(); const windowEvents = new Map(); const displayEvents = new Map();
@@ -47,6 +48,8 @@ async function petHarness() {
         queueMicrotask(() => { response.emit('data', Buffer.from(JSON.stringify(options.path === '/api/state' ? { ok: true, data: core } : { ok: true, data: {} }))); response.emit('end'); }); };
       return request;
     } };
+    if (name === '../shared/web-search') return webSearchModule();
+    if (name === 'node:net' || name === 'node:dns/promises') return {};
     throw new Error(`Unexpected dependency ${name}`);
   };
   const source = readFileSync(new URL('../src/main/index.ts', import.meta.url), 'utf8');
