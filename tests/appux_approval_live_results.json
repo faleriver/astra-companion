@@ -1,0 +1,23 @@
+{
+  "passed": true,
+  "request_id": "19a464a2fb4e491793e8c1f2ad8c7d66",
+  "pending_before_denial": true,
+  "final_status": "denied",
+  "command_executed": false,
+  "settings_preserved": true,
+  "approval_mode": "per_action",
+  "screenshot": {
+    "file": "tests/appux_approval.png",
+    "size": [
+      2040,
+      1440
+    ],
+    "depth": 32,
+    "alpha_from_ximage": true,
+    "bits_per_pixel": 32,
+    "mode": "pet",
+    "chat_open": true
+  },
+  "scope": "Exact owned-window capture, one authenticated synthetic proposal; denied by exact ID/hash. No command approved or executed, no physical human acceptance.",
+  "native_card_visually_confirmed": true
+}

@@ -19,6 +19,7 @@ upstream/Open-LLM-VTuber/.venv/bin/python tests/mt1_memory_flags.py
 upstream/Open-LLM-VTuber/.venv/bin/python tests/emotion_backend_test.py
 upstream/Open-LLM-VTuber/.venv/bin/python tests/host_backend_test.py
 upstream/Open-LLM-VTuber/.venv/bin/python tests/product_memory_backend_test.py
+upstream/Open-LLM-VTuber/.venv/bin/python tests/product_app_backend_test.py
 python3 tests/q9_technical_test.py
 python3 tests/pet_compat_test.py
 (cd apps/desktop && npm run typecheck && npm test)

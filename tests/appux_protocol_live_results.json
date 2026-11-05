@@ -1,0 +1,76 @@
+{
+  "passed": true,
+  "timestamp_utc": "2026-11-05T03:58:40.963948+00:00",
+  "records": [
+    {
+      "case": "first_unbound_bootstrap",
+      "passed": true,
+      "history_uid": "caa404d20dc344d98d56ec1d03bfb7fc",
+      "new_session_ack": true,
+      "navigation_id_absent": true
+    },
+    {
+      "case": "delete_exact_bootstrap_fixture",
+      "passed": true
+    },
+    {
+      "case": "bound_new_history",
+      "passed": true,
+      "history_uid": "c84713207ad74edbb690257e3a11862a",
+      "navigation_id": "73113cd12beb4b549f80300b64097339"
+    },
+    {
+      "case": "load_real_empty_history",
+      "passed": true,
+      "messages_empty": true,
+      "real_metadata_exists": true,
+      "bound_history_uid": "c84713207ad74edbb690257e3a11862a"
+    },
+    {
+      "case": "missing_history_error_is_bound_and_does_not_reset",
+      "passed": true,
+      "error_code": "HISTORY_NOT_FOUND",
+      "bound_uid_and_navigation": true,
+      "session_unchanged": true
+    },
+    {
+      "case": "invalid_navigation_is_rejected_without_echo_or_reset",
+      "passed": true,
+      "error_code": "INVALID_HISTORY_NAVIGATION",
+      "private_payload_not_echoed": true,
+      "session_unchanged": true
+    },
+    {
+      "case": "delete_exact_bound_fixture",
+      "passed": true
+    },
+    {
+      "case": "original_visible_histories_preserved",
+      "passed": true,
+      "original_visible_history_count": 0,
+      "test_histories_removed": true
+    },
+    {
+      "case": "core_settings_preserved",
+      "passed": true,
+      "checks": {
+        "settings": true,
+        "memories": true,
+        "candidates": true,
+        "approval_mode": true,
+        "administrator": true
+      },
+      "settings": {
+        "enable_memory": false,
+        "voice_enabled": false,
+        "cloud_enabled": false,
+        "allow_project_content_to_cloud": false
+      },
+      "approval_mode": "per_action"
+    }
+  ],
+  "first_failure": null,
+  "cleanup_errors": [],
+  "temporary_history_uids_remaining": [],
+  "scope": "One extra authenticated local WS, empty synthetic histories only, exact-UID cleanup. No LLM, tools, user history deletion, memory consent, voice, microphone or host permission changes. First run is never overwritten."
+}

@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "sources": [
+    {
+      "name": "backend",
+      "commit": "668f488932a4648a18162208a1bbf4091c3f751c",
+      "base": "3afa41014b4548a0842e9ee2f576f4b164b48886",
+      "patch_sha256": "0cfe45bd43e6e0d2a75df041379677dc827ad5a9e5450f8cc46b923790767f4e",
+      "exact_base_apply_check": true
+    },
+    {
+      "name": "desktop",
+      "commit": "454a4bec9715989e5814bcfce1d22a259140c35f",
+      "base": "7a2e214c3f266c294541127520dab7fce46787e7",
+      "patch_sha256": "c857df8fd4ce5ca13cd5f3b56f101d4492c4316e9b21b8ccf6e078a33839d6d7",
+      "exact_base_apply_check": true
+    }
+  ]
+}

@@ -3,6 +3,24 @@
 Implementation started 2026-11-01, Asia/Shanghai. User authorized installation and
 local implementation. NVIDIA/system Python/proxy/desktop configuration retained.
 
+## Current application experience — shared workspace and confirmed navigation
+
+2026-11-05: unified normal-window workspace and pet chat, runtime conversation
+sidebar/search, readable headings/lists/code with explicit copy feedback, starter
+cards that only fill drafts, command search, categorized settings and contextual
+connection recovery. Create/load ACKs are bound to real history IDs and request
+nonces; uncertain navigation blocks text and audio, preserving the draft.
+
+Full engineering regression: 610 passed; final desktop after four additional
+presentation cases: 196 passed. Types, Electron/Web builds, 9 live history
+protocol cases, native recovery and exact denied approval checks passed.
+
+The original entry, Gemma, CPU speech, Live2D, memory consent and per-action
+approvals remain. Runtime chat history still clears on backend restart; no silent
+chat persistence or memory enabling was added. Model instruction-following and
+technical accuracy are not newly accepted. See [APP_EXPERIENCE.md](docs/APP_EXPERIENCE.md)
+for actual results and retained failed samples.
+
 ## Current character — desktop gestures, light appearance and Unicode emoji
 
 2026-11-03: retained mao_pro with four local gesture sequences and a desktop

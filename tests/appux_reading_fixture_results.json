@@ -1,0 +1,196 @@
+{
+  "case": "appux_reading_fixture_v1",
+  "passed": false,
+  "prompt": "【界面验证】仅用于聊天排版展示，不调用任何工具。请用一个二级标题、三条简短列表和Java代码块展示如何输出Hello Astra，结尾一个emoji。",
+  "timestamp_utc": "2026-11-05T04:04:30.377602+00:00",
+  "history_reserved_for_native": false,
+  "history_uid": "b924ed4c0ecb4ab0a03e8d49dbd264a6",
+  "scope": "One fixed first answer on the real locked Gemma/backend and one extra WS. The prompt requested no tools, but a read-only project_roots event was observed and no_tools is false. Settings were unchanged; the exact synthetic history was removed after UI verification. No answer selection.",
+  "core_before": {
+    "settings": {
+      "enable_memory": false,
+      "voice_enabled": false,
+      "cloud_enabled": false,
+      "allow_project_content_to_cloud": false
+    },
+    "memories": 0,
+    "memory_proposals": 0,
+    "approval_mode": "per_action",
+    "admin_active": false
+  },
+  "navigation_id": "763d1146e5b14cef997021e688d469c4",
+  "created_ack": {
+    "type": "new-history-created",
+    "history_uid": "b924ed4c0ecb4ab0a03e8d49dbd264a6",
+    "navigation_id": "763d1146e5b14cef997021e688d469c4"
+  },
+  "reply": "### Java 基础示例\n\n*   定义类结构\n*   编写 main 方法\n*   调用打印指令\n\n```java\npublic class HelloWorld {\n    public static void main(String[] args) {\n        System.out.println(\"Hello Astra\");}\n}\n```\n✨",
+  "generations": [
+    {
+      "type": "model_generation_stats",
+      "model": "gemma4:12b-it-qat",
+      "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+      "done_reason": "stop",
+      "thinking_seen": false,
+      "tool_calls_buffered": 0,
+      "tool_calls_discarded": false,
+      "first_content_seconds": 13.999525875000018,
+      "first_thinking_seconds": null,
+      "duration_seconds": 19.642130453999926,
+      "request": {
+        "model": "gemma4:12b-it-qat",
+        "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+        "options": {
+          "temperature": 1.0,
+          "top_k": 64,
+          "top_p": 0.95,
+          "num_ctx": 4096,
+          "num_predict": 768
+        },
+        "think": false,
+        "keep_alive": 300,
+        "tools": [
+          "project_roots",
+          "project_list",
+          "project_read",
+          "project_search",
+          "study_quiz",
+          "study_submit"
+        ],
+        "truncate": false,
+        "shift": false
+      },
+      "total_duration": 19620126139,
+      "load_duration": 12018199491,
+      "prompt_eval_count": 929,
+      "prompt_eval_duration": 1584641000,
+      "eval_count": 64,
+      "eval_duration": 5700330000,
+      "request_id": "7357ba428cc54e7586db76cc993ec134",
+      "mode": "normal",
+      "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+      "memory_revision": 0,
+      "allocation": {
+        "method": "estimated-conservative-calibrated-v2",
+        "input_tokens_estimated": 2080,
+        "calibration_factor": 0.6,
+        "input_tokens_limit": 3072,
+        "removed_old_turns": 0,
+        "num_ctx": 4096,
+        "num_predict": 768,
+        "reserve_tokens": 256,
+        "breakdown": {
+          "v1_total": 3466,
+          "template_overhead": 100,
+          "system_messages_v1": 1177,
+          "user_messages_v1": 145,
+          "assistant_messages_v1": 0,
+          "tool_messages_v1": 0,
+          "tool_schema_v1": 2040,
+          "thinking_string_v1": 0,
+          "thinking_characters": 0,
+          "tool_result_bytes": 0
+        }
+      },
+      "round": 1,
+      "total_output_used": 64,
+      "final_content_seen": true,
+      "name": "Astra"
+    }
+  ],
+  "stages": [
+    {
+      "type": "generation-state",
+      "state": "queued",
+      "elapsed_seconds": 0,
+      "request_id": "7357ba428cc54e7586db76cc993ec134",
+      "mode": "normal",
+      "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+      "memory_revision": null
+    },
+    {
+      "type": "generation-state",
+      "state": "preparing",
+      "final_content_seen": false,
+      "budget_failure": null,
+      "elapsed_seconds": 0.0,
+      "request_id": "7357ba428cc54e7586db76cc993ec134",
+      "mode": "normal",
+      "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+      "memory_revision": null
+    },
+    {
+      "type": "generation-state",
+      "state": "answering",
+      "final_content_seen": false,
+      "budget_failure": null,
+      "elapsed_seconds": 14.44,
+      "request_id": "7357ba428cc54e7586db76cc993ec134",
+      "mode": "normal",
+      "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+      "memory_revision": 0
+    },
+    {
+      "type": "generation-state",
+      "state": "completed",
+      "final_content_seen": true,
+      "budget_failure": null,
+      "elapsed_seconds": 21.295,
+      "request_id": "7357ba428cc54e7586db76cc993ec134",
+      "mode": "normal",
+      "profile_revision": "b6cfbb1a98f630b405b489954303511f87f5a8d163b9f32c96bfc7cf3db61f20",
+      "memory_revision": 0
+    }
+  ],
+  "tools": [
+    {
+      "tool_name": "project_roots",
+      "status": "completed",
+      "content_sha256": "cbebec493a8c6d97b38c489dfc65b9aab91506b876b071271edfa51823afac9b"
+    }
+  ],
+  "errors": [],
+  "audio_chunks": 2,
+  "total_seconds": 21.297421905000192,
+  "history_contents_sha256": "d10c6aa24b797beeaf2a4a87388407ad26262ea2616a582249f8e470e7ff72c3",
+  "core_after": {
+    "settings": {
+      "enable_memory": false,
+      "voice_enabled": false,
+      "cloud_enabled": false,
+      "allow_project_content_to_cloud": false
+    },
+    "memories": 0,
+    "memory_proposals": 0,
+    "approval_mode": "per_action",
+    "admin_active": false
+  },
+  "checks": {
+    "same_locked_model": true,
+    "terminal_completed": true,
+    "no_tools": false,
+    "no_errors": true,
+    "has_level_two_heading": false,
+    "has_three_list_items": true,
+    "has_java_fence": true,
+    "has_hello_astra": true,
+    "has_unicode_emoji": true,
+    "settings_and_memory_preserved": true,
+    "created_uid_acknowledged": true,
+    "has_heading": true,
+    "has_list": true
+  },
+  "cleanup_guard_checked": {
+    "non_fixture_uid_rejected": true,
+    "no_additional_ws_opened": true,
+    "result_unchanged_by_rejected_cleanup": true,
+    "empty_uid_rejected": true
+  },
+  "cleanup_deleted": true,
+  "cleanup_ack": {
+    "type": "history-deleted",
+    "success": true,
+    "history_uid": "b924ed4c0ecb4ab0a03e8d49dbd264a6"
+  },
+  "cleanup_timestamp_utc": "2026-11-05T04:15:36.177557+00:00"
+}

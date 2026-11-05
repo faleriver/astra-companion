@@ -1,0 +1,120 @@
+{
+  "passed": true,
+  "timestamp_utc": "2026-11-05T04:36:46.021510+00:00",
+  "launch": "Original scripts/launch.sh desktop entry, normal user environment through existing exact-executable AppArmor compatibility profile; no capture/IME overrides.",
+  "services": {
+    "ollama": {
+      "owned_process": true,
+      "ready": true,
+      "model_available": true,
+      "model": "gemma4:12b-it-qat",
+      "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+      "identity": {
+        "ok": true,
+        "error_code": null,
+        "model": "gemma4:12b-it-qat",
+        "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+        "runner_version": "0.40.13",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "gemma4",
+          "families": [
+            "gemma4"
+          ],
+          "parameter_size": "11.9B",
+          "quantization_level": "Q4_0"
+        },
+        "capabilities": [
+          "completion",
+          "vision",
+          "audio",
+          "tools",
+          "thinking"
+        ],
+        "thinking": {
+          "values": [
+            false,
+            true
+          ],
+          "default": true
+        }
+      },
+      "loaded_models": []
+    },
+    "core": {
+      "owned_process": true,
+      "ready": true
+    },
+    "backend": {
+      "owned_process": true,
+      "ready": true
+    },
+    "desktop": {
+      "owned_process": true,
+      "ready": true,
+      "renderer_ready": true,
+      "live2d_first_frame": true,
+      "visual_desktop_verified": false
+    }
+  },
+  "desktop": {
+    "pid": 61920,
+    "started_at": "2026-11-05T04:36:26.105Z",
+    "renderer_loaded": true,
+    "react_mounted": true,
+    "ready": true,
+    "ready_to_show": true,
+    "live2d_first_frame": true,
+    "load_failure": null,
+    "closed": false,
+    "updated_at": "2026-11-05T04:36:45.473Z",
+    "pet": {
+      "mode": "pet",
+      "chatOpen": false,
+      "pinned": true,
+      "corner": "bottom-right",
+      "requested_window_backend": "x11",
+      "transparent_window": true,
+      "transparency_requested": true,
+      "click_through": false,
+      "always_on_top": true,
+      "native_window_id": 25165827,
+      "requested_bounds": {
+        "width": 320,
+        "height": 460,
+        "x": 1584,
+        "y": 724
+      },
+      "actual_bounds": {
+        "x": 1584,
+        "y": 724,
+        "width": 320,
+        "height": 460
+      }
+    },
+    "webgl_frame": {
+      "width": 640,
+      "height": 920
+    },
+    "live2d_ready_at": "2026-11-05T04:36:27.993Z",
+    "frame_stats": {
+      "measured_at": "2026-11-05T04:36:45.473Z",
+      "frames": 55,
+      "interval_ms": 2011,
+      "mode": "rest",
+      "fps": 27.3
+    }
+  },
+  "settings": {
+    "enable_memory": false,
+    "voice_enabled": false,
+    "cloud_enabled": false,
+    "allow_project_content_to_cloud": false
+  },
+  "approval_mode": "per_action",
+  "admin_active": false,
+  "temporary_capture_flag": false,
+  "physical_audio_retested": false,
+  "scope": "All four original services ready, transparent collapsed pet and actual Live2D first frame; native QA is synthetic own-window interaction, not physical human or new audio acceptance."
+}

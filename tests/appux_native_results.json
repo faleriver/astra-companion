@@ -1,0 +1,71 @@
+{
+  "passed": true,
+  "scope": "Owned Astra X11 input and exact-window XGetImage only, synthetic chat and denied proposals; no screen/other-app capture, no physical human/audio acceptance. Visual results manually reviewed against captures.",
+  "records": [
+    {
+      "case": "transparent_pet_click_opens_same_live2d_session",
+      "passed": true,
+      "screenshot": "tests/appux_pet.png"
+    },
+    {
+      "case": "normal_workspace_sidebar_chat_character",
+      "passed": true,
+      "screenshot": "tests/appux_workspace.png"
+    },
+    {
+      "case": "real_history_loaded_heading_list_code_emoji",
+      "passed": true,
+      "screenshot": "tests/appux_reading.png",
+      "fixture": "tests/appux_reading_fixture_results.json",
+      "scope": "Presentation only; fixture strict instruction-following result is false."
+    },
+    {
+      "case": "code_copy_has_explicit_success_feedback",
+      "passed": true,
+      "screenshot": "tests/appux_copy.png",
+      "scope": "Clicked owned-window copy, observed 已复制; no pre-existing clipboard content read."
+    },
+    {
+      "case": "command_center_pointer_open",
+      "passed": true,
+      "screenshot": "tests/appux_commands.png"
+    },
+    {
+      "case": "categorized_settings_and_actual_permission_state",
+      "passed": true,
+      "screenshots": [
+        "tests/appux_settings.png",
+        "tests/appux_permissions.png"
+      ]
+    },
+    {
+      "case": "starter_fills_draft_without_sending",
+      "passed": true,
+      "screenshot": "tests/appux_draft_before.png"
+    },
+    {
+      "case": "disconnect_blocks_send_and_keeps_draft",
+      "passed": true,
+      "screenshot": "tests/appux_offline.png",
+      "note": "Final build displays readable Chinese offline notice, disables send and preserves the visible starter draft."
+    },
+    {
+      "case": "explicit_reconnect_keeps_draft_without_resend",
+      "passed": true,
+      "screenshot": "tests/appux_reconnected.png",
+      "note": "Final build reconnects on user click to a new backend context. Draft remains visible and unsent, and send becomes available."
+    },
+    {
+      "case": "pending_command_visible_in_pet_and_exactly_denied",
+      "passed": true,
+      "result": "tests/appux_approval_live_results.json"
+    }
+  ],
+  "limitations": [
+    "Native keyboard injection attempts were inconsistent under XWayland/IME and backgrounded rendering; pointer operation menus were verified, full native keyboard acceptance is not claimed.",
+    "The first normal-window approval image was stale/empty; preserved and excluded from readable-card acceptance. The visible pet pending card passed.",
+    "Early approval harness attempts failed on system websockets / venv Pillow dependencies, with pending proposals denied; helper now launches existing system Python for own-window capture.",
+    "Normal-window XImage may retain a previous surface while backgrounded. Final recovery used WM activation of the owned Astra window and waited for repaint; no other window pixels were captured."
+  ],
+  "physical_audio_retested": false
+}

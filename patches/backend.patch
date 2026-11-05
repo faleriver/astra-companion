@@ -3951,7 +3951,7 @@ index 0000000..b78e68b
 +            output.append(char); at += 1
 +        return "".join(output), expressions
 diff --git a/src/open_llm_vtuber/websocket_handler.py b/src/open_llm_vtuber/websocket_handler.py
-index 41368a6..1a6420c 100644
+index 41368a6..2c34f59 100644
 --- a/src/open_llm_vtuber/websocket_handler.py
 +++ b/src/open_llm_vtuber/websocket_handler.py
 @@ -2,6 +2,8 @@ from typing import Dict, List, Optional, Callable, TypedDict
@@ -3963,7 +3963,7 @@ index 41368a6..1a6420c 100644
  from enum import Enum
  import numpy as np
  from loguru import logger
-@@ -14,6 +16,7 @@ from .chat_group import (
+@@ -14,12 +16,14 @@ from .chat_group import (
      broadcast_to_group,
  )
  from .message_handler import message_handler
@@ -3971,7 +3971,14 @@ index 41368a6..1a6420c 100644
  from .utils.stream_audio import prepare_audio_payload
  from .chat_history_manager import (
      create_new_history,
-@@ -69,6 +72,10 @@ class WebSocketHandler:
+     get_history,
+     delete_history,
+     get_history_list,
++    get_metadata,
+ )
+ from .config_manager.utils import scan_config_alts_directory, scan_bg_directory
+ from .conversations.conversation_handler import (
+@@ -69,6 +73,10 @@ class WebSocketHandler:
          self.current_conversation_tasks: Dict[str, Optional[asyncio.Task]] = {}
          self.default_context_cache = default_context_cache
          self.received_data_buffers: Dict[str, np.ndarray] = {}
@@ -3982,7 +3989,7 @@ index 41368a6..1a6420c 100644
  
          # Message handlers mapping
          self._message_handlers = self._init_message_handlers()
-@@ -76,8 +83,8 @@ class WebSocketHandler:
+@@ -76,8 +84,8 @@ class WebSocketHandler:
      def _init_message_handlers(self) -> Dict[str, Callable]:
          """Initialize message type to handler mapping"""
          return {
@@ -3993,7 +4000,7 @@ index 41368a6..1a6420c 100644
              "request-group-info": self._handle_group_info,
              "fetch-history-list": self._handle_history_list_request,
              "fetch-and-set-history": self._handle_fetch_history,
-@@ -88,6 +95,9 @@ class WebSocketHandler:
+@@ -88,6 +96,9 @@ class WebSocketHandler:
              "mic-audio-end": self._handle_conversation_trigger,
              "raw-audio-data": self._handle_raw_audio_data,
              "text-input": self._handle_conversation_trigger,
@@ -4003,7 +4010,7 @@ index 41368a6..1a6420c 100644
              "ai-speak-signal": self._handle_conversation_trigger,
              "fetch-configs": self._handle_fetch_configs,
              "switch-config": self._handle_config_switch,
-@@ -122,6 +132,8 @@ class WebSocketHandler:
+@@ -122,6 +133,8 @@ class WebSocketHandler:
              await self._send_initial_messages(
                  websocket, client_uid, session_service_context
              )
@@ -4012,7 +4019,7 @@ index 41368a6..1a6420c 100644
  
              logger.info(f"Connection established for client {client_uid}")
  
-@@ -141,6 +153,9 @@ class WebSocketHandler:
+@@ -141,6 +154,9 @@ class WebSocketHandler:
          """Store client data and initialize group status"""
          self.client_connections[client_uid] = websocket
          self.client_contexts[client_uid] = session_service_context
@@ -4022,7 +4029,7 @@ index 41368a6..1a6420c 100644
          self.received_data_buffers[client_uid] = np.array([])
  
          self.chat_group_manager.client_group_map[client_uid] = ""
-@@ -172,8 +187,12 @@ class WebSocketHandler:
+@@ -172,8 +188,12 @@ class WebSocketHandler:
          # Send initial group status
          await self.send_group_update(websocket, client_uid)
  
@@ -4037,7 +4044,7 @@ index 41368a6..1a6420c 100644
  
      async def _init_service_context(
          self, send_text: Callable, client_uid: str
-@@ -199,6 +218,13 @@ class WebSocketHandler:
+@@ -199,6 +219,13 @@ class WebSocketHandler:
              send_text=send_text,
              client_uid=client_uid,
          )
@@ -4051,7 +4058,7 @@ index 41368a6..1a6420c 100644
          return session_service_context
  
      async def handle_websocket_communication(
-@@ -297,6 +323,7 @@ class WebSocketHandler:
+@@ -297,6 +324,7 @@ class WebSocketHandler:
              send_group_update=self.send_group_update,
          )
  
@@ -4059,7 +4066,7 @@ index 41368a6..1a6420c 100644
          # Clean up other client data
          self.client_connections.pop(client_uid, None)
          self.client_contexts.pop(client_uid, None)
-@@ -305,16 +332,46 @@ class WebSocketHandler:
+@@ -305,16 +333,46 @@ class WebSocketHandler:
              task = self.current_conversation_tasks[client_uid]
              if task and not task.done():
                  task.cancel()
@@ -4107,7 +4114,7 @@ index 41368a6..1a6420c 100644
      async def _cleanup_failed_connection(self, client_uid: str) -> None:
          """Clean up failed connection data"""
          self.client_connections.pop(client_uid, None)
-@@ -370,7 +427,14 @@ class WebSocketHandler:
+@@ -370,7 +428,14 @@ class WebSocketHandler:
          self, websocket: WebSocket, client_uid: str, data: WSMessage
      ) -> None:
          """Handle conversation interruption"""
@@ -4123,7 +4130,7 @@ index 41368a6..1a6420c 100644
          context = self.client_contexts[client_uid]
          group = self.chat_group_manager.get_client_group(client_uid)
  
-@@ -391,6 +455,48 @@ class WebSocketHandler:
+@@ -391,6 +456,48 @@ class WebSocketHandler:
                  heard_response=heard_response,
              )
  
@@ -4172,10 +4179,23 @@ index 41368a6..1a6420c 100644
      async def _handle_history_list_request(
          self, websocket: WebSocket, client_uid: str, data: WSMessage
      ) -> None:
-@@ -410,12 +516,14 @@ class WebSocketHandler:
+@@ -405,17 +512,26 @@ class WebSocketHandler:
+         self, websocket: WebSocket, client_uid: str, data: dict
+     ):
+         """Handle fetching and setting specific chat history"""
++        navigation = await self._history_navigation(websocket, data)
++        if navigation is None:
++            return
+         history_uid = data.get("history_uid")
+-        if not history_uid:
++        if not isinstance(history_uid, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", history_uid):
++            await websocket.send_json({"type": "history-error", "error_code": "INVALID_HISTORY_NAVIGATION", **navigation})
              return
  
          context = self.client_contexts[client_uid]
++        if not get_metadata(context.character_config.conf_uid, history_uid):
++            await websocket.send_json({"type": "history-error", "history_uid": history_uid, "error_code": "HISTORY_NOT_FOUND", **navigation})
++            return
 +        await self._reset_current_transcript(websocket, client_uid)
          # Update history_uid in service context
          context.history_uid = history_uid
@@ -4187,15 +4207,41 @@ index 41368a6..1a6420c 100644
  
          messages = [
              msg
-@@ -434,6 +542,7 @@ class WebSocketHandler:
+@@ -426,14 +542,27 @@ class WebSocketHandler:
+             if msg["role"] != "system"
+         ]
+         await websocket.send_text(
+-            json.dumps({"type": "history-data", "messages": messages})
++            json.dumps({"type": "history-data", "history_uid": history_uid, "messages": messages, **navigation})
+         )
+ 
++    async def _history_navigation(self, websocket, data):
++        value = data.get("navigation_id")
++        if value is None:
++            return {}
++        if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", value):
++            await websocket.send_json({"type": "history-error", "error_code": "INVALID_HISTORY_NAVIGATION"})
++            return None
++        return {"navigation_id": value}
++
+     async def _handle_create_history(
+         self, websocket: WebSocket, client_uid: str, data: WSMessage
      ) -> None:
          """Handle creation of new chat history"""
++        navigation = await self._history_navigation(websocket, data)
++        if navigation is None:
++            return
          context = self.client_contexts[client_uid]
 +        await self._reset_current_transcript(websocket, client_uid)
          history_uid = create_new_history(context.character_config.conf_uid)
          if history_uid:
              context.history_uid = history_uid
-@@ -450,6 +559,27 @@ class WebSocketHandler:
+@@ -446,14 +575,39 @@ class WebSocketHandler:
+                     {
+                         "type": "new-history-created",
+                         "history_uid": history_uid,
++                        **navigation,
+                     }
                  )
              )
  
@@ -4223,7 +4269,22 @@ index 41368a6..1a6420c 100644
      async def _handle_delete_history(
          self, websocket: WebSocket, client_uid: str, data: dict
      ):
-@@ -480,6 +610,12 @@ class WebSocketHandler:
+         """Handle deletion of chat history"""
++        navigation = await self._history_navigation(websocket, data)
++        if navigation is None:
++            return
+         history_uid = data.get("history_uid")
+         if not history_uid:
+             return
+@@ -469,6 +623,7 @@ class WebSocketHandler:
+                     "type": "history-deleted",
+                     "success": success,
+                     "history_uid": history_uid,
++                    **navigation,
+                 }
+             )
+         )
+@@ -480,6 +635,12 @@ class WebSocketHandler:
      ) -> None:
          """Handle incoming audio data"""
          audio_data = data.get("audio", [])
@@ -4236,7 +4297,7 @@ index 41368a6..1a6420c 100644
          if audio_data:
              self.received_data_buffers[client_uid] = np.append(
                  self.received_data_buffers[client_uid],
-@@ -492,7 +628,7 @@ class WebSocketHandler:
+@@ -492,7 +653,7 @@ class WebSocketHandler:
          """Handle incoming raw audio data for VAD processing"""
          context = self.client_contexts[client_uid]
          chunk = data.get("audio", [])
@@ -4245,7 +4306,7 @@ index 41368a6..1a6420c 100644
              for audio_bytes in context.vad_engine.detect_speech(chunk):
                  if audio_bytes == b"<|PAUSE|>":
                      await websocket.send_text(
-@@ -514,6 +650,51 @@ class WebSocketHandler:
+@@ -514,6 +675,51 @@ class WebSocketHandler:
          self, websocket: WebSocket, client_uid: str, data: WSMessage
      ) -> None:
          """Handle triggers that start a conversation"""
@@ -4297,7 +4358,7 @@ index 41368a6..1a6420c 100644
          await handle_conversation_trigger(
              msg_type=data.get("type", ""),
              data=data,
-@@ -528,12 +709,59 @@ class WebSocketHandler:
+@@ -528,12 +734,59 @@ class WebSocketHandler:
              broadcast_to_group=self.broadcast_to_group,
          )
  
@@ -4358,7 +4419,7 @@ index 41368a6..1a6420c 100644
          await websocket.send_text(
              json.dumps({"type": "config-files", "configs": config_files})
          )
-@@ -543,9 +771,7 @@ class WebSocketHandler:
+@@ -543,9 +796,7 @@ class WebSocketHandler:
      ):
          """Handle switching to a different configuration"""
          config_file_name = data.get("file")

@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "request_id": "2424ace9f8f94baab6adc5a1299e7df8",
+  "pending_before_denial": true,
+  "final_status": "denied",
+  "command_executed": false,
+  "settings_preserved": true,
+  "approval_mode": "per_action",
+  "screenshot": {
+    "file": "tests/appux_approval.png",
+    "size": [
+      2720,
+      1720
+    ],
+    "depth": 32,
+    "alpha_from_ximage": true,
+    "bits_per_pixel": 32,
+    "mode": "window",
+    "chat_open": false
+  },
+  "scope": "Exact owned-window capture, one authenticated synthetic proposal; denied by exact ID/hash. No command approved or executed, no physical human acceptance.",
+  "native_card_visually_confirmed": false,
+  "note": "Core pending/deny passed, but the first normal-window capture showed stale empty UI; retained for diagnosis, not counted as readable pending-card acceptance."
+}
