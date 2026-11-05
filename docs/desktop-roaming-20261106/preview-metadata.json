@@ -1,0 +1,74 @@
+{
+  "width": 1280,
+  "height": 720,
+  "petWidth": 360,
+  "petHeight": 520,
+  "sequence": [
+    {
+      "action": "idle",
+      "start": 0,
+      "end": 0.6
+    },
+    {
+      "action": "walk",
+      "start": 0.6,
+      "end": 13.139999999999999
+    },
+    {
+      "action": "idle",
+      "start": 13.139999999999999,
+      "end": 13.44
+    },
+    {
+      "action": "turn",
+      "start": 13.44,
+      "end": 17.04
+    },
+    {
+      "action": "idle",
+      "start": 17.04,
+      "end": 17.34
+    },
+    {
+      "action": "bow",
+      "start": 17.34,
+      "end": 20.64
+    },
+    {
+      "action": "idle",
+      "start": 20.64,
+      "end": 20.94
+    },
+    {
+      "action": "shy",
+      "start": 20.94,
+      "end": 23.540000000000003
+    },
+    {
+      "action": "idle",
+      "start": 23.540000000000003,
+      "end": 24.140000000000004
+    }
+  ],
+  "duration": 24.140000000000004,
+  "walkDuration": 12.54,
+  "distancePx": 888,
+  "originX": 904,
+  "targetX": 16,
+  "durationMs": 12540,
+  "source": "Production rig/renderer/choreography + extracted main-process travel curve on a synthetic desktop. This does not verify native movement or capture the user desktop.",
+  "sourceHashes": {
+    "white-dragon-rig": "65471ba6fa55568e0fcdcb2b99fab0d4506817e66b87c0b3c2f35255e49f347d",
+    "white-dragon-renderer": "1e20efffa886fe07bf5caba2aaa30ffa103e9ec11a56465fbc6c5d80ec320e90",
+    "white-dragon-choreography": "68f94b79a93ef35011d74a17c367ed50716198b0ddc74f73f2da8d6494cf56f7",
+    "white-dragon-choreography-manifest": "38dd33262b87531bc0e0498b4d6695c5610f91826f5e44275bb9ccda218a2d00",
+    "main/index.ts": "611ddf82417d11c31af4b93a033c4c6eaa85621f05e1aacb92f1ce970492583f",
+    "white-dragon.png": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+    "turn-front.png": "05ce44466fa94e3e36138d51e03bb9e34aeb18ce5c611766209005237f6b3e2f",
+    "turn-back.png": "0f4309009223bf3135e4ccea79ad1c37a06132c4bb6269969ca42953ae7c4ac6",
+    "fold-layers.png": "8c109136619508b656e38c255f1c97497e98e7eb745fc473660e76f958175e91",
+    "walk-left.png": "6aca76e30c42741fd701ab23f5d4b65e6e529d303b6a25276ed933ad1ae58187",
+    "walk-layers.png": "72d418e0423155f72a4a7937439828b4ac3dca8b31dcce34e0f34e8efc4f0da7"
+  },
+  "fps": 30
+}
