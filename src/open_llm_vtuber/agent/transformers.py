@@ -85,10 +85,12 @@ def actions_extractor(live2d_model: Live2dModel):
                         tag.state in [TagState.START, TagState.END]
                         for tag in sentence.tags
                     ):
-                        clean_text, expressions = emotion_tags.process(sentence.text)
+                        clean_text, expressions, emotions = emotion_tags.process_with_emotions(sentence.text)
                         sentence = SentenceWithTags(text=clean_text, tags=sentence.tags)
                         if expressions:
                             actions.expressions = expressions
+                        if emotions:
+                            actions.emotions = emotions
                     yield sentence, actions  # Yield the tuple
                 elif isinstance(item, dict):
                     # Pass through dictionaries
