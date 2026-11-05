@@ -1,0 +1,113 @@
+{
+  "captured_at_utc": "2026-11-05T16:40:44.663942+00:00",
+  "scope": "Only owned collapsed Astra X11 window. No global screen, input injection, or other apps.",
+  "desktop_pid": 130779,
+  "native_window_id": 14680067,
+  "frames": [
+    {
+      "path": "docs/white-dragon-v2/native-pet-1.png",
+      "size": [
+        720,
+        1040
+      ],
+      "depth": 32,
+      "alpha_from_ximage": true,
+      "bits_per_pixel": 32
+    },
+    {
+      "path": "docs/white-dragon-v2/native-pet-2.png",
+      "size": [
+        720,
+        1040
+      ],
+      "depth": 32,
+      "alpha_from_ximage": true,
+      "bits_per_pixel": 32
+    },
+    {
+      "path": "docs/white-dragon-v2/native-pet-3.png",
+      "size": [
+        720,
+        1040
+      ],
+      "depth": 32,
+      "alpha_from_ximage": true,
+      "bits_per_pixel": 32
+    }
+  ],
+  "changes": [
+    {
+      "roi_pixels": 393120,
+      "changed_pixels_threshold_8": 68602,
+      "changed_fraction": 0.174507,
+      "mean_max_channel_delta": 7.489,
+      "changed_bbox_in_roi": [
+        0,
+        0,
+        504,
+        778
+      ]
+    },
+    {
+      "roi_pixels": 393120,
+      "changed_pixels_threshold_8": 67167,
+      "changed_fraction": 0.170856,
+      "mean_max_channel_delta": 9.5843,
+      "changed_bbox_in_roi": [
+        0,
+        0,
+        504,
+        780
+      ]
+    }
+  ],
+  "limitations": "Rendered movement and transparency only; not a physical microphone/voice or actual user mouse test.",
+  "state": {
+    "pid": 130779,
+    "started_at": "2026-11-05T16:40:03.898Z",
+    "renderer_loaded": true,
+    "react_mounted": true,
+    "ready": true,
+    "ready_to_show": true,
+    "live2d_first_frame": true,
+    "load_failure": null,
+    "closed": false,
+    "updated_at": "2026-11-05T16:40:41.550Z",
+    "pet": {
+      "mode": "pet",
+      "chatOpen": false,
+      "pinned": true,
+      "corner": "bottom-right",
+      "requested_window_backend": "x11",
+      "transparent_window": true,
+      "transparency_requested": true,
+      "click_through": false,
+      "always_on_top": true,
+      "native_window_id": 14680067,
+      "requested_bounds": {
+        "width": 360,
+        "height": 520,
+        "x": 1544,
+        "y": 664
+      },
+      "actual_bounds": {
+        "x": 1544,
+        "y": 664,
+        "width": 360,
+        "height": 520
+      }
+    },
+    "webgl_frame": {
+      "width": 720,
+      "height": 1040
+    },
+    "live2d_ready_at": "2026-11-05T16:40:06.189Z",
+    "frame_stats": {
+      "measured_at": "2026-11-05T16:40:41.550Z",
+      "frames": 55,
+      "interval_ms": 2006,
+      "mode": "rest",
+      "fps": 27.4
+    }
+  }
+}

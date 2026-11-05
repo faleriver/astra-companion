@@ -1,0 +1,86 @@
+{
+  "timestamp_utc": "2026-11-05T16:38:53.406505+00:00",
+  "command": "bash scripts/test.sh",
+  "exit_code": 0,
+  "pytest": 295,
+  "unittest": 209,
+  "desktop_node_tests": 286,
+  "typecheck": "passed",
+  "desktop_build": "passed",
+  "web_build": "passed",
+  "live_user_microphone_or_audio_output_retested": false,
+  "dpr2_fixture": "controlled emulation; native DPR=1; actual backing=720x1040",
+  "runtime_deployment": "restarted backend and desktop through original launch.sh; ready",
+  "total": 790,
+  "runtime_verified_at_utc": "2026-11-05T16:41:57.958498+00:00",
+  "configuration_hashes_unchanged": {
+    "config/local-model.json": true,
+    "config/mt1.json": true
+  },
+  "original_reference_unchanged": true,
+  "core_and_ollama_processes_unchanged": {
+    "core": true,
+    "ollama": true
+  },
+  "ram_histories_before_restart": 0,
+  "source_commits": {
+    "backend": "a0eaeb80cebf2250786917a08076f9db4ba8f62b",
+    "desktop": "d0957b03fbe93b65bf8259846f852815dbe6221c"
+  },
+  "runtime_status": {
+    "ollama": {
+      "owned_process": true,
+      "ready": true,
+      "model_available": true,
+      "model": "gemma4:12b-it-qat",
+      "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+      "identity": {
+        "ok": true,
+        "error_code": null,
+        "model": "gemma4:12b-it-qat",
+        "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+        "runner_version": "0.40.13",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "gemma4",
+          "families": [
+            "gemma4"
+          ],
+          "parameter_size": "11.9B",
+          "quantization_level": "Q4_0"
+        },
+        "capabilities": [
+          "completion",
+          "vision",
+          "audio",
+          "tools",
+          "thinking"
+        ],
+        "thinking": {
+          "values": [
+            false,
+            true
+          ],
+          "default": true
+        }
+      },
+      "loaded_models": []
+    },
+    "core": {
+      "owned_process": true,
+      "ready": true
+    },
+    "backend": {
+      "owned_process": true,
+      "ready": true
+    },
+    "desktop": {
+      "owned_process": true,
+      "ready": true,
+      "renderer_ready": true,
+      "live2d_first_frame": true,
+      "visual_desktop_verified": false
+    }
+  }
+}

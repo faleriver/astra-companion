@@ -1,0 +1,12 @@
+[
+  {
+    "source": "backend",
+    "pristine_tag": "v1.2.1",
+    "git_apply_check": true
+  },
+  {
+    "source": "desktop",
+    "pristine_tag": "v1.2.1",
+    "git_apply_check": true
+  }
+]

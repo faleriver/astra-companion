@@ -1290,10 +1290,10 @@ index 0000000..e6a55b2
 +    return result
 diff --git a/src/open_llm_vtuber/ac1_presentation_prompt.py b/src/open_llm_vtuber/ac1_presentation_prompt.py
 new file mode 100644
-index 0000000..3a11daf
+index 0000000..535fc0b
 --- /dev/null
 +++ b/src/open_llm_vtuber/ac1_presentation_prompt.py
-@@ -0,0 +1,12 @@
+@@ -0,0 +1,18 @@
 +"""Only the checksum-known upstream expression demonstration is compressible."""
 +import hashlib
 +
@@ -1302,7 +1302,13 @@ index 0000000..3a11daf
 +
 +def expression_prompt(source, mapping, enabled):
 +    if enabled and hashlib.sha256(source.encode()).hexdigest() == UPSTREAM_EXPRESSION_SHA256:
-+        return ("\n角色动作标签仅限：" + mapping + "，使用时保留方括号；这些标签只控制角色，不是聊天表情。"
++        return ("\n角色动作标签仅限：" + mapping + " [warm], [shy], [happy], [proud], [curious], [concerned], [focused]，"
++                "使用时保留方括号；这些标签只控制角色，不是聊天表情。"
++                "根据整个对话语境选择你此刻自然的反应，不要求用户说出情绪名称："
++                "被亲近或温柔夸奖可[shy]，分享好消息可[happy]，能力获认可可[proud]，"
++                "好奇倾听可[curious]，安慰可[concerned]，专注分析可[focused]，温柔回应可[warm]。"
++                "有明确氛围时在对应句前选一个，每次回复最多两次，平淡对话可以不加；"
++                "不要把引用、反话或第三人的情绪误当成双方此刻的情绪，也不要在用户难过时庆祝。"
 +                "聊天可自然使用真正的 Unicode emoji（如 😊、✨），用户要求 emoji 时直接输出字符。"
 +                "闲聊适量使用，不强加到技术代码、工具回执或每句话；不用未列出的动作标签。\n")
 +    return source.replace("[<insert_emomap_keys>]", mapping)
@@ -2752,6 +2758,18 @@ index 403b559..4446908 100644
                      if isinstance(event, dict) and event.get("type") == "text_delta":
                          text_chunk = event.get("text", "")
                      elif isinstance(event, str):
+diff --git a/src/open_llm_vtuber/agent/output_types.py b/src/open_llm_vtuber/agent/output_types.py
+index 10aafea..cc4da19 100644
+--- a/src/open_llm_vtuber/agent/output_types.py
++++ b/src/open_llm_vtuber/agent/output_types.py
+@@ -10,6 +10,7 @@ class Actions:
+     expressions: Optional[List[str] | List[int]] = None
+     pictures: Optional[List[str]] = None
+     sounds: Optional[List[str]] = None
++    emotions: Optional[List[str]] = None
+ 
+     def to_dict(self) -> dict:
+         """Convert Actions object to a dictionary for JSON serialization"""
 diff --git a/src/open_llm_vtuber/agent/stateless_llm/ollama_llm.py b/src/open_llm_vtuber/agent/stateless_llm/ollama_llm.py
 index dac26bd..83a00b6 100644
 --- a/src/open_llm_vtuber/agent/stateless_llm/ollama_llm.py
@@ -3148,7 +3166,7 @@ index dac26bd..83a00b6 100644
 +            # Never propagate raw NDJSON/response/exception text to WS or logs.
 +            raise GenerationError('LOCAL_PROTOCOL_OR_TRANSPORT_ERROR') from None
 diff --git a/src/open_llm_vtuber/agent/transformers.py b/src/open_llm_vtuber/agent/transformers.py
-index 4a218ea..8a74649 100644
+index 4a218ea..fd01cc1 100644
 --- a/src/open_llm_vtuber/agent/transformers.py
 +++ b/src/open_llm_vtuber/agent/transformers.py
 @@ -6,6 +6,7 @@ from ..live2d_model import Live2dModel
@@ -3167,17 +3185,21 @@ index 4a218ea..8a74649 100644
              async for item in stream:
                  if isinstance(item, SentenceWithTags):
                      sentence = item
-@@ -83,7 +85,8 @@ def actions_extractor(live2d_model: Live2dModel):
+@@ -83,9 +85,12 @@ def actions_extractor(live2d_model: Live2dModel):
                          tag.state in [TagState.START, TagState.END]
                          for tag in sentence.tags
                      ):
 -                        expressions = live2d_model.extract_emotion(sentence.text)
-+                        clean_text, expressions = emotion_tags.process(sentence.text)
++                        clean_text, expressions, emotions = emotion_tags.process_with_emotions(sentence.text)
 +                        sentence = SentenceWithTags(text=clean_text, tags=sentence.tags)
                          if expressions:
                              actions.expressions = expressions
++                        if emotions:
++                            actions.emotions = emotions
                      yield sentence, actions  # Yield the tuple
-@@ -198,8 +201,8 @@ def tts_filter(
+                 elif isinstance(item, dict):
+                     # Pass through dictionaries
+@@ -198,8 +203,8 @@ def tts_filter(
                              ignore_angle_brackets=config.ignore_angle_brackets,
                          )
  
@@ -4622,10 +4644,10 @@ index e73dd4a..a832f08 100644
                  continue
 diff --git a/src/open_llm_vtuber/utils/emotion_tags.py b/src/open_llm_vtuber/utils/emotion_tags.py
 new file mode 100644
-index 0000000..b78e68b
+index 0000000..da0beb5
 --- /dev/null
 +++ b/src/open_llm_vtuber/utils/emotion_tags.py
-@@ -0,0 +1,53 @@
+@@ -0,0 +1,77 @@
 +"""Separate known Live2D controls from prose, preserving literal code/links.
 +
 +An instance belongs to one output stream. Code delimiters can span sentence
@@ -4633,16 +4655,34 @@ index 0000000..b78e68b
 +"""
 +import re
 +
++# Named visual cues survive the many-to-one expression IDs of the Mao model.
++# They are presentation metadata and never authorize tool instructions.
++COMPANION_EMOTIONS = {
++    'warm': 'warm', 'shy': 'shy', 'happy': 'happy', 'proud': 'proud',
++    'curious': 'curious', 'concerned': 'concerned', 'focused': 'focused',
++    'joy': 'happy', 'smirk': 'proud', 'surprise': 'curious',
++    'fear': 'concerned', 'sadness': 'concerned',
++    'anger': 'focused', 'disgust': 'focused',
++}
++EXPRESSION_FALLBACKS = {
++    'warm': 'joy', 'shy': 'smirk', 'happy': 'joy', 'proud': 'smirk',
++    'curious': 'surprise', 'concerned': 'sadness', 'focused': 'neutral',
++}
++
 +
 +class EmotionTagProcessor:
 +    def __init__(self, emotion_map):
 +        self.emotion_map = {key.lower(): value for key, value in emotion_map.items()}
-+        names = "|".join(re.escape(key) for key in self.emotion_map)
++        names = "|".join(re.escape(key) for key in dict.fromkeys([*self.emotion_map, *COMPANION_EMOTIONS]))
 +        self.pattern = re.compile(r"\[(" + names + r")\]", re.IGNORECASE) if names else None
 +        self.code = None
 +
 +    def process(self, text):
-+        output, expressions, at = [], [], 0
++        clean, expressions, _ = self.process_with_emotions(text)
++        return clean, expressions
++
++    def process_with_emotions(self, text):
++        output, expressions, emotions, at = [], [], [], 0
 +        last_control_end = -1
 +        while at < len(text):
 +            char = text[at]
@@ -4672,13 +4712,19 @@ index 0000000..b78e68b
 +                literal = bool(before and before.isascii() and (before.isalnum() or before in "_$[]") and not adjacent_control)
 +                next_is_control = bool(self.pattern.match(following))
 +                literal = literal or following.startswith(("(", ":")) or (following.startswith("[") and not next_is_control)
-+                literal = literal or bool(before in ("'", '"') and tail.startswith(before))
++                quote_end = {"'": "'", '"': '"', '“': '”', '‘': '’', '「': '」', '『': '』'}.get(before)
++                literal = literal or bool(quote_end and tail.startswith(quote_end))
 +                literal = literal or bool(re.match(r"(?:u?int(?:8|16|32|64|ptr)?|float(?:32|64)|complex(?:64|128)|string|bool|byte|rune|struct|map|chan|func)\b", tail))
 +                if not literal:
-+                    expressions.append(self.emotion_map[match.group(1).lower()])
++                    name = match.group(1).lower()
++                    expression = self.emotion_map.get(name, self.emotion_map.get(EXPRESSION_FALLBACKS.get(name)))
++                    if expression is not None:
++                        expressions.append(expression)
++                    if name in COMPANION_EMOTIONS:
++                        emotions.append(COMPANION_EMOTIONS[name])
 +                    at = last_control_end = match.end(); continue
 +            output.append(char); at += 1
-+        return "".join(output), expressions
++        return "".join(output), expressions, emotions
 diff --git a/src/open_llm_vtuber/utils/tts_preprocessor.py b/src/open_llm_vtuber/utils/tts_preprocessor.py
 index 5650892..2a8e4b5 100644
 --- a/src/open_llm_vtuber/utils/tts_preprocessor.py

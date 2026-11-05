@@ -33,6 +33,34 @@ async def pipeline(chunks):
 
 
 class EmotionBackend(unittest.TestCase):
+    def test_named_emotions_survive_shared_model_ids_without_entering_text_or_tts(self):
+        async def run():
+            rows = await pipeline(['[shy]你这样夸我，我都不好意思了。', '[proud]这次配合得真不错😊。'])
+            self.assertEqual([v for row in rows for v in row.actions.emotions or []], ['shy', 'proud'])
+            self.assertEqual([v for row in rows for v in row.actions.expressions or []], [3, 3])
+            for row in rows:
+                self.assertNotIn('[shy]', row.display_text.text + row.tts_text)
+                self.assertNotIn('[proud]', row.display_text.text + row.tts_text)
+            send = AsyncMock()
+            await TTSTaskManager().speak(rows[0].tts_text, rows[0].display_text,
+                rows[0].actions, MODEL, SimpleNamespace(disabled=True), send)
+            self.assertEqual(json.loads(send.call_args.args[0])['actions']['emotions'], ['shy'])
+        asyncio.run(run())
+
+    def test_named_controls_preserve_literals_and_do_not_require_a_model_expression_id(self):
+        processor = EmotionTagProcessor({})
+        self.assertEqual(processor.process_with_emotions('[proud]做好啦！'), ('做好啦！', [], ['proud']))
+        for text in ('`[proud]`', '[shy](https://example.invalid)', r'\[happy]', 'names[proud]', '[shy]int{1}', '"[proud]"',
+                     '代码中的“[proud]”只是字符串。', '「[shy]」', '‘[happy]’', '『[warm]』'):
+            with self.subTest(text=text):
+                self.assertEqual(EmotionTagProcessor(MAP).process_with_emotions(text), (text, [], []))
+        self.assertEqual(EmotionTagProcessor(MAP).process_with_emotions('[joy][smirk]'), ('', [3, 3], ['happy', 'proud']))
+
+    def test_named_control_split_across_chunks_and_fenced_code_is_not_a_reaction(self):
+        rows = asyncio.run(pipeline(['[pr', 'oud]做得不错。', '```text\n[shy]\n```']))
+        self.assertEqual([v for row in rows for v in row.actions.emotions or []], ['proud'])
+        self.assertIn('[shy]', ''.join(row.display_text.text for row in rows))
+
     def test_screenshot_suffix_is_clean_and_action_survives(self):
         rows = asyncio.run(pipeline(['你好！我是Astra。 [joy]']))
         self.assertEqual(''.join(x.display_text.text for x in rows), '你好！我是Astra。')

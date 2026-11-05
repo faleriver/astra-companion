@@ -1,0 +1,47 @@
+{
+  "method": "built-in image_gen; alpha preserved; no CLI/API fallback",
+  "reference": "apps/desktop/src/renderer/public/characters/white-dragon.png",
+  "reference_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+  "assets": [
+    {
+      "asset": "apps/desktop/src/renderer/public/characters/white-dragon-v2/fold-layers.png",
+      "sha256": "8c109136619508b656e38c255f1c97497e98e7eb745fc473660e76f958175e91",
+      "bytes": 1823230,
+      "width": 1024,
+      "height": 1536,
+      "alpha": true
+    },
+    {
+      "asset": "apps/desktop/src/renderer/public/characters/white-dragon-v2/turn-back.png",
+      "sha256": "0f4309009223bf3135e4ccea79ad1c37a06132c4bb6269969ca42953ae7c4ac6",
+      "bytes": 2422939,
+      "width": 1024,
+      "height": 1536,
+      "alpha": true
+    },
+    {
+      "asset": "apps/desktop/src/renderer/public/characters/white-dragon-v2/turn-front.png",
+      "sha256": "05ce44466fa94e3e36138d51e03bb9e34aeb18ce5c611766209005237f6b3e2f",
+      "bytes": 2554312,
+      "width": 1024,
+      "height": 1536,
+      "alpha": true
+    },
+    {
+      "asset": "apps/desktop/src/renderer/public/characters/white-dragon-v2/walk-layers.png",
+      "sha256": "72d418e0423155f72a4a7937439828b4ac3dca8b31dcce34e0f34e8efc4f0da7",
+      "bytes": 1910449,
+      "width": 1024,
+      "height": 1536,
+      "alpha": true
+    },
+    {
+      "asset": "apps/desktop/src/renderer/public/characters/white-dragon-v2/walk-left.png",
+      "sha256": "6aca76e30c42741fd701ab23f5d4b65e6e529d303b6a25276ed933ad1ae58187",
+      "bytes": 2332604,
+      "width": 1024,
+      "height": 1536,
+      "alpha": true
+    }
+  ]
+}
