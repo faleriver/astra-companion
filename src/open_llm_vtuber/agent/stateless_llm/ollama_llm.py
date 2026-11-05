@@ -204,10 +204,12 @@ class OllamaLLM(AsyncLLM):
         started = time.monotonic()
         first_content = None
         first_thinking = None
-        remaining = max(0.001, turn.profile['deadline_seconds'] - (started - turn.started)) if turn else None
+        deadline = turn.profile['deadline_seconds'] if turn else None
+        remaining = max(0.001, deadline - (started - turn.started)) if deadline is not None else None
+        read_timeout = None if turn and deadline is None else 600
         try:
             async with asyncio.timeout(remaining) if turn else nullcontext():
-                async with httpx.AsyncClient(trust_env=False, timeout=httpx.Timeout(600, connect=5)) as client:
+                async with httpx.AsyncClient(trust_env=False, timeout=httpx.Timeout(600, connect=5, read=read_timeout)) as client:
                     async with client.stream('POST', cfg['chat_url'], json=data) as response:
                         if turn and response.status_code == 400:
                             raw = await response.aread()

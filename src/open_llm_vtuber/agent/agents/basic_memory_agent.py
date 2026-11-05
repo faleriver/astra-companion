@@ -57,6 +57,7 @@ class BasicMemoryAgent(AgentInterface):
         """Initialize agent with LLM and configuration."""
         super().__init__()
         self._memory = []
+        self._history_replay_blocked = False
         self._live2d_model = live2d_model
         self._tts_preprocessor_config = tts_preprocessor_config
         self._faster_first_response = faster_first_response
@@ -179,24 +180,25 @@ class BasicMemoryAgent(AgentInterface):
         self._memory = self._memory[-12:]
 
     def set_memory_from_history(self, conf_uid: str, history_uid: str) -> None:
-        """Load memory from chat history."""
+        """Resume recent user text and explicitly replayable assistant replies."""
         messages = get_history(conf_uid, history_uid)
-
         self._memory = []
+        self._history_replay_blocked = False
+        # Only the safe visible-chat projection was loaded. Earlier recall
+        # fingerprints belong to the old context and must not erase it.
+        self.__dict__.pop('_mt1_memory_revision', None)
+        self._mt1_bundle_fingerprint = 'restored-safe-chat'
         for msg in messages:
-            if msg.get('replay') is False:
+            source = msg.get('role')
+            if source not in ('human', 'ai') or msg.get('replay') is False:
                 continue
-            role = "user" if msg["role"] == "human" else "assistant"
-            content = msg["content"]
+            if source == 'ai' and msg.get('replay') is not True:
+                continue
+            role = 'user' if source == 'human' else 'assistant'
+            content = msg.get('content')
             if isinstance(content, str) and content:
-                self._memory.append(
-                    {
-                        "role": role,
-                        "content": content,
-                    }
-                )
-            else:
-                logger.warning(f"Skipping invalid message from history: {msg}")
+                self._memory.append({'role': role, 'content': content})
+        self._memory = self._memory[-12:]
         logger.info(f"Loaded {len(self._memory)} messages from history.")
 
     def handle_interrupt(self, heard_response: str) -> None:
@@ -534,9 +536,8 @@ class BasicMemoryAgent(AgentInterface):
         turn = current_turn()
         if turn:
             if not turn.use_memory:
-                # Clear any previously recalled assistant context. The visible
-                # chat remains separate and is never replayed from the UI.
-                if getattr(self, "_mt1_bundle_fingerprint", None) != "session-memory-off":
+                # Retain safe restored chat, but clear any recalled context.
+                if getattr(self, "_mt1_bundle_fingerprint", None) not in ('session-memory-off', 'restored-safe-chat'):
                     self._memory = []
                 self._mt1_bundle_fingerprint = "session-memory-off"
                 turn.memory_bundle = {"items": [], "enabled": False, "session_memory_disabled": True}
@@ -561,7 +562,7 @@ class BasicMemoryAgent(AgentInterface):
                 while items and estimate_tokens(memory_prompt(items)) > memory_limit:
                     items.pop()
                 fingerprint = hashlib.sha256(json.dumps([(x["id"], x["version"]) for x in items]).encode()).hexdigest()
-                if getattr(self, "_mt1_bundle_fingerprint", fingerprint) != fingerprint:
+                if getattr(self, "_mt1_bundle_fingerprint", fingerprint) not in (fingerprint, 'restored-safe-chat'):
                     self._memory = []
                 self._mt1_bundle_fingerprint = fingerprint
                 turn.memory_revision = revision
@@ -728,6 +729,7 @@ class BasicMemoryAgent(AgentInterface):
             host_enabled = bool(active_turn and (active_turn.host_access_status or {}).get('enabled'))
             project_context, project_events = ('', []) if retrying or host_enabled else await self._project_context(input_data)
             memory_context = await self._accepted_memory_context(input_data)
+            inherited_restricted_context = bool(self._memory and self._history_replay_blocked)
             for event in host_events + project_events:
                 yield event
             retry_source = active_turn.normal_retry if active_turn else None
@@ -783,6 +785,13 @@ class BasicMemoryAgent(AgentInterface):
                     tools = selected
             if retry_source and not (host_context or host_events or project_context or project_events or selected or tool_mode == "Claude"):
                 retry_source.prior_messages = prior_messages
+            self._history_replay_blocked = bool(
+                inherited_restricted_context or memory_context or host_context or project_context
+                or host_events or project_events or tools or input_data.images
+                or (input_data.metadata or {}).get('skip_memory')
+            )
+            if active_turn:
+                active_turn.history_reply_replayable = not self._history_replay_blocked
             if retrying:
                 messages.insert(0, {"role": "system", "content": "本轮仅重试文字回答，工具未启用，只回答问题，不声称执行过操作。"})
 

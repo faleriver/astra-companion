@@ -20,6 +20,7 @@ from .routes import init_client_ws_route, init_webtool_routes, init_proxy_route
 from .service_context import ServiceContext
 from .ac1_runtime import LocalAuthMiddleware
 from .ac1_model_config import model_diagnostics
+from .chat_history_manager import check_storage, persistence_enabled
 from .config_manager.utils import Config
 
 
@@ -103,7 +104,7 @@ class WebSocketServer:
             diagnostic = await asyncio.to_thread(model_diagnostics, model)
             from .ac1_generation import feature_status
             return {"ok": True, "provider": "ollama", "model": model, **diagnostic, "cloud_enabled": False,
-                    "chat_persistence": False, "audio_persistence": False, "content_logging": False,
+                    "chat_persistence": persistence_enabled(), "audio_persistence": False, "content_logging": False,
                     "asr_available": context.asr_engine is not None,
                     "tts_available": not getattr(context.tts_engine, "disabled", False),
                     "voice": "offline_cpu", "microphone_auto_start": False, "web_ready": self.web_ready,
@@ -173,6 +174,7 @@ class WebSocketServer:
     async def initialize(self):
         """Asynchronously load the service context from config.
         Calling this function is needed if default_context_cache was not provided to the constructor."""
+        await asyncio.to_thread(check_storage)
         await self.default_context_cache.load_from_config(self.config)
 
     @staticmethod

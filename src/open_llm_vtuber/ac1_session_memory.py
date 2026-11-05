@@ -1,7 +1,11 @@
-"""Connection/chat-local memory choices. These never grant Core consent."""
+"""Per-chat memory choices, separate from global Core consent."""
 from uuid import uuid4
 
 from .ac1_generation import GenerationError
+from .chat_history_manager import HistoryStorageError, update_metadate
+
+
+DEFAULT_CHOICES = {'use_memory': True, 'allow_proposals': True}
 
 
 def settings(context):
@@ -11,14 +15,33 @@ def settings(context):
         context._ac1_session_id = session_id
     value = getattr(context, '_ac1_memory_settings', None)
     if not isinstance(value, dict) or value.get('session_id') != session_id:
-        value = {'session_id': session_id, 'revision': 0, 'use_memory': True, 'allow_proposals': True}
+        value = {'session_id': session_id, 'revision': 0, **DEFAULT_CHOICES}
         context._ac1_memory_settings = value
     return dict(value)
 
 
-def reset(context):
+def reset(context, history_metadata=None):
     context._ac1_memory_settings = None
-    return settings(context)
+    value = settings(context)
+    if history_metadata is not None and 'memory_settings' in history_metadata:
+        saved = history_metadata['memory_settings']
+        # An invalid stored opt-out must not silently become consent.
+        choices = {key: isinstance(saved, dict) and saved.get(key) is True for key in DEFAULT_CHOICES}
+        value.update(choices)
+        context._ac1_memory_settings = value
+    return dict(value)
+
+
+def remember_history_choices(context, choices):
+    history_uid = getattr(context, 'history_uid', None)
+    if not history_uid:
+        return
+    try:
+        saved = update_metadate(context.character_config.conf_uid, history_uid, {'memory_settings': dict(choices)})
+    except HistoryStorageError:
+        raise GenerationError('HISTORY_STORAGE_ERROR') from None
+    if not saved:
+        raise GenerationError('HISTORY_NOT_FOUND')
 
 
 def validate(data):

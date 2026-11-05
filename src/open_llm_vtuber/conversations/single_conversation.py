@@ -15,7 +15,7 @@ from .conversation_utils import (
 )
 from .types import WebSocketSend
 from .tts_manager import TTSTaskManager
-from ..chat_history_manager import is_current_history_tail, store_message
+from ..chat_history_manager import HistoryStorageError, is_current_history_tail, store_message
 from ..service_context import ServiceContext
 from ..ac1_generation import current_turn, turn_scope, GenerationError, NormalRetry
 from ..ac1_session_memory import settings
@@ -104,7 +104,7 @@ async def _process_single_conversation(
                 role="human",
                 content=input_text,
                 name=context.character_config.human_name,
-                replay=not is_web_search,
+                replay=not (is_web_search or images or metadata.get("skip_memory")),
             )
             if (turn and turn.mode == "deep" and turn.desktop_authorized and user_row and user_entry
                     and isinstance(user_input, str) and input_text.strip() and not images and not is_web_search):
@@ -165,16 +165,12 @@ async def _process_single_conversation(
             raise GenerationError("AGENT_STREAM_ERROR") from None
         # --- End processing agent response ---
 
-        await finalize_conversation_turn(
-            tts_manager=tts_manager,
-            websocket_send=websocket_send,
-            client_uid=client_uid,
-        )
-
+        if turn:
+            await turn.ensure_current()
         retry_source = turn.normal_retry if turn else None
         retryable_partial = (retry_source is not None and retry_source.prior_messages is not None
                              and turn.completion_state == "budget_exceeded")
-        if context.history_uid and full_response:
+        if context.history_uid and full_response and not skip_history:
             assistant_row = store_message(
                 conf_uid=context.character_config.conf_uid,
                 history_uid=context.history_uid,
@@ -182,11 +178,21 @@ async def _process_single_conversation(
                 content=full_response,
                 name=context.character_config.character_name,
                 avatar=context.character_config.avatar,
-                replay=not (is_web_search or retryable_partial),
+                replay=bool(turn and getattr(turn, "history_reply_replayable", False)
+                            and turn.final_content_seen and turn.completion_state == "completed"
+                            and not (is_web_search or retryable_partial or images or metadata.get("skip_memory"))),
             )
             if retryable_partial and assistant_row:
                 retry_source.history_tail = assistant_row
             logger.info("Stored assistant response ({} characters)", len(full_response))
+
+        # The final text is already known. Commit it before waiting for the
+        # voice queue or playback ACK, which may outlive the window.
+        await finalize_conversation_turn(
+            tts_manager=tts_manager,
+            websocket_send=websocket_send,
+            client_uid=client_uid,
+        )
 
         if turn:
             await turn.ensure_current()
@@ -202,6 +208,8 @@ async def _process_single_conversation(
         raise
     except GenerationError:
         raise
+    except HistoryStorageError:
+        raise GenerationError("HISTORY_STORAGE_ERROR") from None
     except Exception:
         raise GenerationError("CONVERSATION_ERROR") from None
     finally:

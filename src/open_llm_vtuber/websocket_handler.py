@@ -19,12 +19,14 @@ from .message_handler import message_handler
 from .ac1_generation import request_identity, GenerationError
 from .utils.stream_audio import prepare_audio_payload
 from .chat_history_manager import (
+    HistoryStorageError,
     create_new_history,
     get_history,
     delete_history,
     get_history_list,
     get_metadata,
     is_current_history_tail,
+    persistence_enabled,
 )
 from .config_manager.utils import scan_config_alts_directory, scan_bg_directory
 from .conversations.conversation_handler import (
@@ -193,7 +195,8 @@ class WebSocketHandler:
         # AC1 never starts the microphone on connect or reconnect.
         from .ac1_generation import feature_status
         await websocket.send_text(json.dumps({"type": "ac1-status", "asr_available": session_service_context.asr_engine is not None,
-            "tts_available": not getattr(session_service_context.tts_engine, "disabled", False), "chat_persistence": False,
+            "tts_available": not getattr(session_service_context.tts_engine, "disabled", False),
+            "chat_persistence": persistence_enabled(),
             "mt1":feature_status()}))
         await self._send_session_memory_settings(websocket, session_service_context)
 
@@ -283,7 +286,15 @@ class WebSocketHandler:
 
         handler = self._message_handlers.get(msg_type)
         if handler:
-            await handler(websocket, client_uid, data)
+            try:
+                await handler(websocket, client_uid, data)
+            except HistoryStorageError:
+                if msg_type == "retry-normal":
+                    await self._reject_generation(websocket, data, "HISTORY_STORAGE_ERROR")
+                else:
+                    navigation = await self._history_navigation(websocket, data)
+                    if navigation is not None:
+                        await websocket.send_json({"type": "history-error", "error_code": "HISTORY_STORAGE_ERROR", **navigation})
         else:
             if msg_type != "frontend-playback-complete":
                 logger.warning(f"Unknown message type: {msg_type}")
@@ -469,11 +480,13 @@ class WebSocketHandler:
             await websocket.send_text(json.dumps(event))
 
     async def _handle_session_memory_settings(self, websocket, client_uid, data):
-        from .ac1_session_memory import settings, validate
+        from .ac1_session_memory import remember_history_choices, settings, validate
         context = self.client_contexts[client_uid]
         current = settings(context)
         try:
             choices = validate(data)
+            if any(current[key] != value for key, value in choices.items()):
+                remember_history_choices(context, choices)
         except GenerationError as error:
             await websocket.send_text(json.dumps({"type": "session-memory-settings-error",
                 "error_code": error.code, "session_id": current['session_id'], "revision": current['revision']}))
@@ -527,17 +540,17 @@ class WebSocketHandler:
             return
 
         context = self.client_contexts[client_uid]
-        if not get_metadata(context.character_config.conf_uid, history_uid):
+        metadata = get_metadata(context.character_config.conf_uid, history_uid)
+        if not metadata:
             await websocket.send_json({"type": "history-error", "history_uid": history_uid, "error_code": "HISTORY_NOT_FOUND", **navigation})
             return
-        await self._reset_current_transcript(websocket, client_uid)
+        await self._reset_current_transcript(websocket, client_uid, history_metadata=metadata)
         # Update history_uid in service context
         context.history_uid = history_uid
         context.agent_engine.set_memory_from_history(
             conf_uid=context.character_config.conf_uid,
             history_uid=history_uid,
         )
-        context.agent_engine._memory = []
 
         messages = [
             msg
@@ -568,9 +581,9 @@ class WebSocketHandler:
         if navigation is None:
             return
         context = self.client_contexts[client_uid]
-        await self._reset_current_transcript(websocket, client_uid)
         history_uid = create_new_history(context.character_config.conf_uid)
         if history_uid:
+            await self._reset_current_transcript(websocket, client_uid)
             context.history_uid = history_uid
             context.agent_engine.set_memory_from_history(
                 conf_uid=context.character_config.conf_uid,
@@ -586,7 +599,7 @@ class WebSocketHandler:
                 )
             )
 
-    async def _reset_current_transcript(self, websocket, client_uid):
+    async def _reset_current_transcript(self, websocket, client_uid, *, history_metadata=None):
         context = self.client_contexts[client_uid]
         task = self.current_conversation_tasks.get(client_uid)
         if task and not task.done():
@@ -607,7 +620,7 @@ class WebSocketHandler:
         context._ac1_session_id = uuid4().hex
         await websocket.send_json({"type":"transcript-reset", "session_id":context._ac1_session_id})
         from .ac1_session_memory import reset
-        reset(context)
+        reset(context, history_metadata)
         await self._send_session_memory_settings(websocket, context)
 
     async def _handle_delete_history(

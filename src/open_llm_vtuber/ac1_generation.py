@@ -70,6 +70,10 @@ def request_identity(data, session_id, *, summary=False):
         raise GenerationError(code if re.fullmatch(r"[A-Z0-9_]+", code) else "MT1_PROFILE_INVALID") from None
     except Exception:
         raise GenerationError("MT1_PROFILE_UNAVAILABLE") from None
+    if not summary:
+        # Interactive chat runs until completion, budget exhaustion, or cancellation.
+        # Keep the existing configuration readable by already-running versions.
+        profile["deadline_seconds"] = None
     return GenerationTurn(request_id, session_id, mode, profile, profile["max_rounds"])
 
 
@@ -112,6 +116,7 @@ class GenerationTurn:
     memory_policy_checker: object = field(default=None, repr=False)
     normal_retry: NormalRetry | None = None
     retrying_normal: NormalRetry | None = None
+    history_reply_replayable: bool = False
 
     def identity(self):
         return {"request_id": self.request_id, "mode": self.mode,
@@ -143,7 +148,8 @@ class GenerationTurn:
             raise GenerationError(self.cancel_reason or "REQUEST_CANCELLED")
         if self.memory_policy_checker and not self.memory_policy_checker():
             raise GenerationError("SESSION_MEMORY_CHANGED")
-        if time.monotonic() - self.started >= self.profile["deadline_seconds"]:
+        deadline = self.profile["deadline_seconds"]
+        if deadline is not None and time.monotonic() - self.started >= deadline:
             raise GenerationError("GENERATION_TIMEOUT")
         if self.memory_revision is not None and self.revision_checker:
             try:
