@@ -14,7 +14,7 @@
     "path": "apps/desktop",
     "upstream_tag": "v1.2.1",
     "base_commit": "7a2e214c3f266c294541127520dab7fce46787e7",
-    "local_commit": "e0374e143ffbcf3b8ce604deb5b8eccd86366b32",
-    "patch_sha256": "689ddc799662efb9cc9fba41b01d143eb69b59edd4f8e9cb366afc65918f8947"
+    "local_commit": "528971f508ee100dbdea1fe0d79078a3a9cf40d2",
+    "patch_sha256": "f16e2181db321ac645d4871cba4bcabab61fc3a49512825fb05cdccb13da297c"
   }
 ]
