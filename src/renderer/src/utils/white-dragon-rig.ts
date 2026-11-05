@@ -224,8 +224,8 @@ const bodyGestures: Partial<Record<DragonAccentGesture, readonly DragonKeyframe[
 };
 
 const emotionPoses: Record<DragonEmotion, Partial<DragonEffect>> = {
-  warm: { angleZ: .75, leftLid: .10, rightLid: .10, blush: .42 },
-  shy: { angleX: -.8, angleY: -1.45, angleZ: 1.7, eyeY: -.1, leftLid: .24, rightLid: .24, blush: .74 },
+  warm: { angleZ: .75, bodyLean: -.10, hipShift: .08, rightWrist: .035, clothSway: .025, leftLid: .10, rightLid: .10, blush: .42 },
+  shy: { angleX: -.8, angleY: -1.45, angleZ: 1.7, eyeY: -.1, bodyLean: .12, hipShift: -.09, rightWrist: -.035, clothSway: -.025, leftLid: .24, rightLid: .24, blush: .74 },
   happy: { angleY: .65, wingLift: .18, leftLid: .15, rightLid: .15, blush: .46 },
   proud: { angleX: -.35, angleY: -1.2, angleZ: -.75, eyeY: .06, bodyDip: -.045, bodyLean: -.12, hipShift: .09, rightArm: .07, wingLift: .26, leftLid: .08, rightLid: .08, blush: .16 },
   curious: { angleY: .7, angleZ: 1.85, eyeX: .09, eyeY: .09, leftLid: .045, rightLid: .045, blush: .08 },
@@ -383,7 +383,11 @@ export function createDragonMesh(columns = 26, rows = 38): DragonMesh {
       const y = row / rows;
       uv[index * 2] = x;
       uv[index * 2 + 1] = y;
-      headWeights[index] = ease(1 - Math.hypot((x - head[0]) / head[2], (y - head[1]) / head[3]));
+      // Keep the eyes, mouth and nose on the same rigid head patch. A radial
+      // weight across the face made a glance stretch one eye more than the other.
+      // Feather only into the outer hair/neck, where the source can flex safely.
+      const headRadius = Math.hypot((x - head[0]) / head[2], (y - head[1]) / head[3]);
+      headWeights[index] = ease((1 - headRadius) / .62);
       leftWingWeights[index] = wingWeight(x, y, leftWing);
       rightWingWeights[index] = wingWeight(x, y, rightWing);
       tailWeights[index] = ease((x - tail.innerX) / (tail.outerX - tail.innerX))
@@ -426,7 +430,9 @@ export function poseDragon(mesh: DragonMesh, pose: CharacterPose, elapsed: numbe
   const { neck, hips, leftArm, rightArm, leftWing, rightWing } = dragonLandmarks;
   const headX = clamp(pose.angleX + (effect?.angleX ?? 0), -9.5, 9.5);
   const headY = clamp(pose.angleY + (effect?.angleY ?? 0), -8.5, 8.5);
-  const headTilt = clamp(pose.angleZ + (effect?.angleZ ?? 0), -7.2, 7.2) * .020;
+  const headTilt = clamp(pose.angleZ + (effect?.angleZ ?? 0), -7.2, 7.2) * .014;
+  const headCos = Math.cos(headTilt) - 1;
+  const headSin = Math.sin(headTilt);
   const wingAccent = effect?.wingLift ?? 0;
   // Let the authored wing response lead during an arm action. Reducing the
   // unrelated idle flap prevents the adjacent sleeve and membrane from tugging
@@ -446,7 +452,11 @@ export function poseDragon(mesh: DragonMesh, pose: CharacterPose, elapsed: numbe
   const cloth = (effect?.clothSway ?? 0) * .061;
   const leftAngle = (effect?.leftArm ?? 0) * .240;
   const rightAngle = (effect?.rightArm ?? 0) * -.200;
-  const wristAngle = (effect?.rightWrist ?? 0) * -.250;
+  // The hand shares pixels with its sleeve. Keep the wrist supple rather than
+  // asking a single front-view painting to simulate a large joint rotation.
+  const wristAngle = (effect?.rightWrist ?? 0) * -.185;
+  const leanCos = Math.cos(lean * imageAspect) - 1;
+  const leanSin = Math.sin(lean * imageAspect);
   const leftCos = Math.cos(leftAngle) - 1;
   const rightCos = Math.cos(rightAngle) - 1;
   const wristCos = Math.cos(wristAngle) - 1;
@@ -466,8 +476,8 @@ export function poseDragon(mesh: DragonMesh, pose: CharacterPose, elapsed: numbe
     // Move the hips and shoulders together, tapering through the legs toward
     // the grounded shoes. The cloth and the loose hair trail independently.
     const supported = ease((.954 - y) / (.954 - hips[1]));
-    const bodyX = supported * (hipShift + (hips[1] - y) * lean);
-    const bodyY = supported * (dip + (x - hips[0]) * lean * imageAspect * imageAspect);
+    const bodyX = supported * (hipShift + (x - hips[0]) * leanCos - (y - hips[1]) * leanSin / imageAspect);
+    const bodyY = supported * (dip + (x - hips[0]) * leanSin * imageAspect + (y - hips[1]) * leanCos);
     const hair = hairWeights[index] * (cloth * .58 - lean * .14);
     const skirt = skirtWeights[index] * cloth;
     const leftArmWeight = leftArmWeights[index];
@@ -486,10 +496,10 @@ export function poseDragon(mesh: DragonMesh, pose: CharacterPose, elapsed: numbe
       + rightArmWeight * (rightSin * rightDX + rightCos * rightDY)
       + handWeight * (wristSin * handDX + wristCos * handDY)) * imageAspect;
     positions[index * 2] = x + bodyDrift + bodyX + armX + hair + skirt
-      + head * (headX * .0026 - (y - neck[1]) * headTilt)
+      + head * (headX * .0022 + (x - neck[0]) * headCos - (y - neck[1]) * headSin / imageAspect)
       + left * -.018 + right * .018 + tailBend * .024 + curlBend * .015;
     positions[index * 2 + 1] = y - (1 - y) * rise + bodyY + armY + .17 * hair + (x - hips[0]) * skirt * .65
-      + head * (headY * .0025 + (x - neck[0]) * headTilt)
+      + head * (headY * .0021 + (x - neck[0]) * headSin * imageAspect + (y - neck[1]) * headCos)
       + left * (x - leftWing.pivot[0]) * .094
       - right * (x - rightWing.pivot[0]) * .094 + tailBend * .006 + curlBend * .005;
   }

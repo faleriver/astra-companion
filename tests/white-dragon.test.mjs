@@ -138,7 +138,9 @@ test('the full-body gestures articulate limbs and cloth while the feet stay grou
   };
   const waveRaised = offsets('wave', 1.19);
   const waveLowered = offsets('wave', 1.49);
-  assert.ok(waveRaised[0][1] < -.038 && waveRaised[0][1] < waveLowered[0][1] - .020);
+  // Visible arm lift remains, with a smaller wrist arc that does not pinch the sleeve.
+  assert.ok(waveRaised[0][1] < -.030 && waveRaised[0][1] < waveLowered[0][1] - .015);
+  assert.ok(Math.abs(waveRaised[0][1] - waveLowered[0][1]) < .025);
   const bow = offsets('bow', 1.19);
   const stretch = offsets('stretch', 1.49);
   assert.ok(bow[2][1] > .065 && bow[3][1] > .055);
@@ -331,4 +333,39 @@ test('mouth aperture comes from bounded audible RMS, with a silent and invalid i
   for (const rms of [0, .004, -.03, Infinity, NaN]) assert.equal(dragonMouth(rms), 0);
   assert.ok(dragonMouth(.08) > dragonMouth(.02));
   assert.equal(dragonMouth(.8), 1);
+});
+
+
+test('glances and head tilts preserve face proportions instead of stretching the two eyes differently', () => {
+  const mesh = createDragonMesh();
+  const points = [[.423, .132], [.50, .132], [.462, .158]].map(([x, y]) => nearestVertex(mesh, x, y));
+  for (const index of points) assert.equal(mesh.headWeights[index / 2], 1);
+  const aspect = 903 / 1379;
+  const distances = coordinates => points.map((point, index) => {
+    const other = points[(index + 1) % points.length];
+    return Math.hypot((coordinates[point] - coordinates[other]) * aspect,
+      coordinates[point + 1] - coordinates[other + 1]);
+  });
+  const original = distances(mesh.uv);
+  for (const tilt of [-7.2, -4, 0, 4, 7.2]) {
+    poseDragon(mesh, { ...idle, angleX: 8.5, angleY: -7, angleZ: tilt }, 1.7, 0);
+    distances(mesh.positions).forEach((distance, index) => {
+      assert.ok(Math.abs(distance / original[index] - 1) < .00001,
+        `face proportions changed during ${tilt} degree tilt`);
+    });
+  }
+});
+
+test('warm and shy moods carry an opposing hip and shoulder line, with no persistent pose', () => {
+  for (const emotion of ['warm', 'shy']) {
+    const pose = sampleDragonEffect({ emotion }, .8, 1);
+    assert.ok(pose.hipShift * pose.bodyLean < 0);
+    assert.ok(Math.abs(pose.hipShift) < .12 && Math.abs(pose.bodyLean) <= .12);
+    assert.ok(Math.abs(pose.rightWrist) < .05);
+    for (const age of [0, 2.6 - .0001]) {
+      const end = sampleDragonEffect({ emotion }, age, 1);
+      assert.ok(Object.values(end).every(value => Math.abs(value) < .0001));
+    }
+    assert.equal(sampleDragonEffect({ emotion }, 2.6, 1), null);
+  }
 });
