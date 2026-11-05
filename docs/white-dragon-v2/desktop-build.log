@@ -1,0 +1,29 @@
+
+> astra-companion@1.2.1 build
+> electron-vite build && node scripts/verify-assets.mjs out/renderer
+
+vite v8.3.5 building ssr environment for production...
+transforming...
+✓ 3 modules transformed.
+rendering chunks...
+out/main/index.js  35.44 kB
+
+✓ built in 33ms
+vite v8.3.5 building ssr environment for production...
+transforming...
+✓ 2 modules transformed.
+rendering chunks...
+out/preload/index.js  4.16 kB
+
+✓ built in 12ms
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 1683 modules transformed.
+rendering chunks...
+[vite-plugin-static-copy] Copied 6 items.
+out/renderer/index.html                     0.74 kB
+out/renderer/assets/index-2XqGpEvR.css    121.74 kB
+out/renderer/assets/index-CQGP1NYT.js   2,078.54 kB
+
+✓ built in 574ms
+Runtime asset verification passed: /home/s/Projects/astra-companion/apps/desktop/out/renderer (7 required assets)
