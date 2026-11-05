@@ -65,7 +65,8 @@
     "Native keyboard injection attempts were inconsistent under XWayland/IME and backgrounded rendering; pointer operation menus were verified, full native keyboard acceptance is not claimed.",
     "The first normal-window approval image was stale/empty; preserved and excluded from readable-card acceptance. The visible pet pending card passed.",
     "Early approval harness attempts failed on system websockets / venv Pillow dependencies, with pending proposals denied; helper now launches existing system Python for own-window capture.",
-    "Normal-window XImage may retain a previous surface while backgrounded. Final recovery used WM activation of the owned Astra window and waited for repaint; no other window pixels were captured."
+    "Normal-window XImage may retain a previous surface while backgrounded. Final recovery used WM activation of the owned Astra window and waited for repaint; no other window pixels were captured.",
+    "User reported repeated Remote Desktop permission dialogs. Read-only diagnosis found Xwayland -enable-ei-portal and matching GNOME portal session times. One-off XTEST keyboard/mouse experiments caused the authorization prompts. Those experiments are stopped; no test process or gnome-remote-desktop process remained. Do not use XTEST for subsequent acceptance on this session. The normal launcher has no such test calls."
   ],
   "physical_audio_retested": false
 }
