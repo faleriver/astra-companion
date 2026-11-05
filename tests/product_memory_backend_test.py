@@ -5,8 +5,10 @@ No production settings, model requests, saved user memories or service changes.
 import asyncio
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
+import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, Mock, patch
@@ -20,6 +22,7 @@ from mt1_backend_core import isolated_core
 from src.open_llm_vtuber.ac1_generation import GenerationTurn, GenerationError, turn_scope
 from src.open_llm_vtuber import ac1_session_memory as local
 from src.open_llm_vtuber import ac1_transcript as transcript
+from src.open_llm_vtuber import chat_history_manager as history
 from src.open_llm_vtuber.agent.agents.basic_memory_agent import BasicMemoryAgent
 from src.open_llm_vtuber.mcpp.tool_executor import ToolExecutor
 from src.open_llm_vtuber.websocket_handler import WebSocketHandler
@@ -162,6 +165,55 @@ class ProductMemory(unittest.IsolatedAsyncioTestCase):
         self.assertNotEqual(ctx._ac1_session_id,'fixture-chat');self.assertEqual(ctx._ac1_transcript,[])
         self.assertEqual(ws.events[-2]['type'],'transcript-reset');self.assertEqual(ws.events[-1]['type'],'session-memory-settings')
         self.assertTrue(ws.events[-1]['use_memory']);self.assertTrue(ws.events[-1]['allow_proposals']);self.assertEqual(ws.events[-1]['revision'],0)
+
+    async def test_reopening_history_restores_saved_opt_out_and_only_safe_model_context(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {
+            'AC1_CHAT_HISTORY_PATH': str(Path(directory) / 'history.sqlite3'),
+        }):
+            ctx = context()
+            ctx.character_config = SimpleNamespace(conf_uid='fixture')
+            ctx.history_uid = history.create_new_history('fixture')
+            uid = ctx.history_uid
+            await handler(ctx)._handle_session_memory_settings(Socket(), 'fixture', {
+                'type': 'session-memory-settings', 'use_memory': False, 'allow_proposals': False,
+            })
+            history.store_message('fixture', uid, 'human', '安全的历史问题')
+            history.store_message('fixture', uid, 'ai', '安全的历史回答', replay=True)
+            history.store_message('fixture', uid, 'ai', '历史工具或记忆输出', replay=False)
+
+            reopened = context()
+            reopened.character_config = ctx.character_config
+            reopened.agent_engine = object.__new__(BasicMemoryAgent)
+            reopened.agent_engine._mt1_bundle_fingerprint = 'prior-chat'
+            ws = Socket()
+            await handler(reopened)._handle_fetch_history(ws, 'fixture', {'history_uid': uid})
+            settings_event = next(event for event in ws.events if event['type'] == 'session-memory-settings')
+            self.assertFalse(settings_event['use_memory'])
+            self.assertFalse(settings_event['allow_proposals'])
+            self.assertEqual(settings_event['revision'], 0)
+            self.assertEqual([row['content'] for row in ws.events[-1]['messages']], [
+                '安全的历史问题', '安全的历史回答', '历史工具或记忆输出',
+            ])
+
+            turn = make_turn()
+            turn.session_id = reopened._ac1_session_id
+            local.bind_turn(reopened, turn)
+            with patch('src.open_llm_vtuber.ac1_memory_client.MemoryClient', side_effect=AssertionError('recall disabled')), turn_scope(turn):
+                self.assertEqual(await reopened.agent_engine._accepted_memory_context('继续'), '')
+            self.assertEqual(reopened.agent_engine._memory, [
+                {'role': 'user', 'content': '安全的历史问题'}, {'role': 'assistant', 'content': '安全的历史回答'},
+            ])
+
+    async def test_legacy_assistant_and_non_chat_roles_are_never_replayed(self):
+        agent = object.__new__(BasicMemoryAgent)
+        with patch('src.open_llm_vtuber.agent.agents.basic_memory_agent.get_history', return_value=[
+            {'role': 'system', 'content': 'system fixture', 'replay': True},
+            {'role': 'human', 'content': 'human fixture'},
+            {'role': 'ai', 'content': 'legacy assistant fixture'},
+            {'role': 'tool', 'content': 'tool fixture', 'replay': True},
+        ]):
+            agent.set_memory_from_history('fixture', 'legacy')
+        self.assertEqual(agent._memory, [{'role': 'user', 'content': 'human fixture'}])
 
     async def test_authenticated_connection_gets_new_server_session_and_initial_ack(self):
         ctx=context();ctx._ac1_memory_settings={**local.settings(ctx),'use_memory':False,'allow_proposals':False,'revision':7}

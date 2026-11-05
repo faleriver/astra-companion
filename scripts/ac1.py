@@ -48,7 +48,8 @@ def environment(service=None):
                    OLLAMA_KV_CACHE_TYPE=cfg['kv_cache_type'], OLLAMA_NO_CLOUD='1')
         env.pop('OMP_NUM_THREADS', None); env.pop('MKL_NUM_THREADS', None)
     elif service == 'backend':
-        env.update(OMP_NUM_THREADS='2', MKL_NUM_THREADS='2')
+        env.update(OMP_NUM_THREADS='2', MKL_NUM_THREADS='2',
+                   AC1_CHAT_HISTORY_PATH=str(DATA / 'chat-history.sqlite3'))
     if service == 'ollama' and (STATE / 'download-proxy.json').exists():
         from urllib.parse import urlparse
         proxy = json.loads((STATE / 'download-proxy.json').read_text())['https_proxy']
@@ -249,6 +250,19 @@ def worker(name):
             for signum, handler in previous.items(): signal.signal(signum, handler)
             record_path.unlink(missing_ok=True)
 
+def preserve_legacy_history(operation):
+    snapshot = DATA / 'legacy-chat-checkpoint.json'
+    if operation == 'restore' and not snapshot.exists():
+        return
+    result = subprocess.run([
+        str(ROOT / 'upstream/Open-LLM-VTuber/.venv/bin/python'),
+        str(ROOT / 'scripts/preserve-chat-history.py'), operation, str(snapshot),
+        '--token-file', str(RUNTIME / 'backend.token'),
+    ], cwd=ROOT, env=environment('backend'), check=False, timeout=30)
+    if result.returncode:
+        raise SystemExit('Chat history migration failed. The launcher did not proceed with this operation.')
+
+
 def start(no_gui=False, service=None):
     prepare()
     entries = read_pids()
@@ -265,6 +279,8 @@ def start(no_gui=False, service=None):
         command, cwd = commands(name)
         if not Path(command[0]).exists():
             raise SystemExit(f'{name}: missing executable {command[0]}; see README setup')
+        if name == 'backend':
+            preserve_legacy_history('restore')
         proc = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), '_worker', name],
                                 cwd=ROOT, env=environment(name), start_new_session=True,
                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
@@ -298,6 +314,10 @@ def start(no_gui=False, service=None):
 
 def stop(service=None):
     entries = read_pids()
+    # Save old RAM-only history before stopping any UI or backend process.
+    if (service in (None, 'backend') and owns_group('backend', entries.get('backend'))
+            and (RUNTIME / 'backend.token').is_file() and ready('backend')):
+        preserve_legacy_history('checkpoint')
     for name in ([service] if service else ('desktop', 'backend', 'core', 'ollama')):
         entry = entries.get(name)
         if owns_group(name, entry):

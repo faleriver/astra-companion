@@ -752,10 +752,10 @@ index 0000000..240962e
 +    return style_note(profile)
 diff --git a/src/open_llm_vtuber/ac1_generation.py b/src/open_llm_vtuber/ac1_generation.py
 new file mode 100644
-index 0000000..e694d9c
+index 0000000..19bde44
 --- /dev/null
 +++ b/src/open_llm_vtuber/ac1_generation.py
-@@ -0,0 +1,195 @@
+@@ -0,0 +1,201 @@
 +"""Per-user-turn MT1 identity, limits and transient native thought ownership."""
 +import asyncio
 +from contextlib import contextmanager
@@ -828,6 +828,10 @@ index 0000000..e694d9c
 +        raise GenerationError(code if re.fullmatch(r"[A-Z0-9_]+", code) else "MT1_PROFILE_INVALID") from None
 +    except Exception:
 +        raise GenerationError("MT1_PROFILE_UNAVAILABLE") from None
++    if not summary:
++        # Interactive chat runs until completion, budget exhaustion, or cancellation.
++        # Keep the existing configuration readable by already-running versions.
++        profile["deadline_seconds"] = None
 +    return GenerationTurn(request_id, session_id, mode, profile, profile["max_rounds"])
 +
 +
@@ -870,6 +874,7 @@ index 0000000..e694d9c
 +    memory_policy_checker: object = field(default=None, repr=False)
 +    normal_retry: NormalRetry | None = None
 +    retrying_normal: NormalRetry | None = None
++    history_reply_replayable: bool = False
 +
 +    def identity(self):
 +        return {"request_id": self.request_id, "mode": self.mode,
@@ -901,7 +906,8 @@ index 0000000..e694d9c
 +            raise GenerationError(self.cancel_reason or "REQUEST_CANCELLED")
 +        if self.memory_policy_checker and not self.memory_policy_checker():
 +            raise GenerationError("SESSION_MEMORY_CHANGED")
-+        if time.monotonic() - self.started >= self.profile["deadline_seconds"]:
++        deadline = self.profile["deadline_seconds"]
++        if deadline is not None and time.monotonic() - self.started >= deadline:
 +            raise GenerationError("GENERATION_TIMEOUT")
 +        if self.memory_revision is not None and self.revision_checker:
 +            try:
@@ -1544,14 +1550,18 @@ index 0000000..0fb86c7
 +        await self.app(scope, receive, secure_send)
 diff --git a/src/open_llm_vtuber/ac1_session_memory.py b/src/open_llm_vtuber/ac1_session_memory.py
 new file mode 100644
-index 0000000..fa9bb89
+index 0000000..27469d7
 --- /dev/null
 +++ b/src/open_llm_vtuber/ac1_session_memory.py
-@@ -0,0 +1,53 @@
-+"""Connection/chat-local memory choices. These never grant Core consent."""
+@@ -0,0 +1,76 @@
++"""Per-chat memory choices, separate from global Core consent."""
 +from uuid import uuid4
 +
 +from .ac1_generation import GenerationError
++from .chat_history_manager import HistoryStorageError, update_metadate
++
++
++DEFAULT_CHOICES = {'use_memory': True, 'allow_proposals': True}
 +
 +
 +def settings(context):
@@ -1561,14 +1571,33 @@ index 0000000..fa9bb89
 +        context._ac1_session_id = session_id
 +    value = getattr(context, '_ac1_memory_settings', None)
 +    if not isinstance(value, dict) or value.get('session_id') != session_id:
-+        value = {'session_id': session_id, 'revision': 0, 'use_memory': True, 'allow_proposals': True}
++        value = {'session_id': session_id, 'revision': 0, **DEFAULT_CHOICES}
 +        context._ac1_memory_settings = value
 +    return dict(value)
 +
 +
-+def reset(context):
++def reset(context, history_metadata=None):
 +    context._ac1_memory_settings = None
-+    return settings(context)
++    value = settings(context)
++    if history_metadata is not None and 'memory_settings' in history_metadata:
++        saved = history_metadata['memory_settings']
++        # An invalid stored opt-out must not silently become consent.
++        choices = {key: isinstance(saved, dict) and saved.get(key) is True for key in DEFAULT_CHOICES}
++        value.update(choices)
++        context._ac1_memory_settings = value
++    return dict(value)
++
++
++def remember_history_choices(context, choices):
++    history_uid = getattr(context, 'history_uid', None)
++    if not history_uid:
++        return
++    try:
++        saved = update_metadate(context.character_config.conf_uid, history_uid, {'memory_settings': dict(choices)})
++    except HistoryStorageError:
++        raise GenerationError('HISTORY_STORAGE_ERROR') from None
++    if not saved:
++        raise GenerationError('HISTORY_NOT_FOUND')
 +
 +
 +def validate(data):
@@ -2177,7 +2206,7 @@ index 0000000..0a66446
 +    await turn.ensure_current()
 +    yield f'根据网页搜索摘要整理，未读取网页全文。\n\n{text}\n\n{links}'
 diff --git a/src/open_llm_vtuber/agent/agents/basic_memory_agent.py b/src/open_llm_vtuber/agent/agents/basic_memory_agent.py
-index 403b559..4446908 100644
+index 403b559..46a2d06 100644
 --- a/src/open_llm_vtuber/agent/agents/basic_memory_agent.py
 +++ b/src/open_llm_vtuber/agent/agents/basic_memory_agent.py
 @@ -8,6 +8,9 @@ from typing import (
@@ -2198,24 +2227,56 @@ index 403b559..4446908 100644
  
  
  class BasicMemoryAgent(AgentInterface):
-@@ -172,6 +176,7 @@ class BasicMemoryAgent(AgentInterface):
+@@ -53,6 +57,7 @@ class BasicMemoryAgent(AgentInterface):
+         """Initialize agent with LLM and configuration."""
+         super().__init__()
+         self._memory = []
++        self._history_replay_blocked = False
+         self._live2d_model = live2d_model
+         self._tts_preprocessor_config = tts_preprocessor_config
+         self._faster_first_response = faster_first_response
+@@ -172,24 +177,28 @@ class BasicMemoryAgent(AgentInterface):
              return
  
          self._memory.append(message_data)
 +        self._memory = self._memory[-12:]
  
      def set_memory_from_history(self, conf_uid: str, history_uid: str) -> None:
-         """Load memory from chat history."""
-@@ -179,6 +184,8 @@ class BasicMemoryAgent(AgentInterface):
- 
+-        """Load memory from chat history."""
++        """Resume recent user text and explicitly replayable assistant replies."""
+         messages = get_history(conf_uid, history_uid)
+-
          self._memory = []
++        self._history_replay_blocked = False
++        # Only the safe visible-chat projection was loaded. Earlier recall
++        # fingerprints belong to the old context and must not erase it.
++        self.__dict__.pop('_mt1_memory_revision', None)
++        self._mt1_bundle_fingerprint = 'restored-safe-chat'
          for msg in messages:
-+            if msg.get('replay') is False:
+-            role = "user" if msg["role"] == "human" else "assistant"
+-            content = msg["content"]
++            source = msg.get('role')
++            if source not in ('human', 'ai') or msg.get('replay') is False:
 +                continue
-             role = "user" if msg["role"] == "human" else "assistant"
-             content = msg["content"]
++            if source == 'ai' and msg.get('replay') is not True:
++                continue
++            role = 'user' if source == 'human' else 'assistant'
++            content = msg.get('content')
              if isinstance(content, str) and content:
-@@ -400,183 +407,288 @@ class BasicMemoryAgent(AgentInterface):
+-                self._memory.append(
+-                    {
+-                        "role": role,
+-                        "content": content,
+-                    }
+-                )
+-            else:
+-                logger.warning(f"Skipping invalid message from history: {msg}")
++                self._memory.append({'role': role, 'content': content})
++        self._memory = self._memory[-12:]
+         logger.info(f"Loaded {len(self._memory)} messages from history.")
+ 
+     def handle_interrupt(self, heard_response: str) -> None:
+@@ -400,183 +409,287 @@ class BasicMemoryAgent(AgentInterface):
                      self._add_message(current_turn_text, "assistant")
                  return
  
@@ -2452,9 +2513,8 @@ index 403b559..4446908 100644
 +        turn = current_turn()
 +        if turn:
 +            if not turn.use_memory:
-+                # Clear any previously recalled assistant context. The visible
-+                # chat remains separate and is never replayed from the UI.
-+                if getattr(self, "_mt1_bundle_fingerprint", None) != "session-memory-off":
++                # Retain safe restored chat, but clear any recalled context.
++                if getattr(self, "_mt1_bundle_fingerprint", None) not in ('session-memory-off', 'restored-safe-chat'):
 +                    self._memory = []
 +                self._mt1_bundle_fingerprint = "session-memory-off"
 +                turn.memory_bundle = {"items": [], "enabled": False, "session_memory_disabled": True}
@@ -2479,7 +2539,7 @@ index 403b559..4446908 100644
 +                while items and estimate_tokens(memory_prompt(items)) > memory_limit:
 +                    items.pop()
 +                fingerprint = hashlib.sha256(json.dumps([(x["id"], x["version"]) for x in items]).encode()).hexdigest()
-+                if getattr(self, "_mt1_bundle_fingerprint", fingerprint) != fingerprint:
++                if getattr(self, "_mt1_bundle_fingerprint", fingerprint) not in (fingerprint, 'restored-safe-chat'):
 +                    self._memory = []
 +                self._mt1_bundle_fingerprint = fingerprint
 +                turn.memory_revision = revision
@@ -2676,7 +2736,7 @@ index 403b559..4446908 100644
  
      def _chat_function_factory(
          self,
-@@ -598,12 +710,47 @@ class BasicMemoryAgent(AgentInterface):
+@@ -598,12 +711,48 @@ class BasicMemoryAgent(AgentInterface):
              self.reset_interrupt()
              self.prompt_mode_flag = False
  
@@ -2698,6 +2758,7 @@ index 403b559..4446908 100644
 +            host_enabled = bool(active_turn and (active_turn.host_access_status or {}).get('enabled'))
 +            project_context, project_events = ('', []) if retrying or host_enabled else await self._project_context(input_data)
 +            memory_context = await self._accepted_memory_context(input_data)
++            inherited_restricted_context = bool(self._memory and self._history_replay_blocked)
 +            for event in host_events + project_events:
 +                yield event
 +            retry_source = active_turn.normal_retry if active_turn else None
@@ -2725,7 +2786,7 @@ index 403b559..4446908 100644
                  tools = None
                  if isinstance(self._llm, ClaudeAsyncLLM):
                      tool_mode = "Claude"
-@@ -623,6 +770,22 @@ class BasicMemoryAgent(AgentInterface):
+@@ -623,6 +772,29 @@ class BasicMemoryAgent(AgentInterface):
                          f"No tools available/formatted for '{tool_mode}' mode, despite MCP being enabled."
                      )
  
@@ -2742,13 +2803,20 @@ index 403b559..4446908 100644
 +                    tools = selected
 +            if retry_source and not (host_context or host_events or project_context or project_events or selected or tool_mode == "Claude"):
 +                retry_source.prior_messages = prior_messages
++            self._history_replay_blocked = bool(
++                inherited_restricted_context or memory_context or host_context or project_context
++                or host_events or project_events or tools or input_data.images
++                or (input_data.metadata or {}).get('skip_memory')
++            )
++            if active_turn:
++                active_turn.history_reply_replayable = not self._history_replay_blocked
 +            if retrying:
 +                messages.insert(0, {"role": "system", "content": "本轮仅重试文字回答，工具未启用，只回答问题，不声称执行过操作。"})
 +
              if self._use_mcpp and tool_mode == "Claude":
                  logger.debug(
                      f"Starting Claude tool interaction loop with {len(tools)} tools."
-@@ -647,6 +810,9 @@ class BasicMemoryAgent(AgentInterface):
+@@ -647,6 +819,9 @@ class BasicMemoryAgent(AgentInterface):
                  complete_response = ""
                  async for event in token_stream:
                      text_chunk = ""
@@ -2771,10 +2839,10 @@ index 10aafea..cc4da19 100644
      def to_dict(self) -> dict:
          """Convert Actions object to a dictionary for JSON serialization"""
 diff --git a/src/open_llm_vtuber/agent/stateless_llm/ollama_llm.py b/src/open_llm_vtuber/agent/stateless_llm/ollama_llm.py
-index dac26bd..83a00b6 100644
+index dac26bd..052d631 100644
 --- a/src/open_llm_vtuber/agent/stateless_llm/ollama_llm.py
 +++ b/src/open_llm_vtuber/agent/stateless_llm/ollama_llm.py
-@@ -1,73 +1,322 @@
+@@ -1,73 +1,324 @@
 -import atexit
 -import requests
 -from loguru import logger
@@ -3049,10 +3117,12 @@ index dac26bd..83a00b6 100644
 +        started = time.monotonic()
 +        first_content = None
 +        first_thinking = None
-+        remaining = max(0.001, turn.profile['deadline_seconds'] - (started - turn.started)) if turn else None
++        deadline = turn.profile['deadline_seconds'] if turn else None
++        remaining = max(0.001, deadline - (started - turn.started)) if deadline is not None else None
++        read_timeout = None if turn and deadline is None else 600
 +        try:
 +            async with asyncio.timeout(remaining) if turn else nullcontext():
-+                async with httpx.AsyncClient(trust_env=False, timeout=httpx.Timeout(600, connect=5)) as client:
++                async with httpx.AsyncClient(trust_env=False, timeout=httpx.Timeout(600, connect=5, read=read_timeout)) as client:
 +                    async with client.stream('POST', cfg['chat_url'], json=data) as response:
 +                        if turn and response.status_code == 400:
 +                            raw = await response.aread()
@@ -3211,12 +3281,18 @@ index 4a218ea..fd01cc1 100644
                      yield SentenceOutput(
                          display_text=display,
 diff --git a/src/open_llm_vtuber/chat_history_manager.py b/src/open_llm_vtuber/chat_history_manager.py
-index f02c84d..6f1da70 100644
+index f02c84d..e52dc64 100644
 --- a/src/open_llm_vtuber/chat_history_manager.py
 +++ b/src/open_llm_vtuber/chat_history_manager.py
-@@ -1,374 +1,74 @@
--import os
--import re
+@@ -1,374 +1,258 @@
++"""Bounded local chat history, with a private SQLite store for the AC1 launcher."""
++from contextlib import closing, contextmanager
++from copy import deepcopy
++from datetime import datetime
++import json
+ import os
++from pathlib import Path
+ import re
 -import json
 -import uuid
 -from datetime import datetime
@@ -3254,18 +3330,29 @@ index f02c84d..6f1da70 100644
 -
 -    return sanitized
 -
--
++import sqlite3
++import stat
++from uuid import uuid4
+ 
 -def _ensure_conf_dir(conf_uid: str) -> str:
 -    """Ensure the directory for a specific conf exists and return its path"""
 -    if not conf_uid:
 -        raise ValueError("conf_uid cannot be empty")
--
++MAX_HISTORIES = 20
++MAX_MESSAGES = 100
++MAX_CONTENT = 12000
++_history_id = re.compile(r"[A-Za-z0-9_-]{1,128}")
++_histories = {}
++_tails = {}
+ 
 -    safe_conf_uid = _sanitize_path_component(conf_uid)
 -    base_dir = os.path.join("chat_history", safe_conf_uid)
 -    os.makedirs(base_dir, exist_ok=True)
 -    return base_dir
--
-+"""AC1 bounded, process-memory chat history. No transcript files are written.
+ 
++class HistoryStorageError(RuntimeError):
++    def __init__(self):
++        super().__init__("HISTORY_STORAGE_ERROR")
  
 -def _get_safe_history_path(conf_uid: str, history_uid: str) -> str:
 -    """Get sanitized path for history file"""
@@ -3276,25 +3363,21 @@ index f02c84d..6f1da70 100644
 -    if not full_path.startswith(base_dir):
 -        raise ValueError("Invalid path: Path traversal detected")
 -    return full_path
--
--
+ 
++def persistence_enabled():
++    return bool(os.environ.get("AC1_CHAT_HISTORY_PATH"))
+ 
 -def create_new_history(conf_uid: str) -> str:
 -    """Create a new history file with a unique ID and return the history_uid"""
 -    if not conf_uid:
 -        logger.warning("No conf_uid provided")
 -        return ""
--
+ 
 -    # Use uuid.uuid4().hex to generate a UUID without hyphens
 -    # New format: UUID_YYYY-MM-DD_HH-MM-SS
 -    history_uid = f"{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}_{uuid.uuid4().hex}"
 -    conf_dir = _ensure_conf_dir(conf_uid)  # conf_uid is sanitized here
-+Long-term memories live in Astra Core and require separate explicit consent.
-+The upstream JSON persistence implementation remains recoverable at v1.2.1.
-+"""
-+from copy import deepcopy
-+from datetime import datetime
-+from uuid import uuid4
- 
+-
 -    # Create history file with empty metadata
 -    try:
 -        filepath = os.path.join(conf_dir, f"{history_uid}.json")
@@ -3309,18 +3392,11 @@ index f02c84d..6f1da70 100644
 -    except Exception as e:
 -        logger.error(f"Failed to create new history file: {e}")
 -        return ""
-+_histories = {}
- 
+-
 -    logger.debug(f"Created new history file with empty metadata: {filepath}")
 -    return history_uid
- 
-+def create_new_history(conf_uid):
-+    if len(_histories) >= 20:
-+        _histories.pop(next(iter(_histories)))
-+    uid = uuid4().hex
-+    _histories[(conf_uid, uid)] = [{"role": "metadata", "timestamp": datetime.now().astimezone().isoformat()}]
-+    return uid
- 
+-
+-
 -def store_message(
 -    conf_uid: str,
 -    history_uid: str,
@@ -3330,7 +3406,7 @@ index f02c84d..6f1da70 100644
 -    avatar: str | None = None,
 -):
 -    """Store a message in a specific history file
- 
+-
 -    Args:
 -        conf_uid: Configuration unique identifier
 -        history_uid: History unique identifier
@@ -3344,25 +3420,29 @@ index f02c84d..6f1da70 100644
 -            logger.warning("Missing conf_uid")
 -        if not history_uid:
 -            logger.warning("Missing history_uid")
-+def store_message(conf_uid, history_uid, role, content, name=None, avatar=None, *, replay=True):
-+    history = _histories.get((conf_uid, history_uid))
-+    if history is None:
++@contextmanager
++def _transaction(*, write=False):
++    filename = os.environ.get("AC1_CHAT_HISTORY_PATH")
++    if not filename:
++        yield None
          return
-+    message = {"role": role, "content": str(content)[:12000], "timestamp": datetime.now().astimezone().isoformat()}
-+    if name: message["name"] = name
-+    if avatar: message["avatar"] = avatar
-+    if not replay: message['replay'] = False
-+    history.append(message)
-+    if len(history) > 101:
-+        del history[1:len(history) - 100]
-+    return message
- 
+-
 -    filepath = _get_safe_history_path(conf_uid, history_uid)
 -    logger.debug(f"Storing {role} message to {filepath}")
 -
 -    history_data = []
 -    if os.path.exists(filepath):
--        try:
++    path = Path(filename)
++    try:
++        if not path.is_absolute():
++            raise HistoryStorageError()
++        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
++        directory = path.parent.lstat()
++        if (not stat.S_ISDIR(directory.st_mode) or directory.st_uid != os.getuid()
++                or stat.S_IMODE(directory.st_mode) != 0o700):
++            raise HistoryStorageError()
++        fd = os.open(path, os.O_CREAT | os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+         try:
 -            with open(filepath, "r", encoding="utf-8") as f:
 -                history_data = json.load(f)
 -        except Exception:
@@ -3381,24 +3461,83 @@ index f02c84d..6f1da70 100644
 -        new_item["name"] = name
 -    if avatar is not None:
 -        new_item["avatar"] = avatar
--
++            info = os.fstat(fd)
++            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
++                    or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) != 0o600):
++                raise HistoryStorageError()
++        finally:
++            os.close(fd)
++        with closing(sqlite3.connect(path, timeout=1.0)) as db, db:
++            db.execute("PRAGMA secure_delete = ON")
++            db.execute("""CREATE TABLE IF NOT EXISTS chat_history (
++                conf_uid TEXT NOT NULL, uid TEXT NOT NULL, messages TEXT NOT NULL,
++                PRIMARY KEY (conf_uid, uid)
++            )""")
++            if write:
++                db.execute("BEGIN IMMEDIATE")
++            yield db
++    except (OSError, sqlite3.Error, json.JSONDecodeError, UnicodeError) as exc:
++        # Never surface a path or any transcript content through WS errors.
++        raise HistoryStorageError() from exc
++
++
++def check_storage():
++    """Fail before admitting chats if a configured persistent store is unusable."""
++    with _transaction() as db:
++        if db is not None:
++            for _, messages in _all(db):
++                if (not isinstance(messages, list) or not messages or len(messages) > MAX_MESSAGES + 1
++                        or not all(isinstance(row, dict) for row in messages)
++                        or messages[0].get("role") != "metadata"):
++                    raise HistoryStorageError()
++
++
++def _read(db, key):
++    if db is None:
++        return _histories.get(key)
++    row = db.execute("SELECT messages FROM chat_history WHERE conf_uid = ? AND uid = ?", key).fetchone()
++    return json.loads(row[0]) if row else None
++
++
++def _all(db):
++    if db is None:
++        return list(_histories.items())
++    return [((conf, uid), json.loads(messages))
++            for conf, uid, messages in db.execute("SELECT conf_uid, uid, messages FROM chat_history")]
++
++
++def _write(db, key, messages):
++    if db is None:
++        _histories[key] = messages
++        return
++    db.execute("""INSERT INTO chat_history (conf_uid, uid, messages) VALUES (?, ?, ?)
++        ON CONFLICT(conf_uid, uid) DO UPDATE SET messages = excluded.messages""",
++        (*key, json.dumps(messages, ensure_ascii=False, separators=(",", ":"))))
+ 
 -    history_data.append(new_item)
--
+ 
 -    with open(filepath, "w", encoding="utf-8") as f:
 -        json.dump(history_data, f, ensure_ascii=False, indent=2)
 -    logger.debug(f"Successfully stored {role} message")
--
--
++def _delete(db, key):
++    if db is None:
++        return _histories.pop(key, None) is not None
++    return bool(db.execute("DELETE FROM chat_history WHERE conf_uid = ? AND uid = ?", key).rowcount)
+ 
+ 
 -def get_metadata(conf_uid: str, history_uid: str) -> dict:
 -    """Get metadata from history file"""
 -    if not conf_uid or not history_uid:
 -        return {}
--
++def _now():
++    return datetime.now().astimezone().isoformat()
+ 
 -    filepath = _get_safe_history_path(conf_uid, history_uid)
 -    if not os.path.exists(filepath):
 -        return {}
--
--    try:
+ 
++def _time(message):
+     try:
 -        with open(filepath, "r", encoding="utf-8") as f:
 -            history_data = json.load(f)
 -
@@ -3420,8 +3559,51 @@ index f02c84d..6f1da70 100644
 -
 -    filepath = _get_safe_history_path(conf_uid, history_uid)
 -    if not os.path.exists(filepath):
--        return False
--
++        return datetime.fromisoformat(message["timestamp"]).timestamp()
++    except (KeyError, TypeError, ValueError, OverflowError):
++        return 0.0
++
++
++def create_new_history(conf_uid):
++    key = (conf_uid, uuid4().hex)
++    evicted = None
++    with _transaction(write=True) as db:
++        sessions = _all(db)
++        if len(sessions) >= MAX_HISTORIES:
++            # Drop an empty draft first, otherwise retain the most recently used chats.
++            evicted = min(sessions, key=lambda row: (len(row[1]) > 1, _time(row[1][-1])))[0]
++            _delete(db, evicted)
++        _write(db, key, [{"role": "metadata", "timestamp": _now()}])
++    if evicted:
++        _tails.pop(evicted, None)
++    return key[1]
++
++
++def store_message(conf_uid, history_uid, role, content, name=None, avatar=None, *, replay=None):
++    key = (conf_uid, history_uid)
++    with _transaction(write=True) as db:
++        history = _read(db, key)
++        if history is None:
++            return None
++        message = {"role": role, "content": str(content)[:MAX_CONTENT], "timestamp": _now()}
++        if name:
++            message["name"] = name
++        if avatar:
++            message["avatar"] = avatar
++        message["replay"] = role == "human" if replay is None else replay is True
++        _write(db, key, [history[0], *history[1:][-(MAX_MESSAGES - 1):], message])
++    _tails[key] = message
++    return message
++
++
++def is_current_history_tail(conf_uid, history_uid, message):
++    key = (conf_uid, history_uid)
++    if _tails.get(key) is not message or message is None:
+         return False
++    with _transaction() as db:
++        history = _read(db, key)
++        return bool(history and history[-1] == message)
+ 
 -    try:
 -        with open(filepath, "r", encoding="utf-8") as f:
 -            history_data = json.load(f)
@@ -3456,13 +3638,17 @@ index f02c84d..6f1da70 100644
 -        if not history_uid:
 -            logger.warning("Missing history_uid")
 -        return []
--
+ 
 -    filepath = _get_safe_history_path(conf_uid, history_uid)
--
++def get_metadata(conf_uid, history_uid):
++    with _transaction() as db:
++        history = _read(db, (conf_uid, history_uid))
++        return deepcopy(history[0]) if history else {}
+ 
 -    if not os.path.exists(filepath):
 -        logger.warning(f"History file not found: {filepath}")
 -        return []
--
+ 
 -    try:
 -        with open(filepath, "r", encoding="utf-8") as f:
 -            history_data = json.load(f)
@@ -3487,22 +3673,41 @@ index f02c84d..6f1da70 100644
 -    except Exception as e:
 -        logger.error(f"Failed to delete history file: {e}")
 -    return False
--
--
++def update_metadate(conf_uid, history_uid, metadata):
++    key = (conf_uid, history_uid)
++    with _transaction(write=True) as db:
++        history = _read(db, key)
++        if not history:
++            return False
++        _write(db, key, [{**history[0], **metadata}, *history[1:]])
++    return True
+ 
+ 
 -def get_history_list(conf_uid: str) -> List[dict]:
 -    """Get list of histories with their latest messages"""
 -    if not conf_uid:
 -        return []
--
++def get_history(conf_uid, history_uid):
++    with _transaction() as db:
++        history = _read(db, (conf_uid, history_uid)) or []
++        return deepcopy(history[1:])
+ 
 -    histories = []
 -    conf_dir = _ensure_conf_dir(conf_uid)
 -    empty_history_uids = []
--
+ 
 -    try:
 -        for filename in os.listdir(conf_dir):
 -            if not filename.endswith(".json"):
 -                continue
--
++def get_history_list(conf_uid):
++    with _transaction() as db:
++        rows = [(uid, messages[-1]) for (conf, uid), messages in _all(db)
++                if conf == conf_uid and len(messages) > 1]
++    rows.sort(key=lambda row: _time(row[1]), reverse=True)
++    return [{"uid": uid, "latest_message": deepcopy(message), "timestamp": message["timestamp"]}
++            for uid, message in rows]
+ 
 -            history_uid = filename[:-5]
 -            filepath = os.path.join(conf_dir, filename)
 -
@@ -3539,23 +3744,17 @@ index f02c84d..6f1da70 100644
 -                    logger.info(f"Removed empty history file: {uid}")
 -                except Exception as e:
 -                    logger.error(f"Failed to remove empty history file {uid}: {e}")
- 
+-
 -        histories.sort(
 -            key=lambda x: x["timestamp"] if x["timestamp"] else "", reverse=True
 -        )
 -        return histories
-+def is_current_history_tail(conf_uid, history_uid, message):
-+    history = _histories.get((conf_uid, history_uid))
-+    return bool(history and history[-1] is message)
- 
+-
 -    except Exception as e:
 -        logger.error(f"Error listing histories: {e}")
 -        return []
- 
-+def get_metadata(conf_uid, history_uid):
-+    history = _histories.get((conf_uid, history_uid), [])
-+    return deepcopy(history[0]) if history else {}
- 
+-
+-
 -def modify_latest_message(
 -    conf_uid: str,
 -    history_uid: str,
@@ -3570,45 +3769,50 @@ index f02c84d..6f1da70 100644
 -    filepath = _get_safe_history_path(conf_uid, history_uid)
 -    if not os.path.exists(filepath):
 -        logger.warning(f"History file not found: {filepath}")
--        return False
-+def update_metadate(conf_uid, history_uid, metadata):
-+    history = _histories.get((conf_uid, history_uid))
-+    if not history: return False
-+    history[0].update(metadata)
-+    return True
- 
++def delete_history(conf_uid, history_uid):
++    if not isinstance(history_uid, str) or not _history_id.fullmatch(history_uid):
+         return False
+-
 -    try:
 -        with open(filepath, "r", encoding="utf-8") as f:
 -            history_data = json.load(f)
- 
+-
 -        if not history_data:
 -            logger.warning("History is empty")
--            return False
-+def get_history(conf_uid, history_uid):
-+    return deepcopy([m for m in _histories.get((conf_uid, history_uid), []) if m["role"] != "metadata"])
- 
++    key = (conf_uid, history_uid)
++    with _transaction(write=True) as db:
++        deleted = _delete(db, key)
++    _tails.pop(key, None)
++    return deleted
++
++
++def modify_latest_message(conf_uid, history_uid, role, new_content):
++    key = (conf_uid, history_uid)
++    with _transaction(write=True) as db:
++        history = _read(db, key)
++        if not history or len(history) < 2 or history[-1]["role"] != role:
+             return False
+-
 -        latest_message = history_data[-1]
 -        if latest_message["role"] != role:
 -            logger.warning(
 -                f"Latest message role ({latest_message['role']}) doesn't match requested role ({role})"
 -            )
 -            return False
- 
+-
 -        latest_message["content"] = new_content
 -        with open(filepath, "w", encoding="utf-8") as f:
 -            json.dump(history_data, f, ensure_ascii=False, indent=2)
-+def get_history_list(conf_uid):
-+    return [{"uid": uid, "latest_message": deepcopy(messages[-1]), "timestamp": messages[-1]["timestamp"]}
-+            for (conf, uid), messages in reversed(list(_histories.items())) if conf == conf_uid and len(messages) > 1]
- 
+-
 -        logger.debug(f"Successfully modified latest {role} message")
 -        return True
- 
+-
 -    except Exception as e:
 -        logger.error(f"Failed to modify latest message: {e}")
 -        return False
-+def delete_history(conf_uid, history_uid):
-+    return _histories.pop((conf_uid, history_uid), None) is not None
++        _write(db, key, [*history[:-1], {**history[-1], "content": str(new_content)[:MAX_CONTENT]}])
++    _tails.pop(key, None)
++    return True
  
  
 -def rename_history_file(
@@ -3618,11 +3822,9 @@ index f02c84d..6f1da70 100644
 -    if not conf_uid or not old_history_uid or not new_history_uid:
 -        logger.warning("Missing required parameters for rename")
 -        return False
-+def modify_latest_message(conf_uid, history_uid, role, new_content):
-+    history = _histories.get((conf_uid, history_uid))
-+    if not history or history[-1]["role"] != role: return False
-+    history[-1]["content"] = str(new_content)[:12000]
-+    return True
++def rename_history_file(conf_uid, old_history_uid, new_history_uid):
++    # IDs are opaque capabilities; changing a display title never changes an ID.
++    return False
  
 -    old_filepath = _get_safe_history_path(conf_uid, old_history_uid)
 -    new_filepath = _get_safe_history_path(conf_uid, new_history_uid)
@@ -3636,11 +3838,52 @@ index f02c84d..6f1da70 100644
 -            return True
 -    except Exception as e:
 -        logger.error(f"Failed to rename history file: {e}")
-+def rename_history_file(conf_uid, old_history_uid, new_history_uid):
-+    # IDs are opaque capabilities; changing a display title never changes an ID.
-     return False
+-    return False
++def import_histories(records):
++    """Import a checked local legacy snapshot, keeping opaque IDs and timestamps."""
++    if not persistence_enabled():
++        raise HistoryStorageError()
++    if not isinstance(records, list) or len(records) > MAX_HISTORIES:
++        raise ValueError("INVALID_HISTORY_SNAPSHOT")
++    inserted = 0
++    with _transaction(write=True) as db:
++        existing = dict(_all(db))
++        for record in records:
++            if not isinstance(record, dict):
++                raise ValueError("INVALID_HISTORY_SNAPSHOT")
++            conf = record.get("conf_uid")
++            uid = record.get("uid")
++            messages = record.get("messages")
++            if (not isinstance(conf, str) or not 1 <= len(conf) <= 128
++                    or not isinstance(uid, str) or not _history_id.fullmatch(uid)
++                    or not isinstance(messages, list) or not 1 <= len(messages) <= MAX_MESSAGES):
++                raise ValueError("INVALID_HISTORY_SNAPSHOT")
++            for row in messages:
++                if (not isinstance(row, dict) or row.get("role") not in ("human", "ai", "system")
++                        or not isinstance(row.get("content"), str) or len(row["content"]) > MAX_CONTENT
++                        or not _time(row) or set(row) - {"role", "content", "timestamp", "name", "avatar", "replay"}
++                        or any(not isinstance(row[k], str) for k in ("name", "avatar") if k in row)
++                        or ("replay" in row and type(row["replay"]) is not bool)):
++                    raise ValueError("INVALID_HISTORY_SNAPSHOT")
++            # The legacy protocol cannot establish provenance for assistant
++            # replies or tell us which long-term memory toggles were disabled.
++            messages = [{**row, "replay": row["role"] == "human" and row.get("replay", True)}
++                        for row in messages]
++            key = (conf, uid)
++            if key in existing:
++                if existing[key][1:] != messages:
++                    raise ValueError("HISTORY_SNAPSHOT_CONFLICT")
++                continue
++            if len(existing) >= MAX_HISTORIES:
++                raise ValueError("HISTORY_SNAPSHOT_LIMIT")
++            history = [{"role": "metadata", "timestamp": messages[0]["timestamp"],
++                        "memory_settings": {"use_memory": False, "allow_proposals": False}}, *messages]
++            _write(db, key, history)
++            existing[key] = history
++            inserted += 1
++    return inserted
 diff --git a/src/open_llm_vtuber/conversations/conversation_handler.py b/src/open_llm_vtuber/conversations/conversation_handler.py
-index 02780b4..73e4317 100644
+index 02780b4..f453b58 100644
 --- a/src/open_llm_vtuber/conversations/conversation_handler.py
 +++ b/src/open_llm_vtuber/conversations/conversation_handler.py
 @@ -30,7 +30,7 @@ async def handle_conversation_trigger(
@@ -3678,6 +3921,23 @@ index 02780b4..73e4317 100644
              logger.info("🛑 Conversation task was successfully interrupted")
  
          try:
+@@ -126,7 +133,7 @@ async def handle_individual_interrupt(
+         except Exception as e:
+             logger.error(f"Error handling interrupt: {e}")
+ 
+-        if context.history_uid:
++        if context.history_uid and heard_response:
+             store_message(
+                 conf_uid=context.character_config.conf_uid,
+                 history_uid=context.history_uid,
+@@ -134,6 +141,7 @@ async def handle_individual_interrupt(
+                 content=heard_response,
+                 name=context.character_config.character_name,
+                 avatar=context.character_config.avatar,
++                replay=False,
+             )
+             store_message(
+                 conf_uid=context.character_config.conf_uid,
 diff --git a/src/open_llm_vtuber/conversations/conversation_utils.py b/src/open_llm_vtuber/conversations/conversation_utils.py
 index 02286e9..1405dce 100644
 --- a/src/open_llm_vtuber/conversations/conversation_utils.py
@@ -3751,7 +4011,7 @@ index 02286e9..1405dce 100644
      await websocket_send(json.dumps({"type": "force-new-message"}))
  
 diff --git a/src/open_llm_vtuber/conversations/single_conversation.py b/src/open_llm_vtuber/conversations/single_conversation.py
-index 493fa9c..c69908c 100644
+index 493fa9c..5ddcded 100644
 --- a/src/open_llm_vtuber/conversations/single_conversation.py
 +++ b/src/open_llm_vtuber/conversations/single_conversation.py
 @@ -15,14 +15,20 @@ from .conversation_utils import (
@@ -3759,7 +4019,7 @@ index 493fa9c..c69908c 100644
  from .types import WebSocketSend
  from .tts_manager import TTSTaskManager
 -from ..chat_history_manager import store_message
-+from ..chat_history_manager import is_current_history_tail, store_message
++from ..chat_history_manager import HistoryStorageError, is_current_history_tail, store_message
  from ..service_context import ServiceContext
 +from ..ac1_generation import current_turn, turn_scope, GenerationError, NormalRetry
 +from ..ac1_session_memory import settings
@@ -3828,7 +4088,7 @@ index 493fa9c..c69908c 100644
                  role="human",
                  content=input_text,
                  name=context.character_config.human_name,
-+                replay=not is_web_search,
++                replay=not (is_web_search or images or metadata.get("skip_memory")),
              )
 +            if (turn and turn.mode == "deep" and turn.desktop_authorized and user_row and user_entry
 +                    and isinstance(user_input, str) and input_text.strip() and not images and not is_web_search):
@@ -3858,7 +4118,7 @@ index 493fa9c..c69908c 100644
  
                      await websocket_send(json.dumps(output_item))
  
-@@ -122,53 +155,143 @@ async def process_single_conversation(
+@@ -122,53 +155,151 @@ async def process_single_conversation(
                      )
                      logger.debug(f"Unexpected item content: {output_item}")
  
@@ -3890,18 +4150,20 @@ index 493fa9c..c69908c 100644
 -            await asyncio.gather(*tts_manager.task_list)
 -            await websocket_send(json.dumps({"type": "backend-synth-complete"}))
 -
-         await finalize_conversation_turn(
-             tts_manager=tts_manager,
-             websocket_send=websocket_send,
-             client_uid=client_uid,
-         )
- 
+-        await finalize_conversation_turn(
+-            tts_manager=tts_manager,
+-            websocket_send=websocket_send,
+-            client_uid=client_uid,
+-        )
+-
 -        if context.history_uid and full_response:  # Check full_response before storing
 -            store_message(
++        if turn:
++            await turn.ensure_current()
 +        retry_source = turn.normal_retry if turn else None
 +        retryable_partial = (retry_source is not None and retry_source.prior_messages is not None
 +                             and turn.completion_state == "budget_exceeded")
-+        if context.history_uid and full_response:
++        if context.history_uid and full_response and not skip_history:
 +            assistant_row = store_message(
                  conf_uid=context.character_config.conf_uid,
                  history_uid=context.history_uid,
@@ -3909,12 +4171,22 @@ index 493fa9c..c69908c 100644
                  content=full_response,
                  name=context.character_config.character_name,
                  avatar=context.character_config.avatar,
-+                replay=not (is_web_search or retryable_partial),
++                replay=bool(turn and getattr(turn, "history_reply_replayable", False)
++                            and turn.final_content_seen and turn.completion_state == "completed"
++                            and not (is_web_search or retryable_partial or images or metadata.get("skip_memory"))),
              )
 -            logger.info(f"AI response: {full_response}")
 +            if retryable_partial and assistant_row:
 +                retry_source.history_tail = assistant_row
 +            logger.info("Stored assistant response ({} characters)", len(full_response))
++
++        # The final text is already known. Commit it before waiting for the
++        # voice queue or playback ACK, which may outlive the window.
++        await finalize_conversation_turn(
++            tts_manager=tts_manager,
++            websocket_send=websocket_send,
++            client_uid=client_uid,
++        )
  
 +        if turn:
 +            await turn.ensure_current()
@@ -3935,6 +4207,8 @@ index 493fa9c..c69908c 100644
 -        )
 +    except GenerationError:
          raise
++    except HistoryStorageError:
++        raise GenerationError("HISTORY_STORAGE_ERROR") from None
 +    except Exception:
 +        raise GenerationError("CONVERSATION_ERROR") from None
      finally:
@@ -4492,7 +4766,7 @@ index 15766fe..78e9ba0 100644
  
      return router
 diff --git a/src/open_llm_vtuber/server.py b/src/open_llm_vtuber/server.py
-index 7a34b7b..1fd6746 100644
+index 7a34b7b..4e3e353 100644
 --- a/src/open_llm_vtuber/server.py
 +++ b/src/open_llm_vtuber/server.py
 @@ -8,6 +8,8 @@ It uses FastAPI for the server and Starlette for static file serving.
@@ -4504,16 +4778,17 @@ index 7a34b7b..1fd6746 100644
  
  from fastapi import FastAPI
  from starlette.middleware.cors import CORSMiddleware
-@@ -16,6 +18,8 @@ from starlette.staticfiles import StaticFiles as StarletteStaticFiles
+@@ -16,6 +18,9 @@ from starlette.staticfiles import StaticFiles as StarletteStaticFiles
  
  from .routes import init_client_ws_route, init_webtool_routes, init_proxy_route
  from .service_context import ServiceContext
 +from .ac1_runtime import LocalAuthMiddleware
 +from .ac1_model_config import model_diagnostics
++from .chat_history_manager import check_storage, persistence_enabled
  from .config_manager.utils import Config
  
  
-@@ -88,6 +92,22 @@ class WebSocketServer:
+@@ -88,6 +93,22 @@ class WebSocketServer:
              allow_headers=["*"],
          )
  
@@ -4528,7 +4803,7 @@ index 7a34b7b..1fd6746 100644
 +            diagnostic = await asyncio.to_thread(model_diagnostics, model)
 +            from .ac1_generation import feature_status
 +            return {"ok": True, "provider": "ollama", "model": model, **diagnostic, "cloud_enabled": False,
-+                    "chat_persistence": False, "audio_persistence": False, "content_logging": False,
++                    "chat_persistence": persistence_enabled(), "audio_persistence": False, "content_logging": False,
 +                    "asr_available": context.asr_engine is not None,
 +                    "tts_available": not getattr(context.tts_engine, "disabled", False),
 +                    "voice": "offline_cpu", "microphone_auto_start": False, "web_ready": self.web_ready,
@@ -4536,7 +4811,7 @@ index 7a34b7b..1fd6746 100644
          # Include routes, passing the context instance
          # The context will be populated during the initialize step
          self.app.include_router(
-@@ -141,12 +161,14 @@ class WebSocketServer:
+@@ -141,16 +162,19 @@ class WebSocketServer:
              name="web_tool",
          )
  
@@ -4557,6 +4832,11 @@ index 7a34b7b..1fd6746 100644
  
      async def initialize(self):
          """Asynchronously load the service context from config.
+         Calling this function is needed if default_context_cache was not provided to the constructor."""
++        await asyncio.to_thread(check_storage)
+         await self.default_context_cache.load_from_config(self.config)
+ 
+     @staticmethod
 diff --git a/src/open_llm_vtuber/service_context.py b/src/open_llm_vtuber/service_context.py
 index e73dd4a..a832f08 100644
 --- a/src/open_llm_vtuber/service_context.py
@@ -4787,7 +5067,7 @@ index 5650892..2a8e4b5 100644
  
  
 diff --git a/src/open_llm_vtuber/websocket_handler.py b/src/open_llm_vtuber/websocket_handler.py
-index 41368a6..7e2b05b 100644
+index 41368a6..d68f09e 100644
 --- a/src/open_llm_vtuber/websocket_handler.py
 +++ b/src/open_llm_vtuber/websocket_handler.py
 @@ -2,6 +2,8 @@ from typing import Dict, List, Optional, Callable, TypedDict
@@ -4799,23 +5079,25 @@ index 41368a6..7e2b05b 100644
  from enum import Enum
  import numpy as np
  from loguru import logger
-@@ -14,12 +16,15 @@ from .chat_group import (
+@@ -14,12 +16,17 @@ from .chat_group import (
      broadcast_to_group,
  )
  from .message_handler import message_handler
 +from .ac1_generation import request_identity, GenerationError
  from .utils.stream_audio import prepare_audio_payload
  from .chat_history_manager import (
++    HistoryStorageError,
      create_new_history,
      get_history,
      delete_history,
      get_history_list,
 +    get_metadata,
 +    is_current_history_tail,
++    persistence_enabled,
  )
  from .config_manager.utils import scan_config_alts_directory, scan_bg_directory
  from .conversations.conversation_handler import (
-@@ -69,6 +74,10 @@ class WebSocketHandler:
+@@ -69,6 +76,10 @@ class WebSocketHandler:
          self.current_conversation_tasks: Dict[str, Optional[asyncio.Task]] = {}
          self.default_context_cache = default_context_cache
          self.received_data_buffers: Dict[str, np.ndarray] = {}
@@ -4826,7 +5108,7 @@ index 41368a6..7e2b05b 100644
  
          # Message handlers mapping
          self._message_handlers = self._init_message_handlers()
-@@ -76,8 +85,8 @@ class WebSocketHandler:
+@@ -76,8 +87,8 @@ class WebSocketHandler:
      def _init_message_handlers(self) -> Dict[str, Callable]:
          """Initialize message type to handler mapping"""
          return {
@@ -4837,7 +5119,7 @@ index 41368a6..7e2b05b 100644
              "request-group-info": self._handle_group_info,
              "fetch-history-list": self._handle_history_list_request,
              "fetch-and-set-history": self._handle_fetch_history,
-@@ -88,6 +97,10 @@ class WebSocketHandler:
+@@ -88,6 +99,10 @@ class WebSocketHandler:
              "mic-audio-end": self._handle_conversation_trigger,
              "raw-audio-data": self._handle_raw_audio_data,
              "text-input": self._handle_conversation_trigger,
@@ -4848,7 +5130,7 @@ index 41368a6..7e2b05b 100644
              "ai-speak-signal": self._handle_conversation_trigger,
              "fetch-configs": self._handle_fetch_configs,
              "switch-config": self._handle_config_switch,
-@@ -122,6 +135,8 @@ class WebSocketHandler:
+@@ -122,6 +137,8 @@ class WebSocketHandler:
              await self._send_initial_messages(
                  websocket, client_uid, session_service_context
              )
@@ -4857,7 +5139,7 @@ index 41368a6..7e2b05b 100644
  
              logger.info(f"Connection established for client {client_uid}")
  
-@@ -141,6 +156,9 @@ class WebSocketHandler:
+@@ -141,6 +158,9 @@ class WebSocketHandler:
          """Store client data and initialize group status"""
          self.client_connections[client_uid] = websocket
          self.client_contexts[client_uid] = session_service_context
@@ -4867,7 +5149,7 @@ index 41368a6..7e2b05b 100644
          self.received_data_buffers[client_uid] = np.array([])
  
          self.chat_group_manager.client_group_map[client_uid] = ""
-@@ -172,8 +190,12 @@ class WebSocketHandler:
+@@ -172,8 +192,13 @@ class WebSocketHandler:
          # Send initial group status
          await self.send_group_update(websocket, client_uid)
  
@@ -4876,13 +5158,14 @@ index 41368a6..7e2b05b 100644
 +        # AC1 never starts the microphone on connect or reconnect.
 +        from .ac1_generation import feature_status
 +        await websocket.send_text(json.dumps({"type": "ac1-status", "asr_available": session_service_context.asr_engine is not None,
-+            "tts_available": not getattr(session_service_context.tts_engine, "disabled", False), "chat_persistence": False,
++            "tts_available": not getattr(session_service_context.tts_engine, "disabled", False),
++            "chat_persistence": persistence_enabled(),
 +            "mt1":feature_status()}))
 +        await self._send_session_memory_settings(websocket, session_service_context)
  
      async def _init_service_context(
          self, send_text: Callable, client_uid: str
-@@ -199,6 +221,13 @@ class WebSocketHandler:
+@@ -199,6 +224,13 @@ class WebSocketHandler:
              send_text=send_text,
              client_uid=client_uid,
          )
@@ -4896,7 +5179,24 @@ index 41368a6..7e2b05b 100644
          return session_service_context
  
      async def handle_websocket_communication(
-@@ -297,6 +326,7 @@ class WebSocketHandler:
+@@ -254,7 +286,15 @@ class WebSocketHandler:
+ 
+         handler = self._message_handlers.get(msg_type)
+         if handler:
+-            await handler(websocket, client_uid, data)
++            try:
++                await handler(websocket, client_uid, data)
++            except HistoryStorageError:
++                if msg_type == "retry-normal":
++                    await self._reject_generation(websocket, data, "HISTORY_STORAGE_ERROR")
++                else:
++                    navigation = await self._history_navigation(websocket, data)
++                    if navigation is not None:
++                        await websocket.send_json({"type": "history-error", "error_code": "HISTORY_STORAGE_ERROR", **navigation})
+         else:
+             if msg_type != "frontend-playback-complete":
+                 logger.warning(f"Unknown message type: {msg_type}")
+@@ -297,6 +337,7 @@ class WebSocketHandler:
              send_group_update=self.send_group_update,
          )
  
@@ -4904,7 +5204,7 @@ index 41368a6..7e2b05b 100644
          # Clean up other client data
          self.client_connections.pop(client_uid, None)
          self.client_contexts.pop(client_uid, None)
-@@ -305,16 +335,48 @@ class WebSocketHandler:
+@@ -305,16 +346,48 @@ class WebSocketHandler:
              task = self.current_conversation_tasks[client_uid]
              if task and not task.done():
                  task.cancel()
@@ -4954,7 +5254,7 @@ index 41368a6..7e2b05b 100644
      async def _cleanup_failed_connection(self, client_uid: str) -> None:
          """Clean up failed connection data"""
          self.client_connections.pop(client_uid, None)
-@@ -370,7 +432,14 @@ class WebSocketHandler:
+@@ -370,7 +443,14 @@ class WebSocketHandler:
          self, websocket: WebSocket, client_uid: str, data: WSMessage
      ) -> None:
          """Handle conversation interruption"""
@@ -4970,7 +5270,7 @@ index 41368a6..7e2b05b 100644
          context = self.client_contexts[client_uid]
          group = self.chat_group_manager.get_client_group(client_uid)
  
-@@ -391,6 +460,50 @@ class WebSocketHandler:
+@@ -391,6 +471,52 @@ class WebSocketHandler:
                  heard_response=heard_response,
              )
  
@@ -4983,11 +5283,13 @@ index 41368a6..7e2b05b 100644
 +            await websocket.send_text(json.dumps(event))
 +
 +    async def _handle_session_memory_settings(self, websocket, client_uid, data):
-+        from .ac1_session_memory import settings, validate
++        from .ac1_session_memory import remember_history_choices, settings, validate
 +        context = self.client_contexts[client_uid]
 +        current = settings(context)
 +        try:
 +            choices = validate(data)
++            if any(current[key] != value for key, value in choices.items()):
++                remember_history_choices(context, choices)
 +        except GenerationError as error:
 +            await websocket.send_text(json.dumps({"type": "session-memory-settings-error",
 +                "error_code": error.code, "session_id": current['session_id'], "revision": current['revision']}))
@@ -5021,7 +5323,7 @@ index 41368a6..7e2b05b 100644
      async def _handle_history_list_request(
          self, websocket: WebSocket, client_uid: str, data: WSMessage
      ) -> None:
-@@ -405,17 +518,26 @@ class WebSocketHandler:
+@@ -405,11 +531,20 @@ class WebSocketHandler:
          self, websocket: WebSocket, client_uid: str, data: dict
      ):
          """Handle fetching and setting specific chat history"""
@@ -5035,21 +5337,15 @@ index 41368a6..7e2b05b 100644
              return
  
          context = self.client_contexts[client_uid]
-+        if not get_metadata(context.character_config.conf_uid, history_uid):
++        metadata = get_metadata(context.character_config.conf_uid, history_uid)
++        if not metadata:
 +            await websocket.send_json({"type": "history-error", "history_uid": history_uid, "error_code": "HISTORY_NOT_FOUND", **navigation})
 +            return
-+        await self._reset_current_transcript(websocket, client_uid)
++        await self._reset_current_transcript(websocket, client_uid, history_metadata=metadata)
          # Update history_uid in service context
          context.history_uid = history_uid
          context.agent_engine.set_memory_from_history(
-             conf_uid=context.character_config.conf_uid,
-             history_uid=history_uid,
-         )
-+        context.agent_engine._memory = []
- 
-         messages = [
-             msg
-@@ -426,14 +548,27 @@ class WebSocketHandler:
+@@ -426,16 +561,29 @@ class WebSocketHandler:
              if msg["role"] != "system"
          ]
          await websocket.send_text(
@@ -5074,11 +5370,13 @@ index 41368a6..7e2b05b 100644
 +        if navigation is None:
 +            return
          context = self.client_contexts[client_uid]
-+        await self._reset_current_transcript(websocket, client_uid)
          history_uid = create_new_history(context.character_config.conf_uid)
          if history_uid:
++            await self._reset_current_transcript(websocket, client_uid)
              context.history_uid = history_uid
-@@ -446,14 +581,42 @@ class WebSocketHandler:
+             context.agent_engine.set_memory_from_history(
+                 conf_uid=context.character_config.conf_uid,
+@@ -446,14 +594,42 @@ class WebSocketHandler:
                      {
                          "type": "new-history-created",
                          "history_uid": history_uid,
@@ -5087,7 +5385,7 @@ index 41368a6..7e2b05b 100644
                  )
              )
  
-+    async def _reset_current_transcript(self, websocket, client_uid):
++    async def _reset_current_transcript(self, websocket, client_uid, *, history_metadata=None):
 +        context = self.client_contexts[client_uid]
 +        task = self.current_conversation_tasks.get(client_uid)
 +        if task and not task.done():
@@ -5108,7 +5406,7 @@ index 41368a6..7e2b05b 100644
 +        context._ac1_session_id = uuid4().hex
 +        await websocket.send_json({"type":"transcript-reset", "session_id":context._ac1_session_id})
 +        from .ac1_session_memory import reset
-+        reset(context)
++        reset(context, history_metadata)
 +        await self._send_session_memory_settings(websocket, context)
 +
      async def _handle_delete_history(
@@ -5121,7 +5419,7 @@ index 41368a6..7e2b05b 100644
          history_uid = data.get("history_uid")
          if not history_uid:
              return
-@@ -469,17 +632,27 @@ class WebSocketHandler:
+@@ -469,17 +645,27 @@ class WebSocketHandler:
                      "type": "history-deleted",
                      "success": success,
                      "history_uid": history_uid,
@@ -5149,7 +5447,7 @@ index 41368a6..7e2b05b 100644
          if audio_data:
              self.received_data_buffers[client_uid] = np.append(
                  self.received_data_buffers[client_uid],
-@@ -492,7 +665,7 @@ class WebSocketHandler:
+@@ -492,7 +678,7 @@ class WebSocketHandler:
          """Handle incoming raw audio data for VAD processing"""
          context = self.client_contexts[client_uid]
          chunk = data.get("audio", [])
@@ -5158,7 +5456,7 @@ index 41368a6..7e2b05b 100644
              for audio_bytes in context.vad_engine.detect_speech(chunk):
                  if audio_bytes == b"<|PAUSE|>":
                      await websocket.send_text(
-@@ -511,9 +684,58 @@ class WebSocketHandler:
+@@ -511,9 +697,58 @@ class WebSocketHandler:
                      )
  
      async def _handle_conversation_trigger(
@@ -5218,7 +5516,7 @@ index 41368a6..7e2b05b 100644
          await handle_conversation_trigger(
              msg_type=data.get("type", ""),
              data=data,
-@@ -528,12 +750,83 @@ class WebSocketHandler:
+@@ -528,12 +763,83 @@ class WebSocketHandler:
              broadcast_to_group=self.broadcast_to_group,
          )
  
@@ -5303,7 +5601,7 @@ index 41368a6..7e2b05b 100644
          await websocket.send_text(
              json.dumps({"type": "config-files", "configs": config_files})
          )
-@@ -543,9 +836,7 @@ class WebSocketHandler:
+@@ -543,9 +849,7 @@ class WebSocketHandler:
      ):
          """Handle switching to a different configuration"""
          config_file_name = data.get("file")

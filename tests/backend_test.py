@@ -1,6 +1,7 @@
 """Meaningful AC1 backend boundary regressions; no real user content or network."""
 import asyncio
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -82,6 +83,63 @@ class BackendSecurity(unittest.TestCase):
         self.assertEqual(before,set(BACKEND.glob('chat_history/**/*')))
         self.assertTrue(history.delete_history('fixture',uid))
         self.assertEqual(history.get_history('fixture',uid),[])
+
+    def test_local_history_survives_process_exit_and_deletion(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / 'history.sqlite3'
+            env = {**os.environ, 'AC1_CHAT_HISTORY_PATH': str(database)}
+            prefix = 'from src.open_llm_vtuber import chat_history_manager as h\n'
+            uid = subprocess.check_output([sys.executable, '-c', prefix + '''
+uid = h.create_new_history('fixture')
+h.store_message('fixture', uid, 'human', '合成消息')
+h.store_message('fixture', uid, 'ai', '只显示的回复', replay=False)
+h.update_metadate('fixture', uid, {'memory_settings': {'use_memory': False, 'allow_proposals': False}})
+print(uid)
+'''], cwd=BACKEND, env=env, text=True).strip()
+            verify = '''
+import sys
+uid = sys.argv[1]
+assert h.get_history_list('fixture')[0]['uid'] == uid
+assert [m['content'] for m in h.get_history('fixture', uid)] == ['合成消息', '只显示的回复']
+assert h.get_history('fixture', uid)[-1]['replay'] is False
+assert h.get_metadata('fixture', uid)['memory_settings']['use_memory'] is False
+assert h.get_history_list('another-config') == []
+assert h.delete_history('fixture', uid)
+'''
+            subprocess.run([sys.executable, '-c', prefix + verify, uid], cwd=BACKEND, env=env, check=True)
+            subprocess.run([sys.executable, '-c', prefix + "assert h.get_history_list('fixture') == []"],
+                           cwd=BACKEND, env=env, check=True)
+            self.assertEqual(database.stat().st_mode & 0o777, 0o600)
+
+    def test_legacy_import_is_transactional_and_conservative(self):
+        timestamp = '2026-11-06T00:00:00+08:00'
+        messages = [{'role': 'human', 'content': '合成旧消息', 'timestamp': timestamp},
+                    {'role': 'ai', 'content': '合成旧回复', 'timestamp': timestamp}]
+        record = {'conf_uid': 'fixture', 'uid': 'legacy', 'messages': messages}
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {
+                'AC1_CHAT_HISTORY_PATH': str(Path(directory) / 'history.sqlite3')}):
+            with self.assertRaises(ValueError):
+                history.import_histories([record, {'conf_uid': 'bad'}])
+            self.assertEqual(history.get_history_list('fixture'), [])
+            self.assertEqual(history.import_histories([record]), 1)
+            self.assertEqual(history.import_histories([record]), 0)
+            self.assertEqual([m['replay'] for m in history.get_history('fixture', 'legacy')], [True, False])
+            self.assertEqual(history.get_metadata('fixture', 'legacy')['memory_settings'],
+                             {'use_memory': False, 'allow_proposals': False})
+            with self.assertRaisesRegex(ValueError, 'HISTORY_SNAPSHOT_CONFLICT'):
+                history.import_histories([{**record, 'messages': [messages[0]]}])
+            self.assertEqual(len(history.get_history('fixture', 'legacy')), 2)
+
+    def test_unsafe_history_database_path_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'history.sqlite3'
+            target = Path(directory) / 'untouched'
+            target.write_text('fixture')
+            path.symlink_to(target)
+            with patch.dict(os.environ, {'AC1_CHAT_HISTORY_PATH': str(path)}):
+                with self.assertRaises(history.HistoryStorageError):
+                    history.create_new_history('fixture')
+            self.assertEqual(target.read_text(), 'fixture')
     def test_tool_schema_keeps_nullable_and_nested_constraints(self):
         from src.open_llm_vtuber.mcpp.tool_adapter import ToolAdapter
         from src.open_llm_vtuber.mcpp.types import FormattedTool

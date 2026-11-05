@@ -256777,7 +256777,7 @@ index 0000000..400c536
 +}
 +registerProcessor('astra-pcm', AstraPCMProcessor);
 diff --git a/src/renderer/src/App.tsx b/src/renderer/src/App.tsx
-index 9fb874e..8dfa258 100644
+index 9fb874e..65dce7b 100644
 --- a/src/renderer/src/App.tsx
 +++ b/src/renderer/src/App.tsx
 @@ -1,15 +1,14 @@
@@ -257020,7 +257020,7 @@ index 9fb874e..8dfa258 100644
 +  },[historyOpen,isPet]);
 +  const commands:AppCommand[]=[
 +    {id:'new',label:'开始新对话',detail:'已保存的记忆由当前设置控制',shortcut:'Ctrl N',run:newChat},
-+    {id:'search',label:'搜索对话',detail:'查找当前服务运行期间的会话摘要',run:openHistory},
++    {id:'search',label:'搜索对话',detail:'查找最近对话的会话摘要',run:openHistory},
 +    {id:'web-search',label:'网页搜索',detail:isElectron?'将提交的搜索词发送给 DuckDuckGo':'仅 Astra 桌面版可用',run:()=>openAssistant('搜索')},
 +    {id:'memory',label:'记忆与偏好',detail:'查看、采纳或更正记忆',run:()=>openAssistant('记忆')},
 +    {id:'tasks',label:'待办与提醒',detail:'安排计划与本机提醒',run:()=>openAssistant('待办')},
@@ -259947,10 +259947,10 @@ index 021ff80..3bc21ef 100644
  });
 diff --git a/src/renderer/src/components/conversation/conversation-sidebar.css b/src/renderer/src/components/conversation/conversation-sidebar.css
 new file mode 100644
-index 0000000..6a9705d
+index 0000000..deaacc2
 --- /dev/null
 +++ b/src/renderer/src/components/conversation/conversation-sidebar.css
-@@ -0,0 +1,16 @@
+@@ -0,0 +1,20 @@
 +.conversation-sidebar { min-width:0; min-height:0; display:flex; flex-direction:column; gap:12px; height:100%; color:var(--astra-text,#e4e8f2); font:12px/1.5 system-ui,"Noto Sans CJK SC",sans-serif; }
 +.conversation-new { display:flex; align-items:center; gap:9px; padding:10px 11px; color:#ddd3f2; background:#a38bc817; border:1px solid #b5a3d328; border-radius:9px; cursor:pointer; font:inherit; }
 +.conversation-new svg { width:17px; height:17px; }.conversation-new span { flex:1; text-align:left; }.conversation-new kbd { color:#82768f; font-size:9px; white-space:nowrap; }
@@ -259967,14 +259967,18 @@ index 0000000..6a9705d
 +.conversation-list-empty { display:flex; flex-direction:column; align-items:center; padding:28px 12px; text-align:center; color:#78869d; }.conversation-list-empty>svg { width:21px; height:21px; margin-bottom:12px; color:#65728a; }.conversation-list-empty strong { font-size:11px; font-weight:500; }.conversation-list-empty p { margin:6px 0; font-size:10px; line-height:1.7; color:#5f6d85; }
 +.conversation-sidebar button:focus-visible { outline:2px solid #bea9e7; outline-offset:2px; }
 +.conversation-retention-note { margin:0; padding:8px 4px 0; border-top:1px solid #ffffff07; color:#68768d; font-size:9px; line-height:1.7; }
++.conversation-history-row { display:flex; align-items:center; gap:3px; }
++.conversation-delete { flex:0 0 25px; height:29px; display:grid; place-items:center; padding:0; border:0; border-radius:6px; background:transparent; color:#8190a6; cursor:pointer; }
++.conversation-delete svg { width:12px; height:12px; }
++.conversation-delete:hover:not(:disabled) { color:#efb4bc; background:#e690a018; }
 diff --git a/src/renderer/src/components/conversation/conversation-sidebar.tsx b/src/renderer/src/components/conversation/conversation-sidebar.tsx
 new file mode 100644
-index 0000000..f0cd4ae
+index 0000000..7cb2fa5
 --- /dev/null
 +++ b/src/renderer/src/components/conversation/conversation-sidebar.tsx
-@@ -0,0 +1,75 @@
+@@ -0,0 +1,124 @@
 +import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-+import { FiChevronRight, FiMessageSquare, FiPlus, FiRefreshCw, FiSearch, FiX } from 'react-icons/fi';
++import { FiChevronRight, FiMessageSquare, FiPlus, FiRefreshCw, FiSearch, FiTrash2, FiX } from 'react-icons/fi';
 +import { useChatHistory } from '@/context/chat-history-context';
 +import { useWebSocket } from '@/context/websocket-context';
 +import { useInterrupt } from '@/hooks/utils/use-interrupt';
@@ -259986,36 +259990,71 @@ index 0000000..f0cd4ae
 +
 +export default function ConversationSidebar({ onNavigate }: { onNavigate?: () => void } = {}): JSX.Element {
 +  const { historyList, currentHistoryUid, messages } = useChatHistory();
-+  const { wsState } = useWebSocket(); const { interrupt } = useInterrupt();
++  const { wsState, chatPersistence } = useWebSocket(); const { interrupt } = useInterrupt();
 +  const navigation = useSyncExternalStore(historyNavigation.subscribe, historyNavigation.getSnapshot);
 +  const [query, setQuery] = useState('');
 +  const [ready, setReady] = useState(historyList.length > 0);
 +  const [listError, setListError] = useState(false);
++  const [deleting, setDeleting] = useState<string | null>(null);
++  const [deleteNotice, setDeleteNotice] = useState('');
 +  const [calendarDay, setCalendarDay] = useState(() => new Date());
 +  const searchRef = useRef<HTMLInputElement>(null);
 +  const listTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
++  const deletion = useRef<{ uid: string; nonce: string; timer: ReturnType<typeof setTimeout> } | null>(null);
 +  const onNavigateRef = useRef(onNavigate); onNavigateRef.current = onNavigate;
 +  const lastMessage = [...messages].reverse().find(message => message.type !== 'tool_call_status');
 +  const rows = useMemo(() => conversationRows(historyList, currentHistoryUid, lastMessage, calendarDay), [historyList, currentHistoryUid, lastMessage, calendarDay]);
 +  const filtered = useMemo(() => filterConversations(rows, query), [rows, query]);
-+  const online = wsState === 'OPEN'; const busy = navigation.pending;
++  const online = wsState === 'OPEN'; const busy = navigation.pending || deleting !== null;
 +  const refresh = () => {
 +    setListError(false);
 +    if (listTimer.current) clearTimeout(listTimer.current);
 +    if (!wsService.sendMessage({ type: 'fetch-history-list' })) { setListError(true); return; }
 +    listTimer.current = setTimeout(() => { setListError(true); setReady(true); }, 8000);
 +  };
++  const finishDeletion = () => {
++    if (deletion.current) clearTimeout(deletion.current.timer);
++    deletion.current = null;
++    setDeleting(null);
++  };
++  const deleteConversation = (uid: string, title: string) => {
++    if (!online || busy || deletion.current || uid === currentHistoryUid || !/^[A-Za-z0-9_-]{1,128}$/.test(uid)) return;
++    if (!window.confirm(`删除本机保存的对话“${title}”？`)) return;
++    setDeleteNotice('');
++    const nonce = crypto.randomUUID();
++    if (!wsService.sendMessage({ type: 'delete-history', history_uid: uid, navigation_id: nonce })) return;
++    const timer = setTimeout(() => { finishDeletion(); setDeleteNotice('删除结果尚未确认，请刷新对话列表。'); }, 8000);
++    deletion.current = { uid, nonce, timer };
++    setDeleting(uid);
++  };
 +  useEffect(() => {
 +    const focus = () => searchRef.current?.focus();
 +    window.addEventListener('astra-focus-history-search', focus);
-+    const subscription = wsService.onMessage(message => { if (message.type === 'history-list' || message.type === 'new-history-created') { setReady(true); setListError(false); if (listTimer.current) clearTimeout(listTimer.current); } });
++    const subscription = wsService.onMessage(message => {
++      if (message.type === 'history-list' || message.type === 'new-history-created') {
++        setReady(true); setListError(false);
++        if (listTimer.current) clearTimeout(listTimer.current);
++      }
++      if (message.type === 'history-list') setDeleteNotice('');
++      const pending = deletion.current;
++      if (pending && message.navigation_id === pending.nonce
++        && (message.type === 'history-error' || message.type === 'history-deleted' && message.history_uid === pending.uid)) {
++        finishDeletion();
++        if (message.type === 'history-error') setDeleteNotice('删除结果尚未确认，请刷新对话列表。');
++        else if (!message.success) setDeleteNotice('未能删除这段对话，请刷新列表后重试。');
++      }
++    });
 +    let wasPending = historyNavigation.getSnapshot().pending;
 +    const unsubscribe = historyNavigation.subscribe(() => {
 +      const next = historyNavigation.getSnapshot();
 +      if (wasPending && !next.pending && !next.error) onNavigateRef.current?.();
 +      wasPending = next.pending;
 +    });
-+    return () => { window.removeEventListener('astra-focus-history-search', focus); subscription.unsubscribe(); unsubscribe(); if (listTimer.current) clearTimeout(listTimer.current); };
++    return () => {
++      window.removeEventListener('astra-focus-history-search', focus); subscription.unsubscribe(); unsubscribe();
++      if (listTimer.current) clearTimeout(listTimer.current);
++      if (deletion.current) clearTimeout(deletion.current.timer);
++    };
 +  }, []);
 +  useEffect(() => {
 +    const update = () => setCalendarDay(previous => { const now = new Date(); return previous.toDateString() === now.toDateString() ? previous : now; });
@@ -260023,10 +260062,19 @@ index 0000000..f0cd4ae
 +    return () => { clearInterval(timer); window.removeEventListener('focus', update); };
 +  }, []);
 +  useEffect(() => {
-+    if (!online) { if (listTimer.current) clearTimeout(listTimer.current); return; }
++    if (!online) {
++      if (listTimer.current) clearTimeout(listTimer.current);
++      if (deletion.current) { finishDeletion(); setDeleteNotice('删除结果尚未确认，请重新连接。'); }
++      return;
++    }
 +    refresh();
 +  }, [online]);
-+  const navigationError = navigation.error ? navigation.error === 'BACKEND_OFFLINE' ? '连接后即可继续打开对话。' : '对话尚未确认，请重新打开或新建。' : navigation.blocked && !busy && online ? '正在确认当前对话…' : '';
++  const navigationError = navigation.error === 'HISTORY_STORAGE_ERROR' ? '暂时无法读取本机对话存档。'
++    : navigation.error ? navigation.error === 'BACKEND_OFFLINE' ? '连接后即可继续打开对话。' : '对话尚未确认，请重新打开或新建。'
++    : navigation.blocked && !busy && online ? '正在确认当前对话…' : '';
++  const retentionNote = chatPersistence === true ? '对话保存在本机，重启后可以继续。长期记忆单独管理。'
++    : chatPersistence === false ? '对话暂存于内存，重启对话服务后清空。长期记忆单独管理。'
++    : '长期记忆与对话记录分开管理。';
 +  return <section className="conversation-sidebar" aria-label="最近对话">
 +    <button type="button" className="conversation-new" disabled={!online || busy} onClick={() => startNewConversation(interrupt)}><FiPlus aria-hidden="true" /><span>{busy && navigation.kind === 'new' ? '正在新建…' : '新对话'}</span><kbd>Ctrl N</kbd></button>
 +    <label className="conversation-search"><FiSearch aria-hidden="true" /><input ref={searchRef} aria-label="搜索对话" placeholder="搜索会话摘要" value={query} onChange={event => setQuery(event.target.value)} />{query && <button type="button" title="清空搜索" aria-label="清空搜索" onClick={() => { setQuery(''); searchRef.current?.focus(); }}><FiX /></button>}</label>
@@ -260034,18 +260082,23 @@ index 0000000..f0cd4ae
 +    {!online && <p className="conversation-list-note" role="status">对话服务未连接，连接后可打开会话。</p>}
 +    {navigationError && <p className="conversation-list-note" role="status">{navigationError}</p>}
 +    {listError && <p className="conversation-list-note" role="status">暂未取得列表，请连接后刷新。</p>}
++    {deleteNotice && <p className="conversation-list-note" role="status">{deleteNotice}</p>}
 +    <nav className="conversation-history-list" aria-label="对话列表" aria-busy={busy}>
 +      {filtered.length ? conversationGroups.map(group => {
 +        const items = filtered.filter(row => row.group === group); if (!items.length) return null;
-+        return <div className="conversation-history-group" key={group}><h3>{group}</h3>{items.map(row => <button type="button" key={row.uid}
++        return <div className="conversation-history-group" key={group}><h3>{group}</h3>{items.map(row => <div className="conversation-history-row" key={row.uid}><button type="button"
 +          className={`conversation-history-item ${row.uid === currentHistoryUid ? 'selected' : ''}`}
 +          aria-current={row.uid === currentHistoryUid ? 'page' : undefined} disabled={!online || busy}
 +          title={row.preview || '空白对话'} onClick={() => { if (row.uid !== currentHistoryUid || navigation.blocked) loadConversation(row.uid, interrupt); }}>
 +          <FiMessageSquare aria-hidden="true" /><span>{row.title}</span>{busy && navigation.targetUid === row.uid ? <span className="conversation-opening">打开中</span> : row.uid === currentHistoryUid ? <FiChevronRight className="conversation-current" aria-hidden="true" /> : null}
-+        </button>)}</div>;
-+      }) : <div className="conversation-list-empty"><FiMessageSquare aria-hidden="true" /><strong>{query ? '没有找到相关对话' : !online ? '连接后查看对话' : ready ? '从一段新对话开始' : '正在读取对话…'}</strong><p>{query ? '搜索仅匹配列表中的最近内容。' : online ? '当前服务运行期间，可在这里切换继续。' : '连接恢复后，再重新取得对话列表。'}</p></div>}
++        </button>{chatPersistence === true && <button type="button" className="conversation-delete"
++          aria-label={`删除对话 ${row.title}`} title={row.uid === currentHistoryUid ? '切换对话后删除' : '删除对话'}
++          disabled={!online || busy || row.uid === currentHistoryUid} onClick={() => deleteConversation(row.uid, row.title)}>
++          <FiTrash2 aria-hidden="true" />
++        </button>}</div>)}</div>;
++      }) : <div className="conversation-list-empty"><FiMessageSquare aria-hidden="true" /><strong>{query ? '没有找到相关对话' : !online ? '连接后查看对话' : ready ? '从一段新对话开始' : '正在读取对话…'}</strong><p>{query ? '搜索仅匹配列表中的最近内容。' : online ? '已有对话会显示在这里。' : '连接恢复后，再重新取得对话列表。'}</p></div>}
 +    </nav>
-+    <p className="conversation-retention-note">最近对话暂存于内存，重启对话服务后清空。长期记忆单独管理。</p>
++    <p className="conversation-retention-note">{retentionNote}</p>
 +  </section>;
 +}
 diff --git a/src/renderer/src/components/conversation/copy-button.tsx b/src/renderer/src/components/conversation/copy-button.tsx
@@ -260651,11 +260704,11 @@ index 0000000..4b9b068
 +}
 diff --git a/src/renderer/src/components/footer/session-controls.tsx b/src/renderer/src/components/footer/session-controls.tsx
 new file mode 100644
-index 0000000..bba88b2
+index 0000000..58a5e53
 --- /dev/null
 +++ b/src/renderer/src/components/footer/session-controls.tsx
-@@ -0,0 +1,48 @@
-+import {useState,useEffect,useRef} from 'react';
+@@ -0,0 +1,53 @@
++import {useState,useEffect,useRef,useSyncExternalStore} from 'react';
 +import {createPortal} from 'react-dom';
 +import {useMode} from '@/context/mode-context';
 +import {useVAD} from '@/context/vad-context';
@@ -260664,12 +260717,16 @@ index 0000000..bba88b2
 +import {generationSession} from '@/utils/generation-session';
 +import {wsService} from '@/services/websocket-service';
 +import {useGenerationSession} from '@/hooks/utils/use-generation-session';
++import {useWebSocket} from '@/context/websocket-context';
++import {historyNavigation} from '@/utils/history-navigation';
 +
 +export function openSettings(tab='总览') {window.dispatchEvent(new CustomEvent('astra-open-assistant',{detail:{tab}}));}
 +export default function SessionControls(){
 + const {micOn}=useVAD();const {mode,chatOpen}=useMode();
 + const button=useRef<HTMLButtonElement>(null);const popup=useRef<HTMLDivElement>(null);const [position,setPosition]=useState({left:12,bottom:250});
 + const memory=useSessionMemory();const core=useCompanionStatus();const generation=useGenerationSession();const [open,setOpen]=useState(false);
++ const {chatPersistence}=useWebSocket();
++ const navigation=useSyncExternalStore(historyNavigation.subscribe,historyNavigation.getSnapshot);
 + useEffect(()=>{if(!memory.pending)return;const timer=setTimeout(()=>{if(sessionMemoryControls.getSnapshot().pending)sessionMemoryControls.failed('MEMORY_SETTINGS_TIMEOUT');},20000);return()=>clearTimeout(timer);},[memory.pending]);
 + useEffect(()=>{if(mode==='pet'&&!chatOpen)setOpen(false);},[mode,chatOpen]);
 + useEffect(()=>{if(!open)return;const close=(e:PointerEvent)=>{if(!button.current?.contains(e.target as Node)&&!popup.current?.contains(e.target as Node))setOpen(false);};const key=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false);};const resize=()=>setOpen(false);document.addEventListener('pointerdown',close);window.addEventListener('keydown',key);window.addEventListener('resize',resize);return()=>{document.removeEventListener('pointerdown',close);window.removeEventListener('keydown',key);window.removeEventListener('resize',resize);};},[open]);
@@ -260682,19 +260739,20 @@ index 0000000..bba88b2
 +  }catch{sessionMemoryControls.failed('MEMORY_SETTINGS_NOT_READY');}
 + };
 + const ready=generation.features.enabled&&generation.features.memory_enabled;
++ const canChangeMemory=core.connected&&core.memoryEnabled&&ready&&memory.confirmed&&!memory.pending&&!navigation.blocked&&!micOn;
 + const label=!core.connected?'记忆状态未连接':!core.memoryEnabled?'记忆已关闭':!ready?'记忆服务未就绪':memory.pending?'正在更新记忆设置':!memory.confirmed?'记忆设置待确认':memory.use_memory?memory.allow_proposals?'参考记忆':'参考记忆 · 提取已暂停':memory.allow_proposals?'不参考记忆 · 允许提取':'本聊天记忆暂停';
 + return <div className="session-controls">
 +   <div className="session-control-wrap"><button ref={button} className="session-chip" aria-expanded={open} aria-label="本聊天记忆设置" onClick={toggle}>{label} <span>⌄</span></button>
 +    {open&&createPortal(<div ref={popup} className="session-popover" style={position} role="group" aria-label="本聊天记忆设置面板">
 +     <div className="session-popover-title"><strong>本聊天的记忆</strong><button aria-label="关闭记忆设置" onClick={()=>setOpen(false)}>×</button></div>
-+     <label><input type="checkbox" checked={memory.use_memory} disabled={!core.connected||!core.memoryEnabled||!ready||!memory.confirmed||memory.pending||micOn} onChange={e=>send({use_memory:e.target.checked,allow_proposals:memory.allow_proposals})}/>参考已保存记忆</label>
++     <label><input type="checkbox" checked={memory.use_memory} disabled={!canChangeMemory} onChange={e=>send({use_memory:e.target.checked,allow_proposals:memory.allow_proposals})}/>参考已保存记忆</label>
 +     <p>为回答使用已保存的相关偏好。</p>
-+     <label><input type="checkbox" checked={memory.allow_proposals} disabled={!core.connected||!core.memoryEnabled||!ready||!memory.confirmed||memory.pending||micOn} onChange={e=>send({use_memory:memory.use_memory,allow_proposals:e.target.checked})}/>允许从本聊天提取记忆</label>
++     <label><input type="checkbox" checked={memory.allow_proposals} disabled={!canChangeMemory} onChange={e=>send({use_memory:memory.use_memory,allow_proposals:e.target.checked})}/>允许从本聊天提取记忆</label>
 +     <p>手动候选需要确认。全局开启自动记忆后，本聊天也允许自动保存偏好。</p>
 +     {micOn&&<p>请先结束本次录音，再调整记忆设置。</p>}
 +     {!core.memoryEnabled&&<p>全局记忆尚未开启，可在记忆管理中选择开启。</p>}
-+     <small>更改时停止当前回复，已显示聊天保留，后续从新的上下文继续。不会改变全局开关或删除聊天记录；新聊天恢复默认，意外断线会先恢复本聊天设置。</small>
-+     {memory.error&&<div role="alert">设置尚未确认，请重试。<button onClick={()=>send(memory,true)}>重试</button></div>}
++     <small>更改时停止当前回复，已显示聊天保留，后续从新的上下文继续。聊天记录和全局记忆另行管理。{chatPersistence===true?'重新打开对话时恢复本聊天设置。':''}新对话使用默认设置。</small>
++     {memory.error&&<div role="alert">设置尚未确认，请重试。<button disabled={navigation.blocked} onClick={()=>send(memory,true)}>重试</button></div>}
 +     <button className="session-manage" onClick={()=>{setOpen(false);openSettings('记忆');}}>管理 {core.memoryCount} 条已保存记忆 →</button>
 +    </div>,document.body)}
 +   </div>
@@ -262771,7 +262829,7 @@ index 1d2862b..2ac7eb6 100644
  }
 +export function useVAD() { const context = useContext(VADContext); if (!context) throw new Error('VADProvider missing'); return context; }
 diff --git a/src/renderer/src/context/websocket-context.tsx b/src/renderer/src/context/websocket-context.tsx
-index 4c6a59c..6bc7c82 100644
+index 4c6a59c..77f76a4 100644
 --- a/src/renderer/src/context/websocket-context.tsx
 +++ b/src/renderer/src/context/websocket-context.tsx
 @@ -1,10 +1,10 @@
@@ -262789,25 +262847,27 @@ index 4c6a59c..6bc7c82 100644
  
  export interface HistoryInfo {
    uid: string;
-@@ -19,6 +19,7 @@ export interface HistoryInfo {
+@@ -19,6 +19,8 @@ export interface HistoryInfo {
  interface WebSocketContextProps {
    sendMessage: (message: object) => void;
    wsState: string;
 +  wsError: string;
++  chatPersistence: boolean | null;
    reconnect: () => void;
    wsUrl: string;
    setWsUrl: (url: string) => void;
-@@ -28,7 +29,8 @@ interface WebSocketContextProps {
+@@ -28,7 +30,9 @@ interface WebSocketContextProps {
  
  export const WebSocketContext = React.createContext<WebSocketContextProps>({
    sendMessage: wsService.sendMessage.bind(wsService),
 -  wsState: 'CLOSED',
 +  wsState: wsService.getCurrentState(),
 +  wsError: '',
++  chatPersistence: null,
    reconnect: () => wsService.connect(DEFAULT_WS_URL),
    wsUrl: DEFAULT_WS_URL,
    setWsUrl: () => {},
-@@ -48,21 +50,30 @@ export const defaultWsUrl = DEFAULT_WS_URL;
+@@ -48,21 +52,31 @@ export const defaultWsUrl = DEFAULT_WS_URL;
  export const defaultBaseUrl = DEFAULT_BASE_URL;
  
  export function WebSocketProvider({ children }: { children: React.ReactNode }) {
@@ -262835,6 +262895,7 @@ index 4c6a59c..6bc7c82 100644
 -    wsState: 'CLOSED',
 +    wsState,
 +    wsError,
++    chatPersistence: null,
      reconnect: () => wsService.connect(wsUrl),
      wsUrl,
      setWsUrl: handleSetWsUrl,
@@ -264597,10 +264658,10 @@ index 0000000..2ce1a05
 +
 +.astra-offline-note{padding:12px;border:1px solid #a0845066;border-radius:10px;background:#483b2644;color:#dfc99f!important;font-size:12px}
 diff --git a/src/renderer/src/services/websocket-handler.tsx b/src/renderer/src/services/websocket-handler.tsx
-index 5283617..c84d2d5 100644
+index 5283617..26a9e2d 100644
 --- a/src/renderer/src/services/websocket-handler.tsx
 +++ b/src/renderer/src/services/websocket-handler.tsx
-@@ -17,18 +17,29 @@ import { useChatHistory } from '@/context/chat-history-context';
+@@ -17,18 +17,30 @@ import { useChatHistory } from '@/context/chat-history-context';
  import { toaster } from '@/components/ui/toaster';
  import { useVAD } from '@/context/vad-context';
  import { AiState, useAiState } from "@/context/ai-state-context";
@@ -264611,7 +264672,7 @@ index 5283617..c84d2d5 100644
 +import { generationSession } from '@/utils/generation-session';
 +import { generationStatusLabel } from '@/utils/generation-status';
 +import { sessionMemoryControls } from '@/utils/session-memory';
-+import { historyNavigation } from '@/utils/history-navigation';
++import { historyNavigation, readActiveHistory, rememberActiveHistory, startupHistoryUid } from '@/utils/history-navigation';
 +import { dismissAutoMemoryNotices, notifyAutoMemorySaved } from '@/utils/auto-memory-notification';
 +import { whiteDragonReactions } from '@/utils/white-dragon-reactions';
 +
@@ -264627,6 +264688,7 @@ index 5283617..c84d2d5 100644
 -  const [baseUrl, setBaseUrl] = useLocalStorage<string>('baseUrl', defaultBaseUrl);
 +  const [wsState, setWsState] = useState<string>(wsService.getCurrentState());
 +  const [wsError, setWsError] = useState('');
++  const [chatPersistence, setChatPersistence] = useState<boolean | null>(null);
 +  const [wsUrl, setWsUrl] = useState<string>(defaultWsUrl);
 +  const [baseUrl, setBaseUrl] = useState<string>(defaultBaseUrl);
    const { aiState, setAiState, backendSynthComplete, setBackendSynthComplete } = useAiState();
@@ -264635,15 +264697,18 @@ index 5283617..c84d2d5 100644
    const { setSubtitleText } = useSubtitle();
    const { clearResponse, setForceNewMessage, appendHumanMessage, appendOrUpdateToolCallMessage } = useChatHistory();
    const { addAudioTask } = useAudioTask();
-@@ -38,6 +49,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -38,6 +50,10 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
    const { setSelfUid, setGroupMembers, setIsOwner } = useGroup();
    const { startMic, stopMic, autoStartMicOnConvEnd } = useVAD();
    const autoStartMicOnConvEndRef = useRef(autoStartMicOnConvEnd);
-+  const bootstrapHistoryExpected = useRef(true);
++  const startupHistory = useRef<'waiting-list' | { navigationId: string | null; preserveCurrent: boolean } | null>('waiting-list');
++  const activeConfig = useRef('');
++  const confirmedConfig = useRef('');
++  const persistence = useRef(false);
    const { interrupt } = useInterrupt();
    const { setBrowserViewData } = useBrowser();
  
-@@ -53,17 +65,17 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -53,17 +69,37 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
    }, [pendingModelInfo, setModelInfo, confUid]);
  
    const {
@@ -264651,7 +264716,27 @@ index 5283617..c84d2d5 100644
 +    currentHistoryUid, setCurrentHistoryUid, setMessages, setHistoryList,
    } = useChatHistory();
 +  const confirmedHistoryRef = useRef<string | null>(currentHistoryUid);
-+  confirmedHistoryRef.current = currentHistoryUid;
++
++  const beginStartupHistory = useCallback((uid: string | null, preserveCurrent = false) => {
++    startupHistory.current = null;
++    const started = uid ? historyNavigation.beginLoad(uid) : historyNavigation.beginNew();
++    if (!started) return;
++    const { navigationId } = historyNavigation.getSnapshot();
++    if (uid) startupHistory.current = { navigationId, preserveCurrent };
++    const sent = wsService.sendMessage(uid
++      ? { type: 'fetch-and-set-history', history_uid: uid, navigation_id: navigationId }
++      : { type: 'create-new-history', navigation_id: navigationId });
++    if (!sent) historyNavigation.failed('BACKEND_OFFLINE');
++  }, []);
++
++  const confirmHistory = useCallback((uid: string) => {
++    startupHistory.current = null;
++    confirmedHistoryRef.current = uid;
++    confirmedConfig.current = activeConfig.current;
++    if (persistence.current) rememberActiveHistory(activeConfig.current, uid);
++    generationSession.confirmHistory(uid);
++    setCurrentHistoryUid(uid);
++  }, [setCurrentHistoryUid]);
  
    const handleControlMessage = useCallback((controlText: string) => {
      switch (controlText) {
@@ -264665,7 +264750,7 @@ index 5283617..c84d2d5 100644
          stopMic();
          break;
        case 'conversation-chain-start':
-@@ -87,13 +99,68 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -87,13 +123,70 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          }));
          break;
        default:
@@ -264694,6 +264779,8 @@ index 5283617..c84d2d5 100644
 +        sessionMemoryControls.failed(typeof value.error_code==='string'?value.error_code:'MEMORY_SETTINGS_UNCONFIRMED');
 +        break;
 +      case 'ac1-status':
++        persistence.current = message.chat_persistence === true;
++        setChatPersistence(typeof message.chat_persistence === 'boolean' ? message.chat_persistence : null);
 +        generationSession.setFeatures(message.mt1);
 +        window.dispatchEvent(new CustomEvent('astra-backend-status', { detail: message }));
 +        break;
@@ -264736,15 +264823,17 @@ index 5283617..c84d2d5 100644
        case 'control':
          if (message.text) {
            handleControlMessage(message.text);
-@@ -106,7 +173,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -105,8 +198,8 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+           setConfName(message.conf_name);
          }
          if (message.conf_uid) {
++          activeConfig.current = message.conf_uid;
            setConfUid(message.conf_uid);
 -          console.log('confUid', message.conf_uid);
          }
          if (message.client_uid) {
            setSelfUid(message.client_uid);
-@@ -123,7 +189,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -123,7 +216,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          setAiState('idle');
          break;
        case 'full-text':
@@ -264753,7 +264842,7 @@ index 5283617..c84d2d5 100644
            setSubtitleText(message.text);
          }
          break;
-@@ -136,15 +202,10 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -136,16 +229,10 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          setAiState('idle');
          setSubtitleText(t('notification.characterLoaded'));
  
@@ -264766,11 +264855,12 @@ index 5283617..c84d2d5 100644
          // setModelInfo(undefined);
  
          wsService.sendMessage({ type: 'fetch-history-list' });
-+        bootstrapHistoryExpected.current = true;
-         wsService.sendMessage({ type: 'create-new-history' });
+-        wsService.sendMessage({ type: 'create-new-history' });
++        beginStartupHistory(null);
          break;
        case 'background-files':
-@@ -154,34 +215,43 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+         if (message.files) {
+@@ -154,50 +241,76 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          break;
        case 'audio':
          if (aiState === 'interrupted' || aiState === 'listening') {
@@ -264792,37 +264882,49 @@ index 5283617..c84d2d5 100644
          break;
        case 'history-data':
 -        if (message.messages) {
-+        if (message.messages && historyNavigation.acceptLoaded(message.history_uid, value.navigation_id)) {
-+          bootstrapHistoryExpected.current = false;
-+          confirmedHistoryRef.current = message.history_uid!;
-+          generationSession.confirmHistory(message.history_uid!);
-+          setCurrentHistoryUid(message.history_uid!);
-           setMessages(message.messages);
+-          setMessages(message.messages);
++        if (Array.isArray(message.messages) && historyNavigation.acceptLoaded(message.history_uid, value.navigation_id)) {
++          confirmHistory(message.history_uid!);
++          // Older stored messages have no renderer ID. Give each a stable key
++          // within the restored conversation without changing saved content.
++          setMessages(message.messages.map((row, index) => ({ ...row, id: row.id || `${message.history_uid}:${index}` })));
++        }
++        break;
++      case 'history-error': {
++        const startup = startupHistory.current;
++        const code = typeof value.error_code === 'string' ? value.error_code : 'HISTORY_NAVIGATION_FAILED';
++        const navigation = historyNavigation.getSnapshot();
++        if (startup === 'waiting-list' && !value.navigation_id && code === 'HISTORY_STORAGE_ERROR') {
++          startupHistory.current = null;
++          historyNavigation.failed(code);
++        } else if (value.navigation_id && value.navigation_id === navigation.navigationId) {
++          historyNavigation.failed(code);
++          if (startup && startup !== 'waiting-list' && startup.navigationId === value.navigation_id) {
++            startupHistory.current = null;
++            if (code === 'HISTORY_NOT_FOUND' && !startup.preserveCurrent) {
++              if (persistence.current) rememberActiveHistory(activeConfig.current, null);
++              beginStartupHistory(null);
++            }
++          }
          }
 -        toaster.create({
 -          title: t('notification.historyLoaded'),
 -          type: 'success',
 -          duration: 2000,
 -        });
-+        break;
-+      case 'history-error':
-+        if (value.navigation_id && value.navigation_id === historyNavigation.getSnapshot().navigationId) {
-+          historyNavigation.failed(typeof value.error_code === 'string' ? value.error_code : 'HISTORY_NAVIGATION_FAILED');
-+        }
          break;
++      }
        case 'new-history-created':
-+        if (!historyNavigation.acceptCreated(message.history_uid, value.navigation_id, bootstrapHistoryExpected.current)) break;
-+        bootstrapHistoryExpected.current = false;
++        if (!historyNavigation.acceptCreated(message.history_uid, value.navigation_id)) break;
          setAiState('idle');
          setSubtitleText(t('notification.newConversation'));
          // No need to open mic here
          if (message.history_uid) {
-+          confirmedHistoryRef.current = message.history_uid;
-+          generationSession.confirmHistory(message.history_uid);
-           setCurrentHistoryUid(message.history_uid);
+-          setCurrentHistoryUid(message.history_uid);
++          confirmHistory(message.history_uid);
            setMessages([]);
            const newHistory: HistoryInfo = {
-@@ -189,15 +259,16 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+             uid: message.history_uid,
              latest_message: null,
              timestamp: new Date().toISOString(),
            };
@@ -264836,7 +264938,13 @@ index 5283617..c84d2d5 100644
          }
          break;
        case 'history-deleted':
-+        if (message.success && message.history_uid) generationSession.forgetHistory(message.history_uid);
++        if (message.success && message.history_uid) {
++          setHistoryList(previous => previous.filter(row => row.uid !== message.history_uid));
++          generationSession.forgetHistory(message.history_uid);
++          if (persistence.current && readActiveHistory(activeConfig.current) === message.history_uid) {
++            rememberActiveHistory(activeConfig.current, null);
++          }
++        }
 +        if (message.success && message.history_uid === confirmedHistoryRef.current) {
 +          confirmedHistoryRef.current = null;
 +          setCurrentHistoryUid(null);
@@ -264845,15 +264953,28 @@ index 5283617..c84d2d5 100644
          toaster.create({
            title: message.success
              ? t('notification.historyDeleteSuccess')
-@@ -209,26 +280,25 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -207,28 +320,38 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+         });
+         break;
        case 'history-list':
-         if (message.histories) {
+-        if (message.histories) {
++        if (Array.isArray(message.histories)) {
            setHistoryList(message.histories);
 -          if (message.histories.length > 0) {
 -            setCurrentHistoryUid(message.histories[0].uid);
--          }
 +          // Empty current conversations are omitted by the backend's recent
 +          // list. Only an explicit delete/error can invalidate a confirmed UID.
++          if (startupHistory.current === 'waiting-list') {
++            startupHistory.current = null;
++            const navigation = historyNavigation.getSnapshot();
++            if (navigation.kind || !navigation.blocked) break;
++            const current = confirmedConfig.current === activeConfig.current ? confirmedHistoryRef.current : null;
++            const durable = persistence.current;
++            const target = current || (durable
++              ? startupHistoryUid(message.histories, readActiveHistory(activeConfig.current))
++              : null);
++            beginStartupHistory(target, current !== null);
+           }
          }
          break;
        case 'user-input-transcription':
@@ -264877,7 +264998,7 @@ index 5283617..c84d2d5 100644
          if (message.members) {
            setGroupMembers(message.members);
          }
-@@ -267,7 +337,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -267,7 +390,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          if (message.tool_id && message.tool_name && message.status) {
            // If there's browser view data included, store it in the browser context
            if (message.browser_view) {
@@ -264885,7 +265006,7 @@ index 5283617..c84d2d5 100644
              setBrowserViewData(message.browser_view);
            }
  
-@@ -275,6 +344,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -275,6 +397,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
              id: message.tool_id,
              type: 'tool_call_status',
              role: 'ai',
@@ -264893,7 +265014,7 @@ index 5283617..c84d2d5 100644
              tool_id: message.tool_id,
              tool_name: message.tool_name,
              name: message.name,
-@@ -283,20 +353,41 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -283,20 +406,50 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
              timestamp: message.timestamp || new Date().toISOString(),
            });
          } else {
@@ -264906,7 +265027,7 @@ index 5283617..c84d2d5 100644
 +        console.warn('Unknown local message type.');
      }
 -  }, [aiState, addAudioTask, appendHumanMessage, baseUrl, bgUrlContext, setAiState, setConfName, setConfUid, setConfigFiles, setCurrentHistoryUid, setHistoryList, setMessages, setModelInfo, setSubtitleText, startMic, stopMic, setSelfUid, setGroupMembers, setIsOwner, backendSynthComplete, setBackendSynthComplete, clearResponse, handleControlMessage, appendOrUpdateToolCallMessage, interrupt, setBrowserViewData, t]);
-+  }, [aiState, addAudioTask, appendHumanMessage, baseUrl, bgUrlContext, modelInfo, setAiState, setConfName, setConfUid, setConfigFiles, setCurrentHistoryUid, setHistoryList, setMessages, setModelInfo, setSubtitleText, startMic, stopMic, setSelfUid, setGroupMembers, setIsOwner, backendSynthComplete, setBackendSynthComplete, clearResponse, handleControlMessage, appendOrUpdateToolCallMessage, interrupt, setBrowserViewData, t]);
++  }, [aiState, addAudioTask, appendHumanMessage, baseUrl, bgUrlContext, modelInfo, setAiState, setConfName, setConfUid, setConfigFiles, setCurrentHistoryUid, setHistoryList, setMessages, setModelInfo, setSubtitleText, startMic, stopMic, setSelfUid, setGroupMembers, setIsOwner, backendSynthComplete, setBackendSynthComplete, clearResponse, handleControlMessage, appendOrUpdateToolCallMessage, interrupt, setBrowserViewData, t, beginStartupHistory, confirmHistory]);
  
    useEffect(() => {
      wsService.connect(wsUrl);
@@ -264921,7 +265042,16 @@ index 5283617..c84d2d5 100644
 +      clearPending();
 +      setMessages((previous) => previous.map((row) => row.role === 'ai' ? {...row,memory_invalidated:true} : row));
 +    };
-+    const offline = () => {dismissAutoMemoryNotices();generationSession.failed();sessionMemoryControls.disconnected();historyNavigation.disconnected();bootstrapHistoryExpected.current=true;clearPending();};
++    const offline = () => {
++      dismissAutoMemoryNotices();
++      generationSession.failed();
++      sessionMemoryControls.disconnected();
++      historyNavigation.disconnected();
++      startupHistory.current = 'waiting-list';
++      persistence.current = false;
++      setChatPersistence(null);
++      clearPending();
++    };
 +    const resetReaction = () => whiteDragonReactions.reset();
 +    const newSession = () => {resetReaction();dismissAutoMemoryNotices();sessionMemoryControls.newChat();};
 +    const memoryPolicyChanging = () => {dismissAutoMemoryNotices();clearPending();};
@@ -264939,11 +265069,12 @@ index 5283617..c84d2d5 100644
      const messageSubscription = wsService.onMessage(handleWebSocketMessage);
      return () => {
        stateSubscription.unsubscribe();
-@@ -307,12 +398,13 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -307,12 +460,14 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
    const webSocketContextValue = useMemo(() => ({
      sendMessage: wsService.sendMessage.bind(wsService),
      wsState,
 +    wsError,
++    chatPersistence,
      reconnect: () => wsService.connect(wsUrl),
      wsUrl,
 -    setWsUrl,
@@ -264952,12 +265083,12 @@ index 5283617..c84d2d5 100644
 -    setBaseUrl,
 -  }), [wsState, wsUrl, baseUrl]);
 +    setBaseUrl: (url: string) => { if (url === defaultBaseUrl) setBaseUrl(url); },
-+  }), [wsState, wsError, wsUrl, baseUrl]);
++  }), [wsState, wsError, wsUrl, baseUrl, chatPersistence]);
  
    return (
      <WebSocketContext.Provider value={webSocketContextValue}>
 diff --git a/src/renderer/src/services/websocket-service.tsx b/src/renderer/src/services/websocket-service.tsx
-index ad2b79f..f78a595 100644
+index ad2b79f..5f90d0b 100644
 --- a/src/renderer/src/services/websocket-service.tsx
 +++ b/src/renderer/src/services/websocket-service.tsx
 @@ -1,7 +1,8 @@
@@ -264980,7 +265111,7 @@ index ad2b79f..f78a595 100644
  
    // Fields for different message types (make optional)
    type?: 'text' | 'tool_call_status'; // Add possible types, default to 'text' if omitted
-@@ -44,11 +48,31 @@ export interface Message {
+@@ -44,11 +48,32 @@ export interface Message {
  
  export interface Actions {
    expressions?: string[] | number [];
@@ -265001,6 +265132,7 @@ index ad2b79f..f78a595 100644
 +  memory_id?: string;
 +  session_id?: string;
 +  final_content_seen?: boolean;
++  chat_persistence?: boolean;
 +  mt1?: {enabled:boolean;memory_enabled:boolean;thinking_enabled:boolean;profile_revision?:number};
 +  items?: unknown[];
 +  message_id?: string;
@@ -265012,7 +265144,15 @@ index ad2b79f..f78a595 100644
    tool_id: any;
    tool_name: any;
    name: any;
-@@ -97,7 +121,6 @@ export interface MessageEvent {
+@@ -68,6 +93,7 @@ export interface MessageEvent {
+   uids?: string[];
+   messages?: Message[];
+   history_uid?: string;
++  navigation_id?: string;
+   success?: boolean;
+   histories?: HistoryInfo[];
+   configs?: ConfigFile[];
+@@ -97,7 +123,6 @@ export interface MessageEvent {
  // Get translation function for error messages
  const getTranslation = () => {
    try {
@@ -265020,14 +265160,12 @@ index ad2b79f..f78a595 100644
      return i18next.t.bind(i18next);
    } catch (e) {
      // Fallback if i18next is not available
-@@ -112,7 +135,13 @@ class WebSocketService {
+@@ -112,7 +137,11 @@ class WebSocketService {
  
    private messageSubject = new Subject<MessageEvent>();
  
 -  private stateSubject = new Subject<'CONNECTING' | 'OPEN' | 'CLOSING' | 'CLOSED'>();
 +  private stateSubject = new BehaviorSubject<'CONNECTING' | 'OPEN' | 'CLOSING' | 'CLOSED'>('CLOSED');
-+
-+  private initializing=false;
 +
 +  private lastError = '';
 +
@@ -265035,19 +265173,13 @@ index ad2b79f..f78a595 100644
  
    private currentState: 'CONNECTING' | 'OPEN' | 'CLOSING' | 'CLOSED' = 'CLOSED';
  
-@@ -124,6 +153,7 @@ class WebSocketService {
-   }
- 
-   private initializeConnection() {
-+    this.initializing=true;
+@@ -133,68 +162,61 @@ class WebSocketService {
      this.sendMessage({
-       type: 'fetch-backgrounds',
+       type: 'fetch-history-list',
      });
-@@ -136,65 +166,62 @@ class WebSocketService {
-     this.sendMessage({
-       type: 'create-new-history',
-     });
-+    this.initializing=false;
+-    this.sendMessage({
+-      type: 'create-new-history',
+-    });
    }
  
    connect(url: string) {
@@ -265126,7 +265258,7 @@ index ad2b79f..f78a595 100644
    sendMessage(message: object) {
      if (this.ws?.readyState === WebSocket.OPEN) {
 +      const kind=(message as {type?:unknown}).type;
-+      if(!this.initializing && ['create-new-history','fetch-and-set-history'].includes(String(kind)))window.dispatchEvent(new Event('astra-session-changing'));
++      if (kind === 'create-new-history' || kind === 'fetch-and-set-history') window.dispatchEvent(new Event('astra-session-changing'));
        this.ws.send(JSON.stringify(message));
 +      return true;
      } else {
@@ -265141,7 +265273,7 @@ index ad2b79f..f78a595 100644
      }
    }
  
-@@ -207,8 +234,10 @@ class WebSocketService {
+@@ -207,8 +229,10 @@ class WebSocketService {
    }
  
    disconnect() {
@@ -266080,10 +266212,10 @@ index 0000000..c95a71e
 +export const generationSession = new GenerationSession();
 diff --git a/src/renderer/src/utils/generation-status.ts b/src/renderer/src/utils/generation-status.ts
 new file mode 100644
-index 0000000..03383c3
+index 0000000..e49d97e
 --- /dev/null
 +++ b/src/renderer/src/utils/generation-status.ts
-@@ -0,0 +1,22 @@
+@@ -0,0 +1,23 @@
 +import { phaseLabels, type GenerationRequest } from './generation-session';
 +
 +export function generationElapsedSeconds(request: GenerationRequest, running: boolean, now: number): number {
@@ -266094,6 +266226,7 @@ index 0000000..03383c3
 +export function generationStatusLabel(request: GenerationRequest): string {
 +  if (request.stopping) return '正在停止，等待后端释放';
 +  if (request.invalidated) return '请求已结束，记忆引用失效';
++  if (request.reason_code === 'HISTORY_STORAGE_ERROR') return '本机对话存档暂时无法保存';
 +  if (request.state === 'preparing') return '正在准备';
 +  if (request.state === 'timeout') {
 +    return request.final_content_seen ? '本轮超时，处理未完成' : '本轮超时，尚未形成答案';
@@ -266108,10 +266241,10 @@ index 0000000..03383c3
 +}
 diff --git a/src/renderer/src/utils/history-navigation.ts b/src/renderer/src/utils/history-navigation.ts
 new file mode 100644
-index 0000000..b50d4af
+index 0000000..7de1e9e
 --- /dev/null
 +++ b/src/renderer/src/utils/history-navigation.ts
-@@ -0,0 +1,101 @@
+@@ -0,0 +1,133 @@
 +export interface HistoryNavigationSnapshot {
 +  pending: boolean;
 +  blocked: boolean;
@@ -266123,6 +266256,37 @@ index 0000000..b50d4af
 +}
 +const validId = (value: unknown): value is string => typeof value === 'string'
 +  && /^[A-Za-z0-9_-]{1,128}$/.test(value);
++
++const activeHistoryKey = (configUid: string) => `astra.active-history.v1.${configUid}`;
++
++export function readActiveHistory(configUid: string): string | null | undefined {
++  if (!validId(configUid)) return undefined;
++  try {
++    const saved = window.localStorage.getItem(activeHistoryKey(configUid));
++    if (saved === null) return undefined;
++    return validId(saved) ? saved : null;
++  } catch { return undefined; }
++}
++
++export function rememberActiveHistory(configUid: string, uid: string | null): void {
++  if (!validId(configUid) || (uid !== null && !validId(uid))) return;
++  // An explicit deletion leaves an empty selection. Only an absent key is a
++  // first launch, where the newest history can be offered for continuation.
++  try { window.localStorage.setItem(activeHistoryKey(configUid), uid ?? ''); }
++  catch { /* Optional pointer storage must not prevent opening a conversation. */ }
++}
++
++export function startupHistoryUid(
++  histories: readonly { uid: unknown }[],
++  remembered: string | null | undefined,
++): string | null {
++  if (remembered !== undefined) return remembered;
++  for (const row of histories) {
++    if (row && validId(row.uid)) return row.uid;
++  }
++  return null;
++}
++
 +type Schedule = (callback: () => void, milliseconds: number) => () => void;
 +
 +/** Switching history is a server operation. UI selection follows its exact ACK. */
@@ -266199,6 +266363,7 @@ index 0000000..b50d4af
 +  HISTORY_SWITCH_TIMEOUT: '会话尚未确认，请重试打开或新建对话。',
 +  HISTORY_NOT_FOUND: '这段对话已不可用，请开启新对话。',
 +  HISTORY_LOAD_FAILED: '暂时无法打开这段对话，请重试或新建对话。',
++  HISTORY_STORAGE_ERROR: '暂时无法读取本机对话存档，请重试连接。',
 +  INVALID_HISTORY_NAVIGATION: '这次会话切换未完成，请重试。',
 +  HISTORY_NAVIGATION_FAILED: '会话切换暂未完成，请重新打开或新建对话。',
 +  HISTORY_NOT_CONFIRMED: '当前对话尚未确认，请重新打开或新建对话。',
@@ -266215,18 +266380,19 @@ index 0000000..b50d4af
 +}
 diff --git a/src/renderer/src/utils/session-memory.ts b/src/renderer/src/utils/session-memory.ts
 new file mode 100644
-index 0000000..0044d76
+index 0000000..5618a75
 --- /dev/null
 +++ b/src/renderer/src/utils/session-memory.ts
-@@ -0,0 +1,39 @@
+@@ -0,0 +1,42 @@
 +export interface ChatMemoryPreferences { use_memory:boolean; allow_proposals:boolean; }
 +export interface ChatMemorySnapshot extends ChatMemoryPreferences { confirmed:boolean; pending:boolean; blocked:boolean; session_id:string|null; revision:number; error:string; }
 +const defaults:ChatMemoryPreferences={use_memory:true,allow_proposals:true};
 +const validId=(v:unknown):v is string=>typeof v==='string' && /^[A-Za-z0-9_-]{1,128}$/.test(v);
-+/** Ephemeral preferences, acknowledged by the backend; never global consent. */
++/** Per-chat preferences acknowledged by the backend, separate from global consent. */
 +export class SessionMemoryControls {
 +  private value:ChatMemorySnapshot={...defaults,confirmed:false,pending:false,blocked:false,session_id:null,revision:-1,error:''};
 +  private desired:ChatMemoryPreferences|null=null;
++  private awaitingChat=false;
 +  private retired=new Set<string>();
 +  private listeners=new Set<()=>void>();
 +  getSnapshot=()=>this.value;
@@ -266241,8 +266407,10 @@ index 0000000..0044d76
 +    if(!validId(raw.session_id)||!Number.isSafeInteger(raw.revision)||Number(raw.revision)<0||typeof raw.use_memory!=='boolean'||typeof raw.allow_proposals!=='boolean')return null;
 +    if(this.retired.has(raw.session_id))return null;
 +    const same=this.value.session_id===raw.session_id;
++    if(same && this.awaitingChat)return null;
 +    if(same && Number(raw.revision)<this.value.revision)return null;
 +    if(!same && this.value.session_id){this.retired.add(this.value.session_id);if(this.retired.size>64)this.retired.delete(this.retired.values().next().value!);}
++    this.awaitingChat=false;
 +    const actual={use_memory:raw.use_memory,allow_proposals:raw.allow_proposals};
 +    const mismatch=this.desired && (actual.use_memory!==this.desired.use_memory||actual.allow_proposals!==this.desired.allow_proposals);
 +    if(mismatch){
@@ -266252,8 +266420,8 @@ index 0000000..0044d76
 +    }
 +    this.desired={...actual};this.change({...actual,session_id:raw.session_id,revision:Number(raw.revision),confirmed:true,pending:false,blocked:false,error:''});return null;
 +  }
-+  disconnected(){this.change({confirmed:false,pending:false,blocked:this.desired!==null,error:''});}
-+  newChat(){this.desired={...defaults};this.change({confirmed:false,pending:false,blocked:true,error:''});}
++  disconnected(){this.awaitingChat=false;this.change({confirmed:false,pending:false,blocked:this.desired!==null,error:''});}
++  newChat(){this.desired=null;this.awaitingChat=true;this.change({confirmed:false,pending:false,blocked:true,error:''});}
 +  failed(code='MEMORY_SETTINGS_UNCONFIRMED'){this.change({confirmed:false,pending:false,blocked:true,error:/^[A-Z_]{1,80}$/.test(code)?code:'MEMORY_SETTINGS_UNCONFIRMED'});}
 +  retry():ChatMemoryPreferences|null {if(!this.desired||this.value.pending)return null;this.change({pending:true,blocked:true,error:''});return {...this.desired};}
 +}
@@ -272186,10 +272354,10 @@ index 0000000..11fe969
 +});
 diff --git a/tests/product-recovery.test.mjs b/tests/product-recovery.test.mjs
 new file mode 100644
-index 0000000..5997337
+index 0000000..9c430a7
 --- /dev/null
 +++ b/tests/product-recovery.test.mjs
-@@ -0,0 +1,114 @@
+@@ -0,0 +1,215 @@
 +import test from 'node:test';
 +import assert from 'node:assert/strict';
 +import { readFileSync } from 'node:fs';
@@ -272279,6 +272447,107 @@ index 0000000..5997337
 +  nav.beginNew();nav.failed('HISTORY_LOAD_FAILED');assert.equal(nav.getSnapshot().blocked,true);
 +  assert.equal(nav.getSnapshot().pending,false);assert.ok(historyNavigationError(nav.getSnapshot().error).includes('无法打开'));
 +  assert.equal(historyNavigationError('PRIVATE_SENTINEL').includes('PRIVATE_SENTINEL'),false);
++});
++
++test('restore chooses the exact last confirmed ID, including empty chats omitted from the list', () => {
++  const saved = new Map();
++  const { readActiveHistory, rememberActiveHistory, startupHistoryUid } = load(
++    '../src/renderer/src/utils/history-navigation.ts', {}, { window: { localStorage: {
++      getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value),
++    } } },
++  );
++  const recent = [{ uid: '../malformed' }, { uid: 'newest-saved-chat' }];
++  assert.equal(startupHistoryUid(recent, readActiveHistory('character')), 'newest-saved-chat');
++  rememberActiveHistory('character', 'last-open-empty-chat');
++  assert.equal(startupHistoryUid(recent, readActiveHistory('character')), 'last-open-empty-chat');
++  assert.equal(readActiveHistory('different-character'), undefined);
++  rememberActiveHistory('character', null);
++  assert.equal(startupHistoryUid(recent, readActiveHistory('character')), null);
++  rememberActiveHistory('character', '../invalid');
++  assert.equal(readActiveHistory('character'), null);
++});
++
++function restorationFixture() {
++  const events = new EventTarget();
++  const saved = new Map();
++  const sent = [];
++  const noop = () => {};
++  const view = { uid: null, messages: [] };
++  const storage = { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) };
++  const restore = load('../src/renderer/src/utils/history-navigation.ts', {}, { window: { localStorage: storage } });
++  const { nav } = navigation();
++  let receive;
++  const socket = { getCurrentState: () => 'OPEN', getLastError: () => '', connect: noop,
++    sendMessage: message => { sent.push(plain(message)); return true; },
++    onMessage: listener => { receive = listener; return { unsubscribe: noop }; },
++    onStateChange: () => ({ unsubscribe: noop }) };
++  const { default: Handler } = load('../src/renderer/src/services/websocket-handler.tsx', {
++    react: { useEffect: fn => fn(), useState: value => [value, noop], useCallback: fn => fn,
++      useMemo: fn => fn(), useRef: current => ({ current }) },
++    'react-i18next': { useTranslation: () => ({ t: key => key }) },
++    '@/services/websocket-service': { wsService: socket },
++    '@/context/websocket-context': { WebSocketContext: { Provider: noop } },
++    '@/context/live2d-config-context': { useLive2DConfig: () => ({ setModelInfo: noop }) },
++    '@/context/subtitle-context': { useSubtitle: () => ({ setSubtitleText: noop }) },
++    '@/utils/task-queue': { audioTaskQueue: { clearQueue: noop } },
++    '@/components/canvas/live2d': { useAudioTask: () => ({ addAudioTask: noop }) },
++    '@/context/bgurl-context': { useBgUrl: () => ({}) },
++    '@/context/character-config-context': { useConfig: () => ({ setConfUid: noop }) },
++    '@/context/chat-history-context': { useChatHistory: () => ({ currentHistoryUid: view.uid,
++      setCurrentHistoryUid: uid => { view.uid = uid; }, setMessages: messages => { view.messages = messages; },
++      setHistoryList: noop, clearResponse: noop }) },
++    '@/components/ui/toaster': { toaster: { create: noop } },
++    '@/context/vad-context': { useVAD: () => ({}) },
++    '@/context/ai-state-context': { useAiState: () => ({ setAiState: noop, setBackendSynthComplete: noop }) },
++    '@/context/group-context': { useGroup: () => ({}) },
++    '@/hooks/utils/use-interrupt': { useInterrupt: () => ({}) },
++    '@/context/browser-context': { useBrowser: () => ({}) },
++    '@/utils/generation-session': { generationSession: { setFeatures: noop, confirmHistory: noop, failed: noop } },
++    '@/utils/generation-status': {},
++    '@/utils/session-memory': { sessionMemoryControls: { disconnected: noop } },
++    '@/utils/history-navigation': { ...restore, historyNavigation: nav },
++    '@/utils/auto-memory-notification': { dismissAutoMemoryNotices: noop },
++    '@/utils/white-dragon-reactions': { whiteDragonReactions: { reset: noop } },
++  }, { window: events, Event, CustomEvent });
++  Handler({});
++  const emit = message => receive(message);
++  const connect = () => {
++    emit({ type: 'set-model-and-conf', conf_uid: 'fixture' });
++    emit({ type: 'ac1-status', chat_persistence: true });
++  };
++  return { view, sent, emit, connect, nav, remember: uid => restore.rememberActiveHistory('fixture', uid),
++    disconnect: () => events.dispatchEvent(new Event('astra-backend-offline')) };
++}
++
++test('startup restores the saved chat only after its matching reply and keeps visible chat on failed reconnect', () => {
++  const h = restorationFixture();
++  h.remember('selected');
++  h.connect();
++  h.emit({ type: 'history-list', histories: [{ uid: 'newest' }] });
++  assert.deepEqual(h.sent[0], { type: 'fetch-and-set-history', history_uid: 'selected', navigation_id: 'navigation-1' });
++  h.emit({ type: 'history-data', history_uid: 'selected', navigation_id: 'old', messages: ['stale'] });
++  assert.equal(h.view.uid, null);
++  h.emit({ type: 'history-data', history_uid: 'selected', navigation_id: 'navigation-1', messages: [{ content: 'saved' }] });
++  h.disconnect();
++  h.connect();
++  h.emit({ type: 'history-list', histories: [] });
++  assert.equal(h.sent[1].history_uid, 'selected');
++  h.emit({ type: 'history-error', error_code: 'HISTORY_NOT_FOUND', navigation_id: 'navigation-2' });
++  assert.equal(h.nav.getSnapshot().blocked, true);
++  assert.equal(h.view.uid, 'selected');
++  assert.deepEqual(plain(h.view.messages), [{ content: 'saved', id: 'selected:0' }]);
++  assert.equal(h.sent.length, 2);
++});
++
++test('a failed history store never causes automatic replacement of the current selection', () => {
++  const h = restorationFixture();
++  h.remember('selected');
++  h.connect();
++  h.emit({ type: 'history-error', error_code: 'HISTORY_STORAGE_ERROR' });
++  h.emit({ type: 'history-list', histories: [] });
++  assert.equal(h.sent.length, 0);
++  assert.equal(h.nav.getSnapshot().error, 'HISTORY_STORAGE_ERROR');
++  assert.equal(h.nav.getSnapshot().blocked, true);
 +});
 +
 +test('composer diagnoses actual connection and history codes with readable recovery rather than raw codes', () => {
@@ -272445,10 +272714,10 @@ index 0000000..3ae5b23
 +});
 diff --git a/tests/session-memory.test.mjs b/tests/session-memory.test.mjs
 new file mode 100644
-index 0000000..4ab1e43
+index 0000000..e53aa44
 --- /dev/null
 +++ b/tests/session-memory.test.mjs
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,67 @@
 +import test from 'node:test';
 +import assert from 'node:assert/strict';
 +import {readFileSync} from 'node:fs';
@@ -272494,6 +272763,13 @@ index 0000000..4ab1e43
 + const c=new SessionMemoryControls();c.receive(ack());c.request({use_memory:false,allow_proposals:false});c.receive(ack('chat_a',1,false,false));
 + c.newChat();assert.equal(c.getSnapshot().blocked,true);c.receive(ack('chat_b'));assert.equal(c.getSnapshot().use_memory,true);assert.equal(c.getSnapshot().allow_proposals,true);
 + assert.equal('enable_memory' in c.getSnapshot(),false);assert.equal('settings' in c.getSnapshot(),false);
++});
++test('opening a saved chat accepts its policy and ignores a late ACK from the prior session',()=>{
++ const c=new SessionMemoryControls();c.receive(ack());c.newChat();
++ c.receive(ack('chat_a',1));assert.equal(c.getSnapshot().blocked,true);
++ assert.equal(c.receive(ack('saved_chat',0,false,false)),null);
++ assert.equal(c.getSnapshot().confirmed,true);assert.equal(c.getSnapshot().blocked,false);
++ assert.equal(c.getSnapshot().use_memory,false);assert.equal(c.getSnapshot().allow_proposals,false);
 +});
 +test('errors never claim success; retry uses exactly the last user choice',()=>{
 + const c=new SessionMemoryControls();c.receive(ack());c.request({use_memory:false,allow_proposals:true});c.failed('MEMORY_SETTINGS_TIMEOUT');
@@ -272643,7 +272919,7 @@ index 0000000..1d779f0
 +});
 diff --git a/tests/websocket.test.mjs b/tests/websocket.test.mjs
 new file mode 100644
-index 0000000..c1a7dd9
+index 0000000..0af71f1
 --- /dev/null
 +++ b/tests/websocket.test.mjs
 @@ -0,0 +1,59 @@
@@ -272676,11 +272952,11 @@ index 0000000..c1a7dd9
 +  const subscription = h.service.onStateChange((state) => states.push(state));
 +  assert.deepEqual(states, ['OPEN']); subscription.unsubscribe();
 +});
-+test('initial connect emits CONNECTING then OPEN, and initialization messages use the live socket', () => {
++test('initial connect queries history on the live socket without creating a blank conversation', () => {
 +  const h = setup(); const states = [];
 +  h.service.onStateChange((state) => states.push(state)); h.service.connect(h.url); h.sockets[0].open();
 +  assert.deepEqual(states, ['CLOSED', 'CONNECTING', 'OPEN']);
-+  assert.ok(h.sockets[0].sent.some((message) => message.type === 'create-new-history'));
++  assert.deepEqual(h.sockets[0].sent.map(message => message.type), ['fetch-backgrounds', 'fetch-configs', 'fetch-history-list']);
 +});
 +test('duplicate connection attempts do not create a second live socket', () => {
 +  const h = setup(); h.service.connect(h.url); h.service.connect(h.url);

@@ -101,6 +101,27 @@ def test_stale_pid_identity_does_not_stop_unrelated_process(launcher):
     finally: cleanup(unrelated)
 
 
+def test_failed_legacy_history_checkpoint_leaves_all_services_running(launcher, monkeypatch):
+    (launcher.RUNTIME / 'backend.token').touch(mode=0o600)
+    entries = {'backend': {'pid': 101}, 'desktop': {'pid': 102}}
+    monkeypatch.setattr(launcher, 'read_pids', lambda: entries)
+    monkeypatch.setattr(launcher, 'owns_group', lambda name, entry: entry is not None)
+    monkeypatch.setattr(launcher, 'ready', lambda name: name == 'backend')
+
+    def fail_checkpoint(operation):
+        assert operation == 'checkpoint'
+        raise SystemExit('migration failed')
+
+    def unexpected_signal(*args):
+        pytest.fail('a service was stopped before its legacy history was protected')
+
+    monkeypatch.setattr(launcher, 'preserve_legacy_history', fail_checkpoint)
+    monkeypatch.setattr(launcher.os, 'killpg', unexpected_signal)
+    with pytest.raises(SystemExit, match='migration failed'):
+        launcher.stop()
+    assert entries == {'backend': {'pid': 101}, 'desktop': {'pid': 102}}
+
+
 def test_status_requires_react_mount_and_rejects_renderer_failure(launcher, monkeypatch, capsys):
     main = subprocess.Popen([sys.executable, '-c', 'import time;time.sleep(60)'], start_new_session=True)
     try:

@@ -24,7 +24,9 @@ class Navigation(unittest.TestCase):
             with patch('src.open_llm_vtuber.websocket_handler.get_metadata',return_value={'timestamp':'fixture'}),patch('src.open_llm_vtuber.websocket_handler.get_history',return_value=[{'role':'human','content':'safe'},{'role':'system','content':'hidden'}]):
                 await h._handle_fetch_history(w,'client',{'history_uid':'target','navigation_id':'nav-1'})
             response=json.loads(w.send_text.await_args.args[0]);self.assertEqual(response,{'type':'history-data','history_uid':'target','navigation_id':'nav-1','messages':[{'role':'human','content':'safe'}]})
-            self.assertEqual(c.history_uid,'target');h._reset_current_transcript.assert_awaited_once();self.assertEqual(c.agent_engine._memory,[])
+            self.assertEqual(c.history_uid,'target')
+            h._reset_current_transcript.assert_awaited_once_with(w,'client',history_metadata={'timestamp':'fixture'})
+            c.agent_engine.set_memory_from_history.assert_called_once_with(conf_uid='fixture', history_uid='target')
         asyncio.run(run())
 
     def test_new_receipt_uses_created_id_and_keeps_bootstrap_compatible(self):

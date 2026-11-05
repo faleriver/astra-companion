@@ -152,6 +152,32 @@ class MT1Backend(unittest.TestCase):
             with self.assertRaisesRegex(GenerationError,'GENERATION_TIMEOUT'):await run([],'deep',instance=t,source=wire)
             self.assertEqual(t.round_thinking,'');self.assertTrue(wire.closed)
         asyncio.run(verify())
+    def test_interactive_chat_stream_survives_the_old_deadline_and_remains_cancellable(self):
+        async def verify(mode):
+            active = request_identity({'type': 'text-input', 'mode': mode}, 'fixture-session')
+            active.started -= 3600
+            wire = Wire([{'message': {'content': 'answer'}, 'done': True, 'done_reason': 'stop'}])
+            original = httpx.AsyncClient
+
+            async def handler(request):
+                return httpx.Response(200, stream=wire)
+
+            def factory(**options):
+                self.assertIsNone(options['timeout'].read)
+                self.assertEqual(options['timeout'].connect, 5)
+                return original(transport=httpx.MockTransport(handler), **options)
+
+            with patch.object(native, 'load_runtime', return_value=CFG), patch.object(native.httpx, 'AsyncClient', side_effect=factory), turn_scope(active):
+                llm = native.OllamaLLM(CFG['model'], CFG['base_url'])
+                messages = [{'role': 'user', 'content': 'fixture'}]
+                self.assertIn('answer', [part async for part in llm.chat_completion(messages)])
+            active.close()
+            with self.assertRaisesRegex(GenerationError, 'REQUEST_CANCELLED'):
+                await active.ensure_current()
+
+        for mode in ('normal', 'deep'):
+            with self.subTest(mode=mode):
+                asyncio.run(verify(mode))
     def test_cancel_during_thought_closes_upstream_and_erases_temporary_buffer(self):
         async def verify():
             t=turn('deep');wire=Wire([{'message':{'thinking':SENTINEL}}],gate=asyncio.Event())
