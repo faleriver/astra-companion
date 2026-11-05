@@ -23,6 +23,7 @@ from .chat_history_manager import (
     get_history,
     delete_history,
     get_history_list,
+    get_metadata,
 )
 from .config_manager.utils import scan_config_alts_directory, scan_bg_directory
 from .conversations.conversation_handler import (
@@ -511,11 +512,18 @@ class WebSocketHandler:
         self, websocket: WebSocket, client_uid: str, data: dict
     ):
         """Handle fetching and setting specific chat history"""
+        navigation = await self._history_navigation(websocket, data)
+        if navigation is None:
+            return
         history_uid = data.get("history_uid")
-        if not history_uid:
+        if not isinstance(history_uid, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", history_uid):
+            await websocket.send_json({"type": "history-error", "error_code": "INVALID_HISTORY_NAVIGATION", **navigation})
             return
 
         context = self.client_contexts[client_uid]
+        if not get_metadata(context.character_config.conf_uid, history_uid):
+            await websocket.send_json({"type": "history-error", "history_uid": history_uid, "error_code": "HISTORY_NOT_FOUND", **navigation})
+            return
         await self._reset_current_transcript(websocket, client_uid)
         # Update history_uid in service context
         context.history_uid = history_uid
@@ -534,13 +542,25 @@ class WebSocketHandler:
             if msg["role"] != "system"
         ]
         await websocket.send_text(
-            json.dumps({"type": "history-data", "messages": messages})
+            json.dumps({"type": "history-data", "history_uid": history_uid, "messages": messages, **navigation})
         )
+
+    async def _history_navigation(self, websocket, data):
+        value = data.get("navigation_id")
+        if value is None:
+            return {}
+        if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", value):
+            await websocket.send_json({"type": "history-error", "error_code": "INVALID_HISTORY_NAVIGATION"})
+            return None
+        return {"navigation_id": value}
 
     async def _handle_create_history(
         self, websocket: WebSocket, client_uid: str, data: WSMessage
     ) -> None:
         """Handle creation of new chat history"""
+        navigation = await self._history_navigation(websocket, data)
+        if navigation is None:
+            return
         context = self.client_contexts[client_uid]
         await self._reset_current_transcript(websocket, client_uid)
         history_uid = create_new_history(context.character_config.conf_uid)
@@ -555,6 +575,7 @@ class WebSocketHandler:
                     {
                         "type": "new-history-created",
                         "history_uid": history_uid,
+                        **navigation,
                     }
                 )
             )
@@ -584,6 +605,9 @@ class WebSocketHandler:
         self, websocket: WebSocket, client_uid: str, data: dict
     ):
         """Handle deletion of chat history"""
+        navigation = await self._history_navigation(websocket, data)
+        if navigation is None:
+            return
         history_uid = data.get("history_uid")
         if not history_uid:
             return
@@ -599,6 +623,7 @@ class WebSocketHandler:
                     "type": "history-deleted",
                     "success": success,
                     "history_uid": history_uid,
+                    **navigation,
                 }
             )
         )
