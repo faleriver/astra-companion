@@ -17727,10 +17727,10 @@ index 0000000..c626b43
 +writeFileSync('tests/evidence/package-validation.json', `${JSON.stringify({ passed: true, package_name: manifest.name, license: manifest.license, packaged_assets_verified: needed, latest_playback_fix_verified: true, live2d_core_bytes: 222574, packages }, null, 2)}\n`);
 +console.log(JSON.stringify({ assets_verified: needed.length, latest_playback_fix_verified: true, packages }, null, 2));
 diff --git a/src/main/index.ts b/src/main/index.ts
-index 148da79..436ca98 100644
+index 148da79..b5fbaec 100644
 --- a/src/main/index.ts
 +++ b/src/main/index.ts
-@@ -1,146 +1,437 @@
+@@ -1,146 +1,440 @@
 -/* eslint-disable no-shadow */
 -import { app, ipcMain, globalShortcut, desktopCapturer } from "electron";
 -import { electronApp, optimizer } from "@electron-toolkit/utils";
@@ -17760,6 +17760,8 @@ index 148da79..436ca98 100644
 +if (useXWayland) app.commandLine?.appendSwitch('ozone-platform', 'x11');
 +const pet: PetState = { mode: 'pet', chatOpen: false, pinned: true, corner: 'bottom-right' };
 +const corners: PetCorner[] = ['bottom-right', 'bottom-left', 'top-right', 'top-left'];
++const petWindowSize = { width: 360, height: 520 };
++const petChatWindowSize = { width: 1060, height: 720 };
 +let petAnchor: Rectangle | null = null;
 +let normalBounds: Rectangle | null = null;
 +let lastAppliedBounds: Rectangle | null = null;
@@ -17776,7 +17778,8 @@ index 148da79..436ca98 100644
 +    y: Math.round(Math.min(Math.max(bounds.y, area.y), area.y + area.height - height)) };
 +}
 +function cornerBounds(corner: PetCorner, area = workArea(petAnchor)): Rectangle {
-+  const width = Math.min(320, area.width); const height = Math.min(460, area.height);
++  const width = Math.min(petWindowSize.width, area.width);
++  const height = Math.min(petWindowSize.height, area.height);
 +  const margin = Math.min(16, Math.max(0, (area.width - width) / 2), Math.max(0, (area.height - height) / 2));
 +  return clampBounds({ width, height, x: corner.endsWith('right') ? area.x + area.width - width - margin : area.x + margin,
 +    y: corner.startsWith('bottom') ? area.y + area.height - height - margin : area.y + margin }, area);
@@ -17824,8 +17827,8 @@ index 148da79..436ca98 100644
 +    mainWindow.setBackgroundColor('#00000000'); mainWindow.setAlwaysOnTop?.(pet.pinned, 'floating');
 +    petAnchor = clampBounds(petAnchor || cornerBounds(pet.corner));
 +    const area = workArea(petAnchor);
-+    const width = pet.chatOpen ? Math.min(1020, area.width) : petAnchor.width;
-+    const height = pet.chatOpen ? Math.min(720, area.height) : petAnchor.height;
++    const width = pet.chatOpen ? Math.min(petChatWindowSize.width, area.width) : petAnchor.width;
++    const height = pet.chatOpen ? Math.min(petChatWindowSize.height, area.height) : petAnchor.height;
 +    lastAppliedBounds = clampBounds({ width, height, x: petAnchor.x + petAnchor.width - width, y: petAnchor.y + petAnchor.height - height }, area);
 +  } else {
 +    mainWindow.setAlwaysOnTop?.(false); mainWindow.setBackgroundColor('#111827');
@@ -45619,7 +45622,7 @@ index 0000000..400c536
 +}
 +registerProcessor('astra-pcm', AstraPCMProcessor);
 diff --git a/src/renderer/src/App.tsx b/src/renderer/src/App.tsx
-index 9fb874e..8eb5655 100644
+index 9fb874e..8dfa258 100644
 --- a/src/renderer/src/App.tsx
 +++ b/src/renderer/src/App.tsx
 @@ -1,15 +1,14 @@
@@ -45642,7 +45645,7 @@ index 9fb874e..8eb5655 100644
  import WebSocketHandler from "./services/websocket-handler";
  import { CameraProvider } from "./context/camera-context";
  import { ChatHistoryProvider } from "./context/chat-history-context";
-@@ -18,141 +17,160 @@ import { Toaster } from "./components/ui/toaster";
+@@ -18,141 +17,171 @@ import { Toaster } from "./components/ui/toaster";
  import { VADProvider } from "./context/vad-context";
  import { Live2D } from "./components/canvas/live2d";
  import TitleBar from "./components/electron/title-bar";
@@ -45671,6 +45674,7 @@ index 9fb874e..8eb5655 100644
 +import { useGenerationSession } from './hooks/utils/use-generation-session';
 +import { phaseLabels } from './utils/generation-session';
 +import { characterMotionPreferences } from './utils/character-motion';
++import { characterModelPreferences } from './utils/character-model';
 +import ConnectionStatus from './components/product/connection-status';
 +import GettingStarted from './components/product/getting-started';
 +import CommandCenter, { type AppCommand } from './components/product/command-center';
@@ -45711,6 +45715,7 @@ index 9fb874e..8eb5655 100644
 -    transition: "all 0.3s ease-in-out", // Optional transition
 -    pointerEvents: "auto" as const,
 +  const layout = useSyncExternalStore(workspacePreferences.subscribe, workspacePreferences.getSnapshot);
++  const { model } = useSyncExternalStore(characterModelPreferences.subscribe, characterModelPreferences.getSnapshot);
 +  const [historyOpen, setHistoryOpen] = useState(false);
 +  const [commandsOpen, setCommandsOpen] = useState(false);
 +  const [helpOpen, setHelpOpen] = useState(false);
@@ -45872,12 +45877,21 @@ index 9fb874e..8eb5655 100644
 +    {id:'help',label:'使用帮助',detail:'聊天、记忆、权限和快捷键',shortcut:'F1',run:openHelp},
 +  ];
 +  const sidebarHidden=(isPet||narrow)?!historyOpen:false;
-+  const layoutStyle={'--workspace-sidebar-width':sidebarExpanded?'var(--workspace-expanded-sidebar-width,230px)':'72px','--workspace-character-width':characterShown?'260px':'0px'} as CSSProperties;
++  const dragon = model === 'white-dragon';
++  const petWidth = dragon ? 360 : 320;
++  const petHeight = dragon ? 520 : 460;
++  const workspaceCharacterWidth = dragon ? 300 : 260;
++  const layoutStyle = {
++    '--workspace-sidebar-width': sidebarExpanded ? 'var(--workspace-expanded-sidebar-width,230px)' : '72px',
++    '--workspace-character-width': characterShown ? `${workspaceCharacterWidth}px` : '0px',
++    '--pet-character-width': `${petWidth}px`,
++  } as CSSProperties;
 +  return <div className={`companion-layout ${!characterShown?'character-hidden':''}`} style={layoutStyle}>
 +    {!isPet&&<><div className="workspace-backdrop"/>{isElectron&&<TitleBar/>}</>}
 +    <Subtitle collapsedPet={isPet && !chatOpen} active={isThinkingSpeaking} />
 +    <Box id="astra-character-stage" aria-hidden={!characterShown} position="fixed" overflow="hidden" bottom={isPet?0:64} right={0}
-+      width={isPet?'min(320px, 100vw)':'260px'} height={isPet?'min(460px, 100vh)':'min(520px, calc(100vh - 235px))'} zIndex={5}>
++      width={isPet ? 'min(var(--pet-character-width), 100vw)' : `${workspaceCharacterWidth}px`}
++      height={isPet ? `min(${petHeight}px, 100vh)` : 'min(520px, calc(100vh - 235px))'} zIndex={5}>
 +      <Live2D/>
 +    </Box>
 +    {historyIsModal&&<button className="workspace-history-scrim" aria-label="关闭对话列表" onClick={()=>{setHistoryOpen(false);if(!isPet)setSidebarExpanded(false);}}/>}
@@ -48409,10 +48423,10 @@ index 6cdadb9..e61ff59 100644
  export default Subtitle;
 diff --git a/src/renderer/src/components/canvas/white-dragon-canvas.tsx b/src/renderer/src/components/canvas/white-dragon-canvas.tsx
 new file mode 100644
-index 0000000..db534dd
+index 0000000..6a0fed1
 --- /dev/null
 +++ b/src/renderer/src/components/canvas/white-dragon-canvas.tsx
-@@ -0,0 +1,252 @@
+@@ -0,0 +1,254 @@
 +import { useEffect, useRef, type MutableRefObject } from 'react';
 +import {
 +  companionMotionRuntime,
@@ -48552,7 +48566,9 @@ index 0000000..db534dd
 +      request = 0;
 +      if (!renderer || document.visibilityState !== 'visible') return;
 +      const profile = companionMotionRuntime.getProfile();
-+      const step = 1000 / (profile.focus === 'work' ? 15 : 30);
++      const animated = profile.mode === 'natural' && !profile.reducedMotion;
++      const targetFps = profile.focus === 'work' ? 15 : animated ? 60 : 30;
++      const step = 1000 / targetFps;
 +      if (lastFrame !== undefined && now - lastFrame < step - .75) {
 +        schedule();
 +        return;
@@ -53034,7 +53050,7 @@ index ed32563..b0d1c40 100644
      position: 'relative',
 diff --git a/src/renderer/src/pet.css b/src/renderer/src/pet.css
 new file mode 100644
-index 0000000..cd0125f
+index 0000000..f1fc048
 --- /dev/null
 +++ b/src/renderer/src/pet.css
 @@ -0,0 +1,75 @@
@@ -53043,7 +53059,7 @@ index 0000000..cd0125f
 +button { -webkit-app-region:no-drag; }
 +.pet-chat {
 +  --composer-height:var(--astra-composer-height,198px);
-+  position:fixed; left:12px; top:12px; bottom:12px; width:calc(100% - 344px);
++  position:fixed; left:12px; top:12px; bottom:12px; width:calc(100% - var(--pet-character-width,320px) - 24px);
 +  display:flex; flex-direction:column; overflow:hidden; z-index:20;
 +  border:1px solid #7e87a52b; border-radius:18px; color:#e8eaf3;
 +  background:linear-gradient(155deg,#1b2030,#151923 70%); box-shadow:0 10px 34px #0005;
@@ -53068,7 +53084,7 @@ index 0000000..cd0125f
 +.pet-chat-footer-space { height:min(var(--composer-height),65vh); flex-shrink:0; }
 +.astra-footer { position:fixed; bottom:0; z-index:30; color:white; }
 +.window-footer { right:0; }
-+.pet-footer { left:13px; bottom:13px; width:calc(100% - 346px); height:min(var(--astra-composer-height,198px),65vh); overflow:hidden; border-radius:0 0 17px 17px; }
++.pet-footer { left:13px; bottom:13px; width:calc(100% - var(--pet-character-width,320px) - 26px); height:min(var(--astra-composer-height,198px),65vh); overflow:hidden; border-radius:0 0 17px 17px; }
 +.pet-footer .composer-collapse { display:none; }
 +.companion-layout { --astra-pet-caption-space:48px; }
 +.pet-subtitle { position:fixed; inset:5px 10px auto; z-index:10; pointer-events:none; text-align:center; }
@@ -53090,11 +53106,11 @@ index 0000000..cd0125f
 +.pet-controls button.recording { background:#a8465d44; color:#ffb7bf; }
 +.pet-controls button.recording::after { content:""; position:absolute; width:4px; height:4px; right:5px; top:4px; border-radius:50%; background:currentColor; }
 +.pet-notification-dot { position:absolute; width:6px; height:6px; right:3px; top:3px; background:#e8ba64; border-radius:50%; }
-+body[data-mode="pet"] .astra-shell { top:20px; right:340px; }
++body[data-mode="pet"] .astra-shell { top:20px; right:calc(var(--pet-character-width,320px) + 20px); }
 +body[data-mode="pet"] .astra-launch { display:none; }
-+body[data-mode="pet"] .astra-panel { width:min(660px,calc(100vw - 360px)); height:calc(100vh - 40px); max-width:none; top:0; }
++body[data-mode="pet"] .astra-panel { width:min(660px,calc(100vw - var(--pet-character-width,320px) - 40px)); height:calc(100vh - 40px); max-width:none; top:0; }
 +body[data-mode="pet"][data-pet-chat="closed"] .astra-shell { display:none; }
-+@media(max-width:760px) {
++@media(max-width:800px) {
 +  body[data-mode="pet"][data-pet-chat="open"] #astra-character-stage { opacity:.18; pointer-events:none; }
 +  .pet-chat { right:12px; width:auto; }
 +  .pet-footer { right:13px; width:auto; }
@@ -55062,7 +55078,7 @@ index 0000000..cf568f9
 +generationSession.subscribe(() => whiteDragonReactions.sync());
 diff --git a/src/renderer/src/utils/white-dragon-renderer.ts b/src/renderer/src/utils/white-dragon-renderer.ts
 new file mode 100644
-index 0000000..50d128d
+index 0000000..7018cdb
 --- /dev/null
 +++ b/src/renderer/src/utils/white-dragon-renderer.ts
 @@ -0,0 +1,299 @@
@@ -55130,14 +55146,14 @@ index 0000000..50d128d
 +  vec2 dy = dFdy(uv);
 +  vec3 detail = vec3(0.0);
 +  if (color.a > 0.98) {
-+    vec2 pixel = max(1.3 / vec2(textureSize(artwork, 0)), 0.72 * (abs(dx) + abs(dy)));
++    vec2 pixel = max(1.3 / vec2(textureSize(artwork, 0)), 0.80 * (abs(dx) + abs(dy)));
 +    vec4 west = textureGrad(artwork, uv - vec2(pixel.x, 0.0), dx, dy);
 +    vec4 east = textureGrad(artwork, uv + vec2(pixel.x, 0.0), dx, dy);
 +    vec4 north = textureGrad(artwork, uv - vec2(0.0, pixel.y), dx, dy);
 +    vec4 south = textureGrad(artwork, uv + vec2(0.0, pixel.y), dx, dy);
 +    if (min(min(west.a, east.a), min(north.a, south.a)) > 0.98) {
 +      vec3 surround = (west.rgb + east.rgb + north.rgb + south.rgb) * 0.25;
-+      detail = 0.18 * clamp(color.rgb - surround, vec3(-0.065), vec3(0.065));
++      detail = 0.23 * clamp(color.rgb - surround, vec3(-0.065), vec3(0.065));
 +    }
 +  }
 +  color = eyeShape(color, leftEye, eyeSlopes.x, blink.x);
@@ -55686,21 +55702,22 @@ index 0000000..50d48d9
 +export const workspacePreferences = createWorkspacePreferences(storage);
 diff --git a/src/renderer/src/workspace.css b/src/renderer/src/workspace.css
 new file mode 100644
-index 0000000..47d1c3b
+index 0000000..8933ee4
 --- /dev/null
 +++ b/src/renderer/src/workspace.css
-@@ -0,0 +1,15 @@
+@@ -0,0 +1,16 @@
 +.workspace-backdrop{position:fixed;inset:0;background:#111722;z-index:0}
 +.workspace-sidebar{position:fixed;left:0;top:30px;bottom:0;width:var(--workspace-sidebar-width,230px);display:flex;flex-direction:column;z-index:38;background:#151c29;border-right:1px solid #ffffff09;color:#b9c3d6;font:13px system-ui,"Noto Sans CJK SC",sans-serif;overflow:hidden}
 +.workspace-brand{display:flex;align-items:center;gap:10px;padding:23px 17px 20px;color:#e3e6f2;min-height:80px}.workspace-brand-mark{display:flex;align-items:center;justify-content:center;width:32px;height:34px;flex-shrink:0;border:1px solid #ae99d833;border-radius:10px;background:#a082cb15;color:#c8b9f0}.workspace-brand strong{font-size:17px;font-weight:650}.workspace-brand small{display:block;font-size:10px;color:#7d8ba4;margin-top:3px}.workspace-history-content{flex:1;min-height:0;overflow:hidden}.workspace-history-content[hidden]{display:none}.workspace-navigation{display:grid;gap:3px;padding:11px 10px;border-top:1px solid #ffffff09}.workspace-navigation button{display:flex;align-items:center;gap:11px;border:0;border-radius:8px;background:transparent;color:#8e9db5;text-align:left;padding:10px;cursor:pointer;font-size:12px}.workspace-navigation button:hover{background:#ffffff06;color:#ded8f0}.workspace-navigation svg{width:16px;flex-shrink:0}.workspace-navigation .workspace-count{margin-left:auto;color:#d5bf8f;font-size:10px;background:#a4865220;padding:0 5px;border-radius:5px}.workspace-sidebar.compact .workspace-brand{justify-content:center;padding-inline:10px}.workspace-sidebar.compact .workspace-brand-copy,.workspace-sidebar.compact .workspace-navigation span{display:none}.workspace-sidebar.compact .workspace-navigation button{justify-content:center;padding:12px 0}
 +.workspace-chat{position:fixed;left:var(--workspace-sidebar-width,230px);right:var(--workspace-character-width,260px);top:30px;bottom:0;display:flex;flex-direction:column;z-index:20;overflow:hidden;background:#171e2b;color:#e7eaf3;font:13px system-ui,"Noto Sans CJK SC",sans-serif}.chat-surface[hidden]{display:none}.workspace-chat .pet-chat-header{padding:21px 26px 13px;min-height:88px}.workspace-chat .pet-brand-mark{display:none}.workspace-chat .pet-brand strong{font-size:18px}.chat-header-subtitle{display:block!important;color:#7889a4!important;margin-top:4px!important;font-size:11px!important;font-weight:400!important}.workspace-chat .pet-chat-connection{padding:0 28px 13px;min-height:27px}.workspace-chat .pet-chat-history{width:100%;max-width:920px;margin-inline:auto}.chat-history-region{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}.chat-history-region>.pet-chat-history{min-height:0;flex:1}.chat-footer-space{height:min(var(--astra-composer-height,198px),65vh);flex-shrink:0}.workspace-footer{left:var(--workspace-sidebar-width,230px);right:var(--workspace-character-width,260px);bottom:0;height:min(var(--astra-composer-height,198px),65vh);background:#171e2b}.workspace-footer .astra-composer{max-width:920px;margin-inline:auto;border-top:0}.workspace-footer .composer-body{padding:14px 25px 16px}.workspace-footer .composer-collapse{display:none}.workspace-footer .composer-keyboard-hint{font-size:10px;color:#73819a}.workspace-footer .composer-input{font-size:14px}
-+.workspace-character{position:fixed;right:0;top:30px;bottom:0;width:260px;z-index:2;background:radial-gradient(ellipse at 50% 55%,#9b84c80c,transparent 70%),#141b28;border-left:1px solid #ffffff08;color:#a5b1c8;display:flex;flex-direction:column;padding:30px 24px}.character-welcome{font:12px/1.8 system-ui,"Noto Sans CJK SC",sans-serif}.character-welcome>span{color:#a292c9;font-size:9px;letter-spacing:2px}.character-welcome h2{font-size:21px;color:#e2e1f1;font-weight:550;margin:6px 0}.character-welcome p{font-size:12px;color:#7d8da8;margin:5px 0}.character-welcome small{display:inline-flex;align-items:center;gap:6px;margin-top:18px;color:#93bba9;font-size:10px}.character-welcome small::before{content:"";width:5px;height:5px;border-radius:50%;background:#7cae99}.workspace-character-actions{position:absolute;left:24px;right:24px;bottom:22px;z-index:9;display:flex;gap:7px}.workspace-character-actions button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 6px;background:#a48cca0c;border:1px solid #a694c327;color:#b4a8d3;border-radius:8px;font:11px system-ui;cursor:pointer}.workspace-character-actions button:hover{background:#a48cca1a}.workspace-character-actions svg{width:13px}.character-hidden .workspace-character{visibility:hidden}.character-hidden #astra-character-stage{visibility:hidden;opacity:0;pointer-events:none!important}
++.workspace-character{position:fixed;right:0;top:30px;bottom:0;width:var(--workspace-character-width,260px);z-index:2;background:radial-gradient(ellipse at 50% 55%,#9b84c80c,transparent 70%),#141b28;border-left:1px solid #ffffff08;color:#a5b1c8;display:flex;flex-direction:column;padding:30px 24px}.character-welcome{font:12px/1.8 system-ui,"Noto Sans CJK SC",sans-serif}.character-welcome>span{color:#a292c9;font-size:9px;letter-spacing:2px}.character-welcome h2{font-size:21px;color:#e2e1f1;font-weight:550;margin:6px 0}.character-welcome p{font-size:12px;color:#7d8da8;margin:5px 0}.character-welcome small{display:inline-flex;align-items:center;gap:6px;margin-top:18px;color:#93bba9;font-size:10px}.character-welcome small::before{content:"";width:5px;height:5px;border-radius:50%;background:#7cae99}.workspace-character-actions{position:absolute;left:24px;right:24px;bottom:22px;z-index:9;display:flex;gap:7px}.workspace-character-actions button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 6px;background:#a48cca0c;border:1px solid #a694c327;color:#b4a8d3;border-radius:8px;font:11px system-ui;cursor:pointer}.workspace-character-actions button:hover{background:#a48cca1a}.workspace-character-actions svg{width:13px}.character-hidden .workspace-character{visibility:hidden}.character-hidden #astra-character-stage{visibility:hidden;opacity:0;pointer-events:none!important}
 +.history-drawer-close{display:none}.workspace-history-scrim{display:none}.workspace-help-trigger{font-size:11px}.app-help-dialog{position:fixed;inset:0;margin:auto;width:min(580px,calc(100vw - 32px));max-height:calc(100vh - 40px);background:#1b2332;color:#d8deee;padding:24px;border:1px solid #65708b66;border-radius:17px;box-shadow:0 20px 80px #0008;overflow:auto;font:13px/1.7 system-ui;z-index:4000;color-scheme:dark}.app-help-dialog::backdrop{background:#080d17a6}.app-help-dialog>header{display:flex;align-items:center;justify-content:space-between;font-size:19px;font-weight:600;margin-bottom:14px}.app-help-dialog>header button{background:transparent;border:0;color:#a5afc4;padding:6px;cursor:pointer}.app-shortcuts{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:22px;border-top:1px solid #ffffff10;padding-top:18px;color:#96a5bd;font-size:12px}.app-shortcuts kbd{font:11px system-ui;border:1px solid #62718a55;border-radius:4px;padding:2px 6px;color:#c3bfdb}
 +.chat-history-toggle,.sidebar-expand-control{display:flex;align-items:center;justify-content:center;width:29px;height:31px;border:0;border-radius:7px;background:transparent;color:#8d9bb3;cursor:pointer;flex-shrink:0}.chat-history-toggle:hover,.sidebar-expand-control:hover{background:#ffffff08;color:#ded5fa}.chat-history-toggle svg{width:16px}.sidebar-expand-control{align-self:center;margin-bottom:auto}
 +.workspace-history-content>.conversation-sidebar{padding-inline:10px}.workspace-navigation button:disabled{opacity:.4;cursor:default}.astra-chat-history .ps__rail-y{width:7px!important;background:transparent!important}.astra-chat-history .ps__thumb-y{width:4px!important;right:1px!important;background:#63728a55!important;border-radius:4px!important}.astra-chat-history .ps__rail-y:hover .ps__thumb-y{background:#7c89a47a!important}
-+body[data-mode=pet] .workspace-sidebar{left:13px;top:13px;bottom:13px;width:290px;border:1px solid #64728b55;border-radius:16px;z-index:75;box-shadow:15px 0 40px #0005}.workspace-sidebar[hidden]{display:none}.history-drawer-close{position:absolute;right:10px;top:11px;border:0;background:transparent;color:#a8b5cd;padding:5px;cursor:pointer}body[data-mode=pet] .history-drawer-close{display:block}body[data-mode=pet] .workspace-history-scrim{display:block;position:fixed;left:12px;top:12px;right:344px;bottom:12px;z-index:70;background:#080b1480;border:0;border-radius:18px}body[data-mode=pet][data-pet-chat=closed] .workspace-sidebar,body[data-mode=pet][data-pet-chat=closed] .workspace-history-scrim{display:none}.pet-chat .pet-brand-caption{display:none!important}.pet-chat .pet-brand-copy strong{font-size:18px}.pet-chat .chat-footer-space{height:min(var(--astra-composer-height,198px),65vh)}.pet-chat .pet-chat-connection{align-items:flex-start}.pet-header-actions button[aria-pressed=true]{color:#ccbaed;background:#aa8bdc1c}.chat-quick-action svg{width:14px}.chat-quick-action kbd{font-size:9px;color:#8d91ad}
++body[data-mode=pet] .workspace-sidebar{left:13px;top:13px;bottom:13px;width:290px;border:1px solid #64728b55;border-radius:16px;z-index:75;box-shadow:15px 0 40px #0005}.workspace-sidebar[hidden]{display:none}.history-drawer-close{position:absolute;right:10px;top:11px;border:0;background:transparent;color:#a8b5cd;padding:5px;cursor:pointer}body[data-mode=pet] .history-drawer-close{display:block}body[data-mode=pet] .workspace-history-scrim{display:block;position:fixed;left:12px;top:12px;right:calc(var(--pet-character-width,320px) + 24px);bottom:12px;z-index:70;background:#080b1480;border:0;border-radius:18px}body[data-mode=pet][data-pet-chat=closed] .workspace-sidebar,body[data-mode=pet][data-pet-chat=closed] .workspace-history-scrim{display:none}.pet-chat .pet-brand-caption{display:none!important}.pet-chat .pet-brand-copy strong{font-size:18px}.pet-chat .chat-footer-space{height:min(var(--astra-composer-height,198px),65vh)}.pet-chat .pet-chat-connection{align-items:flex-start}.pet-header-actions button[aria-pressed=true]{color:#ccbaed;background:#aa8bdc1c}.chat-quick-action svg{width:14px}.chat-quick-action kbd{font-size:9px;color:#8d91ad}
 +@media(max-width:1100px){body[data-mode=window] .companion-layout{--workspace-expanded-sidebar-width:210px;--workspace-character-width:0px!important}body[data-mode=window] .workspace-character{visibility:hidden}body[data-mode=window] #astra-character-stage{opacity:0;pointer-events:none!important}.workspace-chat .pet-chat-header{padding-inline:19px}.workspace-footer .composer-body{padding-inline:18px}}
-+@media(max-width:740px){body[data-mode=window] .workspace-history-scrim{display:block;position:fixed;inset:30px 0 0;z-index:70;background:#080b1480;border:0}body[data-mode=window] .companion-layout{--workspace-sidebar-width:0px!important}.workspace-sidebar{width:290px!important;z-index:75;border-right:1px solid #58678555;box-shadow:12px 0 40px #0004}.workspace-sidebar.compact{display:none}.workspace-sidebar .history-drawer-close{display:block}.workspace-chat .pet-chat-header{padding:16px 15px 12px}.workspace-footer .composer-body{padding-inline:12px}.chat-header-subtitle{font-size:10px!important}.pet-new-chat span{display:none}.workspace-chat .pet-brand-caption{display:none}.workspace-chat .pet-header-actions{gap:1px}.workspace-help-trigger span{display:none}body[data-mode=pet] .workspace-history-scrim{right:12px}}
++@media(max-width:740px){body[data-mode=window] .workspace-history-scrim{display:block;position:fixed;inset:30px 0 0;z-index:70;background:#080b1480;border:0}body[data-mode=window] .companion-layout{--workspace-sidebar-width:0px!important}.workspace-sidebar{width:290px!important;z-index:75;border-right:1px solid #58678555;box-shadow:12px 0 40px #0004}.workspace-sidebar.compact{display:none}.workspace-sidebar .history-drawer-close{display:block}.workspace-chat .pet-chat-header{padding:16px 15px 12px}.workspace-footer .composer-body{padding-inline:12px}.chat-header-subtitle{font-size:10px!important}.pet-new-chat span{display:none}.workspace-chat .pet-brand-caption{display:none}.workspace-chat .pet-header-actions{gap:1px}.workspace-help-trigger span{display:none}}
++@media(max-width:800px){body[data-mode=pet] .workspace-history-scrim{right:12px}}
 +
 +.app-titlebar{position:fixed;top:0;left:0;right:0;height:30px;display:flex;align-items:center;justify-content:space-between;z-index:1000;background:#151b27;color:#72819b;font:10px system-ui;border-bottom:1px solid #ffffff07;-webkit-app-region:drag}.app-titlebar>span{display:flex;gap:7px;align-items:center;padding-left:13px}.app-titlebar>span svg{width:11px}.app-titlebar>div{height:100%;display:flex;-webkit-app-region:no-drag}.app-titlebar button{display:flex;align-items:center;justify-content:center;width:39px;height:100%;padding:0;background:transparent;border:0;color:#7e8da7;cursor:pointer}.app-titlebar button svg{width:11px;height:11px}.app-titlebar button:hover{background:#ffffff08;color:#d5dced}.app-titlebar .titlebar-close:hover{background:#9f425530;color:#fac9d3}.companion-layout .astra-launch{display:none}
 +
@@ -58621,10 +58638,10 @@ index 0000000..836e86c
 +});
 diff --git a/tests/pet-window.test.mjs b/tests/pet-window.test.mjs
 new file mode 100644
-index 0000000..19b43ef
+index 0000000..9515646
 --- /dev/null
 +++ b/tests/pet-window.test.mjs
-@@ -0,0 +1,167 @@
+@@ -0,0 +1,179 @@
 +import test from 'node:test';
 +import assert from 'node:assert/strict';
 +import { readFileSync } from 'node:fs';
@@ -58694,17 +58711,17 @@ index 0000000..19b43ef
 +  assert.equal(options.transparent, true); assert.equal(options.frame, false); assert.equal(options.hasShadow, false);
 +  assert.equal(options.resizable, false); assert.equal(options.backgroundColor, '#00000000');
 +  assert.deepEqual(h.switches[0], ['ozone-platform', 'x11']);
-+  assert.deepEqual(h.window.bounds, { width: 320, height: 460, x: 1584, y: 564 });
++  assert.deepEqual(h.window.bounds, { width: 360, height: 520, x: 1544, y: 504 });
 +  assert.equal(h.window.pinned, true); assert.equal(h.window.shown, true);
 +  assert.equal(h.status.at(-1).pet.native_window_id, 1234);
-+  assert.equal(h.status.at(-1).pet.actual_bounds.x, 1584);
++  assert.equal(h.status.at(-1).pet.actual_bounds.x, 1544);
 +  assert.equal(h.status.at(-1).pet.click_through, false);
 +});
 +
 +test('opening and collapsing chat keeps the same renderer/session and character bottom-right position', async () => {
 +  const h = await petHarness(); const before = { ...h.window.bounds }; const contents = h.window.webContents;
 +  let state = await h.invoke('pet-chat', true); assert.equal(state.data.chatOpen, true);
-+  assert.equal(h.window.bounds.width, 1020); assert.equal(h.window.bounds.height, 720);
++  assert.equal(h.window.bounds.width, 1060); assert.equal(h.window.bounds.height, 720);
 +  assert.equal(h.window.bounds.x + h.window.bounds.width, before.x + before.width);
 +  assert.equal(h.window.bounds.y + h.window.bounds.height, before.y + before.height);
 +  state = await h.invoke('pet-chat', false); assert.equal(state.data.chatOpen, false);
@@ -58715,10 +58732,22 @@ index 0000000..19b43ef
 +test('dragging is bounded, supports negative display origins, and remembered when chat closes', async () => {
 +  const h = await petHarness(); h.area.x = -1920; await h.invoke('pet-snap', 'bottom-left');
 +  await h.invoke('pet-move', { dx: -2000, dy: 2000 });
-+  assert.equal(h.window.bounds.x, -1920); assert.equal(h.window.bounds.y, 580);
++  assert.equal(h.window.bounds.x, -1920); assert.equal(h.window.bounds.y, 520);
 +  const moved = { ...h.window.bounds }; await h.invoke('pet-chat', true); await h.invoke('pet-chat', false);
 +  assert.deepEqual(h.window.bounds, moved);
 +  assert.equal(h.window.bounds.x >= h.area.x, true);
++});
++
++test('larger pet and expanded chat remain inside a smaller work area at a negative origin', async () => {
++  const h = await petHarness();
++  Object.assign(h.area, { x: -430, y: -40, width: 300, height: 440 });
++  await h.invoke('pet-snap', 'bottom-right');
++  const bounds = { ...h.area };
++  assert.deepEqual(h.window.bounds, bounds);
++  await h.invoke('pet-chat', true);
++  assert.deepEqual(h.window.bounds, bounds);
++  await h.invoke('pet-chat', false);
++  assert.deepEqual(h.window.bounds, bounds);
 +});
 +
 +test('geometry payloads cannot supply arbitrary rectangles, paths or non-finite movement', async () => {
@@ -58755,7 +58784,7 @@ index 0000000..19b43ef
 +  const ordinary = await h.invoke('mode', 'window'); assert.equal(ordinary.data.mode, 'window');
 +  assert.equal(h.window.bounds.width, 1360); assert.equal(h.window.bounds.height, 860);
 +  assert.equal(h.window.resizable, true); assert.equal(h.window.pinned, false); assert.equal(h.window.background, '#111827');
-+  await h.invoke('mode', 'pet'); assert.equal(h.window.bounds.width, 320); assert.equal(h.window.resizable, false);
++  await h.invoke('mode', 'pet'); assert.equal(h.window.bounds.width, 360); assert.equal(h.window.resizable, false);
 +  assert.equal(h.window.webContents, contents); assert.equal(h.window.loads, 1); assert.equal(h.dialogs.length, 0);
 +});
 +
