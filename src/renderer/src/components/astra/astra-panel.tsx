@@ -241,7 +241,17 @@ export default function AstraPanel(): JSX.Element | null {
           <section><h3>练习与错题复习</h3><select aria-label="学习主题" value={topic} onChange={(e) => setTopic(e.target.value)}>{['Java', 'Go', '408', 'C'].map((value) => <option key={value}>{value}</option>)}</select><button disabled={unavailable} onClick={(e) => click(e, () => void run(api.createStudy({ topic, difficulty: 'basic', count: 5 })))}>开始 5 题基础练习</button><small>本地参考题库，确定性批改；不冒充模型生成或权威考试答案。</small></section>
           {[...state.study_sessions].reverse().map((row) => <section key={row.id}><h3>{row.topic} · {stamp(row.created_at)}</h3><small>来源：{row.source}</small>{row.questions?.map((question: Row, index: number) => <article key={index}><b>{index + 1}. {question.question}</b>{question.options && <p>{pretty(question.options)}</p>}{!row.result ? <textarea aria-label={`第${index + 1}题答案`} value={answers[row.id]?.[index] || ''} maxLength={2000} onChange={(e) => setAnswers((old) => { const values = [...(old[row.id] || Array(row.questions.length).fill(''))]; values[index] = e.target.value; return { ...old, [row.id]: values }; })} /> : <><p>我的答案：{row.result.items?.[index]?.answer}</p><p>{row.result.items?.[index]?.correct ? '✓ 正确' : '待复习'} · 参考：{question.reference_answer}</p><p>解析：{question.explanation}</p><p>易错点：{question.pitfall}</p><p>加分点：{question.bonus}</p></>}</article>)}{row.result ? <b>得分：{row.result.score} / {row.result.total}</b> : <button disabled={unavailable} onClick={(e) => click(e, () => void run(api.submitStudy({ session_id: row.id, answers: answers[row.id] || Array(row.questions?.length || 5).fill('') })))}>提交并批改</button>}</section>)}
         </>}
-        {tab === '搜索' && <WebSearchPanel available={connected} />}
+        {tab === '搜索' && <>
+          <section>
+            <h3>聊天自动搜索</h3>
+            <label><input type="checkbox" disabled={unavailable || typeof state.settings.auto_web_search !== 'boolean'}
+              checked={state.settings.auto_web_search === true} onChange={event => {
+                if (event.nativeEvent.isTrusted && !unavailable) void run(api.updateSettings({ auto_web_search: event.target.checked }));
+              }} />根据公开问题自动搜索网页</label>
+            <p>符合条件的本轮问题会发给 DuckDuckGo。说「不要联网」可以让这一轮只在本机回答。</p>
+          </section>
+          <WebSearchPanel available={connected} />
+        </>}
         {tab === '审批' && (hasState ? <ApprovalPanel state={state} busy={busy||!connected} run={run} /> : <p className="astra-empty-state">{checkedConnection ? '操作记录尚未读取。重新连接后可查看请求与回执。' : '正在读取待审核操作与记录…'}</p>)}
         {details && detailsSection === tab && <details className="astra-advanced"><summary>最近一次完整回执</summary><pre>{details}</pre><button onClick={() => setDetails('')}>清除显示</button></details>}
           </div>

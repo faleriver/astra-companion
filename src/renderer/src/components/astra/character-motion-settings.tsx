@@ -20,11 +20,11 @@ export default function CharacterMotionSettings(): JSX.Element {
     <div className="character-motion-heading">
       <div><h3 id="character-motion-title">角色动作</h3><p>选择她陪伴你的方式。</p></div>
       <button type="button" onClick={() => isDragon ? whiteDragonAttention.preview() : characterMotionPreferences.preview()}
-        disabled={mode === 'off' || reducedMotion} title={isDragon ? '预览白龙探头' : '预览一个轻微点头'}>试试看</button>
+        disabled={mode === 'off' || reducedMotion} title={isDragon ? '预览白龙挥手' : '预览一个轻微点头'}>试试看</button>
     </div>
     {isDragon && <label className="white-dragon-attention">
       <input type="checkbox" checked={attention} onChange={event => whiteDragonAttention.setEnabled(event.target.checked)} />
-      <span><strong>白龙主动小动作</strong><small>自然模式下，桌宠空闲时偶尔探头、抖翅或摆尾。工作专注时暂停。</small></span>
+      <span><strong>白龙主动小动作</strong><small>自然模式下，桌宠空闲时偶尔探头、伸展或换个站姿。工作专注时暂停。</small></span>
     </label>}
     <div className="character-motion-options" role="group" aria-label="角色动作模式">
       {modes.map((item) => <button key={item.value} type="button" aria-pressed={mode === item.value}

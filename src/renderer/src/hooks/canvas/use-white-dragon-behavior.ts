@@ -7,11 +7,12 @@ import { canWhiteDragonNudge, whiteDragonAttention, WhiteDragonAttentionClock } 
 import { whiteDragonReactions } from '@/utils/white-dragon-reactions';
 import type { DragonAccentGesture, DragonEmotion } from '@/utils/white-dragon-rig';
 
-const chatGestures: Partial<Record<DragonEmotion, DragonAccentGesture>> = {
-  happy: 'flutter',
-  shy: 'nestle',
-  concerned: 'nestle',
-  curious: 'peek',
+const chatGestures: Partial<Record<DragonEmotion, readonly DragonAccentGesture[]>> = {
+  warm: ['wave', 'bow'],
+  happy: ['sway', 'flutter'],
+  shy: ['nestle', 'bow'],
+  concerned: ['nestle'],
+  curious: ['peek', 'sway'],
 };
 
 /** Character-only cues, with no audio, window activation or model requests. */
@@ -19,6 +20,7 @@ export function useWhiteDragonBehavior(active: boolean, motion: MutableRefObject
   useEffect(() => {
     if (!active) return;
     const clock = new WhiteDragonAttentionClock();
+    const nextGesture: Partial<Record<DragonEmotion, number>> = {};
     let source: 'attention' | 'chat' | 'preview' | null = null;
     const visible = () => document.visibilityState === 'visible';
     const clear = () => {
@@ -41,13 +43,16 @@ export function useWhiteDragonBehavior(active: boolean, motion: MutableRefObject
         if (source === 'chat') clear();
         return;
       }
-      if (visible() && motion.current?.playEffect({ emotion, gesture: chatGestures[emotion] })) {
+      const gestures = chatGestures[emotion];
+      const index = nextGesture[emotion] ?? 0;
+      if (visible() && motion.current?.playEffect({ emotion, gesture: gestures?.[index] })) {
+        if (gestures) nextGesture[emotion] = (index + 1) % gestures.length;
         clock.reset();
         source = 'chat';
       }
     });
-    const unsubscribePreview = whiteDragonAttention.subscribePreview(() => {
-      if (visible() && motion.current?.playEffect({ gesture: 'peek', emotion: 'curious' })) {
+    const unsubscribePreview = whiteDragonAttention.subscribePreview(cue => {
+      if (visible() && motion.current?.playEffect(cue)) {
         clock.reset();
         source = 'preview';
       }

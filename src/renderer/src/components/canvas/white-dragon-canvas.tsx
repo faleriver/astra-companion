@@ -14,6 +14,7 @@ import {
   isDragonEffectCue,
   poseDragon,
   sampleDragonEffect,
+  type DragonEffect,
   type DragonEffectCue,
   type DragonLayout,
 } from '@/utils/white-dragon-rig';
@@ -70,7 +71,8 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
     let elapsed = 0;
     let mouth = 0;
     let interacting = false;
-    let activeEffect: { cue: DragonEffectCue; start: number } | null = null;
+    let activeEffect: { cue: DragonEffectCue; start: number; from: DragonEffect | null } | null = null;
+    let renderedEffect: DragonEffect | null = null;
     let appendageIntensity = motionIntensity(companionMotionRuntime.getProfile());
     let ready = false;
     let alive = true;
@@ -79,7 +81,10 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
     let previewRevision = companionMotionRuntime.getPreviewRevision();
     let cancelRevision = companionMotionRuntime.getCancelRevision();
 
-    const clearEffect = () => { activeEffect = null; };
+    const clearEffect = () => {
+      activeEffect = null;
+      renderedEffect = null;
+    };
     const port: WhiteDragonMotionPort = {
       point: (x, y) => motion.point(x, y),
       leave: () => motion.releasePointer(),
@@ -94,7 +99,7 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
       playEffect: (cue) => {
         if (!ready || failed || interacting || document.visibilityState !== 'visible'
           || !motionIntensity(companionMotionRuntime.getProfile()) || !isDragonEffectCue(cue)) return false;
-        activeEffect = { cue: { ...cue }, start: elapsed };
+        activeEffect = { cue: { ...cue }, start: elapsed, from: renderedEffect };
         return true;
       },
       clearEffect,
@@ -166,8 +171,18 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
       const pose = motion.sample(delta, { ...profile, desktopIdleEligible: false });
       const intensity = motionIntensity(profile);
       appendageIntensity += (intensity - appendageIntensity) * (1 - Math.exp(-delta / .18));
-      const effect = activeEffect && sampleDragonEffect(activeEffect.cue, elapsed - activeEffect.start, intensity);
-      if (!effect) clearEffect();
+      const age = activeEffect ? elapsed - activeEffect.start : 0;
+      const effect = activeEffect && sampleDragonEffect(activeEffect.cue, age, intensity);
+      if (!effect) {
+        clearEffect();
+      } else if (activeEffect?.from && age < .22) {
+        const progress = age / .22;
+        const weight = progress * progress * (3 - 2 * progress);
+        for (const key of Object.keys(effect) as (keyof DragonEffect)[]) {
+          effect[key] = activeEffect.from[key] * (1 - weight) + effect[key] * weight;
+        }
+      }
+      renderedEffect = effect;
       poseDragon(mesh, pose, elapsed, appendageIntensity, effect);
       const targetMouth = dragonMouth(currentRms());
       const speed = targetMouth > mouth ? .032 : .068;

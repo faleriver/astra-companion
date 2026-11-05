@@ -54,7 +54,14 @@ export const useAudioTask = () => {
   useEffect(() => {
     let alive = true;
     const requestId=generationSession.getSnapshot().active?.request_id;
-    if (backendSynthComplete) void audioTaskQueue.waitForCompletion().then(() => { if (alive) { if(!requestId || generationSession.accepts(requestId)) sendMessage({ type: 'frontend-playback-complete',request_id:requestId }); setBackendSynthComplete(false); } });
+    if (backendSynthComplete) void audioTaskQueue.waitForCompletion().then(() => {
+      if (!alive) return;
+      if (!requestId || generationSession.accepts(requestId)) {
+        if (requestId) whiteDragonReactions.finishReply(requestId);
+        sendMessage({ type: 'frontend-playback-complete', request_id: requestId });
+      }
+      setBackendSynthComplete(false);
+    });
     return () => { alive = false; };
   }, [backendSynthComplete, sendMessage, setBackendSynthComplete]);
   const addAudioTask = async (options: AudioTaskOptions) => { if (state.current.aiState !== 'interrupted') audioTaskQueue.addTask(() => handleAudioPlayback(options)); };

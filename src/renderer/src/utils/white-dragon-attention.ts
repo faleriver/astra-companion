@@ -5,6 +5,10 @@ const cues = [
   { gesture: 'peek', emotion: 'curious' },
   { gesture: 'flutter', emotion: 'happy' },
   { gesture: 'nestle', emotion: 'shy' },
+  { gesture: 'wave', emotion: 'warm' },
+  { gesture: 'bow', emotion: 'warm' },
+  { gesture: 'stretch' },
+  { gesture: 'sway', emotion: 'happy' },
 ] as const satisfies readonly DragonEffectCue[];
 
 export function canWhiteDragonNudge(profile: CharacterMotionProfile, context: {
@@ -54,7 +58,7 @@ const key = 'astra.white-dragon-attention.v1';
 let enabled = true;
 try { enabled = localStorage.getItem(key) !== 'off'; } catch { /* Storage is optional. */ }
 const listeners = new Set<() => void>();
-const previews = new Set<() => void>();
+const previews = new Set<(cue: DragonEffectCue) => void>();
 
 export const whiteDragonAttention = {
   getSnapshot: () => enabled,
@@ -68,9 +72,11 @@ export const whiteDragonAttention = {
     try { localStorage.setItem(key, enabled ? 'on' : 'off'); } catch { /* Keep the in-memory choice. */ }
     listeners.forEach(listener => listener());
   },
-  subscribePreview(listener: () => void) {
+  subscribePreview(listener: (cue: DragonEffectCue) => void) {
     previews.add(listener);
     return () => { previews.delete(listener); };
   },
-  preview(): void { previews.forEach(listener => listener()); },
+  preview(cue: DragonEffectCue = { gesture: 'wave', emotion: 'warm' }): void {
+    previews.forEach(listener => listener(cue));
+  },
 };

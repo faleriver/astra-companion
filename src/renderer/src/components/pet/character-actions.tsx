@@ -1,15 +1,28 @@
-import { useEffect, useRef, useState } from 'react';
-import { FiArrowLeft, FiCheck, FiCompass, FiSmile, FiFeather } from 'react-icons/fi';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { FiActivity, FiArrowLeft, FiCheck, FiCompass, FiFeather, FiSmile, FiWind } from 'react-icons/fi';
 import { useCharacterMotion } from '@/hooks/utils/use-character-motion';
+import { characterModelPreferences } from '@/utils/character-model';
 import { characterMotionPreferences } from '@/utils/character-motion';
+import { whiteDragonAttention } from '@/utils/white-dragon-attention';
+import type { DragonEffectCue } from '@/utils/white-dragon-rig';
 import './character-actions.css';
 
 type Gesture = 'greet' | 'nod' | 'curious' | 'look-around';
-const actions: { gesture: Gesture; label: string; detail: string; icon: typeof FiSmile }[] = [
+type Action = { label: string; detail: string; icon: typeof FiSmile } & ({ gesture: Gesture } | { effect: DragonEffectCue });
+const actions: Action[] = [
   { gesture: 'greet', label: '打招呼', detail: '轻轻转身，向你致意', icon: FiSmile },
   { gesture: 'nod', label: '点点头', detail: '一个轻快的认可', icon: FiCheck },
   { gesture: 'curious', label: '好奇歪头', detail: '停一会儿，再回正', icon: FiCompass },
   { gesture: 'look-around', label: '左右看看', detail: '轻轻环顾桌面', icon: FiArrowLeft },
+];
+const dragonActions: Action[] = [
+  { effect: { gesture: 'wave', emotion: 'warm' }, label: '挥手打招呼', detail: '抬手时肩膀和衣袖也跟着动', icon: FiSmile },
+  { effect: { gesture: 'bow', emotion: 'warm' }, label: '欠身行礼', detail: '轻轻低头，翼尖随后收拢', icon: FiCheck },
+  { effect: { gesture: 'stretch' }, label: '伸个懒腰', detail: '肩臂舒展，龙翼慢慢打开', icon: FiWind },
+  { effect: { gesture: 'sway', emotion: 'happy' }, label: '换个站姿', detail: '转移重心，裙摆和尾巴跟上', icon: FiActivity },
+  { effect: { gesture: 'peek', emotion: 'curious' }, label: '探头看看', detail: '凑近一点，再眨一只眼', icon: FiCompass },
+  { effect: { gesture: 'flutter', emotion: 'happy' }, label: '开心抖翅', detail: '小幅振翼，尾尖轻摆', icon: FiFeather },
+  { effect: { gesture: 'nestle', emotion: 'shy' }, label: '收翅歪头', detail: '侧头、收翼，微微脸红', icon: FiSmile },
 ];
 
 export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): JSX.Element {
@@ -18,6 +31,8 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const { mode, reducedMotion } = useCharacterMotion();
+  const { model } = useSyncExternalStore(characterModelPreferences.subscribe, characterModelPreferences.getSnapshot);
+  const shownActions = model === 'white-dragon' ? dragonActions : actions;
   const disabled = mode === 'off' || reducedMotion;
   const close = (restoreFocus = false) => {
     setOpen(false);
@@ -73,8 +88,13 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
       {disabled && <p className="pet-character-actions-note" role="note">{reducedMotion
         ? '系统已开启减少动态效果，增强动作暂停。'
         : '增强动作已关闭，可在角色动作设置中开启。'}</p>}
-      {actions.map((action) => <button key={action.gesture} type="button" role="menuitem" disabled={disabled}
-        onClick={() => { if (disabled) return; characterMotionPreferences.preview(action.gesture); close(true); }}>
+      {shownActions.map((action) => <button key={action.label} type="button" role="menuitem" disabled={disabled}
+        onClick={() => {
+          if (disabled) return;
+          if ('effect' in action) whiteDragonAttention.preview(action.effect);
+          else characterMotionPreferences.preview(action.gesture);
+          close(true);
+        }}>
         <action.icon aria-hidden="true" /><span><strong>{action.label}</strong><small>{action.detail}</small></span>
       </button>)}
       <button className="pet-character-actions-settings" type="button" role="menuitem" onClick={() => {

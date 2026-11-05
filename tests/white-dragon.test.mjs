@@ -13,6 +13,7 @@ vm.runInNewContext(source, { exports });
 const { createDragonMesh, dragonBlink, dragonMouth, fitDragon, hitDragon, poseDragon, sampleDragonEffect } = exports;
 
 const idle = { angleX: 0, angleY: 0, angleZ: 0, bodyX: 0, eyeX: 0, eyeY: 0, breath: 0 };
+const fullBodyGestures = { wave: 3.22, bow: 3.3, stretch: 3.54, sway: 3.38 };
 
 function nearestVertex(mesh, x, y) {
   let nearest = 0;
@@ -76,6 +77,80 @@ test('gesture and appendage limits keep all texture triangles oriented over vari
       assert.ok(area > .0002);
     }
   }
+});
+
+test('full-body gestures leave drawing room for the horns and keep the mesh from folding', () => {
+  const mesh = createDragonMesh();
+  const edges = [[.536, .003], [.359, .021], [.046, .514], [.932, .520], [.994, .92], [.740, .987]]
+    .map(([x, y]) => nearestVertex(mesh, x, y));
+  const width = 390;
+  const height = 610;
+  const layout = fitDragon(width, height, 903, 1379, true);
+  for (const [gesture, duration] of Object.entries(fullBodyGestures)) {
+    for (let frame = 0; frame <= 90; frame++) {
+      const age = frame * duration / 90;
+      const pose = {
+        ...idle, angleX: frame % 2 ? -8.2 : 8.2, angleY: frame % 3 ? -6.4 : 6.4,
+        angleZ: frame % 4 ? -5 : 5, bodyX: frame % 2 ? -1.5 : 1.5, breath: .45,
+      };
+      const effect = sampleDragonEffect({ gesture, emotion: 'shy' }, age, 1);
+      poseDragon(mesh, pose, age * 2.31, 1, effect);
+      const { positions, indices } = mesh;
+      for (let index = 0; index < indices.length; index += 3) {
+        const a = indices[index] * 2;
+        const b = indices[index + 1] * 2;
+        const c = indices[index + 2] * 2;
+        const area = (positions[b] - positions[a]) * (positions[c + 1] - positions[a + 1])
+          - (positions[b + 1] - positions[a + 1]) * (positions[c] - positions[a]);
+        assert.ok(area > .00016, `${gesture} at ${age} compressed triangle ${index / 3} to ${area}`);
+      }
+      for (const index of edges) {
+        const x = layout.left + positions[index] * layout.width;
+        const y = layout.top + positions[index + 1] * layout.height;
+        assert.ok(x > 0 && x < width && y > 0 && y < height, `${gesture} at ${age} clipped artwork`);
+      }
+    }
+    const start = sampleDragonEffect({ gesture }, 0, 1);
+    const end = sampleDragonEffect({ gesture }, duration - .001, 1);
+    assert.ok(Object.values(start).every(value => value === 0));
+    assert.ok(Object.values(end).every(value => Math.abs(value) < .0001));
+    assert.equal(sampleDragonEffect({ gesture }, duration, 1), null);
+  }
+});
+
+test('the full-body gestures articulate limbs and cloth while the feet stay grounded', () => {
+  const mesh = createDragonMesh();
+  const hand = nearestVertex(mesh, .79, .45);
+  const elbow = nearestVertex(mesh, .33, .328);
+  const face = nearestVertex(mesh, .46, .142);
+  const hip = nearestVertex(mesh, .46, .377);
+  const skirt = nearestVertex(mesh, .145, .672);
+  const foot = nearestVertex(mesh, .443, .969);
+  const offsets = (gesture, age) => {
+    poseDragon(mesh, idle, age, 0, sampleDragonEffect({ gesture }, age, 1));
+    return [hand, elbow, face, hip, skirt, foot].map(index => [
+      mesh.positions[index] - mesh.uv[index], mesh.positions[index + 1] - mesh.uv[index + 1],
+    ]);
+  };
+  const waveRaised = offsets('wave', 1.19);
+  const waveLowered = offsets('wave', 1.49);
+  assert.ok(waveRaised[0][1] < -.025 && waveRaised[0][1] < waveLowered[0][1] - .012);
+  const bow = offsets('bow', 1.19);
+  const stretch = offsets('stretch', 1.49);
+  assert.ok(bow[2][1] > .035 && bow[3][1] > .025);
+  assert.ok(stretch[0][1] < -.035 && stretch[1][1] < -.015 && stretch[2][1] < -.02);
+  const swayLeft = offsets('sway', .64);
+  const swayRight = offsets('sway', 1.93);
+  const swayTrailing = offsets('sway', 2.47);
+  assert.ok(swayLeft[3][0] < -.025 && swayRight[3][0] > .025);
+  assert.ok(swayTrailing[4][0] > swayRight[4][0] && swayTrailing[3][0] < swayRight[3][0]);
+  for (const pose of [waveRaised, bow, stretch, swayLeft, swayRight]) {
+    assert.deepEqual(pose[5], [0, 0]);
+  }
+  assert.equal(sampleDragonEffect({ gesture: 'wave' }, 1.2, 0), null);
+  const reduced = sampleDragonEffect({ gesture: 'wave' }, 1.2, .24);
+  const full = sampleDragonEffect({ gesture: 'wave' }, 1.2, 1);
+  assert.ok(Math.abs(reduced.rightArm - full.rightArm * .24) < 1e-10);
 });
 
 test('peek eases into a lean and one-eye wink before returning to the original pose', () => {

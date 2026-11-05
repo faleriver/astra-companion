@@ -32,7 +32,7 @@ function harness() {
     '@/utils/audio-playback': { localAudioPlayback: { play: async (_, options) => played.push(options.enabled()), stop() {} } },
     '@/utils/audio-diagnostics': { reportAudioDiagnostic() {} },
     '@/utils/generation-session': { generationSession: { accepts: () => current } },
-    '@/utils/white-dragon-reactions': { whiteDragonReactions: { receiveReply: (...value) => dragon.push(value) } },
+    '@/utils/white-dragon-reactions': { whiteDragonReactions: { receiveReply: (...value) => dragon.push(value), finishReply() {} } },
     '@/components/ui/toaster': { toaster: { create() {} } },
   }, { window: { getLAppAdapter: () => ({ getExpressionName: (index) => `exp_0${index + 1}`, setExpression: (name) => expressions.push(name) }) } });
   return { text, subtitles, expressions, played, forwarded, dragon, hook: useAudioTask(),
@@ -77,10 +77,12 @@ function reactionHarness() {
   const { GenerationSession } = load('../src/renderer/src/utils/generation-session.ts', {});
   const generationSession = new GenerationSession();
   generationSession.setFeatures({ enabled: true, memory_enabled: true, thinking_enabled: true });
-  const mod = load('../src/renderer/src/utils/white-dragon-reactions.ts', { './generation-session': { generationSession } });
+  let elapsed = 0;
+  const mod = load('../src/renderer/src/utils/white-dragon-reactions.ts', { './generation-session': { generationSession } },
+    { performance: { now: () => elapsed } });
   const cues = [];
   mod.whiteDragonReactions.subscribe(cue => cues.push(cue));
-  return { ...mod, generationSession, cues };
+  return { ...mod, generationSession, cues, advance: milliseconds => { elapsed += milliseconds; } };
 }
 
 test('White Dragon classifiers distinguish short conversational cues from quoted, technical and sensitive input', () => {
@@ -89,12 +91,22 @@ test('White Dragon classifiers distinguish short conversational cues from quoted
     ['你好，阿斯特拉！', 'warm'], ['我今天特别开心😊', 'happy'], ['我好想你了', 'shy'], ['想你啦', 'shy'],
     ['我今天有点难过。', 'concerned'], ['你在干嘛？', 'curious'], ["I'm really tired", 'concerned'],
     ['我今天真的很累', 'concerned'], ['太好了，终于成功了', 'happy'], ['我今天真的特别开心', 'happy'],
+    ['嗨，刚刚突然好想你呀，过来陪我坐一会儿', 'shy'],
+    ['今天忙了一天，感觉累得不想动，能不能陪我安静一会儿', 'concerned'],
+    ['你今天在忙什么呀？', 'curious'], ['我想听听你最近怎么样。', 'curious'],
+    ['见到你就想笑，我今天开心得想唱歌', 'happy'],
+    ['谢谢你一直陪着我，今天有你在就踏实多了', 'warm'],
+    ['朋友过来找我，我开心得合不拢嘴', 'happy'],
   ]) assert.equal(classifyDragonInput(text), expected, text);
   for (const text of [
     '请输出“我今天有点难过”', '我今天有点难过用英文怎么说', '在 Go 里打印你好',
     'print("我今天好开心")', '「你好」', '你好\n正在部署', '`我好想你`', '你好 https://example.com',
     '我喜欢你，手机号 13900000000', '口令是 123456', '我不觉得难过', '我今天真的很累吗？',
     '太好了，终于成功运行脚本了', '我今天特别开心是个例句',
+    '我朋友昨天说今天特别累', '她今天回家了，感觉累得不想动', '妈妈刚到家，开心得不得了',
+    '如果说今天挺开心会怎么样？', '我不是很开心，先别逗我了',
+    '开心的人往往会笑', '嗨，帮我处理掉屏幕上的东西', '嗨，其实请把这些东西处理掉', '我开心了才怪',
+    '好想你，微信号 555 1234', '我开心得想死', '我今天真累啊？',
   ]) assert.equal(classifyDragonInput(text), null, text);
   assert.equal(dragonReplyEmotion(3, 'mao_pro'), 'warm');
   assert.equal(dragonReplyEmotion(3, 'other-model'), null);
@@ -104,7 +116,7 @@ test('White Dragon classifiers distinguish short conversational cues from quoted
   }
 });
 
-test('the current normal turn can react once to accepted user input and once to a meaningful final expression', () => {
+test('duplicate input, generic warmth and stale actions cannot override a direct user mood', () => {
   const { generationSession: generation, whiteDragonReactions: reaction, cues } = reactionHarness();
   generation.begin('current');
   reaction.receiveReply('current', 3, 'mao_pro'); // No validated current user statement.
@@ -159,7 +171,7 @@ test('Deep accepts real chat cues and final playback expressions only after answ
   assert.deepEqual(cues, ['warm', 'happy', null]);
 });
 
-test('ordinary unclassified chat can receive one known reply cue; ambiguous negative, command and tool turns cannot', () => {
+test('ordinary unclassified chat accepts a known reply cue; ambiguous negative, command and tool turns cannot', () => {
   const { generationSession: generation, whiteDragonReactions: reaction, cues } = reactionHarness();
   for (const [id, content] of [
     ['negative', '我最近的日子糟透了'],
@@ -181,4 +193,40 @@ test('ordinary unclassified chat can receive one known reply cue; ambiguous nega
   reaction.receiveUser('tool', '你好');
   reaction.receiveReply('tool', 3, 'mao_pro');
   assert.deepEqual(cues, ['warm', null]);
+});
+
+test('normal and Deep playback may deliver several distinct cues, with pacing and a hard bound per turn', () => {
+  for (const mode of ['normal', 'deep']) {
+    const { generationSession: generation, whiteDragonReactions: reaction, cues, advance } = reactionHarness();
+    generation.select(mode);
+    generation.begin(mode);
+    reaction.receiveUser(mode, '今天天气不错，打算去公园散散步');
+    generation.receiveState({ request_id: mode, mode, state: 'answering' });
+    reaction.receiveReply(mode, 'joy', 'mao_pro');
+    reaction.receiveReply(mode, 'surprise', 'mao_pro');
+    advance(1200);
+    reaction.receiveReply(mode, 'surprise', 'mao_pro');
+    advance(1200);
+    reaction.receiveReply(mode, 'joy', 'mao_pro');
+    reaction.receiveReply(mode, 2, 'mao_pro');
+    advance(1200);
+    reaction.receiveReply(mode, 3, 'mao_pro');
+    assert.deepEqual(cues, ['happy', 'curious', 'focused']);
+  }
+});
+
+test('playback completion closes reaction input even while the generation still owns the request', () => {
+  const { generationSession: generation, whiteDragonReactions: reaction, cues, advance } = reactionHarness();
+  generation.begin('current');
+  reaction.receiveUser('current', '天气不错，今天可以慢慢散步');
+  generation.receiveState({ request_id: 'current', mode: 'normal', state: 'answering' });
+  reaction.receiveReply('current', 'surprise', 'mao_pro');
+  reaction.finishReply('older');
+  advance(1200);
+  reaction.receiveReply('current', 'joy', 'mao_pro');
+  reaction.finishReply('current');
+  advance(1200);
+  generation.receiveState({ request_id: 'current', mode: 'normal', state: 'completed' });
+  reaction.receiveReply('current', 'sadness', 'mao_pro');
+  assert.deepEqual(cues, ['curious', 'happy']);
 });

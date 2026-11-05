@@ -3,7 +3,7 @@ import type { WebSearchData } from './web-search';
 export type Result<T = any> = { ok: boolean; data?: T; error_code?: string; request_id?: string };
 export type Row = Record<string, any>;
 export type CompanionStyle = 'professional' | 'warm' | 'close';
-export type AstraSettings = { enable_memory?: boolean; auto_memory_enabled?: boolean; companion_style?: CompanionStyle; voice_enabled?: boolean };
+export type AstraSettings = { enable_memory?: boolean; auto_memory_enabled?: boolean; companion_style?: CompanionStyle; auto_web_search?: boolean; voice_enabled?: boolean };
 export type HostAccessState = { enabled: boolean; admin_active: boolean; approval_mode: 'per_action' | 'session_auto'; configured_approval_mode?: 'per_action' | 'session_auto'; root_helper_installed?: boolean; running_count?: number | null; error_code?: string; expires_at?: string; };
 export type AstraState = { projects: Row[]; todos: Row[]; reminders: Row[]; memories: Row[]; memory_proposals: Row[]; approvals: Row[]; settings: AstraSettings & Row; study_sessions: Row[]; audit: Row[]; services: Row[]; apps: Row[]; focus: string; memory_revision?: number; mt1_memory_enabled?: boolean; host_access?: HostAccessState };
 export type MemoryScope = { kind: 'personal' | 'topic' | 'project'; id?: string };
