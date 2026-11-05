@@ -22,6 +22,7 @@ import { useInterrupt } from '@/hooks/utils/use-interrupt';
 import { useBrowser } from '@/context/browser-context';
 import { generationSession } from '@/utils/generation-session';
 import { sessionMemoryControls } from '@/utils/session-memory';
+import { historyNavigation } from '@/utils/history-navigation';
 
 function WebSocketHandler({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
@@ -40,6 +41,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
   const { setSelfUid, setGroupMembers, setIsOwner } = useGroup();
   const { startMic, stopMic, autoStartMicOnConvEnd } = useVAD();
   const autoStartMicOnConvEndRef = useRef(autoStartMicOnConvEnd);
+  const bootstrapHistoryExpected = useRef(true);
   const { interrupt } = useInterrupt();
   const { setBrowserViewData } = useBrowser();
 
@@ -55,8 +57,10 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
   }, [pendingModelInfo, setModelInfo, confUid]);
 
   const {
-    setCurrentHistoryUid, setMessages, setHistoryList,
+    currentHistoryUid, setCurrentHistoryUid, setMessages, setHistoryList,
   } = useChatHistory();
+  const confirmedHistoryRef = useRef<string | null>(currentHistoryUid);
+  confirmedHistoryRef.current = currentHistoryUid;
 
   const handleControlMessage = useCallback((controlText: string) => {
     switch (controlText) {
@@ -180,15 +184,10 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         setAiState('idle');
         setSubtitleText(t('notification.characterLoaded'));
 
-        toaster.create({
-          title: t('notification.characterSwitched'),
-          type: 'success',
-          duration: 2000,
-        });
-
         // setModelInfo(undefined);
 
         wsService.sendMessage({ type: 'fetch-history-list' });
+        bootstrapHistoryExpected.current = true;
         wsService.sendMessage({ type: 'create-new-history' });
         break;
       case 'background-files':
@@ -211,20 +210,26 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         }
         break;
       case 'history-data':
-        if (message.messages) {
+        if (message.messages && historyNavigation.acceptLoaded(message.history_uid, value.navigation_id)) {
+          bootstrapHistoryExpected.current = false;
+          confirmedHistoryRef.current = message.history_uid!;
+          setCurrentHistoryUid(message.history_uid!);
           setMessages(message.messages);
         }
-        toaster.create({
-          title: t('notification.historyLoaded'),
-          type: 'success',
-          duration: 2000,
-        });
+        break;
+      case 'history-error':
+        if (value.navigation_id && value.navigation_id === historyNavigation.getSnapshot().navigationId) {
+          historyNavigation.failed(typeof value.error_code === 'string' ? value.error_code : 'HISTORY_NAVIGATION_FAILED');
+        }
         break;
       case 'new-history-created':
+        if (!historyNavigation.acceptCreated(message.history_uid, value.navigation_id, bootstrapHistoryExpected.current)) break;
+        bootstrapHistoryExpected.current = false;
         setAiState('idle');
         setSubtitleText(t('notification.newConversation'));
         // No need to open mic here
         if (message.history_uid) {
+          confirmedHistoryRef.current = message.history_uid;
           setCurrentHistoryUid(message.history_uid);
           setMessages([]);
           const newHistory: HistoryInfo = {
@@ -232,15 +237,15 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
             latest_message: null,
             timestamp: new Date().toISOString(),
           };
-          setHistoryList((prev: HistoryInfo[]) => [newHistory, ...prev]);
-          toaster.create({
-            title: t('notification.newChatHistory'),
-            type: 'success',
-            duration: 2000,
-          });
+          setHistoryList((prev: HistoryInfo[]) => [newHistory, ...prev.filter(row => row.uid !== message.history_uid)]);
         }
         break;
       case 'history-deleted':
+        if (message.success && message.history_uid === confirmedHistoryRef.current) {
+          confirmedHistoryRef.current = null;
+          setCurrentHistoryUid(null);
+          historyNavigation.failed('HISTORY_NOT_FOUND');
+        }
         toaster.create({
           title: message.success
             ? t('notification.historyDeleteSuccess')
@@ -252,9 +257,8 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
       case 'history-list':
         if (message.histories) {
           setHistoryList(message.histories);
-          if (message.histories.length > 0) {
-            setCurrentHistoryUid(message.histories[0].uid);
-          }
+          // Empty current conversations are omitted by the backend's recent
+          // list. Only an explicit delete/error can invalidate a confirmed UID.
         }
         break;
       case 'user-input-transcription':
@@ -264,7 +268,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         break;
       case 'error':
         toaster.create({
-          title: message.reason_code || '本机请求未完成，请查看当前阶段或重试',
+          title: '这次请求未完成，请查看当前状态或重新发送',
           type: 'error',
           duration: 2000,
         });
@@ -343,7 +347,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
       clearPending();
       setMessages((previous) => previous.map((row) => row.role === 'ai' ? {...row,memory_invalidated:true} : row));
     };
-    const offline = () => {generationSession.failed();sessionMemoryControls.disconnected();clearPending();};
+    const offline = () => {generationSession.failed();sessionMemoryControls.disconnected();historyNavigation.disconnected();bootstrapHistoryExpected.current=true;clearPending();};
     const newSession = () => sessionMemoryControls.newChat();
     window.addEventListener('astra-session-changing',newSession);
     window.addEventListener('astra-memory-policy-changing',clearPending);

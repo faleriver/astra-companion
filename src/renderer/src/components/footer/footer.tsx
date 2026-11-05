@@ -1,7 +1,7 @@
 /* eslint-disable react/require-default-props */
 import { Box, Textarea } from '@chakra-ui/react';
 import { FiChevronDown, FiMic, FiSquare, FiArrowUp, FiVolume2, FiVolumeX, FiBookOpen } from 'react-icons/fi';
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { toaster } from '@/components/ui/toaster';
 import { setVoiceOutputEnabled, voiceOutputEnabled } from '@/utils/voice-output';
 import { useTranslation } from 'react-i18next';
@@ -12,7 +12,9 @@ import { useGenerationSession } from '@/hooks/utils/use-generation-session';
 import { generationSession, type GenerationMode } from '@/utils/generation-session';
 import MemoryReferences from './memory-references';
 import SessionControls from './session-controls';
-import {useSessionMemory} from '@/hooks/utils/use-session-memory';
+import {useSessionMemory,useCompanionStatus} from '@/hooks/utils/use-session-memory';
+import { historyNavigation, historyNavigationError, composerNoticeLabel } from '@/utils/history-navigation';
+import { useWebSocket } from '@/context/websocket-context';
 import './composer.css';
 
 // Type definitions
@@ -90,9 +92,14 @@ const MessageInput = memo(({
   onCompositionEnd,
 }: MessageInputProps) => {
   const { t } = useTranslation();
+  const input = useRef<HTMLTextAreaElement>(null);
+  const resize = () => {const node=input.current;if(!node)return;node.style.height='auto';const height=Math.max(88,Math.min(200,node.scrollHeight));node.style.height=`${height}px`;node.style.overflowY=node.scrollHeight>height?'auto':'hidden';};
+  useLayoutEffect(resize,[value]);
+  useEffect(()=>{const node=input.current;if(!node)return;let width=-1;const observer=new ResizeObserver(entries=>{const next=entries[0]?.contentRect.width;if(next!==width){width=next;resize();}});observer.observe(node);const focus=()=>node.focus();window.addEventListener('astra-focus-composer',focus);return()=>{observer.disconnect();window.removeEventListener('astra-focus-composer',focus);};},[]);
 
   return (
         <Textarea
+          ref={input}
           className="composer-input"
           aria-label="消息输入框"
           value={value}
@@ -129,6 +136,8 @@ function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
     return () => { observer?.disconnect(); window.removeEventListener('resize', measure); };
   }, []);
   const generation=useGenerationSession();const sessionMemory=useSessionMemory();
+  const navigation=useSyncExternalStore(historyNavigation.subscribe,historyNavigation.getSnapshot);
+  const companion=useCompanionStatus(); const {wsState}=useWebSocket();
   const [voiceEnabled, setVoiceEnabled] = useState(voiceOutputEnabled());
   useEffect(() => {
     const listener = (e: Event) => setVoiceEnabled((e as CustomEvent<boolean>).detail);
@@ -170,18 +179,19 @@ function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
 
   return (
     <Box className="astra-composer" {...footerStyles.footer.container(isCollapsed)}>
-      <ToggleButton isCollapsed={isCollapsed} onToggle={onToggle} />
+      {onToggle&&<ToggleButton isCollapsed={isCollapsed} onToggle={onToggle} />}
 
       <div ref={bodyRef} className="composer-body">
         <div className="composer-toolbar">
-          <button className={`composer-voice ${voiceEnabled ? 'is-enabled' : ''}`} role="switch" aria-label="本地语音回复" aria-checked={voiceEnabled} disabled={voiceBusy} title="点击切换本地语音回复" onClick={() => void toggleVoice()}>{voiceEnabled ? <FiVolume2 /> : <FiVolumeX />}<span>{voiceBusy ? '正在确认…' : voiceEnabled ? '语音已开启' : '语音已关闭'}</span><i aria-hidden="true" /></button>
+          <button className={`composer-voice ${voiceEnabled ? 'is-enabled' : ''}`} role="switch" aria-label="本地语音回复" aria-checked={voiceEnabled} disabled={voiceBusy||Boolean(window.astra&&!companion.connected)} title="点击切换本地语音回复" onClick={() => void toggleVoice()}>{voiceEnabled ? <FiVolume2 /> : <FiVolumeX />}<span>{voiceBusy ? '正在确认…' : window.astra&&!companion.connected?'语音设置待连接':voiceEnabled ? '语音已开启' : '语音已关闭'}</span><i aria-hidden="true" /></button>
           <label className="composer-mode"><span>本次</span><select aria-label="本次生成模式" value={generation.selection} disabled={generationSession.isBusy()} onChange={(e) => {try{generationSession.select(e.target.value as GenerationMode);}catch{toaster.create({title:'此模式当前不可用',type:'error'});}}}><option value="normal">普通</option><option value="deep" disabled={!generation.features.enabled || !generation.features.thinking_enabled}>深入 · 仅本轮</option></select></label>
           <button className="composer-memory" disabled={!window.astra} title={window.astra ? '打开可信记忆管理与摘要预览' : '完整记忆中心请使用Electron桌面版'} onClick={() => window.dispatchEvent(new Event('astra-open-memory'))}><FiBookOpen /><span>记忆</span></button>
           <span className="composer-references"><MemoryReferences /></span>
         </div>
         <div className="composer-state-row"><SessionControls /><AIStateIndicator /></div>
+        {navigation.blocked&&wsState==='OPEN'&&<div className="composer-notice" role="status">{navigation.pending?'正在打开对话，草稿会保留…':navigation.error?historyNavigationError(navigation.error):'正在确认当前对话…'}{navigation.error&&<button type="button" onClick={()=>window.dispatchEvent(new Event('astra-new-conversation'))}>新建对话</button>}</div>}
         {voiceError && <div className="composer-notice is-error" role="alert">{voiceError}</div>}
-        {generation.notice && <div className="composer-notice" role="status">{generation.notice}</div>}
+        {generation.notice && <div className="composer-notice" role="status">{composerNoticeLabel(generation.notice)}</div>}
         <div className="composer-message-row">
           <div className="composer-input-wrap"><MessageInput
             value={inputValue}
@@ -193,7 +203,7 @@ function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
               micOn={micOn}
               onMicToggle={handleMicToggle}
               onInterrupt={handleInterrupt}
-            /><button className="astra-send-message" aria-label="发送消息" title="发送消息" disabled={!inputValue.trim() || generationSession.isBusy() || sessionMemory.blocked} onClick={() => void handleSend()}><FiArrowUp /></button></div></div>
+            /><button className="astra-send-message" aria-label="发送消息" title={wsState!=='OPEN'?'连接后即可发送':navigation.blocked?'等待当前对话确认':'发送消息'} disabled={!inputValue.trim() || generationSession.isBusy() || sessionMemory.blocked || navigation.blocked || wsState!=='OPEN'} onClick={() => void handleSend()}><FiArrowUp /></button></div></div>
         </div>
         <div className="composer-keyboard-hint"><span>{micOn ? '正在录音 · 再次点击麦克风结束并发送' : 'Enter 发送 · Shift + Enter 换行'}</span><span>Astra 的回答可能有误</span></div>
       </div>

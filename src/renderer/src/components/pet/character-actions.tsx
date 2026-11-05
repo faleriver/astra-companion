@@ -78,7 +78,7 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
         <action.icon aria-hidden="true" /><span><strong>{action.label}</strong><small>{action.detail}</small></span>
       </button>)}
       <button className="pet-character-actions-settings" type="button" role="menuitem" onClick={() => {
-        close(); window.dispatchEvent(new CustomEvent('astra-open-assistant', { detail: { tab: '总览' } }));
+        close(); window.dispatchEvent(new CustomEvent('astra-open-assistant', { detail: { tab: '角色' } }));
       }}>角色动作设置 <FiArrowLeft className="pet-actions-settings-arrow" aria-hidden="true" /></button>
       <span className="pet-character-actions-footnote">只播放动画，不发送聊天或启动录音</span>
     </div>}

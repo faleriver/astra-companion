@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useWebSocket } from '@/context/websocket-context';
 import { useAiState } from '@/context/ai-state-context';
 import { useChatHistory } from '@/context/chat-history-context';
@@ -7,6 +7,7 @@ import { generationSession } from '@/utils/generation-session';
 import { wsService } from '@/services/websocket-service';
 import { toaster } from '@/components/ui/toaster';
 import { sessionMemoryControls } from '@/utils/session-memory';
+import { historyNavigation } from '@/utils/history-navigation';
 
 export function useTextInput() {
   const [inputText, setInputText] = useState('');
@@ -15,6 +16,10 @@ export function useTextInput() {
   const { setAiState } = useAiState();
   const { appendHumanMessage } = useChatHistory();
   const { stopMic, autoStopMic } = useVAD();
+  useEffect(()=>{
+    const compose=(event:Event)=>{const text=(event as CustomEvent).detail?.text;if(typeof text!=='string'||!text.trim()||text.length>2000)return;setInputText(previous=>previous.trim()?`${previous}\n${text}`:text);requestAnimationFrame(()=>document.querySelector<HTMLTextAreaElement>('.composer-input')?.focus());};
+    window.addEventListener('astra-compose-text',compose);return()=>window.removeEventListener('astra-compose-text',compose);
+  },[]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setInputText(e.target.value);
@@ -23,6 +28,7 @@ export function useTextInput() {
   const handleSend = async () => {
     if (!inputText.trim() || !wsContext) return;
     if(wsService.getCurrentState() !== 'OPEN') {toaster.create({title:'请先连接本机对话服务；草稿已保留',type:'error'});return;}
+    if(historyNavigation.getSnapshot().blocked){toaster.create({title:'请先打开或新建一段已确认的对话；草稿已保留',type:'info'});return;}
     if(sessionMemoryControls.getSnapshot().blocked){toaster.create({title:'请先确认本聊天记忆设置；草稿已保留',type:'info'});return;}
     if(generationSession.isBusy()) {toaster.create({title:'本轮仍在进行，请先停止并等待后端确认释放；草稿已保留',type:'info'});return;}
     const request=generationSession.begin(crypto.randomUUID());
@@ -42,7 +48,7 @@ export function useTextInput() {
   };
 
   const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (isComposing) return;
+    if (isComposing || e.nativeEvent?.isComposing || e.keyCode === 229) return;
 
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();

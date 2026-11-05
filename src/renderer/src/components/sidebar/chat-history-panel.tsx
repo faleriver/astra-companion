@@ -14,8 +14,11 @@ import { Global } from '@emotion/react';
 import { useConfig } from '@/context/character-config-context';
 import { useWebSocket } from '@/context/websocket-context';
 import { FaTools, FaCheck, FaTimes } from 'react-icons/fa';
-import { FiStar } from 'react-icons/fi';
+import { FiInfo } from 'react-icons/fi';
 import ChatText from './chat-text';
+import CopyButton from '../conversation/copy-button';
+import { messageTime } from '@/utils/conversation-history';
+import ChatWelcome from '../product/chat-welcome';
 
 // Main component
 function ChatHistoryPanel(): JSX.Element {
@@ -42,12 +45,7 @@ function ChatHistoryPanel(): JSX.Element {
         <ChatContainer>
           <ChatMessageList>
             {validMessages.length === 0 ? (
-              <div className="astra-chat-empty">
-                <span className="astra-empty-symbol" aria-hidden="true"><FiStar /></span>
-                <strong>Astra 在这里</strong>
-                <p>输入消息，或点击麦克风开始交流。</p>
-                <small>记忆与操作权限，始终由你决定。</small>
-              </div>
+              <ChatWelcome />
             ) : (
               validMessages.map((msg) => {
                 // Check if it's a tool call message
@@ -92,6 +90,8 @@ function ChatHistoryPanel(): JSX.Element {
                   );
                 } 
                 // Render Standard Chat Message (human or ai text)
+                const time = messageTime(msg.timestamp);
+                const copy = msg.memory_invalidated ? `[记忆已变化；此旧回答仅作可见历史，不自动回灌]\n${msg.content}` : msg.content;
                 return (
                   <ChatMessage
                     key={msg.id}
@@ -109,7 +109,9 @@ function ChatHistoryPanel(): JSX.Element {
                     avatarSpacer={false}
                   >
                     <ChatMessage.CustomContent>
-                      <ChatText text={msg.memory_invalidated ? `[记忆已变化；此旧回答仅作可见历史，不自动回灌]\n${msg.content}` : msg.content} />
+                      {msg.memory_invalidated && <div className="conversation-memory-note"><FiInfo aria-hidden="true" /><span>参考记忆已变化。这条旧回答仅作历史展示，不会自动用于后续对话。</span></div>}
+                      <ChatText text={msg.content} />
+                      <div className="conversation-message-meta"><time dateTime={time.iso} title={time.full}>{time.label}</time><CopyButton text={copy} label={msg.role === 'ai' ? '复制回复' : '复制消息'} compact /></div>
                     </ChatMessage.CustomContent>
                     <ChatAvatar>
                       {msg.role === 'ai' ? (

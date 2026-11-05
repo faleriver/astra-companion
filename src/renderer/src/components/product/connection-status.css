@@ -1,0 +1,20 @@
+.product-connection { display:flex; align-items:flex-start; gap:9px; min-width:0; color:#a9b5c9; font:12px/1.55 system-ui,"Noto Sans CJK SC",sans-serif; }
+.product-connection-dot { flex-shrink:0; width:6px; height:6px; border-radius:50%; margin-top:6px; background:#8291ad; }
+.product-connection.tone-ready .product-connection-dot { background:#92c9b7; }
+.product-connection.tone-attention .product-connection-dot { background:#d6b57f; }
+.product-connection-copy { min-width:0; flex:1; }
+.product-connection-copy strong { display:block; font-size:12px; font-weight:500; }
+.product-connection-copy p { margin:3px 0 0; max-width:52ch; color:#8492aa; font-size:11px; }
+.product-connection>button { display:inline-flex; align-items:center; justify-content:center; gap:5px; flex-shrink:0; padding:5px 8px; border:1px solid #a292bc30; border-radius:7px; color:#c8bbeb; background:#a292bc0b; font:inherit; font-size:11px; cursor:pointer; }
+.product-connection>button:hover { background:#a292bc1b; color:#e0d4fc; }
+.product-connection button:focus-visible { outline:2px solid #baa9eb; outline-offset:3px; }
+.product-connection button svg { width:12px; height:12px; }
+.product-connection.is-compact { align-items:center; gap:7px; font-size:10px; }
+.product-connection.is-compact .product-connection-dot { margin-top:0; width:5px; height:5px; }
+.product-connection.is-compact .product-connection-copy { flex:initial; }
+.product-connection.is-compact strong { font-size:10px; }
+.product-connection.is-compact>button { padding:2px 6px; font-size:10px; border:0; background:transparent; }
+.product-connection-help { display:inline-flex; color:#8a99b0; }
+.product-connection-help svg { width:12px; height:12px; }
+.product-visually-hidden { position:absolute!important; width:1px!important; height:1px!important; padding:0!important; overflow:hidden!important; clip:rect(0,0,0,0)!important; white-space:nowrap!important; border:0!important; }
+@media(max-width:420px){.product-connection:not(.is-compact){flex-wrap:wrap;}.product-connection:not(.is-compact)>button{margin-left:15px;}}

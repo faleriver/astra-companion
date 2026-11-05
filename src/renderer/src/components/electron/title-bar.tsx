@@ -1,7 +1,8 @@
-import { Box, Button } from '@chakra-ui/react';
+import { FiStar, FiMinus, FiSquare, FiX } from 'react-icons/fi';
 export default function TitleBar(): JSX.Element {
-  return <Box position="fixed" top={0} left={0} width="100vw" height="30px" bg="#172033" color="white" display="flex" alignItems="center" justifyContent="space-between" paddingX={3} zIndex={1000}>
-    <Box fontSize="12px" flex="1" css={{WebkitAppRegion:"drag"}}>✦ Astra Companion · 本机 AI 角色</Box>
-    <Box display="flex" gap={1} css={{WebkitAppRegion:"no-drag"}}><Button size="xs" onClick={() => window.astra?.windowMinimize()} aria-label="最小化">−</Button><Button size="xs" onClick={() => window.astra?.windowMaximize()} aria-label="最大化或还原">□</Button><Button size="xs" onClick={() => window.astra?.windowClose()} aria-label="退出应用">×</Button></Box>
-  </Box>;
+  return <header className="app-titlebar"><span><FiStar aria-hidden="true"/>Astra Companion</span><div>
+    <button onClick={()=>void window.astra?.windowMinimize()} aria-label="最小化" title="最小化"><FiMinus/></button>
+    <button onClick={()=>void window.astra?.windowMaximize()} aria-label="最大化或还原" title="最大化或还原"><FiSquare/></button>
+    <button className="titlebar-close" onClick={()=>void window.astra?.windowClose()} aria-label="关闭窗口" title="关闭窗口"><FiX/></button>
+  </div></header>;
 }

@@ -24,8 +24,6 @@ button { -webkit-app-region:no-drag; }
 .pet-header-actions .pet-new-chat { width:auto; padding:0 8px; color:#c1b5df; font-size:10px; margin-right:5px; background:#9c86c212; border:1px solid #9c86c21c; }
 .pet-chat-connection { display:flex; align-items:center; justify-content:space-between; padding:0 19px 10px; gap:8px; border-bottom:1px solid #ffffff07; min-height:28px; }
 .pet-chat-connection small { font-size:9px; color:#63728a; }
-.pet-chat-connection>div { display:flex; align-items:center; gap:5px; font-size:10px!important; font-weight:400!important; padding:0!important; color:#8fbaad!important; border-radius:0!important; background:transparent!important; }
-.pet-chat-connection>div::before { content:""; width:4px; height:4px; border-radius:50%; background:currentColor; }
 .pet-chat-history { min-height:0; flex:1; }
 .pet-chat-footer-space { height:min(var(--composer-height),65vh); flex-shrink:0; }
 .astra-footer { position:fixed; bottom:0; z-index:30; color:white; }

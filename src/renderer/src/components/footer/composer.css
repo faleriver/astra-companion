@@ -33,7 +33,7 @@
 .composer-message-row { display:flex; min-width:0; }
 .composer-input-wrap { position:relative; width:100%; background:#242938; border:1px solid #626c8340; border-radius:13px; transition:border-color .15s,box-shadow .15s; }
 .composer-input-wrap:focus-within { border-color:#a293d680; box-shadow:0 0 0 3px #a293d60c; }
-.astra-composer .composer-input { display:block; width:100%; min-width:0; min-height:76px; height:76px; max-height:76px; padding:12px 12px 39px!important; background:transparent!important; color:#eef0f8; border:0!important; box-shadow:none!important; border-radius:13px; font-size:13px; line-height:1.55; resize:none; }
+.astra-composer .composer-input { display:block; width:100%; min-width:0; min-height:88px; height:88px; max-height:200px; padding:12px 12px 43px!important; background:transparent!important; color:#eef0f8; border:0!important; box-shadow:none!important; border-radius:13px; font-size:14px; line-height:1.6; resize:none; }
 .astra-composer .composer-input::placeholder { color:#778298; opacity:1; }
 .composer-input-actions { position:absolute; bottom:6px; left:7px; right:7px; display:flex; align-items:center; justify-content:space-between; pointer-events:none; }
 .composer-input-actions>*,.composer-actions { pointer-events:auto; }
@@ -50,6 +50,7 @@
 .composer-keyboard-hint { display:flex; justify-content:space-between; gap:8px; font-size:9px; color:#606d84; line-height:1.45; }
 .composer-notice { padding:5px 8px; font-size:11px; line-height:1.5; color:#c9bded; background:#8572ac12; border-radius:6px; max-height:42px; overflow:auto; }
 .composer-notice.is-error { color:#efb3be; background:#8d384018; }
+.composer-notice>button{margin-left:8px;background:transparent;border:0;text-decoration:underline;color:#d0bfed;cursor:pointer;font:inherit}
 @media (max-width:560px) {
   .composer-body { padding:9px 10px; }
   .composer-references { margin-left:0; }

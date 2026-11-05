@@ -20,6 +20,7 @@ function load(file, dependencies = {}, globals = {}) {
   return exports;
 }
 const emoji = load('../src/renderer/src/utils/emoji-text.ts');
+const format = load('../src/renderer/src/utils/chat-format.ts');
 const rows = text => JSON.parse(JSON.stringify(emoji.splitDisplayText(text)));
 
 test('common emoji are displayed separately without removing or replacing original text', () => {
@@ -43,7 +44,7 @@ test('missing Segmenter falls back to intact text rather than splitting joined e
 });
 test('rendering preserves emoji as text and escapes HTML without accepting unsafe markup', () => {
   const {default: ChatText} = load('../src/renderer/src/components/sidebar/chat-text.tsx', {
-    '@/utils/emoji-text': emoji, './chat-text.css': {},
+    '@/utils/emoji-text': emoji, '@/utils/chat-format': format, '../conversation/copy-button': {default:()=>null}, './chat-text.css': {},
   });
   const html = renderToStaticMarkup(React.createElement(ChatText, {text:'你好😊 <img src=x onerror=alert(1)> & [joy]'}));
   assert.match(html, /class="astra-emoji">😊<\/span>/);

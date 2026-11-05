@@ -1,16 +1,14 @@
 /* eslint-disable no-shadow */
 // import { StrictMode } from 'react';
-import { Box, Flex, ChakraProvider, defaultSystem } from "@chakra-ui/react";
-import { useState, useEffect, useRef } from "react";
-import { FiStar, FiPlus, FiSettings, FiMaximize2, FiX, FiMessageCircle, FiMic, FiSquare, FiMoreHorizontal } from "react-icons/fi";
+import { Box, ChakraProvider, defaultSystem } from "@chakra-ui/react";
+import { useState, useEffect, useRef, type CSSProperties } from "react";
+import { FiStar, FiPlus, FiSettings, FiMaximize2, FiX, FiMessageCircle, FiMic, FiSquare, FiMoreHorizontal, FiSidebar, FiSearch, FiBookOpen, FiCheckSquare, FiShield, FiHelpCircle, FiCommand, FiMinimize2, FiSmile, FiUser } from "react-icons/fi";
 // import Canvas from './components/canvas/canvas'; // Likely unused now
-import Sidebar from "./components/sidebar/sidebar";
 import Footer from "./components/footer/footer";
 import { AiStateProvider, useAiState } from "./context/ai-state-context";
 import { Live2DConfigProvider } from "./context/live2d-config-context";
 import { SubtitleProvider } from "./context/subtitle-context";
 import { BgUrlProvider } from "./context/bgurl-context";
-import { layoutStyles } from "./layout";
 import WebSocketHandler from "./services/websocket-handler";
 import { CameraProvider } from "./context/camera-context";
 import { ChatHistoryProvider } from "./context/chat-history-context";
@@ -22,7 +20,6 @@ import TitleBar from "./components/electron/title-bar";
 import ChatHistoryPanel from "./components/sidebar/chat-history-panel";
 import { useMicToggle } from "./hooks/utils/use-mic-toggle";
 import { useInterrupt } from "./hooks/utils/use-interrupt";
-import { useWebSocket } from "./context/websocket-context";
 import { useCompanionStatus } from "./hooks/utils/use-session-memory";
 import "./product.css";
 import "./pet.css";
@@ -32,92 +29,137 @@ import { GroupProvider } from "./context/group-context";
 import { BrowserProvider } from "./context/browser-context";
 // eslint-disable-next-line import/no-extraneous-dependencies, import/newline-after-import
 import "@chatscope/chat-ui-kit-styles/dist/default/styles.min.css";
-import Background from "./components/canvas/background";
-import WebSocketStatus from "./components/canvas/ws-status";
 import Subtitle from "./components/canvas/subtitle";
 import AstraPanel from "./components/astra/astra-panel";
 import { ModeProvider, useMode } from "./context/mode-context";
 import CharacterActions from './components/pet/character-actions';
+import ConversationSidebar from './components/conversation/conversation-sidebar';
+import { startNewConversation } from './utils/conversation-actions';
+import { useChatHistory } from './context/chat-history-context';
+import { useGenerationSession } from './hooks/utils/use-generation-session';
+import { phaseLabels } from './utils/generation-session';
+import { characterMotionPreferences } from './utils/character-motion';
+import ConnectionStatus from './components/product/connection-status';
+import GettingStarted from './components/product/getting-started';
+import CommandCenter, { type AppCommand } from './components/product/command-center';
+import './workspace.css';
 
 function AppContent(): JSX.Element {
-  const [showSidebar, setShowSidebar] = useState(true);
-  const [isFooterCollapsed, setIsFooterCollapsed] = useState(false);
+  const [sidebarExpanded, setSidebarExpanded] = useState(true);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [characterVisible, setCharacterVisible] = useState(true);
+  const [commandsOpen, setCommandsOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [narrow, setNarrow] = useState(window.innerWidth <= 740);
   const { mode, setMode, chatOpen, setChatOpen, pinned } = useMode();
   const { handleMicToggle, micOn } = useMicToggle();
   const { interrupt } = useInterrupt();
-  const {sendMessage}=useWebSocket();const companion=useCompanionStatus();
+  const companion = useCompanionStatus();
   const { isThinkingSpeaking } = useAiState();
-  const isElectron = Boolean(window.astra);
-  const isPet = mode === "pet";
-  const live2dContainerRef = useRef<HTMLDivElement>(null);
+  const { historyList, currentHistoryUid, messages } = useChatHistory();
+  const generation = useGenerationSession();
+  const isElectron = Boolean(window.astra), isPet = mode === 'pet';
+  const historyRef = useRef<HTMLElement>(null), historyTrigger = useRef<HTMLButtonElement>(null);
+  const helpDialog = useRef<HTMLDialogElement>(null);
+  const current = historyList.find(item => item.uid === currentHistoryUid);
+  const rawTitle = (messages.find(message=>message.role==='human'&&message.content)?.content || current?.latest_message?.content)?.replace(/\s+/g, ' ').trim() || '新对话';
+  const title = [...rawTitle].slice(0, 24).join('') + ([...rawTitle].length > 24 ? '…' : '');
+  const focusComposer = () => requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('.composer-input')?.focus());
+  const openAssistant = (tab?: string) => { setHistoryOpen(false);setCommandsOpen(false);if(!isElectron){setHelpOpen(true);return;}setHelpOpen(false); if (isPet) setChatOpen(true); window.dispatchEvent(new CustomEvent('astra-open-assistant', {detail:tab?{tab}:undefined})); };
+  const newChat = () => { if (startNewConversation(interrupt)) { setHistoryOpen(false); if(isPet)setChatOpen(true); focusComposer(); } };
+  const openHistory = () => { if(isPet)setChatOpen(true); setSidebarExpanded(true); setHistoryOpen(true); requestAnimationFrame(() => window.dispatchEvent(new Event('astra-focus-history-search'))); };
+  const openCommands = () => { if(isPet)setChatOpen(true);setHistoryOpen(false);setCommandsOpen(true); };
+  const openHelp = () => {if(isPet)setChatOpen(true);setHelpOpen(true);};
   useEffect(() => { void window.astra?.reportRendererReady(); }, []);
+  useEffect(() => {document.body.dataset.mode=mode;document.body.dataset.petChat=chatOpen?'open':'closed';setHistoryOpen(false);},[mode,chatOpen]);
+  useEffect(() => { if(helpOpen && !helpDialog.current?.open)helpDialog.current?.showModal();else if(!helpOpen)helpDialog.current?.close(); },[helpOpen]);
   useEffect(() => {
-    document.body.dataset.mode = mode;
-    document.body.dataset.petChat = chatOpen ? 'open' : 'closed';
-  }, [mode, chatOpen]);
+    const update=()=>{document.documentElement.style.setProperty('--vh',`${window.innerHeight*.01}px`);setNarrow(window.innerWidth<=740);};update();window.addEventListener('resize',update);return()=>window.removeEventListener('resize',update);
+  },[]);
+  useEffect(()=>{const openSettings=()=>{setHelpOpen(!isElectron);setCommandsOpen(false);setHistoryOpen(false);};window.addEventListener('astra-open-assistant',openSettings);return()=>window.removeEventListener('astra-open-assistant',openSettings);},[isElectron]);
+  useEffect(()=>{const start=()=>newChat();window.addEventListener('astra-new-conversation',start);return()=>window.removeEventListener('astra-new-conversation',start);});
+  useEffect(()=>{const help=()=>openHelp();window.addEventListener('astra-open-help',help);return()=>window.removeEventListener('astra-open-help',help);});
+  useEffect(()=>{if(companion.pendingCount>0){setHelpOpen(false);setCommandsOpen(false);setHistoryOpen(false);}},[companion.pendingCount]);
   useEffect(() => {
-    const update = () => document.documentElement.style.setProperty('--vh', `${window.innerHeight * .01}px`);
-    update();window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
-  }, []);
-  const openAssistant = () => {
-    setChatOpen(true);
-    window.dispatchEvent(new CustomEvent('astra-open-assistant'));
-  };
-  return <>
-    {/* This instance remains mounted across chat/mode changes: it owns audio/lip sync. */}
-    <Box ref={live2dContainerRef} id="astra-character-stage" position="absolute" overflow="hidden"
-      top={isPet ? 'auto' : isElectron ? '30px' : '0'} bottom={0} right={0}
-      left={isPet ? 'auto' : {base:'0',md:showSidebar ? '440px' : '24px'}}
-      width={isPet ? 'min(320px, 100vw)' : {base:'100%',md:`calc(100% - ${showSidebar ? '440px' : '24px'})`}}
-      height={isPet ? 'min(460px, 100vh)' : `calc(100% - ${isElectron ? '30px' : '0px'})`} zIndex={5}>
-      <Live2D />
+    const shortcuts=(event:KeyboardEvent)=>{
+      if(event.isComposing)return;
+      if(event.key==='Escape'&&historyOpen){event.preventDefault();setHistoryOpen(false);historyTrigger.current?.focus();return;}
+      if(document.querySelector('dialog[open],.astra-panel[aria-modal="true"]:not([hidden])'))return;
+      if((event.ctrlKey||event.metaKey)&&!event.altKey){
+        if(event.key.toLowerCase()==='k'){event.preventDefault();openCommands();}
+        else if(event.key.toLowerCase()==='n'){event.preventDefault();newChat();}
+        else if(event.key===','){event.preventDefault();openAssistant('总览');}
+      }else if(event.key==='F1'){event.preventDefault();openHelp();}
+    };window.addEventListener('keydown',shortcuts);return()=>window.removeEventListener('keydown',shortcuts);
+  });
+  useEffect(()=>{
+    if(!historyOpen)return;
+    requestAnimationFrame(()=>historyRef.current?.querySelector<HTMLInputElement>('input')?.focus());
+    const trap=(event:KeyboardEvent)=>{if(event.key!=='Tab'||!isPet&&window.innerWidth>740)return;const nodes=Array.from(historyRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled),input')||[]).filter(node=>node.getClientRects().length);if(!nodes.length)return;const first=nodes[0],last=nodes[nodes.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}};
+    window.addEventListener('keydown',trap);return()=>window.removeEventListener('keydown',trap);
+  },[historyOpen,isPet]);
+  const commands:AppCommand[]=[
+    {id:'new',label:'开始新对话',detail:'已保存的记忆由当前设置控制',shortcut:'Ctrl N',run:newChat},
+    {id:'search',label:'搜索对话',detail:'查找当前服务运行期间的会话摘要',run:openHistory},
+    {id:'memory',label:'记忆与偏好',detail:'查看、采纳或更正记忆',run:()=>openAssistant('记忆')},
+    {id:'tasks',label:'待办与提醒',detail:'安排计划与本机提醒',run:()=>openAssistant('待办')},
+    {id:'permissions',label:'权限与访问',detail:'查看授权、管理员会话和逐次确认',run:()=>openAssistant('权限')},
+    {id:'character',label:'角色与语音',detail:'调整陪伴方式、外观与语音',run:()=>openAssistant('角色')},
+    {id:'settings',label:'设置',detail:'管理应用偏好',shortcut:'Ctrl ,',run:()=>openAssistant('总览')},
+    {id:'mode',label:isPet?'打开完整窗口':'回到桌面陪伴',detail:'保留当前对话与语音状态',run:()=>setMode(isPet?'window':'pet')},
+    {id:'help',label:'使用帮助',detail:'聊天、记忆、权限和快捷键',shortcut:'F1',run:openHelp},
+  ];
+  const sidebarHidden=isPet?!historyOpen:false;
+  const layoutStyle={'--workspace-sidebar-width':sidebarExpanded?'230px':'72px','--workspace-character-width':characterVisible?'260px':'0px'} as CSSProperties;
+  return <div className={`companion-layout ${!characterVisible?'character-hidden':''}`} style={layoutStyle}>
+    {!isPet&&<><div className="workspace-backdrop"/>{isElectron&&<TitleBar/>}</>}
+    <Box id="astra-character-stage" position="fixed" overflow="hidden" bottom={isPet?0:64} right={0}
+      width={isPet?'min(320px, 100vw)':'260px'} height={isPet?'min(460px, 100vh)':'min(520px, calc(100vh - 235px))'} zIndex={5}>
+      <Live2D/>
     </Box>
-    {!isPet && <>
-      {isElectron && <TitleBar />}
-      <Flex {...layoutStyles.appContainer}>
-        <Box {...layoutStyles.sidebar} {...(!showSidebar && {width:'24px'})}>
-          <Sidebar isCollapsed={!showSidebar} onToggle={() => setShowSidebar(!showSidebar)} />
-        </Box>
-        <Box {...layoutStyles.mainContent}>
-          <Background />
-          <Box position="absolute" top="20px" left="20px" zIndex={10}><WebSocketStatus /></Box>
-        </Box>
-      </Flex>
-    </>}
-    {isPet && <section className="pet-chat" aria-label="Astra 聊天面板" hidden={!chatOpen}>
+    {historyOpen&&(isPet||narrow)&&<button className="workspace-history-scrim" aria-label="关闭对话列表" onClick={()=>{setHistoryOpen(false);if(!isPet)setSidebarExpanded(false);}}/>}
+    <aside ref={historyRef} hidden={sidebarHidden} className={`workspace-sidebar ${!sidebarExpanded&&!isPet?'compact':''}`} aria-label="对话导航" role={isPet&&historyOpen?'dialog':undefined} aria-modal={isPet&&historyOpen?true:undefined}>
+      <div className="workspace-brand"><div className="workspace-brand-mark"><FiStar aria-hidden="true"/></div><div className="workspace-brand-copy"><strong>Astra</strong><small>你的本地桌面伴侣</small></div></div>
+      <button className="history-drawer-close" aria-label="关闭对话列表" onClick={()=>{setHistoryOpen(false);if(!isPet)setSidebarExpanded(false);historyTrigger.current?.focus();}}><FiX/></button>
+      <div className="workspace-history-content" hidden={!sidebarExpanded&&!isPet}><ConversationSidebar onNavigate={()=>{setHistoryOpen(false);if(!isPet&&narrow)setSidebarExpanded(false);focusComposer();}}/></div>
+      {!sidebarExpanded&&!isPet&&<button className="sidebar-expand-control" aria-label="展开对话列表" title="展开对话列表" onClick={()=>setSidebarExpanded(true)}><FiSearch/></button>}
+      <nav className="workspace-navigation" aria-label="应用功能">
+        <button disabled={!isElectron} aria-label="记忆与偏好" title={isElectron?'记忆与偏好':'请在桌面版管理记忆'} onClick={()=>openAssistant('记忆')}><FiBookOpen/><span>记忆与偏好</span></button>
+        <button disabled={!isElectron} aria-label="待办与提醒" title={isElectron?'待办与提醒':'请在桌面版管理待办'} onClick={()=>openAssistant('待办')}><FiCheckSquare/><span>待办与提醒</span></button>
+        <button disabled={!isElectron} aria-label="权限与访问" title={isElectron?'权限与访问':'请在桌面版管理权限'} onClick={()=>openAssistant('权限')}><FiShield/><span>权限与访问</span>{companion.pendingCount>0&&<span className="workspace-count">{companion.pendingCount}</span>}</button>
+        <button aria-label="打开设置" title="设置 · Ctrl ," onClick={()=>openAssistant('总览')}><FiSettings/><span>设置</span></button>
+        <button className="workspace-help-trigger" aria-label="使用帮助" title="使用帮助 · F1" onClick={openHelp}><FiHelpCircle/><span>使用帮助</span></button>
+      </nav>
+    </aside>
+    <section className={`chat-surface ${isPet?'pet-chat':'workspace-chat'}`} aria-label="Astra 聊天面板" hidden={isPet&&!chatOpen}>
       <header className="pet-chat-header">
-        <div className="pet-brand"><div className="pet-brand-mark" aria-hidden="true"><FiStar /></div><div><strong>Astra<span className="pet-brand-caption">COMPANION</span></strong><span>在这里，陪你把事情做好</span></div></div>
+        <div className="pet-brand"><button ref={historyTrigger} className="chat-history-toggle" aria-label="对话列表" title="对话列表" onClick={()=>{if(isPet)historyOpen?setHistoryOpen(false):openHistory();else if(window.innerWidth<=740){setSidebarExpanded(!historyOpen);setHistoryOpen(!historyOpen);}else setSidebarExpanded(!sidebarExpanded);}}><FiSidebar/></button><div className="pet-brand-copy"><strong>{isPet?'Astra':title}</strong><span className="chat-header-subtitle">{isPet?'在这里，陪你把事情做好':'本机对话 · 由你掌控'}</span></div></div>
         <div className="pet-header-actions">
-          <button className="pet-new-chat" title="开始新的聊天，已保存记忆不变" aria-label="开始新聊天" onClick={()=>{interrupt(true,false);sendMessage({type:"create-new-history"});}}><FiPlus /><span>新聊天</span></button>
-          <button onClick={openAssistant} title="设置、记忆与权限" aria-label="打开设置"><FiSettings /></button>
-          <button onClick={() => setMode('window')} title="打开完整窗口" aria-label="打开完整窗口"><FiMaximize2 /></button>
-          <button onClick={() => setChatOpen(false)} title="收起聊天面板" aria-label="收起聊天面板"><FiX /></button>
+          <button className="chat-quick-action" title="快捷操作 · Ctrl K" aria-label="快捷操作" onClick={openCommands}><FiCommand/></button>
+          <button className="pet-new-chat" title="开始新对话 · Ctrl N" aria-label="开始新聊天" onClick={newChat}><FiPlus/><span>新对话</span></button>
+          <button title="设置" aria-label="打开设置" onClick={()=>openAssistant('总览')}><FiSettings/></button>
+          {!isPet&&<button title={characterVisible?'收起角色':'显示角色'} aria-label={characterVisible?'收起角色':'显示角色'} aria-pressed={characterVisible} onClick={()=>setCharacterVisible(!characterVisible)}><FiUser/></button>}
+          {isElectron&&<button onClick={()=>setMode(isPet?'window':'pet')} title={isPet?'打开完整窗口':'回到桌面陪伴'} aria-label={isPet?'打开完整窗口':'回到桌面陪伴'}>{isPet?<FiMaximize2/>:<FiMinimize2/>}</button>}
+          {isPet&&<button onClick={()=>setChatOpen(false)} title="收起聊天面板" aria-label="收起聊天面板"><FiX/></button>}
         </div>
       </header>
-      <div className="pet-chat-connection"><WebSocketStatus /><small>{companion.pendingCount>0?`${companion.pendingCount} 项操作待审核`:"本地运行 · 数据由你掌控"}</small></div>
-      <div className="pet-chat-history"><ChatHistoryPanel /></div>
-      <div className="pet-chat-footer-space" />
-    </section>}
-    {/* Only one Footer/input/microphone controller, retained when the panel is hidden. */}
-    <div className={isPet ? 'astra-footer pet-footer' : 'astra-footer window-footer'}
-      style={{display:isPet && !chatOpen ? 'none' : undefined,
-        ...(!isPet ? {left:showSidebar ? '440px' : '24px',height:isFooterCollapsed ? 24 : 'min(calc(var(--astra-composer-height,198px) + 22px),65vh)'} : {})}}>
-      <Footer isCollapsed={isPet ? false : isFooterCollapsed} onToggle={() => setIsFooterCollapsed(!isFooterCollapsed)} />
-    </div>
-    <div className={isPet ? 'pet-subtitle' : 'window-subtitle'}
-      style={!isPet ? {left:showSidebar ? '440px' : '24px',bottom:isFooterCollapsed ? 44 : 'calc(min(calc(var(--astra-composer-height,198px) + 22px),65vh) + 15px)'} : {}}>
-      {(!isPet || isThinkingSpeaking) && <Subtitle />}
-    </div>
-    {isPet && <div className="pet-controls" aria-label="桌宠控制">
-      <button className={chatOpen ? 'selected' : ''} title={chatOpen ? '收起聊天' : '打开聊天'} aria-label={chatOpen ? '收起聊天' : '打开聊天'} onClick={() => setChatOpen(!chatOpen)}><FiMessageCircle />{(companion.pendingCount>0||companion.memoryPendingCount>0)&&<i className="pet-notification-dot" />}</button>
-      <CharacterActions chatOpen={chatOpen} />
-      <button className={micOn ? 'recording' : ''} title={micOn ? '结束录音并发送' : '语音输入'} aria-label={micOn ? '结束录音并发送' : '语音输入'} onClick={() => void handleMicToggle()}><FiMic /></button>
-      <button title="停止生成、语音和本机命令" aria-label="停止生成、语音和本机命令" onClick={() => interrupt(true,true)}><FiSquare /></button>
-      <button title={pinned ? '桌宠菜单 · 已置顶' : '桌宠菜单'} aria-label="桌宠菜单" onClick={() => void window.astra?.petMenu()}><FiMoreHorizontal /></button>
+      <div className="pet-chat-connection"><ConnectionStatus compact/><small>{companion.pendingCount>0?`${companion.pendingCount} 项操作等待你确认`:'聊天与语音在本机运行'}</small></div>
+      <div className="chat-history-region"><div className="pet-chat-history"><ChatHistoryPanel/></div><div className="chat-footer-space"/></div>
+    </section>
+    <div className={isPet?'astra-footer pet-footer':'astra-footer workspace-footer'} style={{display:isPet&&!chatOpen?'none':undefined}}><Footer/></div>
+    <div className={isPet?'pet-subtitle':'window-subtitle'} style={!isPet?{display:'none'}:{}}>{isPet&&isThinkingSpeaking&&<Subtitle/>}</div>
+    {!isPet&&<aside className="workspace-character" aria-label="桌面陪伴"><div className="character-welcome"><span>ASTRA COMPANION</span><h2>我在这里</h2><p>一起学习、写代码，<br/>也可以只是聊聊天。</p><small>{generation.active&&!['completed','cancelled','error','timeout','incomplete','budget_exceeded'].includes(generation.active.state)?phaseLabels[generation.active.state]:'安静陪伴中'}</small></div><div className="workspace-character-actions"><button onClick={()=>characterMotionPreferences.preview('greet')}><FiSmile/>打个招呼</button>{isElectron&&<button onClick={()=>setMode('pet')}><FiMinimize2/>回到桌面</button>}</div></aside>}
+    {isPet&&<div className="pet-controls" aria-label="桌宠控制">
+      <button className={chatOpen?'selected':''} title={chatOpen?'收起聊天':'打开聊天'} aria-label={chatOpen?'收起聊天':'打开聊天'} onClick={()=>setChatOpen(!chatOpen)}><FiMessageCircle/>{(companion.pendingCount>0||companion.memoryPendingCount>0)&&<i className="pet-notification-dot"/>}</button>
+      <CharacterActions chatOpen={chatOpen}/>
+      <button className={micOn?'recording':''} title={micOn?'结束录音并发送':'语音输入'} aria-label={micOn?'结束录音并发送':'语音输入'} onClick={()=>void handleMicToggle()}><FiMic/></button>
+      <button title="停止生成、语音和本机命令" aria-label="停止生成、语音和本机命令" onClick={()=>interrupt(true,true)}><FiSquare/></button>
+      <button title={pinned?'桌宠菜单 · 已置顶':'桌宠菜单'} aria-label="桌宠菜单" onClick={()=>void window.astra?.petMenu()}><FiMoreHorizontal/></button>
     </div>}
-    <AstraPanel />
-  </>;
+    <AstraPanel/>
+    <CommandCenter open={commandsOpen} onClose={()=>setCommandsOpen(false)} commands={commands}/>
+    <dialog ref={helpDialog} className="app-help-dialog" aria-label="使用帮助" onCancel={event=>{event.preventDefault();setHelpOpen(false);}}><header><strong>开始使用 Astra</strong><button aria-label="关闭帮助" onClick={()=>setHelpOpen(false)}><FiX/></button></header><GettingStarted/><div className="app-shortcuts"><span>快捷操作</span><kbd>Ctrl K</kbd><span>新对话</span><kbd>Ctrl N</kbd><span>设置</span><kbd>Ctrl ,</kbd><span>使用帮助</span><kbd>F1</kbd><span>发送 / 换行</span><kbd>Enter / Shift Enter</kbd></div></dialog>
+  </div>;
 }
 
 function App(): JSX.Element {
