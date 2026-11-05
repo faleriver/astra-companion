@@ -73,21 +73,21 @@ const foldedLayers: DragonPoseLayer[] = [
   attach('fold-right-arm', foldedBody, [790, 177], [309, 174], 1, {
     keyframes: [
       { time: 0 }, { time: .26 }, { time: .68, rotation: .48 },
-      { time: .72, rotation: .48, alpha: 0 }, { time: 2.86, rotation: .48, alpha: 0 },
-      { time: 2.90, rotation: .48 }, { time: 3.42 }, { time: 3.80 },
+      { time: .72, rotation: .48, alpha: 0, step: true }, { time: 2.86, rotation: .48, alpha: 0 },
+      { time: 2.90, rotation: .48, step: true }, { time: 3.42 }, { time: 3.80 },
     ],
   }),
   attach('fold-left-arm', foldedBody, [215, 950], [209, 183], 1, {
     keyframes: [
       { time: 0 }, { time: .26 }, { time: .68, rotation: -.22 },
-      { time: .72, rotation: -.22, alpha: 0 }, { time: 2.86, rotation: -.22, alpha: 0 },
-      { time: 2.90, rotation: -.22 }, { time: 3.42 }, { time: 3.80 },
+      { time: .72, rotation: -.22, alpha: 0, step: true }, { time: 2.86, rotation: -.22, alpha: 0 },
+      { time: 2.90, rotation: -.22, step: true }, { time: 3.42 }, { time: 3.80 },
     ],
   }),
   attach('fold-crossed-arms', foldedBody, [763, 930], [260.5, 174], 97 / 110, {
     keyframes: [
-      { time: 0, alpha: 0 }, { time: .68, alpha: 0 }, { time: .72 },
-      { time: 2.86 }, { time: 2.90, alpha: 0 }, { time: 3.80, alpha: 0 },
+      { time: 0, alpha: 0 }, { time: .68, alpha: 0 }, { time: .72, step: true },
+      { time: 2.86 }, { time: 2.90, alpha: 0, step: true }, { time: 3.80, alpha: 0 },
     ],
   }),
 ];
@@ -108,8 +108,8 @@ const walkingLayers: DragonPoseLayer[] = [
   attach('walk-right-wing-tip', walkingBody, [820, 1055], [282, 223], .42, { swing: -.025, phase: .65 }),
   attach('walk-far-arm', walkingBody, [232, 566], [232, 125], .50, { swing: .10, phase: Math.PI }),
   aligned('walk-body', walkingBody),
-  attach('walk-bent-leg', walkingBody, [775, 547], [234, 270], .52, { swing: .16, phase: Math.PI, clip: strideSlit }),
-  attach('walk-straight-leg', walkingBody, [249, 1060], [239, 263], .52, { swing: .16, phase: 0, clip: strideSlit }),
+  attach('walk-bent-leg', walkingBody, [775, 547], [234, 270], .52, { swing: .13, phase: Math.PI, clip: strideSlit, gait: 'far' }),
+  attach('walk-straight-leg', walkingBody, [249, 1060], [239, 263], .52, { swing: .13, phase: 0, clip: strideSlit, gait: 'near' }),
   attach('walk-near-arm', walkingBody, [775, 51], [261, 120], .55, { swing: .11, phase: 0 }),
 ];
 
@@ -132,7 +132,7 @@ export const whiteDragonChoreographyManifest: DragonChoreographyManifest = {
     // The first back-atlas view is still a three-quarter front view. Ordering
     // by the painted pose avoids reversing direction at the atlas boundary.
     frames: ['turn-front-0', 'turn-front-1', 'turn-front-2', 'turn-back-0', 'turn-front-3', 'turn-back-1', 'turn-back-2', 'turn-back-3'],
-    seconds: 4.6,
+    seconds: 3.6,
   },
   walk: { frames: [], layers: walkingLayers, stepsPerSecond: 1.15, travelPx: 24, seconds: 5.4 },
   armsfold: { layers: foldedLayers, seconds: 3.8 },

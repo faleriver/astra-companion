@@ -8,7 +8,7 @@ const exports = {};
 vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../src/renderer/src/utils/white-dragon-choreography.ts', import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText, { exports });
-const { sampleDragonChoreography, hitDragonChoreography, createDragonChoreography } = exports;
+const { sampleDragonChoreography, hitDragonChoreography, createDragonChoreography, dragonWalkGait } = exports;
 
 const viewport = { viewWidth: 360, viewHeight: 520, layout: { left: 30, top: 18, width: 300, height: 450 } };
 const sprite = (opaque = true) => ({ source: {}, width: 20, height: 40, alpha: new Uint8Array(800).fill(opaque ? 255 : 0), bounds: [0, 0, 20, 40], feet: [10, 40], bodyHeight: 40 });
@@ -53,10 +53,10 @@ test('layered walk alternates real leg transforms and does not draw whole-body f
     { frame: 'walk0', at: [-.1, -.5], size: [.2, .5], pivot: [.5, 0], swing: .22, phase: 0 },
     { frame: 'walk1', at: [-.1, -.5], size: [.2, .5], pivot: [.5, 0], swing: .22, phase: Math.PI },
   ] };
-  const step = sampleDragonChoreography(art, 'walk', .25, viewport);
+  const step = sampleDragonChoreography(art, 'walk', 1.25, viewport);
   assert.equal(step.placements.length, 2);
   assert.ok(step.placements[0].rotation > .20 && step.placements[1].rotation < -.20);
-  const other = sampleDragonChoreography(art, 'walk', .75, viewport);
+  const other = sampleDragonChoreography(art, 'walk', 1.75, viewport);
   assert.ok(other.placements[0].rotation < -.20 && other.placements[1].rotation > .20);
 });
 
@@ -125,7 +125,7 @@ test('crossed-arm layer can enter after lifting hands and becomes unclickable wh
 
 function fakeCanvas() {
   const calls = [];
-  const context = Object.fromEntries(['setTransform', 'clearRect', 'save', 'translate', 'rotate', 'drawImage', 'restore', 'beginPath', 'moveTo', 'lineTo', 'closePath', 'clip'].map(name => [name, (...args) => calls.push([name, ...args])]));
+  const context = Object.fromEntries(['setTransform', 'clearRect', 'save', 'translate', 'rotate', 'scale', 'drawImage', 'restore', 'beginPath', 'moveTo', 'lineTo', 'closePath', 'clip'].map(name => [name, (...args) => calls.push([name, ...args])]));
   return { width: 720, height: 1040, getContext: () => context, calls };
 }
 
@@ -159,4 +159,75 @@ test('expired or invalid frames restore the primary character instead of freezin
   assert.equal(player.play('turn', 10), true);
   assert.equal(player.draw({ ...viewport, viewWidth: 0, now: 10.5 }), false);
   assert.equal(player.active, false);
+});
+
+
+test('every turn frame has one complete silhouette and opaque portrait handoff', () => {
+  const art = assets();
+  for (let age = .001; age < 2.5; age += 1 / 120) {
+    const state = sampleDragonChoreography(art, 'turn', age, viewport);
+    assert.equal(state.placements.length, 1);
+    assert.equal(state.alpha, 1);
+    assert.equal(state.placements[0].alpha, 1);
+  }
+});
+
+test('external walk lasts for the whole desktop journey and remains rooted inside the moving window', () => {
+  const art = assets();
+  for (let age = .01; age < 24; age += .13) {
+    const state = sampleDragonChoreography(art, 'walk', age, { ...viewport,
+      walk: { elapsed: age, duration: 24, direction: 'left' } });
+    assert.equal(state.done, false);
+    for (const p of state.placements) assert.ok(Math.abs(p.x + p.pivot[0] * p.width - 180) < 1e-9);
+  }
+  assert.equal(sampleDragonChoreography(art, 'walk', 24, { ...viewport,
+    walk: { elapsed: 24, duration: 24, direction: 'left' } }).done, true);
+});
+
+test('rightward walk mirrors the rendered silhouette, clips and alpha hit targets', () => {
+  const art = assets();
+  const mask = sprite(false); mask.alpha[8 * 20 + 2] = 255;
+  art.sprites.set('walk0', mask);
+  art.manifest.walk = { frames: ['walk0'], seconds: 4 };
+  const left = sampleDragonChoreography(art, 'walk', 2, { ...viewport,
+    walk: { elapsed: 2, duration: 20, direction: 'left' } });
+  const right = sampleDragonChoreography(art, 'walk', 2, { ...viewport,
+    walk: { elapsed: 2, duration: 20, direction: 'right' } });
+  let hits = 0;
+  for (let y = 0; y < 520; y += 2) for (let x = .5; x < 360; x += 2) {
+    const hit = hitDragonChoreography(art, left.placements, x, y);
+    assert.equal(hitDragonChoreography(art, right.placements, 360 - x, y), hit);
+    if (hit) hits++;
+  }
+  assert.ok(hits > 0);
+  const canvas = fakeCanvas(); const player = createDragonChoreography(canvas, art);
+  player.play('walk', 0); player.draw({ ...viewport, now: 2, walk: { elapsed: 2, duration: 20, direction: 'right' } });
+  assert.ok(canvas.calls.some(([name, x]) => name === 'scale' && x === -1));
+});
+
+test('graceful gait has a planted support foot, smooth lift and no double airborne phase', () => {
+  for (let t = 0; t < 1; t += .001) {
+    const near = dragonWalkGait(t * Math.PI * 2);
+    const far = dragonWalkGait((t + .5) * Math.PI * 2);
+    assert.ok(near.lift < 1e-8 || far.lift < 1e-8);
+    assert.ok(near.stride >= -1 && near.stride <= 1 && near.lift >= 0 && near.lift <= 1);
+  }
+  for (const boundary of [0, .62, 1]) {
+    const before = dragonWalkGait((boundary - 1e-5) * Math.PI * 2);
+    const after = dragonWalkGait((boundary + 1e-5) * Math.PI * 2);
+    assert.ok(Math.abs(before.stride - after.stride) < 1e-6);
+    assert.ok(Math.abs(before.lift - after.lift) < 1e-6);
+  }
+});
+
+test('external journey fades limb amplitude into its stationary endpoints', () => {
+  const art = assets();
+  art.manifest.walk = { frames: [], seconds: 4, layers: [
+    { frame: 'walk0', at: [-.1, -.5], size: [.2, .5], pivot: [.5, 0], swing: .2, phase: .3 },
+  ] };
+  for (const elapsed of [.0001, 19.9999]) {
+    const state = sampleDragonChoreography(art, 'walk', elapsed, { ...viewport,
+      walk: { elapsed, duration: 20, direction: 'left' } });
+    assert.ok(Math.abs(state.placements[0].rotation) < 1e-6);
+  }
 });

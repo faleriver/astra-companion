@@ -27,6 +27,8 @@ export interface DragonPoseLayer {
   keyframes?: readonly DragonLayerKeyframe[];
   /** Body-fixed occlusion polygon, in body-height units relative to the shared feet. */
   clip?: readonly Point[];
+  /** Phase-locked planted step, rather than a swinging rigid leg. */
+  gait?: 'near' | 'far';
 }
 
 export interface DragonLayerKeyframe {
@@ -36,6 +38,8 @@ export interface DragonLayerKeyframe {
   rotation?: number;
   alpha?: number;
   scale?: number;
+  /** Discrete artwork handoff: never expose two incompatible sets of hands. */
+  step?: boolean;
 }
 
 interface SpriteSequence {
@@ -71,6 +75,8 @@ export interface DragonChoreographyDraw {
   viewWidth: number;
   viewHeight: number;
   layout: DragonLayout;
+  /** Native window owns travel; the rendered feet stay local to that window. */
+  walk?: { elapsed: number; duration: number; direction: 'left' | 'right' };
 }
 
 export interface DragonSpritePlacement {
@@ -82,6 +88,7 @@ export interface DragonSpritePlacement {
   pivot: Point;
   rotation: number;
   alpha: number;
+  flipX?: boolean;
   clip?: readonly Point[];
 }
 
@@ -104,7 +111,7 @@ function sampleLayer(layer: DragonPoseLayer, age: number): { offset: Point; rota
   const after = frames.findIndex(frame => frame.time > age);
   const from = frames[after <= 0 ? (after < 0 ? frames.length - 1 : 0) : after - 1];
   const to = frames[after < 0 ? frames.length - 1 : after];
-  const progress = smooth(to.time > from.time ? (age - from.time) / (to.time - from.time) : 0);
+  const progress = to.step ? 0 : smooth(to.time > from.time ? (age - from.time) / (to.time - from.time) : 0);
   const mix = (a: number, b: number) => a + (b - a) * progress;
   return {
     offset: [mix(from.offset?.[0] ?? 0, to.offset?.[0] ?? 0), mix(from.offset?.[1] ?? 0, to.offset?.[1] ?? 0)],
@@ -180,16 +187,22 @@ function placeSprite(assets: DragonChoreographyAssets, frame: string, layout: Dr
     pivot: [sprite.feet[0] / sprite.width, sprite.feet[1] / sprite.height], rotation, alpha };
 }
 
-/** A short transition is only used between adjacent authored views, never as the whole motion. */
-function sequenceFrames(frames: readonly string[], position: number, secondsPerFrame: number): { frame: string; alpha: number }[] {
+/** Independent views are discrete drawings, not compatible morph targets.
+ * Crossfading them creates double eyes, hands and wings. Keep a single clean
+ * silhouette while the continuous weight shift carries the turn. */
+function sequenceFrames(frames: readonly string[], position: number): { frame: string; alpha: number }[] {
   if (!frames.length) return [];
-  const index = Math.min(frames.length - 1, Math.max(0, Math.floor(position)));
-  if (index === frames.length - 1 || frames.length === 1) return [{ frame: frames[index], alpha: 1 }];
-  const fraction = clamp(position - index);
-  const transition = Math.min(.045 / Math.max(.01, secondsPerFrame), .45);
-  const blend = smooth((fraction - (1 - transition)) / transition);
-  return blend > 0 ? [{ frame: frames[index], alpha: 1 - blend }, { frame: frames[index + 1], alpha: blend }]
-    : [{ frame: frames[index], alpha: 1 }];
+  const index = Math.min(frames.length - 1, Math.max(0, Math.round(position)));
+  return [{ frame: frames[index], alpha: 1 }];
+}
+
+/** Grounded gait: support occupies 62% of a cycle; the other foot lifts only
+ * during the shorter return stroke. Two opposite phases never lift together. */
+export function dragonWalkGait(cycle: number): { stride: number; lift: number } {
+  const phase = ((cycle / (Math.PI * 2)) % 1 + 1) % 1;
+  if (phase < .62) return { stride: 1 - 2 * smooth(phase / .62), lift: 0 };
+  const recovery = (phase - .62) / .38;
+  return { stride: -1 + 2 * smooth(recovery), lift: Math.sin(recovery * Math.PI) ** 2 };
 }
 
 export function sampleDragonChoreography(assets: DragonChoreographyAssets, action: DragonChoreographyAction,
@@ -198,9 +211,14 @@ export function sampleDragonChoreography(assets: DragonChoreographyAssets, actio
   if (!finite(age, viewWidth, viewHeight, layout.left, layout.top, layout.width, layout.height)
     || age < 0 || viewWidth <= 0 || viewHeight <= 0 || layout.width <= 0 || layout.height <= 0
     || !assets.manifest[action]) return { placements: [], alpha: 0, done: true };
-  const end = duration(assets, action);
+  const externalWalk = action === 'walk' && draw.walk && finite(draw.walk.elapsed, draw.walk.duration)
+    && draw.walk.elapsed >= 0 && draw.walk.duration > 0 ? draw.walk : undefined;
+  if (externalWalk) age = externalWalk.elapsed;
+  const end = externalWalk?.duration ?? duration(assets, action);
   if (age >= end) return { placements: [], alpha: 0, done: true };
-  const alpha = smooth(age / .12) * smooth((end - age) / .14);
+  // The original portrait has different limb positions. Alpha crossfades at
+  // entry/exit produced multi-arm frames; hand off an opaque registered pose.
+  const alpha = 1;
   const phase = age / end;
   const placements: DragonSpritePlacement[] = [];
   let x = 0;
@@ -209,16 +227,18 @@ export function sampleDragonChoreography(assets: DragonChoreographyAssets, actio
   let frameSequence: { frame: string; alpha: number }[] = [];
   let layers: readonly DragonPoseLayer[] | undefined;
   let cycle = age * 1.7 * Math.PI * 2;
+  let motionWeight = 1;
   if (action === 'turn') {
     const frames = assets.manifest.turn!.frames;
-    // Turn away and return. Eight authored half-turn views are not advertised as a 360° model.
-    // Uniform authored-frame timing keeps each optional blend below 45 ms;
-    // continuous body follow-through is eased independently below.
-    const progression = phase < .36 ? clamp((phase - .04) / .32)
-      : phase < .63 ? 1 : 1 - clamp((phase - .63) / .32);
-    frameSequence = sequenceFrames(frames, progression * (frames.length - 1), end * .32 / Math.max(1, frames.length - 1));
-    rotation = Math.sin(phase * Math.PI * 2) * .018;
-    y = -Math.sin(phase * Math.PI) * Math.min(3, layout.height * .006);
+    // A compact pivot replaces the slow five-fps slideshow. The held rear
+    // view and the returning glance remain clear, without spectral blending.
+    const progression = phase < .34 ? smooth((phase - .09) / .25)
+      : phase < .59 ? 1 : 1 - smooth((phase - .59) / .31);
+    frameSequence = sequenceFrames(frames, progression * (frames.length - 1));
+    const weightShift = Math.sin(phase * Math.PI) ** 2;
+    rotation = Math.sin(phase * Math.PI * 2) * .010 * weightShift;
+    x = Math.sin(phase * Math.PI * 2) * layout.height * .007 * weightShift;
+    y = -weightShift * Math.min(2.5, layout.height * .005);
   } else if (action === 'walk') {
     const walk = assets.manifest.walk!;
     const pace = Number.isFinite(walk.stepsPerSecond) ? clamp(walk.stepsPerSecond!, .5, 3) : 1.4;
@@ -226,20 +246,23 @@ export function sampleDragonChoreography(assets: DragonChoreographyAssets, actio
     const frames = walk.frames;
     const stridePosition = (age * pace * frames.length / 2) % frames.length;
     const cycleFrames = frames.length ? [...frames, frames[0]] : [];
-    frameSequence = sequenceFrames(cycleFrames, stridePosition, 2 / (pace * Math.max(1, frames.length)));
+    frameSequence = sequenceFrames(cycleFrames, stridePosition);
     layers = walk.layers;
     const sideRoom = Math.max(0, Math.min(layout.left, viewWidth - layout.left - layout.width) - 5);
     const travel = Math.min(sideRoom, Math.max(0, Math.min(28, walk.travelPx ?? 18)));
-    // Walk within this canvas. The native desktop window never moves.
-    x = -travel * Math.sin(phase * Math.PI);
-    y = -Math.abs(Math.sin(cycle)) * Math.min(3, layout.height * .006) * Math.sin(phase * Math.PI);
-    rotation = Math.sin(cycle) * .008;
+    motionWeight = smooth(age / .65) * smooth((end - age) / .65);
+    // Roaming is translated by the native window. Do not superimpose another
+    // short left/right excursion which would make her slide backwards.
+    x = externalWalk ? 0 : -travel * Math.sin(phase * Math.PI);
+    y = -(1 - Math.cos(cycle * 2)) * layout.height * .0015 * motionWeight;
+    rotation = Math.sin(cycle + .3) * .004 * motionWeight;
   } else {
     const arms = assets.manifest.armsfold!;
     frameSequence = arms.frame ? [{ frame: arms.frame, alpha: 1 }] : [];
     layers = arms.layers;
-    rotation = Math.sin(phase * Math.PI) * -.018;
-    y = -Math.sin(phase * Math.PI) * Math.min(2.5, layout.height * .005);
+    rotation = Math.sin(phase * Math.PI) ** 2 * -.012;
+    x = Math.sin(phase * Math.PI) ** 2 * layout.height * .005;
+    y = -(Math.sin(phase * Math.PI) ** 2) * Math.min(2, layout.height * .004);
     cycle = age * 1.3;
   }
   if (layers?.length) {
@@ -247,13 +270,16 @@ export function sampleDragonChoreography(assets: DragonChoreographyAssets, actio
       if (!assets.sprites.has(layer.frame)) continue;
       const layerPhase = cycle + (layer.phase ?? 0);
       const keyframe = sampleLayer(layer, age);
+      const gait = action === 'walk' && layer.gait ? dragonWalkGait(layerPhase) : null;
+      const swing = (gait?.stride ?? Math.sin(layerPhase)) * (layer.swing ?? 0) * motionWeight;
       const pivot = layer.pivot ?? [.5, .5];
       const baseWidth = layer.size[0] * layout.height;
       const baseHeight = layer.size[1] * layout.height;
       const anchorX = (layer.at[0] + keyframe.offset[0]) * layout.height + baseWidth * pivot[0]
-        + Math.sin(layerPhase) * (layer.sway ?? 0) * layout.height;
+        + Math.sin(layerPhase) * (layer.sway ?? 0) * layout.height * motionWeight;
       const anchorY = (layer.at[1] + keyframe.offset[1]) * layout.height + baseHeight * pivot[1]
-        + Math.sin(layerPhase) * (layer.bob ?? 0) * layout.height;
+        + Math.sin(layerPhase) * (layer.bob ?? 0) * layout.height * motionWeight
+        - (gait?.lift ?? 0) * layout.height * .010 * motionWeight;
       // First rotate the complete assembled body about its shared feet. Local
       // joint rotations/scaling then keep each registered shoulder/hip attached.
       const globalX = anchorX * Math.cos(rotation) - anchorY * Math.sin(rotation);
@@ -268,11 +294,21 @@ export function sampleDragonChoreography(assets: DragonChoreographyAssets, actio
         x: layout.left + layout.width / 2 + x + globalX - pivot[0] * width,
         y: layout.top + layout.height + y + globalY - pivot[1] * height,
         width, height, pivot, clip,
-        rotation: (layer.rotation ?? 0) + rotation + keyframe.rotation + Math.sin(layerPhase) * (layer.swing ?? 0), alpha: alpha * keyframe.alpha });
+        rotation: (layer.rotation ?? 0) + rotation + keyframe.rotation + swing, alpha: alpha * keyframe.alpha });
     }
   } else for (const entry of frameSequence) {
     const placed = placeSprite(assets, entry.frame, layout, x, y, rotation, alpha * entry.alpha);
     if (placed) placements.push(placed);
+  }
+  if (externalWalk?.direction === 'right') {
+    const center = layout.left + layout.width / 2;
+    for (const placed of placements) {
+      placed.x = center * 2 - placed.x - placed.width;
+      placed.pivot = [1 - placed.pivot[0], placed.pivot[1]];
+      placed.rotation = -placed.rotation;
+      placed.flipX = true;
+      if (placed.clip) placed.clip = placed.clip.map(([px, py]) => [center * 2 - px, py] as Point);
+    }
   }
   return { placements, alpha, done: placements.length === 0 };
 }
@@ -292,7 +328,8 @@ export function hitDragonChoreography(assets: DragonChoreographyAssets, placemen
     const localY = y - placed.y - pivotY;
     const cos = Math.cos(placed.rotation);
     const sin = Math.sin(placed.rotation);
-    const pixelX = Math.floor((localX * cos + localY * sin + pivotX) / placed.width * sprite.width);
+    const normalizedX = (localX * cos + localY * sin + pivotX) / placed.width;
+    const pixelX = Math.floor((placed.flipX ? 1 - normalizedX : normalizedX) * sprite.width);
     const pixelY = Math.floor((-localX * sin + localY * cos + pivotY) / placed.height * sprite.height);
     if (pixelX < 0 || pixelY < 0 || pixelX >= sprite.width || pixelY >= sprite.height) continue;
     const layerOpacity = sprite.alpha[pixelY * sprite.width + pixelX] / 255 * placed.alpha;
@@ -375,7 +412,8 @@ export function createDragonChoreography(canvas: HTMLCanvasElement, assets: Drag
         const pivotY = placed.height * placed.pivot[1];
         context.translate(placed.x + pivotX, placed.y + pivotY);
         context.rotate(placed.rotation);
-        context.drawImage(sprite.source, -pivotX, -pivotY, placed.width, placed.height);
+        if (placed.flipX) context.scale(-1, 1);
+        context.drawImage(sprite.source, placed.flipX ? pivotX - placed.width : -pivotX, -pivotY, placed.width, placed.height);
         context.restore();
       }
       return true;

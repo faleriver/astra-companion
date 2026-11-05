@@ -86,3 +86,14 @@ test('split wings and tail share their parent root and cycle, so their crop seam
     }
   }
 });
+
+
+test('hand artwork swaps are discrete, preventing a four-arm crossfade frame', () => {
+  const layers = manifest.armsfold.layers;
+  for (const name of ['fold-right-arm', 'fold-left-arm', 'fold-crossed-arms']) {
+    const keys = layers.find(layer => layer.frame === name).keyframes;
+    for (let index = 1; index < keys.length; index++) {
+      if ((keys[index].alpha ?? 1) !== (keys[index - 1].alpha ?? 1)) assert.equal(keys[index].step, true, name);
+    }
+  }
+});
