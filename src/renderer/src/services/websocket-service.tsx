@@ -65,6 +65,7 @@ export interface MessageEvent {
   memory_id?: string;
   session_id?: string;
   final_content_seen?: boolean;
+  chat_persistence?: boolean;
   mt1?: {enabled:boolean;memory_enabled:boolean;thinking_enabled:boolean;profile_revision?:number};
   items?: unknown[];
   message_id?: string;
@@ -92,6 +93,7 @@ export interface MessageEvent {
   uids?: string[];
   messages?: Message[];
   history_uid?: string;
+  navigation_id?: string;
   success?: boolean;
   histories?: HistoryInfo[];
   configs?: ConfigFile[];
@@ -137,8 +139,6 @@ class WebSocketService {
 
   private stateSubject = new BehaviorSubject<'CONNECTING' | 'OPEN' | 'CLOSING' | 'CLOSED'>('CLOSED');
 
-  private initializing=false;
-
   private lastError = '';
 
   getLastError() { return this.lastError; }
@@ -153,7 +153,6 @@ class WebSocketService {
   }
 
   private initializeConnection() {
-    this.initializing=true;
     this.sendMessage({
       type: 'fetch-backgrounds',
     });
@@ -163,10 +162,6 @@ class WebSocketService {
     this.sendMessage({
       type: 'fetch-history-list',
     });
-    this.sendMessage({
-      type: 'create-new-history',
-    });
-    this.initializing=false;
   }
 
   connect(url: string) {
@@ -211,7 +206,7 @@ class WebSocketService {
   sendMessage(message: object) {
     if (this.ws?.readyState === WebSocket.OPEN) {
       const kind=(message as {type?:unknown}).type;
-      if(!this.initializing && ['create-new-history','fetch-and-set-history'].includes(String(kind)))window.dispatchEvent(new Event('astra-session-changing'));
+      if (kind === 'create-new-history' || kind === 'fetch-and-set-history') window.dispatchEvent(new Event('astra-session-changing'));
       this.ws.send(JSON.stringify(message));
       return true;
     } else {

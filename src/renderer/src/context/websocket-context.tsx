@@ -20,6 +20,7 @@ interface WebSocketContextProps {
   sendMessage: (message: object) => void;
   wsState: string;
   wsError: string;
+  chatPersistence: boolean | null;
   reconnect: () => void;
   wsUrl: string;
   setWsUrl: (url: string) => void;
@@ -31,6 +32,7 @@ export const WebSocketContext = React.createContext<WebSocketContextProps>({
   sendMessage: wsService.sendMessage.bind(wsService),
   wsState: wsService.getCurrentState(),
   wsError: '',
+  chatPersistence: null,
   reconnect: () => wsService.connect(DEFAULT_WS_URL),
   wsUrl: DEFAULT_WS_URL,
   setWsUrl: () => {},
@@ -69,6 +71,7 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
     sendMessage: wsService.sendMessage.bind(wsService),
     wsState,
     wsError,
+    chatPersistence: null,
     reconnect: () => wsService.connect(wsUrl),
     wsUrl,
     setWsUrl: handleSetWsUrl,

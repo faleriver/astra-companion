@@ -89,6 +89,107 @@ test('disconnect revokes a previous navigation and operation errors do not silen
   assert.equal(historyNavigationError('PRIVATE_SENTINEL').includes('PRIVATE_SENTINEL'),false);
 });
 
+test('restore chooses the exact last confirmed ID, including empty chats omitted from the list', () => {
+  const saved = new Map();
+  const { readActiveHistory, rememberActiveHistory, startupHistoryUid } = load(
+    '../src/renderer/src/utils/history-navigation.ts', {}, { window: { localStorage: {
+      getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value),
+    } } },
+  );
+  const recent = [{ uid: '../malformed' }, { uid: 'newest-saved-chat' }];
+  assert.equal(startupHistoryUid(recent, readActiveHistory('character')), 'newest-saved-chat');
+  rememberActiveHistory('character', 'last-open-empty-chat');
+  assert.equal(startupHistoryUid(recent, readActiveHistory('character')), 'last-open-empty-chat');
+  assert.equal(readActiveHistory('different-character'), undefined);
+  rememberActiveHistory('character', null);
+  assert.equal(startupHistoryUid(recent, readActiveHistory('character')), null);
+  rememberActiveHistory('character', '../invalid');
+  assert.equal(readActiveHistory('character'), null);
+});
+
+function restorationFixture() {
+  const events = new EventTarget();
+  const saved = new Map();
+  const sent = [];
+  const noop = () => {};
+  const view = { uid: null, messages: [] };
+  const storage = { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) };
+  const restore = load('../src/renderer/src/utils/history-navigation.ts', {}, { window: { localStorage: storage } });
+  const { nav } = navigation();
+  let receive;
+  const socket = { getCurrentState: () => 'OPEN', getLastError: () => '', connect: noop,
+    sendMessage: message => { sent.push(plain(message)); return true; },
+    onMessage: listener => { receive = listener; return { unsubscribe: noop }; },
+    onStateChange: () => ({ unsubscribe: noop }) };
+  const { default: Handler } = load('../src/renderer/src/services/websocket-handler.tsx', {
+    react: { useEffect: fn => fn(), useState: value => [value, noop], useCallback: fn => fn,
+      useMemo: fn => fn(), useRef: current => ({ current }) },
+    'react-i18next': { useTranslation: () => ({ t: key => key }) },
+    '@/services/websocket-service': { wsService: socket },
+    '@/context/websocket-context': { WebSocketContext: { Provider: noop } },
+    '@/context/live2d-config-context': { useLive2DConfig: () => ({ setModelInfo: noop }) },
+    '@/context/subtitle-context': { useSubtitle: () => ({ setSubtitleText: noop }) },
+    '@/utils/task-queue': { audioTaskQueue: { clearQueue: noop } },
+    '@/components/canvas/live2d': { useAudioTask: () => ({ addAudioTask: noop }) },
+    '@/context/bgurl-context': { useBgUrl: () => ({}) },
+    '@/context/character-config-context': { useConfig: () => ({ setConfUid: noop }) },
+    '@/context/chat-history-context': { useChatHistory: () => ({ currentHistoryUid: view.uid,
+      setCurrentHistoryUid: uid => { view.uid = uid; }, setMessages: messages => { view.messages = messages; },
+      setHistoryList: noop, clearResponse: noop }) },
+    '@/components/ui/toaster': { toaster: { create: noop } },
+    '@/context/vad-context': { useVAD: () => ({}) },
+    '@/context/ai-state-context': { useAiState: () => ({ setAiState: noop, setBackendSynthComplete: noop }) },
+    '@/context/group-context': { useGroup: () => ({}) },
+    '@/hooks/utils/use-interrupt': { useInterrupt: () => ({}) },
+    '@/context/browser-context': { useBrowser: () => ({}) },
+    '@/utils/generation-session': { generationSession: { setFeatures: noop, confirmHistory: noop, failed: noop } },
+    '@/utils/generation-status': {},
+    '@/utils/session-memory': { sessionMemoryControls: { disconnected: noop } },
+    '@/utils/history-navigation': { ...restore, historyNavigation: nav },
+    '@/utils/auto-memory-notification': { dismissAutoMemoryNotices: noop },
+    '@/utils/white-dragon-reactions': { whiteDragonReactions: { reset: noop } },
+  }, { window: events, Event, CustomEvent });
+  Handler({});
+  const emit = message => receive(message);
+  const connect = () => {
+    emit({ type: 'set-model-and-conf', conf_uid: 'fixture' });
+    emit({ type: 'ac1-status', chat_persistence: true });
+  };
+  return { view, sent, emit, connect, nav, remember: uid => restore.rememberActiveHistory('fixture', uid),
+    disconnect: () => events.dispatchEvent(new Event('astra-backend-offline')) };
+}
+
+test('startup restores the saved chat only after its matching reply and keeps visible chat on failed reconnect', () => {
+  const h = restorationFixture();
+  h.remember('selected');
+  h.connect();
+  h.emit({ type: 'history-list', histories: [{ uid: 'newest' }] });
+  assert.deepEqual(h.sent[0], { type: 'fetch-and-set-history', history_uid: 'selected', navigation_id: 'navigation-1' });
+  h.emit({ type: 'history-data', history_uid: 'selected', navigation_id: 'old', messages: ['stale'] });
+  assert.equal(h.view.uid, null);
+  h.emit({ type: 'history-data', history_uid: 'selected', navigation_id: 'navigation-1', messages: [{ content: 'saved' }] });
+  h.disconnect();
+  h.connect();
+  h.emit({ type: 'history-list', histories: [] });
+  assert.equal(h.sent[1].history_uid, 'selected');
+  h.emit({ type: 'history-error', error_code: 'HISTORY_NOT_FOUND', navigation_id: 'navigation-2' });
+  assert.equal(h.nav.getSnapshot().blocked, true);
+  assert.equal(h.view.uid, 'selected');
+  assert.deepEqual(plain(h.view.messages), [{ content: 'saved', id: 'selected:0' }]);
+  assert.equal(h.sent.length, 2);
+});
+
+test('a failed history store never causes automatic replacement of the current selection', () => {
+  const h = restorationFixture();
+  h.remember('selected');
+  h.connect();
+  h.emit({ type: 'history-error', error_code: 'HISTORY_STORAGE_ERROR' });
+  h.emit({ type: 'history-list', histories: [] });
+  assert.equal(h.sent.length, 0);
+  assert.equal(h.nav.getSnapshot().error, 'HISTORY_STORAGE_ERROR');
+  assert.equal(h.nav.getSnapshot().blocked, true);
+});
+
 test('composer diagnoses actual connection and history codes with readable recovery rather than raw codes', () => {
   const expected = {CONNECTION_CLOSED:'重新连接',CONNECTION_FAILED:'无法连接',BACKEND_OFFLINE:'暂未连接',
     AUTH_REQUIRED:'验证已失效',CLIENT_LIMIT:'连接数量',HISTORY_SWITCH_TIMEOUT:'会话尚未确认',

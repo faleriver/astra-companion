@@ -23,7 +23,7 @@ import { useBrowser } from '@/context/browser-context';
 import { generationSession } from '@/utils/generation-session';
 import { generationStatusLabel } from '@/utils/generation-status';
 import { sessionMemoryControls } from '@/utils/session-memory';
-import { historyNavigation } from '@/utils/history-navigation';
+import { historyNavigation, readActiveHistory, rememberActiveHistory, startupHistoryUid } from '@/utils/history-navigation';
 import { dismissAutoMemoryNotices, notifyAutoMemorySaved } from '@/utils/auto-memory-notification';
 import { whiteDragonReactions } from '@/utils/white-dragon-reactions';
 
@@ -36,6 +36,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
   const [wsState, setWsState] = useState<string>(wsService.getCurrentState());
   const [wsError, setWsError] = useState('');
+  const [chatPersistence, setChatPersistence] = useState<boolean | null>(null);
   const [wsUrl, setWsUrl] = useState<string>(defaultWsUrl);
   const [baseUrl, setBaseUrl] = useState<string>(defaultBaseUrl);
   const { aiState, setAiState, backendSynthComplete, setBackendSynthComplete } = useAiState();
@@ -49,7 +50,10 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
   const { setSelfUid, setGroupMembers, setIsOwner } = useGroup();
   const { startMic, stopMic, autoStartMicOnConvEnd } = useVAD();
   const autoStartMicOnConvEndRef = useRef(autoStartMicOnConvEnd);
-  const bootstrapHistoryExpected = useRef(true);
+  const startupHistory = useRef<'waiting-list' | { navigationId: string | null; preserveCurrent: boolean } | null>('waiting-list');
+  const activeConfig = useRef('');
+  const confirmedConfig = useRef('');
+  const persistence = useRef(false);
   const { interrupt } = useInterrupt();
   const { setBrowserViewData } = useBrowser();
 
@@ -68,7 +72,27 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
     currentHistoryUid, setCurrentHistoryUid, setMessages, setHistoryList,
   } = useChatHistory();
   const confirmedHistoryRef = useRef<string | null>(currentHistoryUid);
-  confirmedHistoryRef.current = currentHistoryUid;
+
+  const beginStartupHistory = useCallback((uid: string | null, preserveCurrent = false) => {
+    startupHistory.current = null;
+    const started = uid ? historyNavigation.beginLoad(uid) : historyNavigation.beginNew();
+    if (!started) return;
+    const { navigationId } = historyNavigation.getSnapshot();
+    if (uid) startupHistory.current = { navigationId, preserveCurrent };
+    const sent = wsService.sendMessage(uid
+      ? { type: 'fetch-and-set-history', history_uid: uid, navigation_id: navigationId }
+      : { type: 'create-new-history', navigation_id: navigationId });
+    if (!sent) historyNavigation.failed('BACKEND_OFFLINE');
+  }, []);
+
+  const confirmHistory = useCallback((uid: string) => {
+    startupHistory.current = null;
+    confirmedHistoryRef.current = uid;
+    confirmedConfig.current = activeConfig.current;
+    if (persistence.current) rememberActiveHistory(activeConfig.current, uid);
+    generationSession.confirmHistory(uid);
+    setCurrentHistoryUid(uid);
+  }, [setCurrentHistoryUid]);
 
   const handleControlMessage = useCallback((controlText: string) => {
     switch (controlText) {
@@ -122,6 +146,8 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         sessionMemoryControls.failed(typeof value.error_code==='string'?value.error_code:'MEMORY_SETTINGS_UNCONFIRMED');
         break;
       case 'ac1-status':
+        persistence.current = message.chat_persistence === true;
+        setChatPersistence(typeof message.chat_persistence === 'boolean' ? message.chat_persistence : null);
         generationSession.setFeatures(message.mt1);
         window.dispatchEvent(new CustomEvent('astra-backend-status', { detail: message }));
         break;
@@ -172,6 +198,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
           setConfName(message.conf_name);
         }
         if (message.conf_uid) {
+          activeConfig.current = message.conf_uid;
           setConfUid(message.conf_uid);
         }
         if (message.client_uid) {
@@ -205,8 +232,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         // setModelInfo(undefined);
 
         wsService.sendMessage({ type: 'fetch-history-list' });
-        bootstrapHistoryExpected.current = true;
-        wsService.sendMessage({ type: 'create-new-history' });
+        beginStartupHistory(null);
         break;
       case 'background-files':
         if (message.files) {
@@ -230,29 +256,39 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         }
         break;
       case 'history-data':
-        if (message.messages && historyNavigation.acceptLoaded(message.history_uid, value.navigation_id)) {
-          bootstrapHistoryExpected.current = false;
-          confirmedHistoryRef.current = message.history_uid!;
-          generationSession.confirmHistory(message.history_uid!);
-          setCurrentHistoryUid(message.history_uid!);
-          setMessages(message.messages);
+        if (Array.isArray(message.messages) && historyNavigation.acceptLoaded(message.history_uid, value.navigation_id)) {
+          confirmHistory(message.history_uid!);
+          // Older stored messages have no renderer ID. Give each a stable key
+          // within the restored conversation without changing saved content.
+          setMessages(message.messages.map((row, index) => ({ ...row, id: row.id || `${message.history_uid}:${index}` })));
         }
         break;
-      case 'history-error':
-        if (value.navigation_id && value.navigation_id === historyNavigation.getSnapshot().navigationId) {
-          historyNavigation.failed(typeof value.error_code === 'string' ? value.error_code : 'HISTORY_NAVIGATION_FAILED');
+      case 'history-error': {
+        const startup = startupHistory.current;
+        const code = typeof value.error_code === 'string' ? value.error_code : 'HISTORY_NAVIGATION_FAILED';
+        const navigation = historyNavigation.getSnapshot();
+        if (startup === 'waiting-list' && !value.navigation_id && code === 'HISTORY_STORAGE_ERROR') {
+          startupHistory.current = null;
+          historyNavigation.failed(code);
+        } else if (value.navigation_id && value.navigation_id === navigation.navigationId) {
+          historyNavigation.failed(code);
+          if (startup && startup !== 'waiting-list' && startup.navigationId === value.navigation_id) {
+            startupHistory.current = null;
+            if (code === 'HISTORY_NOT_FOUND' && !startup.preserveCurrent) {
+              if (persistence.current) rememberActiveHistory(activeConfig.current, null);
+              beginStartupHistory(null);
+            }
+          }
         }
         break;
+      }
       case 'new-history-created':
-        if (!historyNavigation.acceptCreated(message.history_uid, value.navigation_id, bootstrapHistoryExpected.current)) break;
-        bootstrapHistoryExpected.current = false;
+        if (!historyNavigation.acceptCreated(message.history_uid, value.navigation_id)) break;
         setAiState('idle');
         setSubtitleText(t('notification.newConversation'));
         // No need to open mic here
         if (message.history_uid) {
-          confirmedHistoryRef.current = message.history_uid;
-          generationSession.confirmHistory(message.history_uid);
-          setCurrentHistoryUid(message.history_uid);
+          confirmHistory(message.history_uid);
           setMessages([]);
           const newHistory: HistoryInfo = {
             uid: message.history_uid,
@@ -263,7 +299,13 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         }
         break;
       case 'history-deleted':
-        if (message.success && message.history_uid) generationSession.forgetHistory(message.history_uid);
+        if (message.success && message.history_uid) {
+          setHistoryList(previous => previous.filter(row => row.uid !== message.history_uid));
+          generationSession.forgetHistory(message.history_uid);
+          if (persistence.current && readActiveHistory(activeConfig.current) === message.history_uid) {
+            rememberActiveHistory(activeConfig.current, null);
+          }
+        }
         if (message.success && message.history_uid === confirmedHistoryRef.current) {
           confirmedHistoryRef.current = null;
           setCurrentHistoryUid(null);
@@ -278,10 +320,21 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         });
         break;
       case 'history-list':
-        if (message.histories) {
+        if (Array.isArray(message.histories)) {
           setHistoryList(message.histories);
           // Empty current conversations are omitted by the backend's recent
           // list. Only an explicit delete/error can invalidate a confirmed UID.
+          if (startupHistory.current === 'waiting-list') {
+            startupHistory.current = null;
+            const navigation = historyNavigation.getSnapshot();
+            if (navigation.kind || !navigation.blocked) break;
+            const current = confirmedConfig.current === activeConfig.current ? confirmedHistoryRef.current : null;
+            const durable = persistence.current;
+            const target = current || (durable
+              ? startupHistoryUid(message.histories, readActiveHistory(activeConfig.current))
+              : null);
+            beginStartupHistory(target, current !== null);
+          }
         }
         break;
       case 'user-input-transcription':
@@ -359,7 +412,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
       default:
         console.warn('Unknown local message type.');
     }
-  }, [aiState, addAudioTask, appendHumanMessage, baseUrl, bgUrlContext, modelInfo, setAiState, setConfName, setConfUid, setConfigFiles, setCurrentHistoryUid, setHistoryList, setMessages, setModelInfo, setSubtitleText, startMic, stopMic, setSelfUid, setGroupMembers, setIsOwner, backendSynthComplete, setBackendSynthComplete, clearResponse, handleControlMessage, appendOrUpdateToolCallMessage, interrupt, setBrowserViewData, t]);
+  }, [aiState, addAudioTask, appendHumanMessage, baseUrl, bgUrlContext, modelInfo, setAiState, setConfName, setConfUid, setConfigFiles, setCurrentHistoryUid, setHistoryList, setMessages, setModelInfo, setSubtitleText, startMic, stopMic, setSelfUid, setGroupMembers, setIsOwner, backendSynthComplete, setBackendSynthComplete, clearResponse, handleControlMessage, appendOrUpdateToolCallMessage, interrupt, setBrowserViewData, t, beginStartupHistory, confirmHistory]);
 
   useEffect(() => {
     wsService.connect(wsUrl);
@@ -374,7 +427,16 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
       clearPending();
       setMessages((previous) => previous.map((row) => row.role === 'ai' ? {...row,memory_invalidated:true} : row));
     };
-    const offline = () => {dismissAutoMemoryNotices();generationSession.failed();sessionMemoryControls.disconnected();historyNavigation.disconnected();bootstrapHistoryExpected.current=true;clearPending();};
+    const offline = () => {
+      dismissAutoMemoryNotices();
+      generationSession.failed();
+      sessionMemoryControls.disconnected();
+      historyNavigation.disconnected();
+      startupHistory.current = 'waiting-list';
+      persistence.current = false;
+      setChatPersistence(null);
+      clearPending();
+    };
     const resetReaction = () => whiteDragonReactions.reset();
     const newSession = () => {resetReaction();dismissAutoMemoryNotices();sessionMemoryControls.newChat();};
     const memoryPolicyChanging = () => {dismissAutoMemoryNotices();clearPending();};
@@ -399,12 +461,13 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
     sendMessage: wsService.sendMessage.bind(wsService),
     wsState,
     wsError,
+    chatPersistence,
     reconnect: () => wsService.connect(wsUrl),
     wsUrl,
     setWsUrl: (url: string) => { if (url === defaultWsUrl) setWsUrl(url); },
     baseUrl,
     setBaseUrl: (url: string) => { if (url === defaultBaseUrl) setBaseUrl(url); },
-  }), [wsState, wsError, wsUrl, baseUrl]);
+  }), [wsState, wsError, wsUrl, baseUrl, chatPersistence]);
 
   return (
     <WebSocketContext.Provider value={webSocketContextValue}>

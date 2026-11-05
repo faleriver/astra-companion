@@ -14,3 +14,7 @@
 .conversation-list-empty { display:flex; flex-direction:column; align-items:center; padding:28px 12px; text-align:center; color:#78869d; }.conversation-list-empty>svg { width:21px; height:21px; margin-bottom:12px; color:#65728a; }.conversation-list-empty strong { font-size:11px; font-weight:500; }.conversation-list-empty p { margin:6px 0; font-size:10px; line-height:1.7; color:#5f6d85; }
 .conversation-sidebar button:focus-visible { outline:2px solid #bea9e7; outline-offset:2px; }
 .conversation-retention-note { margin:0; padding:8px 4px 0; border-top:1px solid #ffffff07; color:#68768d; font-size:9px; line-height:1.7; }
+.conversation-history-row { display:flex; align-items:center; gap:3px; }
+.conversation-delete { flex:0 0 25px; height:29px; display:grid; place-items:center; padding:0; border:0; border-radius:6px; background:transparent; color:#8190a6; cursor:pointer; }
+.conversation-delete svg { width:12px; height:12px; }
+.conversation-delete:hover:not(:disabled) { color:#efb4bc; background:#e690a018; }

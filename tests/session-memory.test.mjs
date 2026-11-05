@@ -44,6 +44,13 @@ test('explicit new chat restores defaults without changing any global consent fi
  c.newChat();assert.equal(c.getSnapshot().blocked,true);c.receive(ack('chat_b'));assert.equal(c.getSnapshot().use_memory,true);assert.equal(c.getSnapshot().allow_proposals,true);
  assert.equal('enable_memory' in c.getSnapshot(),false);assert.equal('settings' in c.getSnapshot(),false);
 });
+test('opening a saved chat accepts its policy and ignores a late ACK from the prior session',()=>{
+ const c=new SessionMemoryControls();c.receive(ack());c.newChat();
+ c.receive(ack('chat_a',1));assert.equal(c.getSnapshot().blocked,true);
+ assert.equal(c.receive(ack('saved_chat',0,false,false)),null);
+ assert.equal(c.getSnapshot().confirmed,true);assert.equal(c.getSnapshot().blocked,false);
+ assert.equal(c.getSnapshot().use_memory,false);assert.equal(c.getSnapshot().allow_proposals,false);
+});
 test('errors never claim success; retry uses exactly the last user choice',()=>{
  const c=new SessionMemoryControls();c.receive(ack());c.request({use_memory:false,allow_proposals:true});c.failed('MEMORY_SETTINGS_TIMEOUT');
  assert.equal(c.getSnapshot().confirmed,false);assert.equal(c.getSnapshot().blocked,true);assert.deepEqual(plain(c.retry()),{use_memory:false,allow_proposals:true});

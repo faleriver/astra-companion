@@ -110,7 +110,7 @@ function AppContent(): JSX.Element {
   },[historyOpen,isPet]);
   const commands:AppCommand[]=[
     {id:'new',label:'开始新对话',detail:'已保存的记忆由当前设置控制',shortcut:'Ctrl N',run:newChat},
-    {id:'search',label:'搜索对话',detail:'查找当前服务运行期间的会话摘要',run:openHistory},
+    {id:'search',label:'搜索对话',detail:'查找最近对话的会话摘要',run:openHistory},
     {id:'web-search',label:'网页搜索',detail:isElectron?'将提交的搜索词发送给 DuckDuckGo':'仅 Astra 桌面版可用',run:()=>openAssistant('搜索')},
     {id:'memory',label:'记忆与偏好',detail:'查看、采纳或更正记忆',run:()=>openAssistant('记忆')},
     {id:'tasks',label:'待办与提醒',detail:'安排计划与本机提醒',run:()=>openAssistant('待办')},

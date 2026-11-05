@@ -9,6 +9,37 @@ export interface HistoryNavigationSnapshot {
 }
 const validId = (value: unknown): value is string => typeof value === 'string'
   && /^[A-Za-z0-9_-]{1,128}$/.test(value);
+
+const activeHistoryKey = (configUid: string) => `astra.active-history.v1.${configUid}`;
+
+export function readActiveHistory(configUid: string): string | null | undefined {
+  if (!validId(configUid)) return undefined;
+  try {
+    const saved = window.localStorage.getItem(activeHistoryKey(configUid));
+    if (saved === null) return undefined;
+    return validId(saved) ? saved : null;
+  } catch { return undefined; }
+}
+
+export function rememberActiveHistory(configUid: string, uid: string | null): void {
+  if (!validId(configUid) || (uid !== null && !validId(uid))) return;
+  // An explicit deletion leaves an empty selection. Only an absent key is a
+  // first launch, where the newest history can be offered for continuation.
+  try { window.localStorage.setItem(activeHistoryKey(configUid), uid ?? ''); }
+  catch { /* Optional pointer storage must not prevent opening a conversation. */ }
+}
+
+export function startupHistoryUid(
+  histories: readonly { uid: unknown }[],
+  remembered: string | null | undefined,
+): string | null {
+  if (remembered !== undefined) return remembered;
+  for (const row of histories) {
+    if (row && validId(row.uid)) return row.uid;
+  }
+  return null;
+}
+
 type Schedule = (callback: () => void, milliseconds: number) => () => void;
 
 /** Switching history is a server operation. UI selection follows its exact ACK. */
@@ -85,6 +116,7 @@ const navigationErrorMessages: Record<string, string> = {
   HISTORY_SWITCH_TIMEOUT: '会话尚未确认，请重试打开或新建对话。',
   HISTORY_NOT_FOUND: '这段对话已不可用，请开启新对话。',
   HISTORY_LOAD_FAILED: '暂时无法打开这段对话，请重试或新建对话。',
+  HISTORY_STORAGE_ERROR: '暂时无法读取本机对话存档，请重试连接。',
   INVALID_HISTORY_NAVIGATION: '这次会话切换未完成，请重试。',
   HISTORY_NAVIGATION_FAILED: '会话切换暂未完成，请重新打开或新建对话。',
   HISTORY_NOT_CONFIRMED: '当前对话尚未确认，请重新打开或新建对话。',

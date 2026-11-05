@@ -27,11 +27,11 @@ test('late subscribers receive the actual current connection state immediately',
   const subscription = h.service.onStateChange((state) => states.push(state));
   assert.deepEqual(states, ['OPEN']); subscription.unsubscribe();
 });
-test('initial connect emits CONNECTING then OPEN, and initialization messages use the live socket', () => {
+test('initial connect queries history on the live socket without creating a blank conversation', () => {
   const h = setup(); const states = [];
   h.service.onStateChange((state) => states.push(state)); h.service.connect(h.url); h.sockets[0].open();
   assert.deepEqual(states, ['CLOSED', 'CONNECTING', 'OPEN']);
-  assert.ok(h.sockets[0].sent.some((message) => message.type === 'create-new-history'));
+  assert.deepEqual(h.sockets[0].sent.map(message => message.type), ['fetch-backgrounds', 'fetch-configs', 'fetch-history-list']);
 });
 test('duplicate connection attempts do not create a second live socket', () => {
   const h = setup(); h.service.connect(h.url); h.service.connect(h.url);
