@@ -2,14 +2,20 @@ import type { CharacterMotionProfile } from '@cubismsdksamples/companionmotion';
 import type { DragonEffectCue } from './white-dragon-rig';
 
 const cues = [
-  { gesture: 'peek', emotion: 'curious' },
-  { gesture: 'flutter', emotion: 'happy' },
-  { gesture: 'nestle', emotion: 'shy' },
-  { gesture: 'wave', emotion: 'warm' },
-  { gesture: 'bow', emotion: 'warm' },
-  { gesture: 'stretch' },
-  { gesture: 'sway', emotion: 'happy' },
-] as const satisfies readonly DragonEffectCue[];
+  { gesture: 'peek', emotion: 'curious', weight: 3 },
+  { gesture: 'flutter', emotion: 'happy', weight: 1 },
+  { gesture: 'nestle', emotion: 'shy', weight: 1 },
+  { gesture: 'wave', emotion: 'warm', weight: 2 },
+  { gesture: 'bow', emotion: 'warm', weight: 1 },
+  { gesture: 'stretch', weight: 5 },
+  { gesture: 'sway', emotion: 'happy', weight: 2 },
+  { gesture: 'lookaround', emotion: 'curious', weight: 6 },
+  { gesture: 'ponder', emotion: 'focused', weight: 4 },
+  { gesture: 'delight', emotion: 'happy', weight: 1 },
+  { choreography: 'turn', weight: 2 },
+  { choreography: 'walk', weight: 2 },
+  { choreography: 'armsfold', emotion: 'proud', weight: 1 },
+] as const satisfies readonly (DragonEffectCue & { weight: number })[];
 
 export function canWhiteDragonNudge(profile: CharacterMotionProfile, context: {
   enabled: boolean;
@@ -42,15 +48,19 @@ export class WhiteDragonAttentionClock {
     }
     if (this.lastTick === null || this.deadline === null || now - this.lastTick > 5000 || now < this.lastTick) {
       this.lastTick = now;
-      this.deadline = now + 35000 + this.random() * 17000;
+      this.deadline = now + 18000 + this.random() * 12000;
       return null;
     }
     this.lastTick = now;
     if (now < this.deadline) return null;
     const choices = cues.map((_, index) => index).filter(index => index !== this.previous);
-    this.previous = choices[Math.floor(this.random() * choices.length)];
-    this.deadline = now + 68000 + this.random() * 55000;
-    return cues[this.previous];
+    // Quiet self-directed scenes are common; an exuberant greeting is rare.
+    let choice = Math.max(0, Math.min(.999999, this.random()))
+      * choices.reduce((total, index) => total + cues[index].weight, 0);
+    this.previous = choices.find(index => (choice -= cues[index].weight) < 0)!;
+    this.deadline = now + 32000 + this.random() * 24000;
+    const { weight: _weight, ...cue } = cues[this.previous];
+    return cue;
   }
 }
 

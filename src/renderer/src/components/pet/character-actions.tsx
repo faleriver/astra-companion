@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { FiActivity, FiArrowLeft, FiCheck, FiCompass, FiFeather, FiSmile, FiWind } from 'react-icons/fi';
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { FiActivity, FiArrowLeft, FiAward, FiCheck, FiCompass, FiFeather, FiHeart, FiSmile, FiStar, FiWind } from 'react-icons/fi';
 import { useCharacterMotion } from '@/hooks/utils/use-character-motion';
 import { characterModelPreferences } from '@/utils/character-model';
 import { characterMotionPreferences } from '@/utils/character-motion';
@@ -8,7 +8,7 @@ import type { DragonEffectCue } from '@/utils/white-dragon-rig';
 import './character-actions.css';
 
 type Gesture = 'greet' | 'nod' | 'curious' | 'look-around';
-type Action = { label: string; detail: string; icon: typeof FiSmile } & ({ gesture: Gesture } | { effect: DragonEffectCue });
+type Action = { label: string; detail: string; icon: typeof FiSmile; group?: string } & ({ gesture: Gesture } | { effect: DragonEffectCue });
 const actions: Action[] = [
   { gesture: 'greet', label: '打招呼', detail: '轻轻转身，向你致意', icon: FiSmile },
   { gesture: 'nod', label: '点点头', detail: '一个轻快的认可', icon: FiCheck },
@@ -16,13 +16,24 @@ const actions: Action[] = [
   { gesture: 'look-around', label: '左右看看', detail: '轻轻环顾桌面', icon: FiArrowLeft },
 ];
 const dragonActions: Action[] = [
-  { effect: { gesture: 'wave', emotion: 'warm' }, label: '挥手打招呼', detail: '抬手时肩膀和衣袖也跟着动', icon: FiSmile },
+  { effect: { choreography: 'turn' }, group: '转身与步态', label: '转身回眸', detail: '转过身，稍停一下再看向你', icon: FiCompass },
+  { effect: { choreography: 'walk' }, label: '优雅小步', detail: '轻轻迈步，衣袖与尾巴随行', icon: FiActivity },
+  { effect: { choreography: 'armsfold', emotion: 'proud' }, label: '抱臂看你', detail: '收拢双臂，带一点点得意', icon: FiAward },
+  { effect: { gesture: 'wave', emotion: 'warm' }, group: '陪伴互动', label: '挥手打招呼', detail: '抬手时肩膀和衣袖也跟着动', icon: FiSmile },
   { effect: { gesture: 'bow', emotion: 'warm' }, label: '欠身行礼', detail: '轻轻低头，翼尖随后收拢', icon: FiCheck },
-  { effect: { gesture: 'stretch' }, label: '伸个懒腰', detail: '肩臂舒展，龙翼慢慢打开', icon: FiWind },
-  { effect: { gesture: 'sway', emotion: 'happy' }, label: '换个站姿', detail: '转移重心，裙摆和尾巴跟上', icon: FiActivity },
+  { effect: { gesture: 'listen', emotion: 'warm' }, label: '认真听你说', detail: '侧身靠近，轻轻点头回应', icon: FiHeart },
+  { effect: { gesture: 'comfort', emotion: 'concerned' }, label: '温柔安慰', detail: '放缓动作，低头陪你一会儿', icon: FiFeather },
+  { effect: { gesture: 'delight', emotion: 'happy' }, group: '心情与表情', label: '开心庆祝', detail: '轻快起伏，翼尖和裙摆跟着欢喜', icon: FiStar },
+  { effect: { gesture: 'bashful', emotion: 'shy' }, label: '有点害羞', detail: '避开一下目光，再偷偷看向你', icon: FiHeart },
+  { effect: { gesture: 'proud', emotion: 'proud' }, label: '小小得意', detail: '扬起下巴，舒展龙翼', icon: FiAward },
+  { effect: { gesture: 'surprise', emotion: 'curious' }, label: '咦，真的吗', detail: '抬头微微张翼，再慢慢回落', icon: FiCompass },
   { effect: { gesture: 'peek', emotion: 'curious' }, label: '探头看看', detail: '凑近一点，再眨一只眼', icon: FiCompass },
-  { effect: { gesture: 'flutter', emotion: 'happy' }, label: '开心抖翅', detail: '小幅振翼，尾尖轻摆', icon: FiFeather },
+  { effect: { gesture: 'flutter', emotion: 'happy' }, label: '开心抖翅', detail: '轻快振翼，尾尖一起摆动', icon: FiFeather },
   { effect: { gesture: 'nestle', emotion: 'shy' }, label: '收翅歪头', detail: '侧头、收翼，微微脸红', icon: FiSmile },
+  { effect: { gesture: 'stretch' }, group: '放松与待机', label: '伸个懒腰', detail: '肩臂舒展，龙翼慢慢打开', icon: FiWind },
+  { effect: { gesture: 'sway', emotion: 'happy' }, label: '换个站姿', detail: '转移重心，裙摆和尾巴跟上', icon: FiActivity },
+  { effect: { gesture: 'ponder', emotion: 'focused' }, label: '让我想想', detail: '稍稍歪头，视线游移后回到你身上', icon: FiCompass },
+  { effect: { gesture: 'lookaround' }, label: '悠闲环顾', detail: '左右看看，发梢和尾巴慢慢跟上', icon: FiArrowLeft },
 ];
 
 export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): JSX.Element {
@@ -88,7 +99,9 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
       {disabled && <p className="pet-character-actions-note" role="note">{reducedMotion
         ? '系统已开启减少动态效果，增强动作暂停。'
         : '增强动作已关闭，可在角色动作设置中开启。'}</p>}
-      {shownActions.map((action) => <button key={action.label} type="button" role="menuitem" disabled={disabled}
+      {shownActions.map((action) => <Fragment key={action.label}>
+      {action.group && <div className="pet-character-actions-group" role="presentation">{action.group}</div>}
+      <button type="button" role="menuitem" disabled={disabled}
         onClick={() => {
           if (disabled) return;
           if ('effect' in action) whiteDragonAttention.preview(action.effect);
@@ -96,11 +109,11 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
           close(true);
         }}>
         <action.icon aria-hidden="true" /><span><strong>{action.label}</strong><small>{action.detail}</small></span>
-      </button>)}
+      </button></Fragment>)}
       <button className="pet-character-actions-settings" type="button" role="menuitem" onClick={() => {
         close(); window.dispatchEvent(new CustomEvent('astra-open-assistant', { detail: { tab: '角色' } }));
       }}>角色动作设置 <FiArrowLeft className="pet-actions-settings-arrow" aria-hidden="true" /></button>
-      <span className="pet-character-actions-footnote">只播放动画，不发送聊天或启动录音</span>
+      <span className="pet-character-actions-footnote">随心预览 · 聊天时也会自然回应</span>
     </div>}
   </div>;
 }

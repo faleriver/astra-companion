@@ -53,13 +53,18 @@ export interface DragonMesh {
   skirtWeights: Float32Array;
 }
 
-const gestureDuration = { peek: 2.45, flutter: 2.1, nestle: 2.95, wave: 3.22, bow: 3.3, stretch: 3.54, sway: 3.38 } as const;
+const gestureDuration = {
+  peek: 2.45, flutter: 2.1, nestle: 2.95, wave: 3.22, bow: 3.3, stretch: 3.54, sway: 3.38,
+  delight: 3.90, proud: 3.80, bashful: 4.10, listen: 4.20,
+  comfort: 4.30, ponder: 4.60, surprise: 3.10, lookaround: 4.75,
+} as const;
 export type DragonAccentGesture = keyof typeof gestureDuration;
-export type DragonEmotion = 'warm' | 'shy' | 'happy' | 'curious' | 'concerned' | 'focused';
+export type DragonEmotion = 'warm' | 'shy' | 'happy' | 'proud' | 'curious' | 'concerned' | 'focused';
 
 export interface DragonEffectCue {
   gesture?: DragonAccentGesture;
   emotion?: DragonEmotion;
+  choreography?: 'turn' | 'walk' | 'armsfold';
 }
 
 export interface DragonEffect extends Pick<CharacterPose, 'angleX' | 'angleY' | 'angleZ' | 'eyeX' | 'eyeY'> {
@@ -86,6 +91,24 @@ const ease = (value: number) => {
 interface DragonKeyframe {
   time: number;
   pose?: Partial<DragonEffect>;
+}
+
+// A monotone Hermite curve carries movement through consecutive keyframes.
+// Reversals and action boundaries come to rest, with no value overshoot; a
+// trailing sleeve need not pause every time the wrist changes direction.
+function actionVelocity(frames: readonly DragonKeyframe[], index: number, key: keyof DragonEffect): number {
+  if (index === 0 || index === frames.length - 1) return 0;
+  const before = frames[index - 1];
+  const current = frames[index];
+  const after = frames[index + 1];
+  const beforeTime = current.time - before.time;
+  const afterTime = after.time - current.time;
+  const previous = ((current.pose?.[key] ?? 0) - (before.pose?.[key] ?? 0)) / beforeTime;
+  const next = ((after.pose?.[key] ?? 0) - (current.pose?.[key] ?? 0)) / afterTime;
+  if (previous * next <= 0) return 0;
+  const previousWeight = 2 * afterTime + beforeTime;
+  const nextWeight = afterTime + 2 * beforeTime;
+  return (previousWeight + nextWeight) / (previousWeight / previous + nextWeight / next);
 }
 
 // The source is a single image, so all motions stay within its visible pose.
@@ -125,21 +148,96 @@ const bodyGestures: Partial<Record<DragonAccentGesture, readonly DragonKeyframe[
     { time: 2.47, pose: { hipShift: .40, bodyDip: .06, bodyLean: -.31, angleX: .51, angleZ: .62, leftArm: .13, rightArm: -.09, wingLift: .02, tailSway: -.49, clothSway: .63 } },
     { time: gestureDuration.sway },
   ],
+  delight: [
+    { time: 0 },
+    { time: .30, pose: { bodyDip: .15, hipShift: -.10, wingLift: -.18, leftArm: -.12, rightArm: -.10, angleY: .65 } },
+    { time: .85, pose: { bodyDip: -.34, hipShift: .12, bodyLean: -.16, angleY: -1.2, angleZ: -1.2, leftArm: .42, rightArm: .38, rightWrist: .16, wingLift: .66, leftLid: .23, rightLid: .23, blush: .25 } },
+    { time: 1.28, pose: { bodyDip: .12, hipShift: .06, angleZ: -.55, leftArm: .16, rightArm: .16, wingLift: .12, tailSway: .56, clothSway: .38, leftLid: .14, rightLid: .14, blush: .25 } },
+    { time: 1.83, pose: { bodyDip: -.22, hipShift: -.16, bodyLean: .19, angleY: -.75, angleZ: 1.35, leftArm: .27, rightArm: .34, rightWrist: -.12, wingLift: .46, tailSway: .18, clothSway: .12, leftLid: .18, rightLid: .18, blush: .25 } },
+    { time: 2.35, pose: { bodyDip: .07, hipShift: -.07, bodyLean: .06, angleZ: .65, wingLift: -.10, tailSway: -.38, clothSway: -.33, blush: .17 } },
+    { time: 3.05, pose: { bodyDip: -.015, wingLift: .06, tailSway: .10, clothSway: .12, blush: .05 } },
+    { time: gestureDuration.delight },
+  ],
+  proud: [
+    { time: 0 },
+    { time: .38, pose: { bodyDip: .06, hipShift: -.13, bodyLean: .10, angleZ: .40, wingLift: -.12 } },
+    { time: 1.16, pose: { bodyDip: -.15, hipShift: .38, bodyLean: -.38, angleX: -.50, angleY: -2.5, angleZ: -1.25, eyeY: .12, rightArm: .22, rightWrist: .10, leftArm: .12, wingLift: .40, leftLid: .10, rightLid: .10 } },
+    { time: 1.87, pose: { bodyDip: -.13, hipShift: .35, bodyLean: -.33, angleX: .55, angleY: -2.0, angleZ: -.85, eyeX: .12, eyeY: .08, rightArm: .18, rightWrist: .06, leftArm: .09, wingLift: .30, tailSway: .36, clothSway: .26, leftLid: .13, rightLid: .13, blush: .13 } },
+    { time: 2.68, pose: { bodyDip: .025, hipShift: .08, bodyLean: -.05, angleY: .35, angleZ: .20, wingLift: -.06, tailSway: -.14, clothSway: -.17, blush: .05 } },
+    { time: gestureDuration.proud },
+  ],
+  bashful: [
+    { time: 0 },
+    { time: .40, pose: { eyeX: -.20, eyeY: -.09, angleX: -.35, angleZ: .60, blush: .18 } },
+    { time: 1.15, pose: { bodyDip: .24, hipShift: -.29, bodyLean: .31, angleX: -1.9, angleY: 1.45, angleZ: 3.1, eyeX: -.24, eyeY: -.16, leftArm: -.13, rightArm: -.20, rightWrist: -.12, wingLift: -.42, leftLid: .29, rightLid: .29, blush: .70 } },
+    { time: 1.85, pose: { bodyDip: .21, hipShift: -.28, bodyLean: .29, angleX: -1.25, angleY: 1.05, angleZ: 2.75, eyeX: .12, eyeY: -.07, leftArm: -.10, rightArm: -.17, wingLift: -.35, tailSway: -.48, clothSway: -.24, leftLid: .20, rightLid: .20, blush: .70 } },
+    { time: 2.58, pose: { bodyDip: .11, hipShift: -.12, bodyLean: .13, angleX: .35, angleY: .35, angleZ: 1.35, eyeX: .09, rightArm: -.06, wingLift: -.12, tailSway: -.20, clothSway: -.10, leftLid: .12, rightLid: .12, blush: .42 } },
+    { time: 3.30, pose: { hipShift: .025, angleZ: .35, wingLift: .08, tailSway: .12, clothSway: .10, blush: .17 } },
+    { time: gestureDuration.bashful },
+  ],
+  listen: [
+    { time: 0 },
+    { time: .45, pose: { eyeX: .10, angleZ: -.75, hipShift: .08, bodyLean: -.09 } },
+    { time: 1.08, pose: { bodyDip: .13, hipShift: .23, bodyLean: -.27, angleX: .50, angleY: .75, angleZ: -2.2, eyeY: .12, wingLift: -.16, rightArm: -.09, leftLid: .06, rightLid: .06 } },
+    { time: 1.65, pose: { bodyDip: .20, hipShift: .22, bodyLean: -.23, angleX: .40, angleY: 2.55, angleZ: -1.5, eyeY: .08, wingLift: -.22, tailSway: .16, clothSway: .17, leftLid: .18, rightLid: .18 } },
+    { time: 2.25, pose: { bodyDip: .09, hipShift: .19, bodyLean: -.21, angleX: .35, angleY: -.45, angleZ: -1.7, eyeY: .12, wingLift: -.13, tailSway: .12, clothSway: .10, leftLid: .05, rightLid: .05 } },
+    { time: 3.05, pose: { bodyDip: .04, hipShift: .07, bodyLean: -.06, angleY: .55, angleZ: -.65, wingLift: .05, tailSway: -.07, clothSway: -.09 } },
+    { time: gestureDuration.listen },
+  ],
+  comfort: [
+    { time: 0 },
+    { time: .52, pose: { bodyLean: .10, hipShift: -.11, angleZ: .90, wingLift: -.12, rightArm: .10, rightWrist: .09, blush: .09 } },
+    { time: 1.30, pose: { bodyDip: .075, bodyLean: .20, hipShift: -.18, angleY: 2.15, angleZ: 1.75, eyeY: -.05, rightArm: .52, rightWrist: .22, leftArm: -.08, wingLift: -.27, leftLid: .21, rightLid: .21, blush: .18 } },
+    { time: 2.05, pose: { bodyDip: .02, bodyLean: .18, hipShift: -.17, angleY: -.55, angleZ: 1.40, eyeY: .09, rightArm: .45, rightWrist: .14, leftArm: -.06, wingLift: -.20, tailSway: -.25, clothSway: -.20, leftLid: .12, rightLid: .12, blush: .18 } },
+    { time: 2.80, pose: { bodyDip: .05, bodyLean: .10, hipShift: -.10, angleY: .65, angleZ: .80, rightArm: .20, rightWrist: .06, wingLift: -.07, tailSway: -.12, clothSway: -.09, leftLid: .07, rightLid: .07, blush: .10 } },
+    { time: 3.42, pose: { hipShift: .02, wingLift: .04, tailSway: .07, clothSway: .06, blush: .03 } },
+    { time: gestureDuration.comfort },
+  ],
+  ponder: [
+    { time: 0 },
+    { time: .42, pose: { eyeX: -.23, eyeY: .20, angleY: -.30, leftLid: .07, rightLid: .07 } },
+    { time: 1.18, pose: { bodyDip: -.05, hipShift: -.15, bodyLean: -.20, angleX: -2.3, angleY: -1.65, angleZ: 2.25, eyeX: -.26, eyeY: .21, leftArm: .12, rightArm: -.10, wingLift: -.15, leftLid: .18, rightLid: .18 } },
+    { time: 2.10, pose: { bodyDip: -.03, hipShift: -.14, bodyLean: -.18, angleX: -1.65, angleY: -.85, angleZ: 1.75, eyeX: -.08, eyeY: .12, leftArm: .10, rightArm: -.07, wingLift: -.12, tailSway: .24, clothSway: .17, leftLid: .13, rightLid: .13 } },
+    { time: 2.85, pose: { bodyDip: .06, hipShift: .06, bodyLean: -.04, angleX: .55, angleY: 1.15, angleZ: -.45, eyeX: .10, rightArm: .16, rightWrist: .12, wingLift: .20, tailSway: .07, clothSway: .03, leftLid: .06, rightLid: .06 } },
+    { time: 3.55, pose: { hipShift: -.03, angleY: -.25, wingLift: .05, tailSway: -.11, clothSway: -.10 } },
+    { time: gestureDuration.ponder },
+  ],
+  surprise: [
+    { time: 0 },
+    { time: .18, pose: { bodyDip: .035, wingLift: -.06, eyeY: .07 } },
+    { time: .54, pose: { bodyDip: -.24, bodyLean: -.12, hipShift: .07, angleX: .35, angleY: -1.65, angleZ: -1.0, eyeY: .16, leftArm: .23, rightArm: .29, rightWrist: .13, wingLift: .65 } },
+    { time: .96, pose: { bodyDip: -.17, bodyLean: -.09, hipShift: .07, angleY: -.85, angleZ: -.65, leftArm: .17, rightArm: .22, rightWrist: .08, wingLift: .46, tailSway: .35, clothSway: .20 } },
+    { time: 1.57, pose: { bodyDip: .10, bodyLean: .06, hipShift: -.04, angleY: 1.15, angleZ: .55, leftArm: -.05, rightArm: -.04, wingLift: -.14, tailSway: .19, clothSway: .09, leftLid: .20, rightLid: .20 } },
+    { time: 2.23, pose: { bodyDip: -.015, angleY: -.20, wingLift: .04, tailSway: -.12, clothSway: -.10 } },
+    { time: gestureDuration.surprise },
+  ],
+  lookaround: [
+    { time: 0 },
+    { time: .34, pose: { eyeX: -.28, angleX: -.45, wingLift: -.06 } },
+    { time: 1.05, pose: { hipShift: -.25, bodyLean: -.16, bodyDip: .04, angleX: -2.75, angleZ: -1.35, eyeX: -.24, rightArm: .08, wingLift: -.12, tailSway: .18, clothSway: .15 } },
+    { time: 1.70, pose: { hipShift: -.18, bodyLean: -.12, angleX: -1.65, angleZ: -.75, eyeX: .26, wingLift: -.04, tailSway: .12, clothSway: .10 } },
+    { time: 2.52, pose: { hipShift: .25, bodyLean: .16, bodyDip: .04, angleX: 2.75, angleZ: 1.35, eyeX: .24, leftArm: .10, rightArm: -.07, wingLift: .13, tailSway: -.15, clothSway: -.16 } },
+    { time: 3.12, pose: { hipShift: .18, bodyLean: .12, angleX: 1.65, angleZ: .75, eyeX: -.08, wingLift: .06, tailSway: -.20, clothSway: -.11 } },
+    { time: 3.82, pose: { hipShift: -.025, angleX: -.35, wingLift: -.03, tailSway: .08, clothSway: .08 } },
+    { time: gestureDuration.lookaround },
+  ],
 };
 
 const emotionPoses: Record<DragonEmotion, Partial<DragonEffect>> = {
   warm: { angleZ: .75, leftLid: .10, rightLid: .10, blush: .42 },
   shy: { angleX: -.8, angleY: -1.45, angleZ: 1.7, eyeY: -.1, leftLid: .24, rightLid: .24, blush: .74 },
   happy: { angleY: .65, wingLift: .18, leftLid: .15, rightLid: .15, blush: .46 },
+  proud: { angleX: -.35, angleY: -1.2, angleZ: -.75, eyeY: .06, bodyDip: -.045, bodyLean: -.12, hipShift: .09, rightArm: .07, wingLift: .26, leftLid: .08, rightLid: .08, blush: .16 },
   curious: { angleY: .7, angleZ: 1.85, eyeX: .09, eyeY: .09, leftLid: .045, rightLid: .045, blush: .08 },
   concerned: { angleY: -.65, angleZ: -1.25, leftLid: .18, rightLid: .18 },
   focused: { angleX: .45, angleY: .4, eyeY: .09, leftLid: .07, rightLid: .07 },
 };
 
 export function isDragonEffectCue(cue: DragonEffectCue): boolean {
-  if (!cue || (!cue.gesture && !cue.emotion)) return false;
+  if (!cue || (!cue.gesture && !cue.emotion && !cue.choreography)) return false;
   return (cue.gesture === undefined || Object.prototype.hasOwnProperty.call(gestureDuration, cue.gesture))
-    && (cue.emotion === undefined || Object.prototype.hasOwnProperty.call(emotionPoses, cue.emotion));
+    && (cue.emotion === undefined || Object.prototype.hasOwnProperty.call(emotionPoses, cue.emotion))
+    && (cue.choreography === undefined || ['turn', 'walk', 'armsfold'].includes(cue.choreography));
 }
 
 /** A short additive pose and face accent. Actual audio remains the only mouth input. */
@@ -167,11 +265,19 @@ export function sampleDragonEffect(cue: DragonEffectCue, age: number, intensity:
     const next = frames.findIndex(frame => frame.time > age);
     const start = frames[next - 1];
     const end = frames[next];
-    const phase = ease((age - start.time) / (end.time - start.time));
+    const span = end.time - start.time;
+    const phase = clamp((age - start.time) / span);
+    const squared = phase * phase;
+    const cubed = squared * phase;
     for (const key of Object.keys(pose) as (keyof DragonEffect)[]) {
       const from = start.pose?.[key] ?? 0;
       const to = end.pose?.[key] ?? 0;
-      pose[key] += (from + (to - from) * phase) * weight;
+      const departing = actionVelocity(frames, next - 1, key) * span;
+      const arriving = actionVelocity(frames, next, key) * span;
+      pose[key] += ((2 * cubed - 3 * squared + 1) * from
+        + (cubed - 2 * squared + phase) * departing
+        + (-2 * cubed + 3 * squared) * to
+        + (cubed - squared) * arriving) * weight;
     }
   }
   const gesture = ease(age / .38) * ease((gestureEnd - age) / .68) * weight;
@@ -220,7 +326,7 @@ export function fitDragon(viewWidth: number, viewHeight: number, imageWidth: num
   if (![viewWidth, viewHeight, imageWidth, imageHeight].every(value => Number.isFinite(value) && value > 0)) return null;
   const bottom = desktop ? Math.min(52, viewHeight * .16) : 6;
   // Reserve space above the horns when the torso rises at the stretch peak.
-  const scale = Math.min(viewWidth * .92 / imageWidth, (viewHeight - bottom - 8) / (imageHeight * 1.020));
+  const scale = Math.min(viewWidth * .92 / imageWidth, (viewHeight - bottom - 8) / (imageHeight * 1.035));
   if (!(scale > 0)) return null;
   const width = imageWidth * scale;
   const height = imageHeight * scale;
@@ -284,11 +390,13 @@ export function createDragonMesh(columns = 26, rows = 38): DragonMesh {
         * ease((y - tail.rootY) / .15) * ease((tail.endY + .07 - y) / .1);
       tailCurlWeights[index] = ease((tailCurl.innerX - x) / (tailCurl.innerX - tailCurl.outerX))
         * ease((y - tailCurl.rootY) / .064) * ease((tailCurl.endY - y) / .035);
-      leftArmWeights[index] = armWeight(x, y, leftArm, .130) * ease((.420 - x) / .075)
+      leftArmWeights[index] = armWeight(x, y, leftArm, .155) * ease((.420 - x) / .075)
         * ease((y - .173) / .049);
-      rightArmWeights[index] = armWeight(x, y, rightArm, .205) * ease((x - .515) / .093)
+      // A broad sleeve falloff distributes the larger arm arc instead of
+      // pinching the artwork between the fingertips and the wing membrane.
+      rightArmWeights[index] = armWeight(x, y, rightArm, .300) * ease((x - .515) / .093)
         * ease((y - .171) / .056);
-      rightHandWeights[index] = segmentWeight(x, y, rightArm.cuff, rightArm.hand, .172)
+      rightHandWeights[index] = segmentWeight(x, y, rightArm.cuff, rightArm.hand, .260)
         * ease((x - rightArm.cuff[0] + .020) / .105);
       hairWeights[index] = Math.max(
         segmentWeight(x, y, [.352, .174], [.219, .322], .105),
@@ -320,19 +428,25 @@ export function poseDragon(mesh: DragonMesh, pose: CharacterPose, elapsed: numbe
   const headY = clamp(pose.angleY + (effect?.angleY ?? 0), -8.5, 8.5);
   const headTilt = clamp(pose.angleZ + (effect?.angleZ ?? 0), -7.2, 7.2) * .020;
   const wingAccent = effect?.wingLift ?? 0;
-  const leftLift = clamp((.72 * Math.sin(elapsed * 1.58) + .28 * Math.sin(elapsed * .79 + .45)) * intensity + wingAccent, -1.45, 1.45);
-  const rightLift = clamp((.74 * Math.sin(elapsed * 1.58 + .48) + .26 * Math.sin(elapsed * .79 + .92)) * intensity + wingAccent, -1.45, 1.45);
+  // Let the authored wing response lead during an arm action. Reducing the
+  // unrelated idle flap prevents the adjacent sleeve and membrane from tugging
+  // in opposite directions at the strongest bow or wave.
+  const wingIdle = intensity * (1 - .50 * clamp(Math.abs(effect?.leftArm ?? 0) + Math.abs(effect?.rightArm ?? 0)));
+  const leftLift = clamp((.72 * Math.sin(elapsed * 1.58) + .28 * Math.sin(elapsed * .79 + .45)) * wingIdle + wingAccent, -1.45, 1.45);
+  const rightLift = clamp((.74 * Math.sin(elapsed * 1.58 + .48) + .26 * Math.sin(elapsed * .79 + .92)) * wingIdle + wingAccent, -1.45, 1.45);
   const tailPhase = elapsed * 1.13;
   const tailAccent = effect?.tailSway ?? 0;
   const bodyDrift = pose.bodyX * .0024;
   const rise = pose.breath * .008;
-  const lean = (effect?.bodyLean ?? 0) * .102;
-  const hipShift = (effect?.hipShift ?? 0) * .043;
-  const dip = (effect?.bodyDip ?? 0) * .043;
-  const cloth = (effect?.clothSway ?? 0) * .042;
-  const leftAngle = (effect?.leftArm ?? 0) * .164;
-  const rightAngle = (effect?.rightArm ?? 0) * -.121;
-  const wristAngle = (effect?.rightWrist ?? 0) * -.196;
+  // These are action amplitudes only: idle breathing and appendage motion retain
+  // their quieter scale. The hips carry the body; shoulders and wrists follow.
+  const lean = (effect?.bodyLean ?? 0) * .160;
+  const hipShift = (effect?.hipShift ?? 0) * .075;
+  const dip = (effect?.bodyDip ?? 0) * .070;
+  const cloth = (effect?.clothSway ?? 0) * .061;
+  const leftAngle = (effect?.leftArm ?? 0) * .240;
+  const rightAngle = (effect?.rightArm ?? 0) * -.200;
+  const wristAngle = (effect?.rightWrist ?? 0) * -.250;
   const leftCos = Math.cos(leftAngle) - 1;
   const rightCos = Math.cos(rightAngle) - 1;
   const wristCos = Math.cos(wristAngle) - 1;

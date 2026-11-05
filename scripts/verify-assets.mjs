@@ -10,6 +10,13 @@ assert.deepEqual([...readFileSync(join(directory, files[5])).subarray(0, 4)], [0
 const dragon = readFileSync(join(directory, 'characters/white-dragon.png'));
 assert.deepEqual([...dragon.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
 assert.equal(dragon[25], 6, 'White Dragon texture must carry an RGBA channel');
+for (const name of ['turn-front', 'turn-back', 'fold-layers', 'walk-layers']) {
+  const atlas = readFileSync(join(directory, `characters/white-dragon-v2/${name}.png`));
+  assert.deepEqual([...atlas.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+  assert.equal(atlas[25], 6, `${name} must retain transparency`);
+  assert.equal(atlas.readUInt32BE(16), 1024, `${name} atlas width changed`);
+  assert.equal(atlas.readUInt32BE(20), 1536, `${name} atlas height changed`);
+}
 const html = readFileSync(join(directory, 'index.html'), 'utf8');
 for (const match of html.matchAll(/(?:src|href)="(\.\/assets\/[^"?#]+)"/g)) assert.ok(statSync(join(directory, match[1])).isFile(), `Missing bundled entry: ${match[1]}`);
 console.log(`Runtime asset verification passed: ${directory} (${files.length} required assets)`);

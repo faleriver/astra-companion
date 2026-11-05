@@ -48,6 +48,7 @@ export interface Message {
 
 export interface Actions {
   expressions?: string[] | number [];
+  emotions?: string[];
   pictures?: string[];
   sounds?: string[];
 }

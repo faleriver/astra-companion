@@ -13,7 +13,11 @@ vm.runInNewContext(source, { exports });
 const { createDragonMesh, dragonBlink, dragonMouth, fitDragon, hitDragon, poseDragon, sampleDragonEffect } = exports;
 
 const idle = { angleX: 0, angleY: 0, angleZ: 0, bodyX: 0, eyeX: 0, eyeY: 0, breath: 0 };
-const fullBodyGestures = { wave: 3.22, bow: 3.3, stretch: 3.54, sway: 3.38 };
+const fullBodyGestures = {
+  wave: 3.22, bow: 3.3, stretch: 3.54, sway: 3.38,
+  delight: 3.90, proud: 3.80, bashful: 4.10, listen: 4.20,
+  comfort: 4.30, ponder: 4.60, surprise: 3.10, lookaround: 4.75,
+};
 
 function nearestVertex(mesh, x, y) {
   let nearest = 0;
@@ -134,15 +138,15 @@ test('the full-body gestures articulate limbs and cloth while the feet stay grou
   };
   const waveRaised = offsets('wave', 1.19);
   const waveLowered = offsets('wave', 1.49);
-  assert.ok(waveRaised[0][1] < -.025 && waveRaised[0][1] < waveLowered[0][1] - .012);
+  assert.ok(waveRaised[0][1] < -.038 && waveRaised[0][1] < waveLowered[0][1] - .020);
   const bow = offsets('bow', 1.19);
   const stretch = offsets('stretch', 1.49);
-  assert.ok(bow[2][1] > .035 && bow[3][1] > .025);
-  assert.ok(stretch[0][1] < -.035 && stretch[1][1] < -.015 && stretch[2][1] < -.02);
+  assert.ok(bow[2][1] > .065 && bow[3][1] > .055);
+  assert.ok(stretch[0][1] < -.070 && stretch[1][1] < -.035 && stretch[2][1] < -.035);
   const swayLeft = offsets('sway', .64);
   const swayRight = offsets('sway', 1.93);
   const swayTrailing = offsets('sway', 2.47);
-  assert.ok(swayLeft[3][0] < -.025 && swayRight[3][0] > .025);
+  assert.ok(swayLeft[3][0] < -.055 && swayRight[3][0] > .055);
   assert.ok(swayTrailing[4][0] > swayRight[4][0] && swayTrailing[3][0] < swayRight[3][0]);
   for (const pose of [waveRaised, bow, stretch, swayLeft, swayRight]) {
     assert.deepEqual(pose[5], [0, 0]);
@@ -151,6 +155,99 @@ test('the full-body gestures articulate limbs and cloth while the feet stay grou
   const reduced = sampleDragonEffect({ gesture: 'wave' }, 1.2, .24);
   const full = sampleDragonEffect({ gesture: 'wave' }, 1.2, 1);
   assert.ok(Math.abs(reduced.rightArm - full.rightArm * .24) < 1e-10);
+});
+
+test('action curves carry cloth and weight through keyframes with continuous velocity and soft landings', () => {
+  const boundaries = {
+    wave: [.32, .89, 1.19, 1.49, 1.79, 2.43],
+    bow: [.33, 1.05, 1.61, 2.44],
+    stretch: [.50, 1.36, 1.93, 2.73],
+    sway: [.64, 1.27, 1.93, 2.47],
+    delight: [.30, .85, 1.28, 1.83, 2.35, 3.05],
+    proud: [.38, 1.16, 1.87, 2.68],
+    bashful: [.40, 1.15, 1.85, 2.58, 3.30],
+    listen: [.45, 1.08, 1.65, 2.25, 3.05],
+    comfort: [.52, 1.30, 2.05, 2.80, 3.42],
+    ponder: [.42, 1.18, 2.10, 2.85, 3.55],
+    surprise: [.18, .54, .96, 1.57, 2.23],
+    lookaround: [.34, 1.05, 1.70, 2.52, 3.12, 3.82],
+  };
+  const step = .00001;
+  for (const [gesture, times] of Object.entries(boundaries)) {
+    for (const time of times) {
+      const before = sampleDragonEffect({ gesture }, time - step, 1);
+      const at = sampleDragonEffect({ gesture }, time, 1);
+      const after = sampleDragonEffect({ gesture }, time + step, 1);
+      for (const key of Object.keys(at)) {
+        const entering = (at[key] - before[key]) / step;
+        const leaving = (after[key] - at[key]) / step;
+        assert.ok(Math.abs(entering - leaving) < .003, `${gesture} ${key} snapped at ${time}`);
+      }
+    }
+    for (const age of [step, fullBodyGestures[gesture] - step]) {
+      const boundary = sampleDragonEffect({ gesture }, age, 1);
+      assert.ok(Object.values(boundary).every(value => Math.abs(value / step) < .003));
+    }
+  }
+  const before = sampleDragonEffect({ gesture: 'wave' }, 1.19 - step, 1);
+  const after = sampleDragonEffect({ gesture: 'wave' }, 1.19 + step, 1);
+  assert.ok((after.hipShift - before.hipShift) / (2 * step) < -.03);
+  assert.ok(Math.abs((after.rightWrist - before.rightWrist) / (2 * step)) < .003);
+});
+
+test('new reactions have distinct physical intentions and delayed gaze or cloth follow-through', () => {
+  const at = (gesture, age) => sampleDragonEffect({ gesture }, age, 1);
+  const celebrate = at('delight', .85);
+  const rebound = at('delight', 1.28);
+  const secondLift = at('delight', 1.83);
+  assert.ok(celebrate.bodyDip < -.30 && rebound.bodyDip > .10 && secondLift.bodyDip < -.20);
+  assert.ok(rebound.tailSway > celebrate.tailSway && rebound.clothSway > celebrate.clothSway);
+  const proud = at('proud', 1.16);
+  assert.ok(proud.angleY < -2 && proud.hipShift > .30 && proud.wingLift > .35);
+  const bashful = at('bashful', 1.15);
+  const shyGlance = at('bashful', 1.85);
+  assert.ok(bashful.eyeX < 0 && bashful.blush > .60 && bashful.wingLift < -.35);
+  assert.ok(shyGlance.eyeX > 0 && shyGlance.angleX < 0 && shyGlance.blush > .60);
+  assert.ok(at('listen', 1.65).angleY - at('listen', 2.25).angleY > 2.8);
+  const comfort = at('comfort', 1.30);
+  assert.ok(comfort.rightArm > .25 && comfort.wingLift < -.20 && comfort.leftLid > .15);
+  const eyesFirst = at('ponder', .42);
+  const headFollows = at('ponder', 1.18);
+  assert.ok(eyesFirst.eyeX < -.20 && eyesFirst.angleX === 0 && headFollows.angleX < -2);
+  assert.ok(at('ponder', 2.85).angleX > 0);
+  assert.ok(at('surprise', .54).bodyDip < -.20 && at('surprise', 1.57).bodyDip > .08);
+  assert.ok(at('lookaround', .34).eyeX < -.25);
+  assert.ok(at('lookaround', 1.70).eyeX > .20 && at('lookaround', 1.70).angleX < -1.5);
+  assert.ok(at('lookaround', 2.52).angleX > 2.5);
+  for (const gesture of Object.keys(fullBodyGestures)) {
+    assert.equal(Object.hasOwn(at(gesture, .7), 'mouth'), false);
+    assert.equal(Object.hasOwn(at(gesture, .7), 'opening'), false);
+  }
+});
+
+test('large actions remain unfolded across independent idle phases and expressive overlays', () => {
+  const mesh = createDragonMesh();
+  for (const emotion of ['shy', 'happy', 'proud']) {
+    for (const [gesture, duration] of Object.entries(fullBodyGestures)) {
+      for (let frame = 0; frame <= 48; frame++) {
+        const age = frame * duration / 48;
+        const effect = sampleDragonEffect({ gesture, emotion }, age, 1);
+        for (const elapsed of [.3, 1.1, 2.2, 3.3, 4.4]) {
+          const pose = { ...idle, angleX: frame % 2 ? -8.2 : 8.2, angleY: frame % 3 ? -6.4 : 6.4,
+            angleZ: frame % 4 ? -5 : 5, bodyX: 1.5, breath: .45 };
+          poseDragon(mesh, pose, elapsed, 1, effect);
+          const p = mesh.positions;
+          for (let index = 0; index < mesh.indices.length; index += 3) {
+            const a = mesh.indices[index] * 2;
+            const b = mesh.indices[index + 1] * 2;
+            const c = mesh.indices[index + 2] * 2;
+            const area = (p[b] - p[a]) * (p[c + 1] - p[a + 1]) - (p[b + 1] - p[a + 1]) * (p[c] - p[a]);
+            assert.ok(area > .00016, `${gesture}/${emotion} at ${age}, idle ${elapsed} compressed triangle ${index / 3}`);
+          }
+        }
+      }
+    }
+  }
 });
 
 test('peek eases into a lean and one-eye wink before returning to the original pose', () => {
@@ -187,6 +284,19 @@ test('contextual reactions differ and unknown cues cannot produce a pose', () =>
   assert.equal(sampleDragonEffect({ emotion: 'unknown' }, .7, 1), null);
   assert.equal(sampleDragonEffect({ gesture: 'toString' }, .7, 1), null);
   assert.equal(sampleDragonEffect({ emotion: 'warm' }, NaN, 1), null);
+});
+
+test('proud gently lifts the chin and opens the posture, with no persistent face or body offset', () => {
+  const proud = sampleDragonEffect({ emotion: 'proud' }, .7, 1);
+  const happy = sampleDragonEffect({ emotion: 'happy' }, .7, 1);
+  assert.ok(proud.angleY < -1 && proud.bodyDip < 0 && proud.hipShift > 0);
+  assert.ok(proud.wingLift > happy.wingLift && proud.blush < happy.blush);
+  assert.ok(proud.leftLid < .1 && proud.leftLid === proud.rightLid);
+  const entry = sampleDragonEffect({ emotion: 'proud' }, 0, 1);
+  const end = sampleDragonEffect({ emotion: 'proud' }, 2.5999, 1);
+  assert.ok(Object.values(entry).every(value => value === 0));
+  assert.ok(Object.values(end).every(value => Math.abs(value) < .0001));
+  assert.equal(sampleDragonEffect({ emotion: 'proud' }, 2.6, 1), null);
 });
 
 test('hit testing uses visible texture coverage and ignores transparent gaps within the mesh', () => {

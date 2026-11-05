@@ -8,11 +8,12 @@ import { whiteDragonReactions } from '@/utils/white-dragon-reactions';
 import type { DragonAccentGesture, DragonEmotion } from '@/utils/white-dragon-rig';
 
 const chatGestures: Partial<Record<DragonEmotion, readonly DragonAccentGesture[]>> = {
-  warm: ['wave', 'bow'],
-  happy: ['sway', 'flutter'],
-  shy: ['nestle', 'bow'],
-  concerned: ['nestle'],
-  curious: ['peek', 'sway'],
+  warm: ['wave', 'listen', 'bow'],
+  happy: ['delight', 'sway', 'flutter'],
+  proud: ['proud', 'sway'],
+  shy: ['bashful', 'nestle'],
+  concerned: ['comfort', 'listen'],
+  curious: ['ponder', 'peek', 'surprise'],
 };
 
 /** Character-only cues, with no audio, window activation or model requests. */
@@ -22,6 +23,7 @@ export function useWhiteDragonBehavior(active: boolean, motion: MutableRefObject
     const clock = new WhiteDragonAttentionClock();
     const nextGesture: Partial<Record<DragonEmotion, number>> = {};
     let source: 'attention' | 'chat' | 'preview' | null = null;
+    let lastChatGesture = -Infinity;
     const visible = () => document.visibilityState === 'visible';
     const clear = () => {
       motion.current?.clearEffect();
@@ -43,10 +45,21 @@ export function useWhiteDragonBehavior(active: boolean, motion: MutableRefObject
         if (source === 'chat') clear();
         return;
       }
+      const profile = companionMotionRuntime.getProfile();
+      if (profile.mode === 'off' || profile.reducedMotion) return;
       const gestures = chatGestures[emotion];
       const index = nextGesture[emotion] ?? 0;
-      if (visible() && motion.current?.playEffect({ emotion, gesture: gestures?.[index] })) {
-        if (gestures) nextGesture[emotion] = (index + 1) % gestures.length;
+      const now = performance.now();
+      const expressive = profile.mode === 'natural' && profile.focus !== 'work'
+        && companionStatus.getSnapshot().pendingCount === 0;
+      const gesture = expressive && now - lastChatGesture >= 4800 ? gestures?.[index] : undefined;
+      const cue = gesture && emotion === 'proud' && index === 1
+        ? { emotion, choreography: 'armsfold' as const } : { emotion, gesture };
+      if (visible() && motion.current?.playEffect(cue)) {
+        if (gesture && gestures) {
+          nextGesture[emotion] = (index + 1) % gestures.length;
+          lastChatGesture = now;
+        }
         clock.reset();
         source = 'chat';
       }

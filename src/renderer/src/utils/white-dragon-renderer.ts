@@ -27,6 +27,10 @@ uniform float blush;
 in vec2 uv;
 out vec4 outputColor;
 
+// Retain fine ink lines while keeping mipmaps for stable, moving detail.
+// A small bias avoids the softer, coarser mip dominating fractional scales.
+const float artworkLodBias = -0.28;
+
 vec4 eyeShape(vec4 base, vec4 eye, float slope, float close) {
   vec2 local = (uv - eye.xy) / eye.zw;
   local.y -= slope * (uv.x - eye.x) / eye.w;
@@ -43,7 +47,7 @@ vec4 eyeShape(vec4 base, vec4 eye, float slope, float close) {
       : sign(local.y) * mix(1.0, 1.53, smoothstep(aperture, 1.53, depth));
     target.y = mix(target.y, eye.y + slope * (target.x - eye.x) + row * eye.w, smoothstep(0.0, 0.20, close));
   }
-  vec4 adjusted = texture(artwork, target);
+  vec4 adjusted = texture(artwork, target, artworkLodBias);
   float lash = smoothstep(0.83, 1.0, close)
     * (1.0 - smoothstep(0.50, 1.0, abs(local.x)))
     * (1.0 - smoothstep(0.045, 0.095, abs(local.y)));
@@ -57,9 +61,9 @@ float cheekMask(vec4 cheek) {
 }
 
 void main() {
-  vec4 color = texture(artwork, uv);
-  vec2 dx = dFdx(uv);
-  vec2 dy = dFdy(uv);
+  vec4 color = texture(artwork, uv, artworkLodBias);
+  vec2 dx = dFdx(uv) * exp2(artworkLodBias);
+  vec2 dy = dFdy(uv) * exp2(artworkLodBias);
   vec3 detail = vec3(0.0);
   if (color.a > 0.98) {
     vec2 pixel = max(1.3 / vec2(textureSize(artwork, 0)), 0.80 * (abs(dx) + abs(dy)));
@@ -69,9 +73,13 @@ void main() {
     vec4 south = textureGrad(artwork, uv + vec2(0.0, pixel.y), dx, dy);
     if (min(min(west.a, east.a), min(north.a, south.a)) > 0.98) {
       vec3 surround = (west.rgb + east.rgb + north.rgb + south.rgb) * 0.25;
-      detail = 0.23 * clamp(color.rgb - surround, vec3(-0.065), vec3(0.065));
+      // Luminance-only detail keeps the pale lavender colors unchanged. Limit
+      // contrast recovery to opaque interiors so hair edges never gain halos.
+      float contrast = dot(color.rgb - surround, vec3(0.2126, 0.7152, 0.0722));
+      detail = vec3(0.36 * clamp(contrast, -0.060, 0.060));
     }
   }
+  color.rgb = clamp(color.rgb + detail, vec3(0.0), vec3(color.a));
   color = eyeShape(color, leftEye, eyeSlopes.x, blink.x);
   color = eyeShape(color, rightEye, eyeSlopes.y, blink.y);
   if (opening > 0.01 && color.a > 0.80) {
@@ -88,7 +96,7 @@ void main() {
     float tint = max(cheekMask(leftCheek), cheekMask(rightCheek)) * blush * skin;
     color.rgb += vec3(0.012, -0.066, -0.034) * tint;
   }
-  color.rgb = clamp(color.rgb + detail, vec3(0.0), vec3(color.a));
+  color.rgb = clamp(color.rgb, vec3(0.0), vec3(color.a));
   // Reject very faint isolated pixels at the outside of the transparent asset.
   outputColor = color * smoothstep(0.012, 0.038, color.a);
 }
@@ -109,6 +117,19 @@ interface DragonDraw {
 export interface DragonRenderer {
   draw(state: DragonDraw): void;
   dispose(): void;
+}
+
+/** Use a finer backing canvas at ordinary display scales, with bounded GPU cost. */
+export function dragonRenderSize(viewWidth: number, viewHeight: number, deviceScale: number): { width: number; height: number } {
+  const width = Math.max(1, viewWidth);
+  const height = Math.max(1, viewHeight);
+  const scale = Math.min(
+    Math.max(1.5, Number.isFinite(deviceScale) ? deviceScale : 1),
+    3,
+    4096 / Math.max(width, height),
+    Math.sqrt(4_194_304 / (width * height)),
+  );
+  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }
 
 // The user-provided screenshot remains byte-for-byte intact. Crop the window
@@ -258,6 +279,11 @@ export function createDragonRenderer(canvas: HTMLCanvasElement, image: HTMLCanva
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    const anisotropy = gl.getExtension('EXT_texture_filter_anisotropic');
+    if (anisotropy) {
+      gl.texParameterf(gl.TEXTURE_2D, anisotropy.TEXTURE_MAX_ANISOTROPY_EXT,
+        Math.min(4, gl.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    }
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
     gl.generateMipmap(gl.TEXTURE_2D);
     if (gl.getError() !== gl.NO_ERROR) throw new Error('DRAGON_TEXTURE_INVALID');

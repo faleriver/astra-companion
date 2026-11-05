@@ -73,6 +73,45 @@ test('only the current local queued action reaches White Dragon; Mao still recei
   assert.deepEqual(h.expressions, ['exp_04', 'exp_03']);
 });
 
+test('a named-only silent action reaches the dragon without adding chat, clearing subtitles or needing a Mao ID', async () => {
+  const h = harness();
+  await h.hook.addAudioTask({ requestId: 'current', audioBase64: '', displayText: { text: '配合得真不错😊' } });
+  await h.hook.addAudioTask({ requestId: 'current', audioBase64: '', displayText: { text: '' }, emotions: ['proud'] });
+  await h.drain();
+  assert.deepEqual(h.dragon, [['current', undefined, undefined, 'proud']]);
+  assert.deepEqual(h.text, ['配合得真不错😊']);
+  assert.deepEqual(h.subtitles, ['配合得真不错😊']);
+  assert.deepEqual(h.expressions, []);
+  assert.deepEqual(h.played, []);
+  assert.equal(h.forwarded.length, 1);
+});
+
+test('named metadata is bounded and validated, remains separate from Mao expression IDs, and cannot replay after stop', async () => {
+  const h = harness();
+  await h.hook.addAudioTask({ requestId: 'current', audioBase64: '', expressions: [3], expressionModel: 'mao_pro', emotions: ['shy', 'unknown', 'proud'] });
+  for (const emotions of [['constructor'], ['<think>happy</think>'], [3, {}], 'proud', [...Array(8).fill('unknown'), 'proud']]) {
+    await h.hook.addAudioTask({ requestId: 'current', audioBase64: '', emotions });
+  }
+  await h.hook.addAudioTask({ requestId: 'current', forwarded: true, audioBase64: '', emotions: ['happy'] });
+  await h.drain();
+  assert.deepEqual(h.dragon, [['current', 3, 'mao_pro', 'proud']]);
+  assert.deepEqual(h.expressions, ['exp_04']);
+  await h.hook.addAudioTask({ requestId: 'current', audioBase64: '', emotions: ['shy'] });
+  h.revoke(); await h.drain();
+  assert.equal(h.dragon.length, 1);
+});
+
+test('generic warmth in the same sentence cannot swallow a specific reaction and concern wins conflicting tags', async () => {
+  const h = harness();
+  for (const emotions of [['shy', 'warm'], ['warm', 'proud'], ['happy', 'warm'], ['concerned', 'happy'], ['warm']]) {
+    await h.hook.addAudioTask({ requestId: 'current', audioBase64: '', emotions });
+  }
+  await h.drain();
+  assert.deepEqual(h.dragon.map(row => row[3]), ['shy', 'proud', 'happy', 'concerned', 'warm']);
+  assert.deepEqual(h.text, []);
+  assert.deepEqual(h.played, []);
+});
+
 function reactionHarness() {
   const { GenerationSession } = load('../src/renderer/src/utils/generation-session.ts', {});
   const generationSession = new GenerationSession();

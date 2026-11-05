@@ -18,7 +18,9 @@ import {
   type DragonEffectCue,
   type DragonLayout,
 } from '@/utils/white-dragon-rig';
-import { createDragonAlphaMask, createDragonRenderer, prepareDragonArtwork, type DragonRenderer } from '@/utils/white-dragon-renderer';
+import { createDragonAlphaMask, createDragonRenderer, dragonRenderSize, prepareDragonArtwork, type DragonRenderer } from '@/utils/white-dragon-renderer';
+import { createDragonChoreography, preloadDragonChoreography, type DragonChoreography } from '@/utils/white-dragon-choreography';
+import { whiteDragonChoreographyManifest } from '@/utils/white-dragon-choreography-manifest';
 
 export interface WhiteDragonMotionPort {
   point(x: number, y: number): void;
@@ -49,6 +51,7 @@ function currentRms(): number {
 
 export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Props): JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const choreographyCanvasRef = useRef<HTMLCanvasElement>(null);
   const readyCallback = useRef(onReady);
   readyCallback.current = onReady;
   const { mode } = useMode();
@@ -56,16 +59,21 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
   desktop.current = mode === 'pet';
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+    const mainCanvas = canvasRef.current;
+    const overlayCanvas = choreographyCanvasRef.current;
+    if (!mainCanvas || !overlayCanvas) return;
+    const canvas: HTMLCanvasElement = mainCanvas;
+    const choreographyCanvas: HTMLCanvasElement = overlayCanvas;
     const image = new Image();
     const mesh = createDragonMesh();
     const motion = new CompanionMotionController();
     let renderer: DragonRenderer | null = null;
+    let choreography: DragonChoreography | null = null;
     let artwork: HTMLCanvasElement | null = null;
     let layout: DragonLayout | null = null;
     let viewWidth = 0;
     let viewHeight = 0;
+    let renderDeviceScale = 0;
     let request = 0;
     let lastFrame: number | undefined;
     let elapsed = 0;
@@ -81,9 +89,15 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
     let previewRevision = companionMotionRuntime.getPreviewRevision();
     let cancelRevision = companionMotionRuntime.getCancelRevision();
 
-    const clearEffect = () => {
+    const clearRigEffect = () => {
       activeEffect = null;
       renderedEffect = null;
+    };
+    const clearEffect = () => {
+      clearRigEffect();
+      choreography?.cancel();
+      canvas.style.opacity = '1';
+      delete choreographyCanvas.dataset.action;
     };
     const port: WhiteDragonMotionPort = {
       point: (x, y) => motion.point(x, y),
@@ -99,6 +113,22 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
       playEffect: (cue) => {
         if (!ready || failed || interacting || document.visibilityState !== 'visible'
           || !motionIntensity(companionMotionRuntime.getProfile()) || !isDragonEffectCue(cue)) return false;
+        if (cue.choreography) {
+          const profile = companionMotionRuntime.getProfile();
+          if (profile.mode === 'natural' && profile.focus !== 'work'
+            && (profile.activity === 'idle' || cue.choreography === 'armsfold' && profile.activity !== 'speaking')
+            && choreography?.play(cue.choreography, elapsed)) {
+            clearRigEffect();
+            return true;
+          }
+          // Keep a speaking face visible and give a compatible subtle response
+          // while large-pose artwork is unavailable or a quiet mode is active.
+          cue = { emotion: cue.emotion, gesture: cue.choreography === 'armsfold' ? 'proud'
+            : cue.choreography === 'walk' ? 'sway' : 'lookaround' };
+        }
+        choreography?.cancel();
+        canvas.style.opacity = '1';
+        delete choreographyCanvas.dataset.action;
         activeEffect = { cue: { ...cue }, start: elapsed, from: renderedEffect };
         return true;
       },
@@ -110,6 +140,8 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
       request = 0;
       renderer?.dispose();
       renderer = null;
+      choreography?.dispose();
+      choreography = null;
       hitTestRef.current = null;
       if (motionRef?.current === port) motionRef.current = null;
     };
@@ -126,11 +158,12 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
       lastDesktop = desktop.current;
       layout = artwork ? fitDragon(viewWidth, viewHeight, artwork.width, artwork.height, lastDesktop) : null;
       if (!layout) return;
-      const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
-      const width = Math.round(viewWidth * dpr);
-      const height = Math.round(viewHeight * dpr);
+      renderDeviceScale = window.devicePixelRatio || 1;
+      const { width, height } = dragonRenderSize(viewWidth, viewHeight, renderDeviceScale);
       if (width !== canvas.width) canvas.width = width;
       if (height !== canvas.height) canvas.height = height;
+      if (width !== choreographyCanvas.width) choreographyCanvas.width = width;
+      if (height !== choreographyCanvas.height) choreographyCanvas.height = height;
       schedule();
     };
     function schedule(): void {
@@ -152,7 +185,7 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
       const delta = lastFrame === undefined ? step / 1000 : Math.min(.1, (now - lastFrame) / 1000);
       lastFrame = now;
       elapsed += delta;
-      if (lastDesktop !== desktop.current) resize();
+      if (lastDesktop !== desktop.current || renderDeviceScale !== (window.devicePixelRatio || 1)) resize();
       if (!layout) {
         schedule();
         return;
@@ -170,11 +203,13 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
       }
       const pose = motion.sample(delta, { ...profile, desktopIdleEligible: false });
       const intensity = motionIntensity(profile);
+      if (choreography?.active && (profile.mode !== 'natural' || profile.reducedMotion
+        || profile.focus === 'work' || profile.activity === 'speaking' || interacting)) clearEffect();
       appendageIntensity += (intensity - appendageIntensity) * (1 - Math.exp(-delta / .18));
       const age = activeEffect ? elapsed - activeEffect.start : 0;
       const effect = activeEffect && sampleDragonEffect(activeEffect.cue, age, intensity);
       if (!effect) {
-        clearEffect();
+        clearRigEffect();
       } else if (activeEffect?.from && age < .22) {
         const progress = age / .22;
         const weight = progress * progress * (3 - 2 * progress);
@@ -200,6 +235,17 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
           blush: effect?.blush ?? 0,
           mouth,
         });
+        try {
+          choreography?.draw({ now: elapsed, layout, viewWidth, viewHeight });
+        } catch {
+          choreography?.dispose();
+          choreography = null;
+          choreographyCanvas.dataset.ready = 'false';
+          console.warn('White Dragon extended pose failed; continuing with the original character.');
+        }
+        canvas.style.opacity = String(1 - (choreography?.opacity ?? 0));
+        if (choreography?.active) choreographyCanvas.dataset.action = choreography.action!;
+        else delete choreographyCanvas.dataset.action;
       } catch (error) {
         fail(error);
         return;
@@ -240,6 +286,10 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
           if (!ready || !layout) return false;
           const bounds = canvas.getBoundingClientRect();
           if (clientX < bounds.left || clientX >= bounds.right || clientY < bounds.top || clientY >= bounds.bottom) return false;
+          if (choreography?.active) {
+            const hit = choreography.hitTest(clientX - bounds.left, clientY - bounds.top);
+            if (hit || choreography.opacity >= .85) return hit;
+          }
           const x = (clientX - bounds.left - layout.left) / layout.width;
           const y = (clientY - bounds.top - layout.top) / layout.height;
           return hitDragon(mesh, mask, x, y);
@@ -253,6 +303,15 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
     };
     image.onerror = () => fail(new Error('DRAGON_ARTWORK_UNAVAILABLE'));
     image.src = new URL('./characters/white-dragon.png', document.baseURI).href;
+    void preloadDragonChoreography(whiteDragonChoreographyManifest).then(assets => {
+      if (!alive || failed) return;
+      choreography = createDragonChoreography(choreographyCanvas, assets);
+      choreographyCanvas.dataset.ready = 'true';
+    }).catch(() => {
+      // The original artwork remains usable if an optional atlas cannot load.
+      choreographyCanvas.dataset.ready = 'false';
+      console.warn('White Dragon extended artwork unavailable; original motions remain active.');
+    });
     return () => {
       alive = false;
       image.onload = null;
@@ -264,6 +323,9 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
     };
   }, [hitTestRef, motionRef]);
 
-  return <canvas ref={canvasRef} className="white-dragon-canvas" aria-hidden="true"
-    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }} />;
+  return <><canvas ref={canvasRef} className="white-dragon-canvas" aria-hidden="true"
+    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }} />
+    <canvas ref={choreographyCanvasRef} className="white-dragon-choreography" aria-hidden="true"
+      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }} />
+  </>;
 }

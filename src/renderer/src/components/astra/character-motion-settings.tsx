@@ -6,7 +6,7 @@ import { whiteDragonAttention } from '@/utils/white-dragon-attention';
 import './character-motion-settings.css';
 
 const modes: { value: CharacterMotionMode; label: string; detail: string }[] = [
-  { value: 'natural', label: '自然', detail: '柔和呼吸、视线跟随和状态微动作' },
+  { value: 'natural', label: '自然', detail: '视线跟随、聊天情绪和丰富的全身动作' },
   { value: 'quiet', label: '安静', detail: '减小动作幅度，专注时轻轻陪伴' },
   { value: 'off', label: '关闭增强', detail: '停止增强动作，保留眨眼与真实语音口型' },
 ];
@@ -24,7 +24,7 @@ export default function CharacterMotionSettings(): JSX.Element {
     </div>
     {isDragon && <label className="white-dragon-attention">
       <input type="checkbox" checked={attention} onChange={event => whiteDragonAttention.setEnabled(event.target.checked)} />
-      <span><strong>白龙主动小动作</strong><small>自然模式下，桌宠空闲时偶尔探头、伸展或换个站姿。工作专注时暂停。</small></span>
+      <span><strong>白龙主动小动作</strong><small>空闲时环顾、舒展、换站姿，偶尔向你打招呼。聊天时根据氛围回应。工作专注时暂停主动动作。</small></span>
     </label>}
     <div className="character-motion-options" role="group" aria-label="角色动作模式">
       {modes.map((item) => <button key={item.value} type="button" aria-pressed={mode === item.value}

@@ -12,7 +12,7 @@ import { reportAudioDiagnostic } from '@/utils/audio-diagnostics';
 import { generationSession } from '@/utils/generation-session';
 import { whiteDragonReactions } from '@/utils/white-dragon-reactions';
 import { toaster } from '@/components/ui/toaster';
-interface AudioTaskOptions { audioBase64: string; volumes: number[]; sliceLength: number; displayText?: DisplayText | null; expressions?: string[] | number[] | null; expressionModel?: string; speaker_uid?: string; forwarded?: boolean; requestId?: string; }
+interface AudioTaskOptions { audioBase64: string; volumes: number[]; sliceLength: number; displayText?: DisplayText | null; expressions?: string[] | number[] | null; emotions?: string[] | null; expressionModel?: string; speaker_uid?: string; forwarded?: boolean; requestId?: string; }
 export const useAudioTask = () => {
   const { aiState, backendSynthComplete, setBackendSynthComplete } = useAiState();
   const { setSubtitleText } = useSubtitle(); const { appendResponse, appendAIMessage } = useChatHistory();
@@ -35,9 +35,16 @@ export const useAudioTask = () => {
     }
     const adapter = (window as any).getLAppAdapter?.();
     const expression = expressions?.[expressions.length - 1];
+    const namedEmotions = Array.isArray(options.emotions) ? options.emotions.slice(0, 8)
+      .filter(value => typeof value === 'string' && /^(warm|shy|happy|proud|curious|concerned|focused)$/.test(value)) : [];
+    // Gemma may pair a specific cue with generic warmth in one sentence.
+    // Preserve the specific reaction, and never let a happy tag erase concern.
+    const emotion = namedEmotions.includes('concerned') ? 'concerned'
+      : namedEmotions.reverse().find(value => value !== 'warm') ?? namedEmotions[0];
     if (adapter && expression !== undefined) setExpression(expression, adapter);
-    if (options.requestId && !forwarded && expression !== undefined) {
-      whiteDragonReactions.receiveReply(options.requestId, expression, options.expressionModel);
+    if (options.requestId && !forwarded && (expression !== undefined || emotion !== undefined)) {
+      if (emotion) whiteDragonReactions.receiveReply(options.requestId, expression, options.expressionModel, emotion);
+      else whiteDragonReactions.receiveReply(options.requestId, expression, options.expressionModel);
     }
     // Expressions are independent of speech, including a trailing action-only
     // frame. Keep empty action frames out of chat and leave the last subtitle.
