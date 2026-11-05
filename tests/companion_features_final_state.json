@@ -1,0 +1,127 @@
+{
+  "checked_at": "2026-11-05T05:56:32.064881+00:00",
+  "settings": {
+    "enable_memory": true,
+    "auto_memory_enabled": true,
+    "companion_style": "close",
+    "voice_enabled": false,
+    "cloud_enabled": false,
+    "allow_project_content_to_cloud": false
+  },
+  "approval_mode": "per_action",
+  "admin_active": false,
+  "memory_count": 0,
+  "candidate_count": 0,
+  "config_sha256": {
+    "config/local-model.json": "2be64252f85ecdb1971b9d6de10e7023a5205162b471aa87fb0014f90a7a729d",
+    "config/mt1.json": "82b29594ae998ae41b9a821728d97fe23a756fd287158bf4e685b4164f999810",
+    "config/host-access.json": "caf4ee03a607cfed9183bb49e9cfb83d273198fb977c47874503b0bcc3014c51"
+  },
+  "runtime": {
+    "ollama": {
+      "owned_process": true,
+      "ready": true,
+      "model_available": true,
+      "model": "gemma4:12b-it-qat",
+      "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+      "identity": {
+        "ok": true,
+        "error_code": null,
+        "model": "gemma4:12b-it-qat",
+        "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+        "runner_version": "0.40.13",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "gemma4",
+          "families": [
+            "gemma4"
+          ],
+          "parameter_size": "11.9B",
+          "quantization_level": "Q4_0"
+        },
+        "capabilities": [
+          "completion",
+          "vision",
+          "audio",
+          "tools",
+          "thinking"
+        ],
+        "thinking": {
+          "values": [
+            false,
+            true
+          ],
+          "default": true
+        }
+      },
+      "loaded_models": [
+        {
+          "name": "gemma4:12b-it-qat",
+          "model": "gemma4:12b-it-qat",
+          "size": 5703079032,
+          "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "gemma4",
+            "families": [
+              "gemma4"
+            ],
+            "parameter_size": "11.9B",
+            "quantization_level": "Q4_0"
+          },
+          "expires_at": "2026-11-05T14:00:20.036856318+08:00",
+          "size_vram": 5575509277,
+          "context_length": 4096,
+          "runner": "llamacpp"
+        }
+      ]
+    },
+    "core": {
+      "owned_process": true,
+      "ready": true
+    },
+    "backend": {
+      "owned_process": true,
+      "ready": true
+    },
+    "desktop": {
+      "owned_process": true,
+      "ready": true,
+      "renderer_ready": true,
+      "live2d_first_frame": true,
+      "visual_desktop_verified": false
+    }
+  },
+  "pet": {
+    "mode": "pet",
+    "chatOpen": false,
+    "pinned": true,
+    "corner": "bottom-right",
+    "requested_window_backend": "x11",
+    "transparent_window": true,
+    "transparency_requested": true,
+    "click_through": false,
+    "always_on_top": true,
+    "requested_bounds": {
+      "width": 320,
+      "height": 460,
+      "x": 1584,
+      "y": 724
+    },
+    "actual_bounds": {
+      "x": 1584,
+      "y": 724,
+      "width": 320,
+      "height": 460
+    }
+  },
+  "diagnostic_override_keys": [],
+  "synthetic_raw_marker_log_hits": {
+    "synthetic_private_file_body": [],
+    "synthetic_preference_marker": []
+  },
+  "launch_entry": "scripts/launch.sh",
+  "physical_audio_verified_this_round": false
+}

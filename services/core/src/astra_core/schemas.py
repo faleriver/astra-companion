@@ -4,6 +4,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 Text = Annotated[str, StringConstraints(min_length=1, max_length=500)]
 ID = Annotated[str, StringConstraints(min_length=1, max_length=100)]
+CompanionStyle = Literal["professional", "warm", "close"]
 
 
 class Strict(BaseModel):
@@ -35,6 +36,8 @@ class RootID(Strict):
 
 class Settings(Strict):
     enable_memory: bool | None = None
+    auto_memory_enabled: bool | None = None
+    companion_style: CompanionStyle | None = None
     voice_enabled: bool | None = None
     cloud_enabled: Literal[False] | None = None
     allow_project_content_to_cloud: Literal[False] | None = None
@@ -154,6 +157,19 @@ class MemoryDraft(MemoryTicketID):
     content: Annotated[str, StringConstraints(min_length=1, max_length=4000)]
 
 
+class AutoMemorySource(Strict):
+    session_id: ID
+    request_id: ID
+    message_id: ID
+    text: Annotated[str, StringConstraints(min_length=1, max_length=4000)]
+    expected_memory_revision: int = Field(ge=0)
+
+
+class AutoMemorySave(MemoryTicketID):
+    quote: Annotated[str, StringConstraints(min_length=1, max_length=400)]
+    topic_tags: list[Annotated[str, StringConstraints(min_length=1, max_length=40)]] = Field(default_factory=list, max_length=8)
+
+
 class Approval(Strict):
     request_id: ID
     approve: bool
@@ -234,11 +250,17 @@ class HostExec(Strict):
     as_root: bool = False
 
 
+class WebSearch(Strict):
+    query: Annotated[str, StringConstraints(min_length=1, max_length=280)]
+    max_results: int = Field(default=5, ge=1, le=5)
+
+
 class TodoList(Strict):
     status: Literal["pending", "completed", "all"] = "all"
 
 
 UI_SCHEMAS = {
+    "web.search": WebSearch,
     "host.list": HostList, "host.read": HostRead, "host.write": HostWrite, "host.exec": HostExec,
     "host.admin.start": Empty, "host.admin.stop": Empty, "host.cancel": Empty,
     "system.snapshot": Empty, "service.status": ServiceID, "service.logs": ServiceLogs,
@@ -255,6 +277,7 @@ UI_SCHEMAS = {
 }
 
 TOOL_SCHEMAS = {
+    "web_search": WebSearch,
     "host_access_status": Empty, "host_last_result": Empty, "host_list": HostList, "host_read": HostRead,
     "host_write": HostWrite, "host_exec": HostExec,
     "project_roots": Empty,

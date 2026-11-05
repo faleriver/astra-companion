@@ -17445,7 +17445,7 @@ index 6bd2ca1..5d82049 100644
      }
    }
 diff --git a/package.json b/package.json
-index c77387a..0cb6cb6 100644
+index c77387a..e6b64b4 100644
 --- a/package.json
 +++ b/package.json
 @@ -1,72 +1,71 @@
@@ -17485,7 +17485,7 @@ index c77387a..0cb6cb6 100644
 +    "extract-translations": "i18next-scanner --config i18next-scanner.config.js",
 +    "typecheck:main": "tsc --noEmit -p tsconfig.main.json",
 +    "test:security": "node --test tests/security.test.mjs",
-+    "test": "node --test tests/security.test.mjs tests/websocket.test.mjs tests/pcm-worklet.test.mjs tests/audio-playback.test.mjs tests/backend-model-status.test.mjs tests/audio-diagnostics.test.mjs tests/mt1-generation.test.mjs tests/mt1-memory-ipc.test.mjs tests/expression-delivery.test.mjs tests/host-access-ipc.test.mjs tests/pet-window.test.mjs tests/pet-live2d.test.mjs tests/product-memory-ui.test.mjs tests/product-permissions-ui.test.mjs tests/session-memory.test.mjs tests/character-motion.test.mjs tests/character-appearance.test.mjs tests/emoji-text.test.mjs tests/conversation-product.test.mjs tests/product-recovery.test.mjs tests/settings-workspace.test.mjs tests/product-input.test.mjs"
++    "test": "node --test tests/security.test.mjs tests/websocket.test.mjs tests/pcm-worklet.test.mjs tests/audio-playback.test.mjs tests/backend-model-status.test.mjs tests/audio-diagnostics.test.mjs tests/mt1-generation.test.mjs tests/mt1-memory-ipc.test.mjs tests/expression-delivery.test.mjs tests/host-access-ipc.test.mjs tests/pet-window.test.mjs tests/pet-live2d.test.mjs tests/product-memory-ui.test.mjs tests/product-permissions-ui.test.mjs tests/session-memory.test.mjs tests/character-motion.test.mjs tests/character-appearance.test.mjs tests/emoji-text.test.mjs tests/conversation-product.test.mjs tests/product-recovery.test.mjs tests/settings-workspace.test.mjs tests/product-input.test.mjs tests/workspace-preferences.test.mjs tests/command-keyboard.test.mjs tests/chat-scroll.test.mjs"
    },
 -  "dependencies": {
 +  "dependencies": {},
@@ -17724,10 +17724,10 @@ index 0000000..c626b43
 +writeFileSync('tests/evidence/package-validation.json', `${JSON.stringify({ passed: true, package_name: manifest.name, license: manifest.license, packaged_assets_verified: needed, latest_playback_fix_verified: true, live2d_core_bytes: 222574, packages }, null, 2)}\n`);
 +console.log(JSON.stringify({ assets_verified: needed.length, latest_playback_fix_verified: true, packages }, null, 2));
 diff --git a/src/main/index.ts b/src/main/index.ts
-index 148da79..8c25103 100644
+index 148da79..436ca98 100644
 --- a/src/main/index.ts
 +++ b/src/main/index.ts
-@@ -1,146 +1,408 @@
+@@ -1,146 +1,437 @@
 -/* eslint-disable no-shadow */
 -import { app, ipcMain, globalShortcut, desktopCapturer } from "electron";
 -import { electronApp, optimizer } from "@electron-toolkit/utils";
@@ -17737,12 +17737,15 @@ index 148da79..8c25103 100644
 -let windowManager: WindowManager;
 -let menuManager: MenuManager;
 -let isQuitting = false;
-+import { app, BrowserWindow, dialog, ipcMain, Menu, screen, session, type IpcMainInvokeEvent, type Rectangle } from 'electron';
++import { app, BrowserWindow, dialog, ipcMain, Menu, screen, session, shell, type IpcMainInvokeEvent, type Rectangle } from 'electron';
 +import { readFileSync, statSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
 +import { request } from 'node:http';
++import { lookup } from 'node:dns/promises';
++import { isIP } from 'node:net';
 +import { join, dirname, sep } from 'node:path';
 +import { fileURLToPath } from 'node:url';
 +import type { Result, Mode, PetState, PetCorner } from '../shared/astra';
++import { publicIpAddress, publicWebUrl, webSearchQuery } from '../shared/web-search';
  
 +const runtime = join(process.env.XDG_RUNTIME_DIR || `/run/user/${process.getuid?.()}`, 'astra-companion');
 +const rendererFile = join(__dirname, '../renderer/index.html');
@@ -17984,20 +17987,10 @@ index 148da79..8c25103 100644
 -    const window = windowManager.getWindow();
 -    if (window) {
 -      windowManager.maximizeWindow();
--    }
 +  handle('astra:host-admin-stop', (p) => {
 +    if (p !== undefined && !exactKeys(p, [])) return { ok:false,error_code:'INVALID_PARAMS' };
 +    return action('host.admin.stop');
-   });
--
--  ipcMain.on("window-close", () => {
--    const window = windowManager.getWindow();
--    if (window) {
--      if (process.platform === "darwin") {
--        window.hide();
--      } else {
--        window.close();
--      }
++  });
 +  handle('astra:host-cancel', (p) => {
 +    if (p !== undefined && !exactKeys(p, [])) return { ok:false,error_code:'INVALID_PARAMS' };
 +    return action('host.cancel');
@@ -18021,14 +18014,67 @@ index 148da79..8c25103 100644
 +    'app-allow': 'app.allow', 'app-launch': 'app.launch', 'study-create': 'study.create', 'study-submit': 'study.submit',
 +  };
 +  for (const [channel, name] of Object.entries(actions)) handle(`astra:${channel}`, (params) => action(name, params));
++  handle('astra:web-search', (params) => {
++    if (!exactKeys(params, ['query', 'max_results'])) return { ok: false, error_code: 'INVALID_PARAMS' };
++    const query = webSearchQuery(params.query);
++    const limit = params.max_results;
++    if (!query || (limit !== undefined && (!Number.isInteger(limit) || limit < 1 || limit > 5))) {
++      return { ok: false, error_code: 'INVALID_PARAMS' };
+     }
++    return action('web.search', { query, ...(limit === undefined ? {} : { max_results: limit }) });
+   });
+-
+-  ipcMain.on("window-close", () => {
+-    const window = windowManager.getWindow();
+-    if (window) {
+-      if (process.platform === "darwin") {
+-        window.hide();
+-      } else {
+-        window.close();
++  handle('astra:open-web-source', async (raw) => {
++    const url = publicWebUrl(raw);
++    if (!url) return { ok: false, error_code: 'UNSAFE_WEB_SOURCE' };
++    const hostname = url.hostname.replace(/^\[|\]$/g, '');
++    try {
++      if (!isIP(hostname)) {
++        const addresses = await lookup(hostname, { all: true });
++        if (!addresses.length || addresses.some(({ address, family }) => !publicIpAddress(address, family))) {
++          return { ok: false, error_code: 'UNSAFE_WEB_SOURCE' };
++        }
+       }
++      await shell.openExternal(url.href);
++      return { ok: true };
++    } catch {
++      return { ok: false, error_code: 'WEB_SOURCE_OPEN_FAILED' };
+     }
+   });
+-
+-  ipcMain.on(
+-    "update-component-hover",
+-    (_event, componentId: string, isHovering: boolean) => {
+-      windowManager.updateComponentHover(componentId, isHovering);
+-    },
+-  );
+-
+-  ipcMain.handle("get-config-files", () => {
+-    const configFiles = JSON.parse(localStorage.getItem("configFiles") || "[]");
+-    menuManager.updateConfigFiles(configFiles);
+-    return configFiles;
 +  handle('astra:memory-propose', (p) => {
 +    if (!exactKeys(p, ['type','content','scope','topic_tags','expires_at','replacement_for']) || !['preference','summary'].includes(p.type) || !validMemoryFields(p, true) || (p.replacement_for !== undefined && !isId(p.replacement_for))) return { ok:false,error_code:'INVALID_PARAMS' };
 +    return action('memory.propose', p);
-+  });
+   });
+-
+-  ipcMain.on("update-config-files", (_event, files) => {
+-    menuManager.updateConfigFiles(files);
 +  handle('astra:memory-proposal-update', (p) => {
 +    if (!exactKeys(p, ['proposal_id','expected_version','content_hash','content','scope','topic_tags','expires_at']) || !proposalBinding(p) || !validMemoryFields(p, false)) return { ok:false,error_code:'INVALID_PARAMS' };
 +    return action('memory.proposal.update', p);
-+  });
+   });
+-
+-  ipcMain.handle('get-screen-capture', async () => {
+-    const sources = await desktopCapturer.getSources({ types: ['screen'] });
+-    return sources[0].id;
 +  for (const name of ['accept','reject']) handle(`astra:memory-${name}`, async (p) => {
 +    if (!exactKeys(p, ['proposal_id','expected_version','content_hash']) || !proposalBinding(p)) return { ok:false,error_code:'INVALID_PARAMS' };
 +    const current = await localRequest('/api/state');
@@ -18070,37 +18116,18 @@ index 148da79..8c25103 100644
 +      const hostDetail = hostOperation ? `\n身份：${identity}\n${row.action === 'host.exec' ? `命令（控制字符以转义显示）：\n${visiblePreview(row.params.command)}\n工作目录：${visiblePreview(row.params.cwd || '未指定（执行器默认目录）')}\n执行时限：${row.params.timeout_seconds}秒` : `目标路径：${visiblePreview(row.params.path)}\n创建：${row.params.create === true ? '是' : '否'}\n原文件SHA256：${row.params.expected_sha256 || '新文件'}\n写入内容：\n${visiblePreview(row.params.content)}`}\n参数SHA256：${row.params_hash}\n权限仅限这一条固定请求。` : '\n权限：单次本地操作；不会更改管理员会话设置。';
 +      const answer = await dialog.showMessageBox(mainWindow!, { type: hostOperation ? 'warning' : 'question', title: hostOperation ? 'Astra · 本机操作审核' : 'Astra · 单次操作授权', message: `允许执行 ${row.action}？`, detail: `请求 ${row.id}\n参数：${visiblePreview(JSON.stringify(row.params, null, 2))}\n到期：${expiry}${hostDetail}`, buttons: ['拒绝', '允许此次操作'], defaultId: 0, cancelId: 0, noLink: true });
 +      if (answer.response !== 1) approve = false;
-     }
++    }
 +    return action('approval.resolve', { request_id: id, approve, params_hash: hash }, row.action === 'host.exec' ? 340000 : 15000);
-   });
--
--  ipcMain.on(
--    "update-component-hover",
--    (_event, componentId: string, isHovering: boolean) => {
--      windowManager.updateComponentHover(componentId, isHovering);
--    },
--  );
--
--  ipcMain.handle("get-config-files", () => {
--    const configFiles = JSON.parse(localStorage.getItem("configFiles") || "[]");
--    menuManager.updateConfigFiles(configFiles);
--    return configFiles;
++  });
 +  handle('astra:microphone', async (enabled: boolean) => {
 +    if (enabled !== true) { microphoneAllowed = false; return false; }
 +    const answer = await dialog.showMessageBox(mainWindow!, { type: 'question', title: '麦克风授权', message: '为本次语音输入启用麦克风？', detail: '音频只发送给本机语音后端。停止录音、断线或退出后撤销；摄像头和屏幕捕获始终关闭。', buttons: ['取消', '启用本次录音'], defaultId: 0, cancelId: 0 });
 +    microphoneAllowed = answer.response === 1; return microphoneAllowed;
-   });
--
--  ipcMain.on("update-config-files", (_event, files) => {
--    menuManager.updateConfigFiles(files);
++  });
 +  handle('astra:mode', async (mode: Mode) => {
 +    if (mode !== 'window' && mode !== 'pet') return { ok: false, error_code: 'INVALID_PARAMS' };
 +    return changeMode(mode);
-   });
--
--  ipcMain.handle('get-screen-capture', async () => {
--    const sources = await desktopCapturer.getSources({ types: ['screen'] });
--    return sources[0].id;
++  });
 +  handle('astra:pet-state', (p) => {
 +    if (p !== undefined && !exactKeys(p, [])) return { ok: false, error_code: 'INVALID_PARAMS' };
 +    return { ok: true, data: petSnapshot() };
@@ -18853,10 +18880,10 @@ index c227dbb..cb0ff5c 100644
 -}
 +export {};
 diff --git a/src/preload/index.ts b/src/preload/index.ts
-index f4c5dc8..5d50802 100644
+index f4c5dc8..90da877 100644
 --- a/src/preload/index.ts
 +++ b/src/preload/index.ts
-@@ -1,97 +1,40 @@
+@@ -1,97 +1,45 @@
 -/* eslint-disable @typescript-eslint/ban-ts-comment */
 -import electron from 'electron';
 -const { contextBridge, ipcRenderer, desktopCapturer } = electron;
@@ -18928,6 +18955,9 @@ index f4c5dc8..5d50802 100644
 +import { contextBridge, ipcRenderer } from 'electron';
 +import type { AstraAPI, LegacyAPI } from '../shared/astra';
 +const call = (channel: string, params?: unknown) => ipcRenderer.invoke(`astra:${channel}`, params);
++const userCall = (channel: string, params: unknown) => navigator.userActivation?.isActive
++  ? call(channel, params)
++  : Promise.resolve({ ok: false, error_code: 'USER_ACTIVATION_REQUIRED' });
 +const subscribe = (channel: string, callback: (...args: any[]) => void) => {
 +  const listener = (_event: Electron.IpcRendererEvent, ...args: any[]) => callback(...args);
 +  ipcRenderer.on(`astra:${channel}`, listener);
@@ -18963,6 +18993,8 @@ index f4c5dc8..5d50802 100644
 -}
 +const astra: AstraAPI = {
 +  state: () => call('state'), backendStatus: () => call('backend-status'), systemSnapshot: () => call('system'),
++  webSearch: (params) => userCall('web-search', params),
++  openWebSource: (url) => userCall('open-web-source', url),
 +  grantProject: () => call('project-grant'), revokeProject: (root_id) => call('project-revoke', { root_id }), updateSettings: (p) => call('settings', p),
 +  hostAdminStart: () => call('host-admin-start'), hostAdminStop: () => call('host-admin-stop'), hostCancelCommands: () => call('host-cancel'),
 +  createTodo: (p) => call('todo-create', p), updateTodo: (p) => call('todo-update', p), completeTodo: (todo_id) => call('todo-complete', { todo_id }), deleteTodo: (todo_id) => call('todo-delete', { todo_id }),
@@ -20255,7 +20287,7 @@ index 0000000..400c536
 +}
 +registerProcessor('astra-pcm', AstraPCMProcessor);
 diff --git a/src/renderer/src/App.tsx b/src/renderer/src/App.tsx
-index 9fb874e..fadbd63 100644
+index 9fb874e..9a0c641 100644
 --- a/src/renderer/src/App.tsx
 +++ b/src/renderer/src/App.tsx
 @@ -1,15 +1,14 @@
@@ -20264,8 +20296,8 @@ index 9fb874e..fadbd63 100644
 -import { Box, Flex, ChakraProvider, defaultSystem } from "@chakra-ui/react";
 -import { useState, useEffect, useRef } from "react";
 +import { Box, ChakraProvider, defaultSystem } from "@chakra-ui/react";
-+import { useState, useEffect, useRef, type CSSProperties } from "react";
-+import { FiStar, FiPlus, FiSettings, FiMaximize2, FiX, FiMessageCircle, FiMic, FiSquare, FiMoreHorizontal, FiSidebar, FiSearch, FiBookOpen, FiCheckSquare, FiShield, FiHelpCircle, FiCommand, FiMinimize2, FiSmile, FiUser } from "react-icons/fi";
++import { useState, useEffect, useRef, useSyncExternalStore, type CSSProperties } from "react";
++import { FiStar, FiPlus, FiSettings, FiMaximize2, FiX, FiMessageCircle, FiMic, FiSquare, FiMoreHorizontal, FiSidebar, FiSearch, FiBookOpen, FiCheckSquare, FiShield, FiHelpCircle, FiCommand, FiMinimize2, FiSmile, FiUser, FiGlobe } from "react-icons/fi";
  // import Canvas from './components/canvas/canvas'; // Likely unused now
 -import Sidebar from "./components/sidebar/sidebar";
  import Footer from "./components/footer/footer";
@@ -20278,7 +20310,7 @@ index 9fb874e..fadbd63 100644
  import WebSocketHandler from "./services/websocket-handler";
  import { CameraProvider } from "./context/camera-context";
  import { ChatHistoryProvider } from "./context/chat-history-context";
-@@ -18,141 +17,149 @@ import { Toaster } from "./components/ui/toaster";
+@@ -18,141 +17,160 @@ import { Toaster } from "./components/ui/toaster";
  import { VADProvider } from "./context/vad-context";
  import { Live2D } from "./components/canvas/live2d";
  import TitleBar from "./components/electron/title-bar";
@@ -20310,6 +20342,7 @@ index 9fb874e..fadbd63 100644
 +import ConnectionStatus from './components/product/connection-status';
 +import GettingStarted from './components/product/getting-started';
 +import CommandCenter, { type AppCommand } from './components/product/command-center';
++import { workspacePreferences, characterStageVisible } from './utils/workspace-preferences';
 +import './workspace.css';
  
  function AppContent(): JSX.Element {
@@ -20319,35 +20352,7 @@ index 9fb874e..fadbd63 100644
 -  const isElectron = window.api !== undefined;
 -  const live2dContainerRef = useRef<HTMLDivElement>(null);
 -
-+  const [sidebarExpanded, setSidebarExpanded] = useState(true);
-+  const [historyOpen, setHistoryOpen] = useState(false);
-+  const [characterVisible, setCharacterVisible] = useState(true);
-+  const [commandsOpen, setCommandsOpen] = useState(false);
-+  const [helpOpen, setHelpOpen] = useState(false);
-+  const [narrow, setNarrow] = useState(window.innerWidth <= 740);
-+  const { mode, setMode, chatOpen, setChatOpen, pinned } = useMode();
-+  const { handleMicToggle, micOn } = useMicToggle();
-+  const { interrupt } = useInterrupt();
-+  const companion = useCompanionStatus();
-+  const { isThinkingSpeaking } = useAiState();
-+  const { historyList, currentHistoryUid, messages } = useChatHistory();
-+  const generation = useGenerationSession();
-+  const isElectron = Boolean(window.astra), isPet = mode === 'pet';
-+  const historyRef = useRef<HTMLElement>(null), historyTrigger = useRef<HTMLButtonElement>(null);
-+  const helpDialog = useRef<HTMLDialogElement>(null);
-+  const current = historyList.find(item => item.uid === currentHistoryUid);
-+  const rawTitle = (messages.find(message=>message.role==='human'&&message.content)?.content || current?.latest_message?.content)?.replace(/\s+/g, ' ').trim() || '新对话';
-+  const title = [...rawTitle].slice(0, 24).join('') + ([...rawTitle].length > 24 ? '…' : '');
-+  const focusComposer = () => requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('.composer-input')?.focus());
-+  const openAssistant = (tab?: string) => { setHistoryOpen(false);setCommandsOpen(false);if(!isElectron){setHelpOpen(true);return;}setHelpOpen(false); if (isPet) setChatOpen(true); window.dispatchEvent(new CustomEvent('astra-open-assistant', {detail:tab?{tab}:undefined})); };
-+  const newChat = () => { if (startNewConversation(interrupt)) { setHistoryOpen(false); if(isPet)setChatOpen(true); focusComposer(); } };
-+  const openHistory = () => { if(isPet)setChatOpen(true); setSidebarExpanded(true); setHistoryOpen(true); requestAnimationFrame(() => window.dispatchEvent(new Event('astra-focus-history-search'))); };
-+  const openCommands = () => { if(isPet)setChatOpen(true);setHistoryOpen(false);setCommandsOpen(true); };
-+  const openHelp = () => {if(isPet)setChatOpen(true);setHelpOpen(true);};
-+  useEffect(() => { void window.astra?.reportRendererReady(); }, []);
-+  useEffect(() => {document.body.dataset.mode=mode;document.body.dataset.petChat=chatOpen?'open':'closed';setHistoryOpen(false);},[mode,chatOpen]);
-+  useEffect(() => { if(helpOpen && !helpDialog.current?.open)helpDialog.current?.showModal();else if(!helpOpen)helpDialog.current?.close(); },[helpOpen]);
-   useEffect(() => {
+-  useEffect(() => {
 -    const handleResize = () => {
 -      const vh = window.innerHeight * 0.01;
 -      document.documentElement.style.setProperty("--vh", `${vh}px`);
@@ -20373,7 +20378,25 @@ index 9fb874e..fadbd63 100644
 -    overflow: "hidden",
 -    transition: "all 0.3s ease-in-out", // Optional transition
 -    pointerEvents: "auto" as const,
--  };
++  const layout = useSyncExternalStore(workspacePreferences.subscribe, workspacePreferences.getSnapshot);
++  const [historyOpen, setHistoryOpen] = useState(false);
++  const [commandsOpen, setCommandsOpen] = useState(false);
++  const [helpOpen, setHelpOpen] = useState(false);
++  const [viewportWidth, setViewportWidth] = useState(window.innerWidth);
++  const { mode, setMode, chatOpen, setChatOpen, pinned } = useMode();
++  const { handleMicToggle, micOn } = useMicToggle();
++  const { interrupt } = useInterrupt();
++  const companion = useCompanionStatus();
++  const { isThinkingSpeaking } = useAiState();
++  const { historyList, currentHistoryUid, messages } = useChatHistory();
++  const generation = useGenerationSession();
++  const isElectron = Boolean(window.astra), isPet = mode === 'pet';
++  const narrow = viewportWidth <= 740;
++  const sidebarExpanded = !isPet && narrow ? historyOpen : layout.sidebarExpanded;
++  const setSidebarExpanded = (value: boolean) => {
++    if (isPet || narrow) setHistoryOpen(value);
++    else workspacePreferences.update({ sidebarExpanded: value });
+   };
 -
 -  // Define styles specifically for the "window" mode, using responsive syntax
 -  const getResponsiveLive2DWindowStyle = (sidebarVisible: boolean) => ({
@@ -20389,7 +20412,24 @@ index 9fb874e..fadbd63 100644
 -      base: "100%", // Column layout (base): Full width
 -      md: `calc(100% - ${sidebarVisible ? "440px" : "24px"})`, // Row layout (md+): Adjust width based on sidebar
 -    },
-+    const update=()=>{document.documentElement.style.setProperty('--vh',`${window.innerHeight*.01}px`);setNarrow(window.innerWidth<=740);};update();window.addEventListener('resize',update);return()=>window.removeEventListener('resize',update);
++  const characterShown = characterStageVisible(mode, layout.characterVisible, viewportWidth);
++  const historyIsModal = historyOpen && (isPet || narrow);
++  const historyRef = useRef<HTMLElement>(null), historyTrigger = useRef<HTMLButtonElement>(null);
++  const helpDialog = useRef<HTMLDialogElement>(null);
++  const current = historyList.find(item => item.uid === currentHistoryUid);
++  const rawTitle = (messages.find(message=>message.role==='human'&&message.content)?.content || current?.latest_message?.content)?.replace(/\s+/g, ' ').trim() || '新对话';
++  const title = [...rawTitle].slice(0, 24).join('') + ([...rawTitle].length > 24 ? '…' : '');
++  const focusComposer = () => requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('.composer-input')?.focus());
++  const openAssistant = (tab?: string) => { setHistoryOpen(false);setCommandsOpen(false);if(!isElectron){setHelpOpen(true);return;}setHelpOpen(false); if (isPet) setChatOpen(true); window.dispatchEvent(new CustomEvent('astra-open-assistant', {detail:tab?{tab}:undefined})); };
++  const newChat = () => { if (startNewConversation(interrupt)) { setHistoryOpen(false); if(isPet)setChatOpen(true); focusComposer(); } };
++  const openHistory = () => { if(isPet)setChatOpen(true); setSidebarExpanded(true); setHistoryOpen(true); requestAnimationFrame(() => window.dispatchEvent(new Event('astra-focus-history-search'))); };
++  const openCommands = () => { if(isPet)setChatOpen(true);setHistoryOpen(false);setCommandsOpen(true); };
++  const openHelp = () => {if(isPet)setChatOpen(true);setHelpOpen(true);};
++  useEffect(() => { void window.astra?.reportRendererReady(); }, []);
++  useEffect(() => {document.body.dataset.mode=mode;document.body.dataset.petChat=chatOpen?'open':'closed';setHistoryOpen(false);},[mode,chatOpen]);
++  useEffect(() => { if(helpOpen && !helpDialog.current?.open)helpDialog.current?.showModal();else if(!helpOpen)helpDialog.current?.close(); },[helpOpen]);
++  useEffect(() => {
++    const update=()=>{document.documentElement.style.setProperty('--vh',`${window.innerHeight*.01}px`);setViewportWidth(window.innerWidth);};update();window.addEventListener('resize',update);return()=>window.removeEventListener('resize',update);
 +  },[]);
 +  useEffect(()=>{const openSettings=()=>{setHelpOpen(!isElectron);setCommandsOpen(false);setHistoryOpen(false);};window.addEventListener('astra-open-assistant',openSettings);return()=>window.removeEventListener('astra-open-assistant',openSettings);},[isElectron]);
 +  useEffect(()=>{const start=()=>newChat();window.addEventListener('astra-new-conversation',start);return()=>window.removeEventListener('astra-new-conversation',start);});
@@ -20397,7 +20437,7 @@ index 9fb874e..fadbd63 100644
 +  useEffect(()=>{if(companion.pendingCount>0){setHelpOpen(false);setCommandsOpen(false);setHistoryOpen(false);}},[companion.pendingCount]);
 +  useEffect(() => {
 +    const shortcuts=(event:KeyboardEvent)=>{
-+      if(event.isComposing)return;
++      if(event.isComposing||event.keyCode===229)return;
 +      if(event.key==='Escape'&&historyOpen){event.preventDefault();setHistoryOpen(false);historyTrigger.current?.focus();return;}
 +      if(document.querySelector('dialog[open],.astra-panel[aria-modal="true"]:not([hidden])'))return;
 +      if((event.ctrlKey||event.metaKey)&&!event.altKey){
@@ -20489,29 +20529,32 @@ index 9fb874e..fadbd63 100644
 +  const commands:AppCommand[]=[
 +    {id:'new',label:'开始新对话',detail:'已保存的记忆由当前设置控制',shortcut:'Ctrl N',run:newChat},
 +    {id:'search',label:'搜索对话',detail:'查找当前服务运行期间的会话摘要',run:openHistory},
++    {id:'web-search',label:'网页搜索',detail:isElectron?'将提交的搜索词发送给 DuckDuckGo':'仅 Astra 桌面版可用',run:()=>openAssistant('搜索')},
 +    {id:'memory',label:'记忆与偏好',detail:'查看、采纳或更正记忆',run:()=>openAssistant('记忆')},
 +    {id:'tasks',label:'待办与提醒',detail:'安排计划与本机提醒',run:()=>openAssistant('待办')},
 +    {id:'permissions',label:'权限与访问',detail:'查看授权、管理员会话和逐次确认',run:()=>openAssistant('权限')},
 +    {id:'character',label:'角色与语音',detail:'调整陪伴方式、外观与语音',run:()=>openAssistant('角色')},
 +    {id:'settings',label:'设置',detail:'管理应用偏好',shortcut:'Ctrl ,',run:()=>openAssistant('总览')},
 +    {id:'mode',label:isPet?'打开完整窗口':'回到桌面陪伴',detail:'保留当前对话与语音状态',run:()=>setMode(isPet?'window':'pet')},
++    {id:'layout',label:'恢复默认布局',detail:'恢复侧栏与角色的默认显示偏好',run:()=>workspacePreferences.reset()},
 +    {id:'help',label:'使用帮助',detail:'聊天、记忆、权限和快捷键',shortcut:'F1',run:openHelp},
 +  ];
-+  const sidebarHidden=isPet?!historyOpen:false;
-+  const layoutStyle={'--workspace-sidebar-width':sidebarExpanded?'230px':'72px','--workspace-character-width':characterVisible?'260px':'0px'} as CSSProperties;
-+  return <div className={`companion-layout ${!characterVisible?'character-hidden':''}`} style={layoutStyle}>
++  const sidebarHidden=(isPet||narrow)?!historyOpen:false;
++  const layoutStyle={'--workspace-sidebar-width':sidebarExpanded?'var(--workspace-expanded-sidebar-width,230px)':'72px','--workspace-character-width':characterShown?'260px':'0px'} as CSSProperties;
++  return <div className={`companion-layout ${!characterShown?'character-hidden':''}`} style={layoutStyle}>
 +    {!isPet&&<><div className="workspace-backdrop"/>{isElectron&&<TitleBar/>}</>}
-+    <Box id="astra-character-stage" position="fixed" overflow="hidden" bottom={isPet?0:64} right={0}
++    <Box id="astra-character-stage" aria-hidden={!characterShown} position="fixed" overflow="hidden" bottom={isPet?0:64} right={0}
 +      width={isPet?'min(320px, 100vw)':'260px'} height={isPet?'min(460px, 100vh)':'min(520px, calc(100vh - 235px))'} zIndex={5}>
 +      <Live2D/>
 +    </Box>
-+    {historyOpen&&(isPet||narrow)&&<button className="workspace-history-scrim" aria-label="关闭对话列表" onClick={()=>{setHistoryOpen(false);if(!isPet)setSidebarExpanded(false);}}/>}
-+    <aside ref={historyRef} hidden={sidebarHidden} className={`workspace-sidebar ${!sidebarExpanded&&!isPet?'compact':''}`} aria-label="对话导航" role={isPet&&historyOpen?'dialog':undefined} aria-modal={isPet&&historyOpen?true:undefined}>
++    {historyIsModal&&<button className="workspace-history-scrim" aria-label="关闭对话列表" onClick={()=>{setHistoryOpen(false);if(!isPet)setSidebarExpanded(false);}}/>}
++    <aside ref={historyRef} hidden={sidebarHidden} className={`workspace-sidebar ${!sidebarExpanded&&!isPet?'compact':''}`} aria-label="对话导航" role={historyIsModal?'dialog':undefined} aria-modal={historyIsModal?true:undefined}>
 +      <div className="workspace-brand"><div className="workspace-brand-mark"><FiStar aria-hidden="true"/></div><div className="workspace-brand-copy"><strong>Astra</strong><small>你的本地桌面伴侣</small></div></div>
 +      <button className="history-drawer-close" aria-label="关闭对话列表" onClick={()=>{setHistoryOpen(false);if(!isPet)setSidebarExpanded(false);historyTrigger.current?.focus();}}><FiX/></button>
 +      <div className="workspace-history-content" hidden={!sidebarExpanded&&!isPet}><ConversationSidebar onNavigate={()=>{setHistoryOpen(false);if(!isPet&&narrow)setSidebarExpanded(false);focusComposer();}}/></div>
 +      {!sidebarExpanded&&!isPet&&<button className="sidebar-expand-control" aria-label="展开对话列表" title="展开对话列表" onClick={()=>setSidebarExpanded(true)}><FiSearch/></button>}
 +      <nav className="workspace-navigation" aria-label="应用功能">
++        <button aria-label={isElectron?'网页搜索':'网页搜索 · 仅桌面版'} title={isElectron?'网页搜索':'网页搜索仅在 Astra 桌面版可用'} onClick={()=>openAssistant('搜索')}><FiGlobe/><span>网页搜索</span></button>
 +        <button disabled={!isElectron} aria-label="记忆与偏好" title={isElectron?'记忆与偏好':'请在桌面版管理记忆'} onClick={()=>openAssistant('记忆')}><FiBookOpen/><span>记忆与偏好</span></button>
 +        <button disabled={!isElectron} aria-label="待办与提醒" title={isElectron?'待办与提醒':'请在桌面版管理待办'} onClick={()=>openAssistant('待办')}><FiCheckSquare/><span>待办与提醒</span></button>
 +        <button disabled={!isElectron} aria-label="权限与访问" title={isElectron?'权限与访问':'请在桌面版管理权限'} onClick={()=>openAssistant('权限')}><FiShield/><span>权限与访问</span>{companion.pendingCount>0&&<span className="workspace-count">{companion.pendingCount}</span>}</button>
@@ -20526,17 +20569,17 @@ index 9fb874e..fadbd63 100644
 +          <button className="chat-quick-action" title="快捷操作 · Ctrl K" aria-label="快捷操作" onClick={openCommands}><FiCommand/></button>
 +          <button className="pet-new-chat" title="开始新对话 · Ctrl N" aria-label="开始新聊天" onClick={newChat}><FiPlus/><span>新对话</span></button>
 +          <button title="设置" aria-label="打开设置" onClick={()=>openAssistant('总览')}><FiSettings/></button>
-+          {!isPet&&<button title={characterVisible?'收起角色':'显示角色'} aria-label={characterVisible?'收起角色':'显示角色'} aria-pressed={characterVisible} onClick={()=>setCharacterVisible(!characterVisible)}><FiUser/></button>}
++          {!isPet&&<button disabled={viewportWidth<=1100} title={viewportWidth<=1100?'放大窗口后可显示角色':characterShown?'收起角色':'显示角色'} aria-label={characterShown?'收起角色':'显示角色'} aria-pressed={characterShown} onClick={()=>workspacePreferences.update({characterVisible:!layout.characterVisible})}><FiUser/></button>}
 +          {isElectron&&<button onClick={()=>setMode(isPet?'window':'pet')} title={isPet?'打开完整窗口':'回到桌面陪伴'} aria-label={isPet?'打开完整窗口':'回到桌面陪伴'}>{isPet?<FiMaximize2/>:<FiMinimize2/>}</button>}
 +          {isPet&&<button onClick={()=>setChatOpen(false)} title="收起聊天面板" aria-label="收起聊天面板"><FiX/></button>}
 +        </div>
 +      </header>
-+      <div className="pet-chat-connection"><ConnectionStatus compact/><small>{companion.pendingCount>0?`${companion.pendingCount} 项操作等待你确认`:'聊天与语音在本机运行'}</small></div>
++      <div className="pet-chat-connection"><ConnectionStatus compact/><small>{companion.pendingCount>0?`${companion.pendingCount} 项操作等待你确认`:isElectron?'本地模型与语音 · 网页搜索需联网':'本地模型与语音 · 网页搜索仅桌面版'}</small></div>
 +      <div className="chat-history-region"><div className="pet-chat-history"><ChatHistoryPanel/></div><div className="chat-footer-space"/></div>
 +    </section>
 +    <div className={isPet?'astra-footer pet-footer':'astra-footer workspace-footer'} style={{display:isPet&&!chatOpen?'none':undefined}}><Footer/></div>
 +    <div className={isPet?'pet-subtitle':'window-subtitle'} style={!isPet?{display:'none'}:{}}>{isPet&&isThinkingSpeaking&&<Subtitle/>}</div>
-+    {!isPet&&<aside className="workspace-character" aria-label="桌面陪伴"><div className="character-welcome"><span>ASTRA COMPANION</span><h2>我在这里</h2><p>一起学习、写代码，<br/>也可以只是聊聊天。</p><small>{generation.active&&!['completed','cancelled','error','timeout','incomplete','budget_exceeded'].includes(generation.active.state)?phaseLabels[generation.active.state]:'安静陪伴中'}</small></div><div className="workspace-character-actions"><button onClick={()=>characterMotionPreferences.preview('greet')}><FiSmile/>打个招呼</button>{isElectron&&<button onClick={()=>setMode('pet')}><FiMinimize2/>回到桌面</button>}</div></aside>}
++    {!isPet&&<aside className="workspace-character" aria-label="桌面陪伴" aria-hidden={!characterShown}><div className="character-welcome"><span>ASTRA COMPANION</span><h2>我在这里</h2><p>一起学习、写代码，<br/>也可以只是聊聊天。</p><small>{generation.active&&!['completed','cancelled','error','timeout','incomplete','budget_exceeded'].includes(generation.active.state)?phaseLabels[generation.active.state]:'安静陪伴中'}</small></div><div className="workspace-character-actions"><button onClick={()=>characterMotionPreferences.preview('greet')}><FiSmile/>打个招呼</button>{isElectron&&<button onClick={()=>setMode('pet')}><FiMinimize2/>回到桌面</button>}</div></aside>}
 +    {isPet&&<div className="pet-controls" aria-label="桌宠控制">
 +      <button className={chatOpen?'selected':''} title={chatOpen?'收起聊天':'打开聊天'} aria-label={chatOpen?'收起聊天':'打开聊天'} onClick={()=>setChatOpen(!chatOpen)}><FiMessageCircle/>{(companion.pendingCount>0||companion.memoryPendingCount>0)&&<i className="pet-notification-dot"/>}</button>
 +      <CharacterActions chatOpen={chatOpen}/>
@@ -20662,13 +20705,13 @@ index 0000000..9f850a8
 +.cs-message__text-content{white-space:pre-wrap;overflow-wrap:anywhere}
 diff --git a/src/renderer/src/components/astra/astra-panel.tsx b/src/renderer/src/components/astra/astra-panel.tsx
 new file mode 100644
-index 0000000..fe6424c
+index 0000000..2947b41
 --- /dev/null
 +++ b/src/renderer/src/components/astra/astra-panel.tsx
-@@ -0,0 +1,230 @@
+@@ -0,0 +1,253 @@
 +import { useCallback, useEffect, useRef, useState } from 'react';
-+import { FiArrowLeft, FiX, FiSliders, FiUser, FiBookOpen, FiShield, FiCheckSquare, FiBook, FiClock, FiRefreshCw, FiCheckCircle } from 'react-icons/fi';
-+import type { AstraState, Result, Row } from '../../../../shared/astra';
++import { FiArrowLeft, FiX, FiSliders, FiUser, FiBookOpen, FiShield, FiCheckSquare, FiBook, FiClock, FiRefreshCw, FiCheckCircle, FiGlobe } from 'react-icons/fi';
++import type { AstraState, CompanionStyle, Result, Row } from '../../../../shared/astra';
 +import { useVAD } from '@/context/vad-context';
 +import { useMode } from '@/context/mode-context';
 +import { wsService } from '@/services/websocket-service';
@@ -20683,12 +20726,18 @@ index 0000000..fe6424c
 +import { companionStatus } from '@/utils/companion-status';
 +import CharacterMotionSettings from './character-motion-settings';
 +import CharacterAppearanceSettings from './character-appearance-settings';
++import WebSearchPanel from '../search/web-search-panel';
 +import '@/product.css';
 +import { settingsSections, settingsSection, resolveSettingsSection, type SettingsSection } from './settings-navigation';
 +import './settings-workspace.css';
 +
 +const emptyState: AstraState = { projects: [], todos: [], reminders: [], memories: [], memory_proposals: [], approvals: [], settings: {}, study_sessions: [], audit: [], services: [], apps: [], focus: 'off' };
-+const sectionIcons = { 总览: FiSliders, 角色: FiUser, 记忆: FiBookOpen, 权限: FiShield, 待办: FiCheckSquare, 学习: FiBook, 审批: FiClock };
++const sectionIcons = { 总览: FiSliders, 角色: FiUser, 记忆: FiBookOpen, 权限: FiShield, 待办: FiCheckSquare, 搜索: FiGlobe, 学习: FiBook, 审批: FiClock };
++const companionStyles: { value: CompanionStyle; label: string; description: string }[] = [
++  { value: 'professional', label: '工作助手', description: '简洁直接，优先推进工作和学习任务。' },
++  { value: 'warm', label: '自然陪伴', description: '轻松、友好，按对话自然回应。' },
++  { value: 'close', label: '亲密陪伴', description: '语气更亲昵，也可以俏皮一点。' },
++];
 +const focusableSelector = 'button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])';
 +const errors: Record<string, string> = { CORE_OFFLINE: '本地核心服务未连接，请启动 Core 后重试', BACKEND_OFFLINE: '对话服务未连接', MEMORY_DISABLED: '请先开启长期记忆', NO_UI: '审批界面离线', CANCELLED: '已取消', EXPIRED: '请求已过期', STALE_APPROVAL: '请求已变化或过期，请刷新', FORBIDDEN: '此操作未授权', INVALID_PARAMS: '参数格式有误', PATH_DENIED: '此目录不可授权', LIMIT_EXCEEDED: '内容超过限制' };
 +Object.assign(errors,{MEMORY_FEATURE_DISABLED:'记忆增强特性已关闭；现有记录保留',VERSION_CONFLICT:'版本已改变，请重新读取并预览',PREVIEW_CHANGED:'候选已修改，请重新预览当前版本',STALE_PROPOSAL:'候选已变化或失效，请重新预览',STALE_MEMORY:'记忆已变化，请重新读取后更正',STALE_SOURCE:'来源范围已失效，请重新选择',SOURCE_SCOPE_BOUND:'来源绑定的作用域不可扩大',SCOPE_UNAUTHORIZED:'此项目范围未获授权',SENSITIVE_MEMORY_REJECTED:'检测到敏感内容，未创建记忆',PERMISSION_IS_NOT_MEMORY:'授权与审批规则不能保存为可执行记忆'});
@@ -20776,7 +20825,7 @@ index 0000000..fe6424c
 +    if (previous instanceof HTMLElement && !panelRef.current?.contains(previous)) restoreFocusRef.current = previous;
 +    const frame = requestAnimationFrame(() => closeRef.current?.focus({ preventScroll: true }));
 +    const keyboard = (event: KeyboardEvent) => {
-+      if (event.defaultPrevented) return;
++      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
 +      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setOpen(false); return; }
 +      if (event.key !== 'Tab') return;
 +      const elements = Array.from(panelRef.current?.querySelectorAll<HTMLElement>(focusableSelector) || [])
@@ -20845,7 +20894,7 @@ index 0000000..fe6424c
 +        {editor && tab === '待办' && <section aria-label="编辑内容"><h3>修改待办</h3><textarea aria-label="编辑后的内容" value={editor.value} maxLength={300} onChange={(e) => setEditor({ ...editor, value: e.target.value })} /><div className="astra-row"><button disabled={!editor.value.trim() || unavailable} onClick={(e) => click(e, () => { const item = editor; void run(api.updateTodo({ todo_id: item.id, title: item.value.trim() })); setEditor(null); })}>保存更改</button><button onClick={() => setEditor(null)}>取消</button></div></section>}
 +
 +        {tab === '总览' && <>
-+          <section><h3>陪伴与专注</h3><p>对话与语音在本机运行。聊天记录与长期记忆分别管理；关闭记忆不会自动删除聊天记录。</p>
++          <section><h3>陪伴与专注</h3><p>模型和语音在本机运行，网页搜索需要联网。聊天记录与长期记忆分别管理。</p>
 +            <div className="astra-row">{(['work', 'rest', 'off'] as const).map((value, i) => <button key={value} className={hasState && state.focus === value ? 'active' : ''} disabled={unavailable} onClick={(e) => click(e, () => void run(api.setFocus(value)))}>{['工作专注', '休闲陪伴', '关闭主动提醒'][i]}</button>)}</div>
 +            <small>工作时减少动画打扰；提醒按你的设置保留，不主动插话。</small>
 +          </section>
@@ -20854,6 +20903,22 @@ index 0000000..fe6424c
 +          <section><h3>窗口模式</h3><p>当前：{mode === 'window' ? '普通窗口（稳定）' : '透明桌宠'}</p><button onClick={() => setMode(mode === 'window' ? 'pet' : 'window')}>{mode === 'window' ? '切换透明桌宠' : '返回普通窗口'}</button><small>桌宠通过应用内 XWayland 兼容运行；点击角色聊天，拖动角色移动，右键打开位置和置顶菜单。</small></section>
 +        </>}
 +        {tab === '角色' && <>
++          <section>
++            <h3>陪伴风格</h3>
++            <p>选择 Astra 和你聊天时的语气。工作专注仍优先保持简洁。</p>
++            <div className="astra-row" role="group" aria-label="陪伴风格">
++              {companionStyles.map(({ value, label }) => {
++                const selected = state.settings.companion_style === value;
++                return <button key={value} type="button" className={selected ? 'active' : ''}
++                  aria-pressed={selected} disabled={unavailable}
++                  onClick={(event) => click(event, () => {
++                    if (!selected) void run(api.updateSettings({ companion_style: value }));
++                  })}>{label}</button>;
++              })}
++            </div>
++            <small>{companionStyles.find(({ value }) => value === state.settings.companion_style)?.description
++              || '连接后读取陪伴风格。'} 亲密陪伴允许亲昵称呼和非露骨的成人暧昧。</small>
++          </section>
 +          <CharacterMotionSettings />
 +          <CharacterAppearanceSettings />
 +          <section><h3>语音与隐私</h3><p>按下“开始录音”后才会请求麦克风。再次点击结束并发送，或在 60 秒后自动结束。</p>
@@ -20887,6 +20952,7 @@ index 0000000..fe6424c
 +          <section><h3>练习与错题复习</h3><select aria-label="学习主题" value={topic} onChange={(e) => setTopic(e.target.value)}>{['Java', 'Go', '408', 'C'].map((value) => <option key={value}>{value}</option>)}</select><button disabled={unavailable} onClick={(e) => click(e, () => void run(api.createStudy({ topic, difficulty: 'basic', count: 5 })))}>开始 5 题基础练习</button><small>本地参考题库，确定性批改；不冒充模型生成或权威考试答案。</small></section>
 +          {[...state.study_sessions].reverse().map((row) => <section key={row.id}><h3>{row.topic} · {stamp(row.created_at)}</h3><small>来源：{row.source}</small>{row.questions?.map((question: Row, index: number) => <article key={index}><b>{index + 1}. {question.question}</b>{question.options && <p>{pretty(question.options)}</p>}{!row.result ? <textarea aria-label={`第${index + 1}题答案`} value={answers[row.id]?.[index] || ''} maxLength={2000} onChange={(e) => setAnswers((old) => { const values = [...(old[row.id] || Array(row.questions.length).fill(''))]; values[index] = e.target.value; return { ...old, [row.id]: values }; })} /> : <><p>我的答案：{row.result.items?.[index]?.answer}</p><p>{row.result.items?.[index]?.correct ? '✓ 正确' : '待复习'} · 参考：{question.reference_answer}</p><p>解析：{question.explanation}</p><p>易错点：{question.pitfall}</p><p>加分点：{question.bonus}</p></>}</article>)}{row.result ? <b>得分：{row.result.score} / {row.result.total}</b> : <button disabled={unavailable} onClick={(e) => click(e, () => void run(api.submitStudy({ session_id: row.id, answers: answers[row.id] || Array(row.questions?.length || 5).fill('') })))}>提交并批改</button>}</section>)}
 +        </>}
++        {tab === '搜索' && <WebSearchPanel available={connected} />}
 +        {tab === '审批' && (hasState ? <ApprovalPanel state={state} busy={busy||!connected} run={run} /> : <p className="astra-empty-state">{checkedConnection ? '操作记录尚未读取。重新连接后可查看请求与回执。' : '正在读取待审核操作与记录…'}</p>)}
 +        {details && detailsSection === tab && <details className="astra-advanced"><summary>最近一次完整回执</summary><pre>{details}</pre><button onClick={() => setDetails('')}>清除显示</button></details>}
 +          </div>
@@ -21438,10 +21504,10 @@ index 0000000..5bbcfd5
 +}
 diff --git a/src/renderer/src/components/astra/memory-panel.tsx b/src/renderer/src/components/astra/memory-panel.tsx
 new file mode 100644
-index 0000000..e116b1f
+index 0000000..f545bc2
 --- /dev/null
 +++ b/src/renderer/src/components/astra/memory-panel.tsx
-@@ -0,0 +1,860 @@
+@@ -0,0 +1,886 @@
 +import { useEffect, useState } from "react";
 +import type { AstraState, Result, Row } from "../../../../shared/astra";
 +import { useGenerationSession } from "@/hooks/utils/use-generation-session";
@@ -21799,7 +21865,7 @@ index 0000000..e116b1f
 +        <div className="memory-heading">
 +          <div>
 +            <h3>记忆与偏好</h3>
-+            <p>Astra 可以在相关对话中参考你确认保存的内容。</p>
++            <p>Astra 可以在相关对话中参考已保存的偏好。</p>
 +          </div>
 +          <span className={`memory-state-badge ${writable ? "enabled" : ""}`}>
 +            {!feature ? "暂不可用" : writable ? "已开启" : "已关闭"}
@@ -21808,7 +21874,7 @@ index 0000000..e116b1f
 +        <label className="memory-switch-row">
 +          <span>
 +            <strong>使用长期记忆</strong>
-+            <small>保存前会先请你查看和确认。</small>
++            <small>开启后可以保存记忆，并在相关对话中使用。</small>
 +          </span>
 +          <input
 +            role="switch"
@@ -21821,6 +21887,32 @@ index 0000000..e116b1f
 +                act(
 +                  api.updateSettings({ enable_memory: event.target.checked }),
 +                );
++            }}
++          />
++        </label>
++        <label className="memory-switch-row">
++          <span>
++            <strong>从聊天中自动记住偏好</strong>
++            <small id="astra-auto-memory-help">
++              {!feature
++                ? "自动保存服务暂不可用。"
++                : writable
++                  ? "保存后会通知你，可撤销或到记忆列表更正。手动添加和摘要仍需确认。"
++                  : state.settings.auto_memory_enabled === true
++                  ? "自动保存已暂停。再次开启长期记忆时，会恢复这项设置。"
++                  : "先开启长期记忆，才能使用自动保存。"}
++            </small>
++          </span>
++          <input
++            role="switch"
++            aria-label="从聊天中自动记住偏好"
++            aria-describedby="astra-auto-memory-help"
++            type="checkbox"
++            checked={writable && state.settings.auto_memory_enabled === true}
++            disabled={busy || !writable}
++            onChange={(event) => {
++              if (event.nativeEvent.isTrusted && writable && !busy)
++                act(api.updateSettings({ auto_memory_enabled: event.target.checked }));
 +            }}
 +          />
 +        </label>
@@ -22196,7 +22288,7 @@ index 0000000..e116b1f
 +          ))}
 +          <div className="memory-export">
 +            <small>
-+              已保存 {state.memories.length} 条 · 只保留你确认的内容
++              已保存 {state.memories.length} 条 · 可查看来源、更正或删除
 +            </small>
 +            <button
 +              disabled={busy}
@@ -22304,10 +22396,10 @@ index 0000000..e116b1f
 +}
 diff --git a/src/renderer/src/components/astra/memory-presenter.ts b/src/renderer/src/components/astra/memory-presenter.ts
 new file mode 100644
-index 0000000..a99d925
+index 0000000..4ded072
 --- /dev/null
 +++ b/src/renderer/src/components/astra/memory-presenter.ts
-@@ -0,0 +1,117 @@
+@@ -0,0 +1,118 @@
 +import type { MemoryFields, MemoryScope, Row } from "../../../../shared/astra";
 +
 +export type MemoryDraft = {
@@ -22377,6 +22469,7 @@ index 0000000..a99d925
 +      {
 +        manual: "由你填写",
 +        user_message: "来自你的发言",
++        auto_user_statement: "从你的聊天中自动提取",
 +        chat_summary: "来自所选聊天",
 +        model_proposal: "Astra 的建议",
 +        legacy_confirmed: "早期保存的记忆",
@@ -22590,16 +22683,17 @@ index 0000000..be25eba
 +@media(max-width:560px){.permissions-panel .permission-access-grid{grid-template-columns:1fr}.permissions-panel .permission-request,.permissions-panel .permission-history-item{padding:12px}.permissions-panel .permission-running{align-items:flex-start}.permissions-panel .permission-actions{justify-content:flex-start}}
 diff --git a/src/renderer/src/components/astra/settings-navigation.ts b/src/renderer/src/components/astra/settings-navigation.ts
 new file mode 100644
-index 0000000..9205351
+index 0000000..8e24f28
 --- /dev/null
 +++ b/src/renderer/src/components/astra/settings-navigation.ts
-@@ -0,0 +1,26 @@
+@@ -0,0 +1,27 @@
 +export const settingsSections = [
 +  { id: '总览', label: '常规', description: '调整陪伴方式、窗口与本机运行偏好。', group: '偏好设置' },
 +  { id: '角色', label: '角色与语音', description: '选择角色的神态、动作与语音交互方式。', group: '偏好设置' },
 +  { id: '记忆', label: '记忆与偏好', description: '查看、确认和管理允许 Astra 记住的内容。', group: '偏好设置' },
 +  { id: '权限', label: '权限与访问', description: '管理本机访问范围与每一次操作确认。', group: '偏好设置' },
 +  { id: '待办', label: '待办与提醒', description: '安排要做的事，查看本机提醒。', group: '工作与活动' },
++  { id: '搜索', label: '网页搜索', description: '输入公开搜索词，查看搜索结果和来源。', group: '工作与活动' },
 +  { id: '学习', label: '学习', description: '开始基础练习，回顾自己的答案与错题。', group: '工作与活动' },
 +  { id: '审批', label: '操作记录', description: '审核待执行请求，并查看真实操作回执。', group: '工作与活动' },
 +] as const;
@@ -22607,7 +22701,7 @@ index 0000000..9205351
 +export type SettingsSection = typeof settingsSections[number]['id'];
 +const aliases: Record<string, SettingsSection> = {
 +  general: '总览', character: '角色', memory: '记忆', permissions: '权限',
-+  tasks: '待办', study: '学习', activity: '审批',
++  tasks: '待办', search: '搜索', study: '学习', activity: '审批',
 +};
 +
 +/** UI destinations only. Unknown external event data cannot create a page. */
@@ -23220,7 +23314,7 @@ index 49769a1..15a6f6b 100644
        overflow: 'hidden',
        textOverflow: 'ellipsis',
 diff --git a/src/renderer/src/components/footer/footer.tsx b/src/renderer/src/components/footer/footer.tsx
-index 7c05861..28ef517 100644
+index 7c05861..29cf996 100644
 --- a/src/renderer/src/components/footer/footer.tsx
 +++ b/src/renderer/src/components/footer/footer.tsx
 @@ -1,16 +1,21 @@
@@ -23438,7 +23532,7 @@ index 7c05861..28ef517 100644
 +      <div ref={bodyRef} className="composer-body">
 +        <div className="composer-toolbar">
 +          <button className={`composer-voice ${voiceEnabled ? 'is-enabled' : ''}`} role="switch" aria-label="本地语音回复" aria-checked={voiceEnabled} disabled={voiceBusy||Boolean(window.astra&&!companion.connected)} title="点击切换本地语音回复" onClick={() => void toggleVoice()}>{voiceEnabled ? <FiVolume2 /> : <FiVolumeX />}<span>{voiceBusy ? '正在确认…' : window.astra&&!companion.connected?'语音设置待连接':voiceEnabled ? '语音已开启' : '语音已关闭'}</span><i aria-hidden="true" /></button>
-+          <label className="composer-mode"><span>本次</span><select aria-label="本次生成模式" value={generation.selection} disabled={generationSession.isBusy()} onChange={(e) => {try{generationSession.select(e.target.value as GenerationMode);}catch{toaster.create({title:'此模式当前不可用',type:'error'});}}}><option value="normal">普通</option><option value="deep" disabled={!generation.features.enabled || !generation.features.thinking_enabled}>深入 · 仅本轮</option></select></label>
++          <label className="composer-mode"><span>当前对话</span><select aria-label="当前对话的生成模式" value={generation.selection} disabled={navigation.blocked || generationSession.isBusy() || micOn} onChange={(e) => {try{generationSession.select(e.target.value as GenerationMode);}catch{toaster.create({title:'此模式当前不可用',type:'error'});}}}><option value="normal">普通</option><option value="deep" disabled={!generation.features.enabled || !generation.features.thinking_enabled}>深入</option></select></label>
 +          <button className="composer-memory" disabled={!window.astra} title={window.astra ? '打开可信记忆管理与摘要预览' : '完整记忆中心请使用Electron桌面版'} onClick={() => window.dispatchEvent(new Event('astra-open-memory'))}><FiBookOpen /><span>记忆</span></button>
 +          <span className="composer-references"><MemoryReferences /></span>
 +        </div>
@@ -23493,7 +23587,7 @@ index 0000000..4b9b068
 +}
 diff --git a/src/renderer/src/components/footer/session-controls.tsx b/src/renderer/src/components/footer/session-controls.tsx
 new file mode 100644
-index 0000000..ebbfd32
+index 0000000..bba88b2
 --- /dev/null
 +++ b/src/renderer/src/components/footer/session-controls.tsx
 @@ -0,0 +1,48 @@
@@ -23524,15 +23618,15 @@ index 0000000..ebbfd32
 +  }catch{sessionMemoryControls.failed('MEMORY_SETTINGS_NOT_READY');}
 + };
 + const ready=generation.features.enabled&&generation.features.memory_enabled;
-+ const label=!core.connected?'记忆状态未连接':!core.memoryEnabled?'记忆已关闭':!ready?'记忆服务未就绪':memory.pending?'正在更新记忆设置':!memory.confirmed?'记忆设置待确认':memory.use_memory?memory.allow_proposals?'参考记忆':'参考记忆 · 候选已暂停':memory.allow_proposals?'不参考记忆 · 可提候选':'本聊天记忆暂停';
++ const label=!core.connected?'记忆状态未连接':!core.memoryEnabled?'记忆已关闭':!ready?'记忆服务未就绪':memory.pending?'正在更新记忆设置':!memory.confirmed?'记忆设置待确认':memory.use_memory?memory.allow_proposals?'参考记忆':'参考记忆 · 提取已暂停':memory.allow_proposals?'不参考记忆 · 允许提取':'本聊天记忆暂停';
 + return <div className="session-controls">
 +   <div className="session-control-wrap"><button ref={button} className="session-chip" aria-expanded={open} aria-label="本聊天记忆设置" onClick={toggle}>{label} <span>⌄</span></button>
 +    {open&&createPortal(<div ref={popup} className="session-popover" style={position} role="group" aria-label="本聊天记忆设置面板">
 +     <div className="session-popover-title"><strong>本聊天的记忆</strong><button aria-label="关闭记忆设置" onClick={()=>setOpen(false)}>×</button></div>
 +     <label><input type="checkbox" checked={memory.use_memory} disabled={!core.connected||!core.memoryEnabled||!ready||!memory.confirmed||memory.pending||micOn} onChange={e=>send({use_memory:e.target.checked,allow_proposals:memory.allow_proposals})}/>参考已保存记忆</label>
-+     <p>为回答使用已采纳的相关偏好。</p>
-+     <label><input type="checkbox" checked={memory.allow_proposals} disabled={!core.connected||!core.memoryEnabled||!ready||!memory.confirmed||memory.pending||micOn} onChange={e=>send({use_memory:memory.use_memory,allow_proposals:e.target.checked})}/>允许本聊天提出记忆候选</label>
-+     <p>保存前仍需你预览确认。</p>
++     <p>为回答使用已保存的相关偏好。</p>
++     <label><input type="checkbox" checked={memory.allow_proposals} disabled={!core.connected||!core.memoryEnabled||!ready||!memory.confirmed||memory.pending||micOn} onChange={e=>send({use_memory:memory.use_memory,allow_proposals:e.target.checked})}/>允许从本聊天提取记忆</label>
++     <p>手动候选需要确认。全局开启自动记忆后，本聊天也允许自动保存偏好。</p>
 +     {micOn&&<p>请先结束本次录音，再调整记忆设置。</p>}
 +     {!core.memoryEnabled&&<p>全局记忆尚未开启，可在记忆管理中选择开启。</p>}
 +     <small>更改时停止当前回复，已显示聊天保留，后续从新的上下文继续。不会改变全局开关或删除聊天记录；新聊天恢复默认，意外断线会先恢复本聊天设置。</small>
@@ -23702,31 +23796,49 @@ index 0000000..438cdde
 +.command-results{padding:7px;max-height:420px;overflow:auto}.command-results>button{display:flex;align-items:center;justify-content:space-between;gap:15px;width:100%;padding:11px 12px;border:0;border-radius:10px;background:transparent;text-align:left;color:#d6dbea;cursor:pointer}.command-results>button.selected{background:#b3a1e51a}.command-results strong{display:block;font-size:13px;font-weight:550}.command-results small{display:block;margin-top:2px;font-size:11px;color:#8d9ab0}.command-results>button>svg{color:#9a8dbf;width:15px}.app-command-center kbd{border:1px solid #6a758744;border-radius:4px;padding:1px 4px;font:10px system-ui;color:#97a4ba}.app-command-center footer{display:flex;justify-content:space-between;padding:10px 18px;background:#151b27;border-top:1px solid #ffffff09;font-size:10px;color:#77869e}.command-empty{padding:30px 18px;text-align:center;color:#97a4b9;font-size:12px}
 diff --git a/src/renderer/src/components/product/command-center.tsx b/src/renderer/src/components/product/command-center.tsx
 new file mode 100644
-index 0000000..00d7e20
+index 0000000..b9f256e
 --- /dev/null
 +++ b/src/renderer/src/components/product/command-center.tsx
-@@ -0,0 +1,28 @@
-+import { useEffect, useRef, useState } from 'react';
+@@ -0,0 +1,46 @@
++import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 +import { FiSearch, FiX, FiArrowUpRight } from 'react-icons/fi';
++import { clampCommandIndex, commandKeyAction, keepCommandVisible } from '@/utils/command-keyboard';
 +import './command-center.css';
 +export interface AppCommand { id: string; label: string; detail: string; shortcut?: string; run(): void; }
 +export default function CommandCenter({ open, onClose, commands }: { open: boolean; onClose(): void; commands: AppCommand[] }): JSX.Element {
 +  const dialog = useRef<HTMLDialogElement>(null), input = useRef<HTMLInputElement>(null);
++  const results = useRef<HTMLDivElement>(null), composing = useRef(false);
 +  const [query, setQuery] = useState(''); const [selected, setSelected] = useState(0);
 +  const filtered = commands.filter(item => `${item.label} ${item.detail}`.toLowerCase().includes(query.trim().toLowerCase()));
++  const resultsKey = filtered.map(item => item.id).join('\0');
++  const selectedIndex = clampCommandIndex(selected, filtered.length);
 +  useEffect(() => {
++    composing.current = false;
 +    if (open) { setQuery(''); setSelected(0); if (!dialog.current?.open) dialog.current?.showModal(); input.current?.focus(); }
 +    else dialog.current?.close();
 +  }, [open]);
++  useEffect(() => { setSelected(index => clampCommandIndex(index, filtered.length)); }, [query, resultsKey]);
++  useLayoutEffect(() => {
++    if (!open || !results.current) return;
++    const option = results.current.querySelector<HTMLElement>('[aria-selected="true"]');
++    if (option) keepCommandVisible(results.current, option);
++  }, [open, selectedIndex, query, resultsKey]);
 +  const choose = (item: AppCommand) => { onClose(); item.run(); };
 +  return <dialog ref={dialog} className="app-command-center" aria-label="快捷操作" onCancel={event => {event.preventDefault();onClose();}}
 +    onClick={event => { if (event.target === event.currentTarget) { const r=event.currentTarget.getBoundingClientRect(); if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)onClose(); } }}>
 +    <div className="command-search"><FiSearch aria-hidden="true" /><input ref={input} value={query} onChange={event => {setQuery(event.target.value);setSelected(0);}}
-+      placeholder="想做什么？搜索操作…" aria-label="搜索快捷操作" role="combobox" aria-controls="app-command-list" aria-expanded={open} aria-activedescendant={filtered[selected] ? `command-${filtered[selected].id}` : undefined}
-+      onKeyDown={event => { if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();setSelected(index=>filtered.length?(index+(event.key==='ArrowDown'?1:-1)+filtered.length)%filtered.length:0);}if(event.key==='Enter'&&filtered[selected]){event.preventDefault();choose(filtered[selected]);} }} />
++      placeholder="想做什么？搜索操作…" aria-label="搜索快捷操作" role="combobox" aria-controls="app-command-list" aria-expanded={open} aria-activedescendant={filtered[selectedIndex] ? `command-${filtered[selectedIndex].id}` : undefined}
++      onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; }}
++      onKeyDown={event => {
++        const action = commandKeyAction(event, composing.current, selectedIndex, filtered.length);
++        if (action.kind === 'none') return;
++        event.preventDefault();
++        if (action.kind === 'move') setSelected(action.index);
++        else choose(filtered[action.index]);
++      }} />
 +      <button aria-label="关闭快捷操作" onClick={onClose}><FiX /></button></div>
-+    <div id="app-command-list" role="listbox" aria-label="可用操作" className="command-results">
-+      {filtered.map((item,index)=><button key={item.id} id={`command-${item.id}`} role="option" aria-selected={selected===index} className={selected===index?'selected':''} onMouseMove={()=>setSelected(index)} onClick={()=>choose(item)}>
++    <div ref={results} id="app-command-list" role="listbox" aria-label="可用操作" className="command-results">
++      {filtered.map((item,index)=><button key={item.id} id={`command-${item.id}`} role="option" aria-selected={selectedIndex===index} className={selectedIndex===index?'selected':''} onMouseMove={()=>setSelected(index)} onClick={()=>choose(item)}>
 +        <span><strong>{item.label}</strong><small>{item.detail}</small></span>{item.shortcut?<kbd>{item.shortcut}</kbd>:<FiArrowUpRight aria-hidden="true" />}
 +      </button>)}
 +      {!filtered.length&&<p className="command-empty">没有找到这项操作。试试“记忆”“权限”或“设置”。</p>}
@@ -23815,7 +23927,7 @@ index 0000000..102700e
 +.product-getting-started.is-compact li p { max-width:38ch; }
 diff --git a/src/renderer/src/components/product/getting-started.tsx b/src/renderer/src/components/product/getting-started.tsx
 new file mode 100644
-index 0000000..f872a66
+index 0000000..9eb9106
 --- /dev/null
 +++ b/src/renderer/src/components/product/getting-started.tsx
 @@ -0,0 +1,16 @@
@@ -23829,12 +23941,167 @@ index 0000000..f872a66
 +    <ol>
 +      <li><FiMessageCircle aria-hidden="true" /><div><strong>直接输入问题</strong><p>解释代码、整理想法，或随便聊聊。复杂问题可选“深入”。</p></div></li>
 +      <li><FiMic aria-hidden="true" /><div><strong>想说话时再打开麦克风</strong><p>每次录音先征得你的同意；再次点击结束并发送。</p></div></li>
-+      <li><FiSliders aria-hidden="true" /><div><strong>按需设置记忆和权限</strong><p>记忆保存前先预览确认。文件写入和命令按现有确认规则执行。</p></div></li>
++      <li><FiSliders aria-hidden="true" /><div><strong>按需设置记忆和权限</strong><p>手动记忆先预览确认。开启自动记忆后，保存偏好时会通知你。文件写入和命令按现有规则确认。</p></div></li>
 +    </ol>
-+    {!window.astra&&<p>当前是网页对话。记忆、权限与完整设置请在 Astra 桌面版中管理。</p>}
++    {!window.astra&&<p>当前是网页对话。网页搜索、记忆、权限与完整设置请使用 Astra 桌面版。</p>}
 +    <div className="product-start-actions"><button type="button" disabled={!window.astra} onClick={() => openSettings('总览')}>查看设置</button><button type="button" disabled={!window.astra} onClick={() => openSettings('权限')}>了解本机权限</button></div>
 +  </section>;
 +}
+diff --git a/src/renderer/src/components/search/web-search-panel.tsx b/src/renderer/src/components/search/web-search-panel.tsx
+new file mode 100644
+index 0000000..0695713
+--- /dev/null
++++ b/src/renderer/src/components/search/web-search-panel.tsx
+@@ -0,0 +1,49 @@
++import { useRef, useState } from 'react';
++import { FiSearch } from 'react-icons/fi';
++import { parseWebSearchData, webSearchQuery, webSearchQueryLimit, type WebSearchData } from '../../../../shared/web-search';
++import WebSearchResults, { searchErrorLabel } from './web-search-results';
++
++export default function WebSearchPanel({ available }: { available: boolean }): JSX.Element {
++  const [query, setQuery] = useState('');
++  const [busy, setBusy] = useState(false);
++  const [error, setError] = useState('');
++  const [results, setResults] = useState<WebSearchData | null>(null);
++  const running = useRef(false);
++  const api = window.astra;
++  const ready = typeof api?.webSearch === 'function';
++  const search = async () => {
++    if (!ready || !available || running.current) return;
++    const requested = webSearchQuery(query);
++    if (!requested) return;
++    running.current = true;
++    setBusy(true); setError(''); setResults(null);
++    try {
++      const reply = await api.webSearch({ query: requested });
++      if (!reply.ok) { setError(searchErrorLabel(reply.error_code)); return; }
++      const data = parseWebSearchData(reply.data);
++      if (!data || data.query !== requested) { setError(searchErrorLabel('WEB_SEARCH_INVALID_RESPONSE')); return; }
++      setResults(data);
++    } catch { setError(searchErrorLabel(null)); }
++    finally { running.current = false; setBusy(false); }
++  };
++  if (!ready) return <p>网页搜索仅在 Astra 桌面版可用。</p>;
++  return <section className="web-search-panel" aria-busy={busy}>
++    <form className="web-search-form" onSubmit={(event) => event.preventDefault()}>
++      <label htmlFor="astra-web-search-query">搜索词</label>
++      <p id="astra-web-search-consent">搜索词将发送到 DuckDuckGo；私密文件请在本机聊天中处理。</p>
++      <div className="web-search-input">
++        <input id="astra-web-search-query" aria-describedby="astra-web-search-consent" type="search"
++          value={query} maxLength={webSearchQueryLimit} placeholder="输入要查询的公开信息"
++          onChange={(event) => setQuery(event.target.value)} disabled={busy} />
++        <button type="submit" disabled={!available || busy || !webSearchQuery(query)}
++          onClick={(event) => { if (event.nativeEvent.isTrusted) void search(); }}>
++          <FiSearch aria-hidden="true" /> {busy ? '正在搜索…' : '搜索'}
++        </button>
++      </div>
++    </form>
++    {!available && <p>连接本地核心服务后即可搜索。</p>}
++    {busy && <p role="status">正在等待 DuckDuckGo 返回结果…</p>}
++    {error && <p role="alert" className="web-search-error">{error}</p>}
++    {results && <WebSearchResults data={results} />}
++  </section>;
++}
+diff --git a/src/renderer/src/components/search/web-search-results.tsx b/src/renderer/src/components/search/web-search-results.tsx
+new file mode 100644
+index 0000000..ba03940
+--- /dev/null
++++ b/src/renderer/src/components/search/web-search-results.tsx
+@@ -0,0 +1,71 @@
++import { useState } from 'react';
++import { FiExternalLink } from 'react-icons/fi';
++import type { WebSearchData, WebSearchSource } from '../../../../shared/web-search';
++import CopyButton from '../conversation/copy-button';
++import './web-search.css';
++
++const searchErrors: Record<string, string> = {
++  WEB_SEARCH_UNSAFE_QUERY: '搜索词含本机路径或隐私内容，未发送。',
++  WEB_SEARCH_TIMEOUT: 'DuckDuckGo 响应超时，请稍后重试。',
++  WEB_SEARCH_UNAVAILABLE: '暂时无法连接 DuckDuckGo。',
++  WEB_SEARCH_BLOCKED: 'DuckDuckGo 暂时拦截了搜索请求，请稍后重试。',
++  WEB_SEARCH_RESPONSE_LIMIT: '搜索响应超出可处理大小。',
++  WEB_SEARCH_NO_RESULTS: '没有找到可用结果，试试换一组搜索词。',
++  WEB_SEARCH_INVALID_RESPONSE: '未收到有效的搜索回执。',
++  INVALID_PARAMS: '请输入一行不超过 280 字的搜索词。',
++  CORE_OFFLINE: '本地核心服务未连接，暂时无法搜索。',
++  USER_ACTIVATION_REQUIRED: '请点击搜索按钮提交搜索词。',
++};
++
++export function searchErrorLabel(code: unknown): string {
++  return typeof code === 'string' && Object.prototype.hasOwnProperty.call(searchErrors, code)
++    ? searchErrors[code] : '网页搜索未完成，请稍后重试。';
++}
++
++export function searchReceiptError(content: string): string {
++  if (typeof content !== 'string' || content.length > 4096) return searchErrorLabel(null);
++  const value = content.replace(/^Error:\s*/, '');
++  try { return searchErrorLabel(JSON.parse(value)?.error_code); }
++  catch { return searchErrorLabel(value); }
++}
++
++function Source({ source, index }: { source: WebSearchSource; index: number }) {
++  const [opening, setOpening] = useState(false);
++  const [error, setError] = useState('');
++  const api = window.astra;
++  const canOpen = typeof api?.openWebSource === 'function';
++  const open = async () => {
++    if (!canOpen || opening) return;
++    setOpening(true); setError('');
++    try {
++      const result = await api.openWebSource(source.url);
++      if (!result.ok) setError(result.error_code === 'UNSAFE_WEB_SOURCE'
++        ? '此链接未通过公共网址检查。' : '暂时无法在系统浏览器打开此链接。');
++    } catch { setError('暂时无法在系统浏览器打开此链接。'); }
++    finally { setOpening(false); }
++  };
++  return <li className="web-search-source">
++    <div className="web-search-source-heading"><span aria-hidden="true">{index + 1}</span><strong>{source.title}</strong></div>
++    <small className="web-search-domain">{new URL(source.url).hostname}</small>
++    {source.snippet && <p>{source.snippet}</p>}
++    <div className="web-search-source-actions">
++      {canOpen && <button type="button" disabled={opening} onClick={(event) => {
++        if (event.nativeEvent.isTrusted) void open();
++      }}><FiExternalLink aria-hidden="true" /> {opening ? '正在打开…' : '在浏览器打开'}</button>}
++      <CopyButton label="复制来源" text={[source.title, source.url, source.snippet].filter(Boolean).join('\n')} />
++    </div>
++    {error && <p role="alert" className="web-search-error">{error}</p>}
++  </li>;
++}
++
++export default function WebSearchResults({ data }: { data: WebSearchData }): JSX.Element {
++  return <div className="web-search-results">
++    <div className="web-search-result-summary"><strong>网页来源</strong><small>{data.provider} · {data.results.length} 条结果</small></div>
++    <p className="web-search-query">搜索词「{data.query}」</p>
++    <small>网页摘要来自公开搜索结果，重要信息请打开来源核实。</small>
++    {typeof window.astra?.openWebSource !== 'function' && <p>请在 Astra 桌面版中打开来源。</p>}
++    {data.results.length ? <ol aria-label="网页搜索结果">{data.results.map((source, index) =>
++      <Source key={`${index}-${source.url}`} source={source} index={index} />)}</ol>
++      : <p>没有找到可用结果。</p>}
++  </div>;
++}
+diff --git a/src/renderer/src/components/search/web-search.css b/src/renderer/src/components/search/web-search.css
+new file mode 100644
+index 0000000..7987810
+--- /dev/null
++++ b/src/renderer/src/components/search/web-search.css
+@@ -0,0 +1,17 @@
++.web-search-panel,.web-search-tool {color:#e8e5ef;min-width:0}
++.web-search-form label,.web-search-result-summary strong {font-weight:650}
++.web-search-input,.web-search-source-actions,.web-search-result-summary {display:flex;align-items:center;gap:8px}
++.web-search-input input {min-width:0;flex:1}
++.web-search-input button,.web-search-source-actions button {display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
++.web-search-tool {border:1px solid #8475a345;border-radius:12px;background:#1b1827;margin:8px 12px;padding:12px 14px;overflow-wrap:anywhere}
++.web-search-results {padding-top:8px;overflow-wrap:anywhere}
++.web-search-results ol {list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
++.web-search-source {border:1px solid #8475a345;border-radius:9px;background:#272339;padding:10px}
++.web-search-source-heading {display:flex;align-items:baseline;gap:7px}
++.web-search-source-heading span {color:#c6afef;font-size:.82em}
++.web-search-source p,.web-search-query {font-size:.91em;margin:6px 0}
++.web-search-source-actions {flex-wrap:wrap;margin-top:7px}
++.web-search-domain,.web-search-results small {color:#baafcf}
++.web-search-tool .web-search-source-actions button {color:#eee7fa;background:#342b46;border:1px solid #8a75a75c;border-radius:6px;padding:5px 8px;font-size:.85em}
++.web-search-tool .web-search-source-actions button:disabled {opacity:.65}
++.web-search-error {color:#ffc1ca}
 diff --git a/src/renderer/src/components/sidebar/bottom-tab.tsx b/src/renderer/src/components/sidebar/bottom-tab.tsx
 index ae67d9e..c67589f 100644
 --- a/src/renderer/src/components/sidebar/bottom-tab.tsx
@@ -23893,7 +24160,7 @@ index ae67d9e..c67589f 100644
 -
 -export default BottomTab
 diff --git a/src/renderer/src/components/sidebar/chat-history-panel.tsx b/src/renderer/src/components/sidebar/chat-history-panel.tsx
-index 89e7035..3654ce0 100644
+index 89e7035..d6234ff 100644
 --- a/src/renderer/src/components/sidebar/chat-history-panel.tsx
 +++ b/src/renderer/src/components/sidebar/chat-history-panel.tsx
 @@ -5,7 +5,6 @@
@@ -23904,30 +24171,42 @@ index 89e7035..3654ce0 100644
  import { Box, Spinner, Flex, Text, Icon } from '@chakra-ui/react';
  import { sidebarStyles, chatPanelStyles } from './sidebar-styles';
  import { MainContainer, ChatContainer, MessageList as ChatMessageList, Message as ChatMessage, Avatar as ChatAvatar } from '@chatscope/chat-ui-kit-react';
-@@ -15,15 +14,18 @@ import { Global } from '@emotion/react';
+@@ -15,15 +14,26 @@ import { Global } from '@emotion/react';
  import { useConfig } from '@/context/character-config-context';
  import { useWebSocket } from '@/context/websocket-context';
  import { FaTools, FaCheck, FaTimes } from 'react-icons/fa';
 -import { useTranslation } from 'react-i18next';
-+import { FiInfo } from 'react-icons/fi';
++import { FiInfo, FiArrowDown } from 'react-icons/fi';
 +import ChatText from './chat-text';
 +import CopyButton from '../conversation/copy-button';
 +import { messageTime } from '@/utils/conversation-history';
 +import ChatWelcome from '../product/chat-welcome';
++import WebSearchResults, { searchReceiptError } from '../search/web-search-results';
++import { parseWebSearchReceipt } from '../../../../shared/web-search';
++import { useGenerationSession } from '@/hooks/utils/use-generation-session';
++import { generationSession } from '@/utils/generation-session';
++import { useChatScroll } from '@/hooks/sidebar/use-chat-scroll';
++import './chat-scroll.css';
  
  // Main component
  function ChatHistoryPanel(): JSX.Element {
 -  const { t } = useTranslation();
-   const { messages } = useChatHistory(); // Get messages directly from context
+-  const { messages } = useChatHistory(); // Get messages directly from context
++  const { messages, currentHistoryUid } = useChatHistory(); // Get messages directly from context
++  const scroll = useChatScroll(messages, currentHistoryUid);
    const { confName } = useConfig();
    const { baseUrl } = useWebSocket();
 -  const userName = "Me";
++  const { active } = useGenerationSession();
 +  const userName = "你";
  
    const validMessages = messages.filter((msg) => msg.content || // Keep messages with content
       (msg.type === 'tool_call_status' && msg.status === 'running') || // Keep running tools
-@@ -35,23 +37,15 @@ function ChatHistoryPanel(): JSX.Element {
+@@ -33,29 +43,37 @@ function ChatHistoryPanel(): JSX.Element {
+ 
+   return (
      <Box
++      ref={scroll.rootRef}
        h="full"
        overflow="hidden"
 -      bg="gray.900"
@@ -23937,7 +24216,8 @@ index 89e7035..3654ce0 100644
        <Global styles={chatPanelStyles} />
        <MainContainer>
          <ChatContainer>
-           <ChatMessageList>
+-          <ChatMessageList>
++          <ChatMessageList ref={scroll.messageListRef} autoScrollToBottom={scroll.following} autoScrollToBottomOnMount scrollBehavior="auto">
              {validMessages.length === 0 ? (
 -              <Box
 -                display="flex"
@@ -23953,7 +24233,26 @@ index 89e7035..3654ce0 100644
              ) : (
                validMessages.map((msg) => {
                  // Check if it's a tool call message
-@@ -69,7 +63,7 @@ function ChatHistoryPanel(): JSX.Element {
+                 if (msg.type === 'tool_call_status') {
++                  if (msg.tool_name === 'web_search') {
++                    const data = msg.status === 'completed' && msg.request_id
++                      ? parseWebSearchReceipt(msg.content) : null;
++                    const running = msg.status === 'running' && active?.request_id === msg.request_id
++                      && generationSession.isBusy() && !active?.stopping && !active?.invalidated;
++                    const outcome = msg.status === 'error' ? searchReceiptError(msg.content)
++                      : msg.status === 'completed' ? '未收到有效的搜索回执。'
++                        : running ? '正在搜索公开网页…'
++                          : active && active.request_id === msg.request_id && active.state === 'timeout'
++                            ? '网页搜索超时，未收到结果。' : '网页搜索已结束，未收到结果。';
++                    return <section key={msg.id} className="web-search-tool" aria-label="网页搜索回执">
++                      {data ? <WebSearchResults data={data} />
++                        : <><strong>网页搜索</strong><p role="status">{outcome}</p></>}
++                    </section>;
++                  }
+                   return (
+                     // Render Tool Call Indicator using msg properties
+                     <Flex
+@@ -69,7 +87,7 @@ function ChatHistoryPanel(): JSX.Element {
                        />
                        <Text {...sidebarStyles.toolCallIndicator.text}>
                          {/* {msg.tool_name}: {msg.status === 'running' ? 'Running...' : msg.content} */}
@@ -23962,7 +24261,7 @@ index 89e7035..3654ce0 100644
                        </Text>
                        {/* Show spinner if running, checkmark if completed, maybe error icon? */}
                        {msg.status === "running" && (
-@@ -96,11 +90,14 @@ function ChatHistoryPanel(): JSX.Element {
+@@ -96,11 +114,14 @@ function ChatHistoryPanel(): JSX.Element {
                    );
                  } 
                  // Render Standard Chat Message (human or ai text)
@@ -23978,7 +24277,7 @@ index 89e7035..3654ce0 100644
                        sentTime: msg.timestamp,
                        sender: msg.role === 'ai'
                          ? (msg.name || confName || 'AI')
-@@ -111,6 +108,11 @@ function ChatHistoryPanel(): JSX.Element {
+@@ -111,6 +132,11 @@ function ChatHistoryPanel(): JSX.Element {
                      avatarPosition={msg.role === 'ai' ? 'tl' : 'tr'}
                      avatarSpacer={false}
                    >
@@ -23990,7 +24289,7 @@ index 89e7035..3654ce0 100644
                      <ChatAvatar>
                        {msg.role === 'ai' ? (
                          msg.avatar ? (
-@@ -121,7 +123,8 @@ function ChatHistoryPanel(): JSX.Element {
+@@ -121,7 +147,8 @@ function ChatHistoryPanel(): JSX.Element {
                              onError={(e) => {
                                const target = e.target as HTMLImageElement;
                                const fallbackName = msg.name || confName || 'A';
@@ -24000,6 +24299,29 @@ index 89e7035..3654ce0 100644
                              }}
                            />
                          ) : (
+@@ -140,6 +167,10 @@ function ChatHistoryPanel(): JSX.Element {
+           </ChatMessageList>
+         </ChatContainer>
+       </MainContainer>
++      {!scroll.following && <button className="astra-chat-latest" type="button" onClick={scroll.jumpToLatest}
++        aria-label={scroll.hasNewContent ? '有新内容，回到最新消息' : '回到最新消息'}>
++        <FiArrowDown aria-hidden="true" /><span>{scroll.hasNewContent ? '有新内容 · 回到最新' : '回到最新'}</span>
++      </button>}
+     </Box>
+   );
+ }
+diff --git a/src/renderer/src/components/sidebar/chat-scroll.css b/src/renderer/src/components/sidebar/chat-scroll.css
+new file mode 100644
+index 0000000..c8a8ca1
+--- /dev/null
++++ b/src/renderer/src/components/sidebar/chat-scroll.css
+@@ -0,0 +1,6 @@
++.astra-chat-history { position:relative; }
++.astra-chat-latest { position:absolute; bottom:13px; left:50%; transform:translateX(-50%); z-index:6; display:inline-flex; align-items:center; justify-content:center; gap:7px; max-width:calc(100% - 32px); border:1px solid #b4a0d54a; border-radius:999px; padding:8px 13px; color:#dfd5f5; background:#242d42f5; box-shadow:0 4px 18px #0004; font:11px/1.5 system-ui,"Noto Sans CJK SC",sans-serif; cursor:pointer; white-space:nowrap; }
++.astra-chat-latest:hover { background:#35405a; color:#f4efff; }
++.astra-chat-latest svg { width:13px; height:13px; flex-shrink:0; }
++.astra-chat-latest:focus-visible { outline:2px solid #bca9ed; outline-offset:3px; }
++.astra-chat-history .cs-message-list__scroll-wrapper:focus-visible { outline:1px solid #ab95d44a; outline-offset:-2px; }
 diff --git a/src/renderer/src/components/sidebar/chat-text.css b/src/renderer/src/components/sidebar/chat-text.css
 new file mode 100644
 index 0000000..cbaccd5
@@ -24466,7 +24788,7 @@ index 28c0f96..b228a50 100644
  }
 +export function useCamera() { const value = useContext(CameraContext); if (!value) throw new Error('CameraProvider missing'); return value; }
 diff --git a/src/renderer/src/context/chat-history-context.tsx b/src/renderer/src/context/chat-history-context.tsx
-index 890806d..6f8be72 100644
+index 890806d..b6e34c1 100644
 --- a/src/renderer/src/context/chat-history-context.tsx
 +++ b/src/renderer/src/context/chat-history-context.tsx
 @@ -16,7 +16,7 @@ interface ChatHistoryState {
@@ -24478,7 +24800,7 @@ index 890806d..6f8be72 100644
    setHistoryList: (
      value: HistoryInfo[] | ((prev: HistoryInfo[]) => HistoryInfo[])
    ) => void;
-@@ -117,7 +117,7 @@ export function ChatHistoryProvider({ children }: { children: React.ReactNode })
+@@ -117,13 +117,14 @@ export function ChatHistoryProvider({ children }: { children: React.ReactNode })
    const appendOrUpdateToolCallMessage = useCallback((toolMessageData: Partial<Message>) => {
      // Ensure required fields for a tool call are present
      if (!toolMessageData.tool_id || !toolMessageData.tool_name || !toolMessageData.status || !toolMessageData.timestamp) {
@@ -24487,6 +24809,38 @@ index 890806d..6f8be72 100644
        return;
      }
  
+     setMessages((prevMessages) => {
+       const existingMessageIndex = prevMessages.findIndex(
+-        (msg) => msg.type === 'tool_call_status' && msg.tool_id === toolMessageData.tool_id!,
++        (msg) => msg.type === 'tool_call_status' && msg.tool_id === toolMessageData.tool_id
++          && msg.request_id === toolMessageData.request_id && msg.tool_name === toolMessageData.tool_name,
+       );
+ 
+       if (existingMessageIndex !== -1) {
+@@ -134,19 +135,21 @@ export function ChatHistoryProvider({ children }: { children: React.ReactNode })
+           ...existingMsg,
+           status: toolMessageData.status, // Update status
+           name: toolMessageData.name || existingMsg.name,
+-          content: toolMessageData.content || existingMsg.content, // Update content (result/error or keep input)
++          content: toolMessageData.tool_name === 'web_search'
++            ? toolMessageData.content || '' : toolMessageData.content || existingMsg.content,
+           timestamp: toolMessageData.timestamp!, // Update timestamp
+         };
+         return updatedMessages;
+       } else {
+         // Append new tool call message
+         const newToolMessage: Message = {
+-          id: toolMessageData.tool_id!, // Use tool_id as the main ID for uniqueness
++          id: [toolMessageData.request_id, toolMessageData.tool_id].filter(Boolean).join(':'),
+           role: 'ai',
+           type: 'tool_call_status',
+           name: toolMessageData.name || '',
+           tool_id: toolMessageData.tool_id,
+           tool_name: toolMessageData.tool_name,
++          request_id: toolMessageData.request_id,
+           status: toolMessageData.status,
+           content: toolMessageData.content || '', // Initial content (input)
+           timestamp: toolMessageData.timestamp!,
 diff --git a/src/renderer/src/context/live2d-config-context.tsx b/src/renderer/src/context/live2d-config-context.tsx
 index c5497ac..5f8a923 100644
 --- a/src/renderer/src/context/live2d-config-context.tsx
@@ -25907,6 +26261,141 @@ index aba9315..d8411c7 100644
  
      if (e.key === 'Enter' && !e.shiftKey) {
        e.preventDefault();
+diff --git a/src/renderer/src/hooks/sidebar/use-chat-scroll.ts b/src/renderer/src/hooks/sidebar/use-chat-scroll.ts
+new file mode 100644
+index 0000000..584e693
+--- /dev/null
++++ b/src/renderer/src/hooks/sidebar/use-chat-scroll.ts
+@@ -0,0 +1,129 @@
++import { useCallback, useLayoutEffect, useRef, useState } from 'react';
++import { ChatScrollController, type ChatScrollAction, type ChatScrollMetrics } from '@/utils/chat-scroll';
++
++interface MessageListApi { scrollToBottom?: (behavior?: 'auto' | 'smooth') => void; }
++const metrics = (element: HTMLElement): ChatScrollMetrics => ({
++  scrollTop: element.scrollTop, scrollHeight: element.scrollHeight, clientHeight: element.clientHeight,
++});
++
++export function useChatScroll(messages: readonly unknown[], conversationUid: string | null) {
++  const rootRef = useRef<HTMLDivElement>(null);
++  // Chatscope's declaration types this as a div, while its documented runtime
++  // ref exposes scrollToBottom. Keep that narrow public API behind a guard.
++  const messageListRef = useRef<HTMLDivElement>(null);
++  const wrapperRef = useRef<HTMLElement | null>(null);
++  const controllerRef = useRef<ChatScrollController | null>(null);
++  if (!controllerRef.current) controllerRef.current = new ChatScrollController();
++  const controller = controllerRef.current;
++  const [snapshot, setSnapshot] = useState(controller.getSnapshot());
++  const published = useRef(controller.getSnapshot());
++  const currentUid = useRef(conversationUid); currentUid.current = conversationUid;
++  const previousMessages = useRef(messages);
++  const expectedTop = useRef<number | null>(null);
++  const userIntentUntil = useRef(0);
++  const observeTail = useRef<(() => void) | null>(null);
++  const layoutPending = useRef(false);
++  const publish = useCallback(() => {
++    const next = controller.getSnapshot();
++    if (next !== published.current) { published.current = next; setSnapshot(next); }
++  }, [controller]);
++
++  const apply = useCallback((action: ChatScrollAction) => {
++    const wrapper = wrapperRef.current;
++    if (!wrapper || action.kind === 'none' || wrapper.clientHeight <= 0) return;
++    expectedTop.current = action.top;
++    if (Math.abs(wrapper.scrollTop - action.top) <= 1) return;
++    const api = messageListRef.current as unknown as MessageListApi | null;
++    if (action.kind === 'latest' && typeof api?.scrollToBottom === 'function') api.scrollToBottom('auto');
++    else wrapper.scrollTop = action.top;
++  }, []);
++
++  const reconcile = useCallback((changed = false) => {
++    const wrapper = wrapperRef.current;
++    if (!wrapper) return;
++    const measurement = document.visibilityState === 'hidden'
++      ? { scrollTop: 0, scrollHeight: 0, clientHeight: 0 } : metrics(wrapper);
++    apply(controller.contentUpdated(measurement, currentUid.current, changed));
++    publish();
++  }, [apply, controller, publish]);
++
++  useLayoutEffect(() => {
++    const wrapper = rootRef.current?.querySelector<HTMLElement>('.cs-message-list__scroll-wrapper');
++    if (!wrapper) return;
++    wrapperRef.current = wrapper;
++    let frame: number | null = null;
++    const queueResize = () => {
++      layoutPending.current = true;
++      if (frame !== null) return;
++      frame = requestAnimationFrame(() => { frame = null; reconcile(); layoutPending.current = false; });
++    };
++    const userIntent = () => { expectedTop.current = null; userIntentUntil.current = performance.now() + 1200; };
++    const keyboardIntent = (event: KeyboardEvent) => {
++      if (event.key === 'Tab' && !event.altKey && !event.ctrlKey && !event.metaKey) { userIntent(); return; }
++      if (!['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Spacebar'].includes(event.key)
++        || event.altKey || event.ctrlKey || event.metaKey) return;
++      const target = event.target as HTMLElement | null;
++      if (target?.closest('button,input,textarea,select,[contenteditable="true"]')) return;
++      userIntent();
++    };
++    const scrolled = () => {
++      if (wrapper.clientHeight <= 0 || document.visibilityState === 'hidden' || layoutPending.current) return;
++      // Browser/library scroll events are also fired for programmatic writes.
++      // Only a recent gesture inside this viewport changes follow intent.
++      if (expectedTop.current !== null && Math.abs(wrapper.scrollTop - expectedTop.current) <= 1) return;
++      if (performance.now() >= userIntentUntil.current) { reconcile(); return; }
++      controller.userScrolled(metrics(wrapper));
++      userIntentUntil.current = performance.now() + 1200;
++      publish();
++    };
++    const initialTabIndex = wrapper.getAttribute('tabindex');
++    if (initialTabIndex === null) wrapper.tabIndex = 0;
++    wrapper.addEventListener('scroll', scrolled, { passive: true });
++    wrapper.addEventListener('wheel', userIntent, { passive: true });
++    wrapper.addEventListener('pointerdown', userIntent, { passive: true });
++    wrapper.addEventListener('touchstart', userIntent, { passive: true });
++    wrapper.addEventListener('keydown', keyboardIntent);
++    window.addEventListener('resize', queueResize);
++    document.addEventListener('visibilitychange', queueResize);
++    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(queueResize);
++    observer?.observe(wrapper);
++    let tail: Element | null = null;
++    observeTail.current = () => {
++      const next = wrapper.querySelector('[data-cs-message]:last-of-type');
++      if (next === tail) return;
++      if (tail) observer?.unobserve(tail);
++      tail = next;
++      if (tail) observer?.observe(tail);
++    };
++    observeTail.current();
++    reconcile();
++    return () => {
++      if (frame !== null) cancelAnimationFrame(frame);
++      observer?.disconnect(); observeTail.current = null;
++      wrapper.removeEventListener('scroll', scrolled);
++      wrapper.removeEventListener('wheel', userIntent);
++      wrapper.removeEventListener('pointerdown', userIntent);
++      wrapper.removeEventListener('touchstart', userIntent);
++      wrapper.removeEventListener('keydown', keyboardIntent);
++      window.removeEventListener('resize', queueResize);
++      document.removeEventListener('visibilitychange', queueResize);
++      if (initialTabIndex === null) wrapper.removeAttribute('tabindex');
++      wrapperRef.current = null;
++    };
++  }, [controller, reconcile, publish]);
++
++  useLayoutEffect(() => {
++    const changed = previousMessages.current !== messages;
++    previousMessages.current = messages;
++    observeTail.current?.();
++    reconcile(changed);
++  }, [messages, conversationUid, reconcile]);
++
++  const jumpToLatest = useCallback(() => {
++    const wrapper = wrapperRef.current; if (!wrapper) return;
++    userIntentUntil.current = 0;
++    apply(controller.latest(metrics(wrapper))); publish();
++    wrapper.focus({ preventScroll: true });
++  }, [apply, controller, publish]);
++  return { rootRef, messageListRef, ...snapshot, jumpToLatest };
++}
 diff --git a/src/renderer/src/hooks/sidebar/use-sidebar.ts b/src/renderer/src/hooks/sidebar/use-sidebar.ts
 index a89e1af..2ec478a 100644
 --- a/src/renderer/src/hooks/sidebar/use-sidebar.ts
@@ -26762,10 +27251,10 @@ index 0000000..2ce1a05
 +
 +.astra-offline-note{padding:12px;border:1px solid #a0845066;border-radius:10px;background:#483b2644;color:#dfc99f!important;font-size:12px}
 diff --git a/src/renderer/src/services/websocket-handler.tsx b/src/renderer/src/services/websocket-handler.tsx
-index 5283617..cc64537 100644
+index 5283617..3a5cc78 100644
 --- a/src/renderer/src/services/websocket-handler.tsx
 +++ b/src/renderer/src/services/websocket-handler.tsx
-@@ -17,16 +17,19 @@ import { useChatHistory } from '@/context/chat-history-context';
+@@ -17,16 +17,20 @@ import { useChatHistory } from '@/context/chat-history-context';
  import { toaster } from '@/components/ui/toaster';
  import { useVAD } from '@/context/vad-context';
  import { AiState, useAiState } from "@/context/ai-state-context";
@@ -26776,6 +27265,7 @@ index 5283617..cc64537 100644
 +import { generationSession } from '@/utils/generation-session';
 +import { sessionMemoryControls } from '@/utils/session-memory';
 +import { historyNavigation } from '@/utils/history-navigation';
++import { dismissAutoMemoryNotices, notifyAutoMemorySaved } from '@/utils/auto-memory-notification';
  
  function WebSocketHandler({ children }: { children: React.ReactNode }) {
    const { t } = useTranslation();
@@ -26789,7 +27279,7 @@ index 5283617..cc64537 100644
    const { aiState, setAiState, backendSynthComplete, setBackendSynthComplete } = useAiState();
    const { setModelInfo } = useLive2DConfig();
    const { setSubtitleText } = useSubtitle();
-@@ -38,6 +41,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -38,6 +42,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
    const { setSelfUid, setGroupMembers, setIsOwner } = useGroup();
    const { startMic, stopMic, autoStartMicOnConvEnd } = useVAD();
    const autoStartMicOnConvEndRef = useRef(autoStartMicOnConvEnd);
@@ -26797,7 +27287,7 @@ index 5283617..cc64537 100644
    const { interrupt } = useInterrupt();
    const { setBrowserViewData } = useBrowser();
  
-@@ -53,17 +57,17 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -53,17 +58,17 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
    }, [pendingModelInfo, setModelInfo, confUid]);
  
    const {
@@ -26819,7 +27309,7 @@ index 5283617..cc64537 100644
          stopMic();
          break;
        case 'conversation-chain-start':
-@@ -87,13 +91,58 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -87,13 +92,62 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          }));
          break;
        default:
@@ -26870,6 +27360,7 @@ index 5283617..cc64537 100644
 +        generationSession.receiveTranscript(value);
 +        break;
 +      case 'transcript-reset':
++        dismissAutoMemoryNotices();
 +        generationSession.resetSession();
 +        window.dispatchEvent(new Event('astra-stop-audio'));clearResponse();setBackendSynthComplete(false);setSubtitleText('会话已切换，未发送草稿保留');
 +        break;
@@ -26877,10 +27368,13 @@ index 5283617..cc64537 100644
 +      case 'memory-candidate':
 +        generationSession.receiveCandidate(value);
 +        break;
++      case 'memory-auto-saved':
++        void notifyAutoMemorySaved(value);
++        break;
        case 'control':
          if (message.text) {
            handleControlMessage(message.text);
-@@ -106,7 +155,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -106,7 +160,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          }
          if (message.conf_uid) {
            setConfUid(message.conf_uid);
@@ -26888,7 +27382,7 @@ index 5283617..cc64537 100644
          }
          if (message.client_uid) {
            setSelfUid(message.client_uid);
-@@ -123,7 +171,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -123,7 +176,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          setAiState('idle');
          break;
        case 'full-text':
@@ -26897,7 +27391,7 @@ index 5283617..cc64537 100644
            setSubtitleText(message.text);
          }
          break;
-@@ -136,15 +184,10 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -136,15 +189,10 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          setAiState('idle');
          setSubtitleText(t('notification.characterLoaded'));
  
@@ -26914,7 +27408,7 @@ index 5283617..cc64537 100644
          wsService.sendMessage({ type: 'create-new-history' });
          break;
        case 'background-files':
-@@ -154,9 +197,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -154,9 +202,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          break;
        case 'audio':
          if (aiState === 'interrupted' || aiState === 'listening') {
@@ -26924,7 +27418,7 @@ index 5283617..cc64537 100644
            addAudioTask({
              audioBase64: message.audio || '',
              volumes: message.volumes || [],
-@@ -164,24 +205,31 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -164,24 +210,33 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
              displayText: message.display_text || null,
              expressions: message.actions?.expressions || null,
              forwarded: message.forwarded || false,
@@ -26937,6 +27431,7 @@ index 5283617..cc64537 100644
 +        if (message.messages && historyNavigation.acceptLoaded(message.history_uid, value.navigation_id)) {
 +          bootstrapHistoryExpected.current = false;
 +          confirmedHistoryRef.current = message.history_uid!;
++          generationSession.confirmHistory(message.history_uid!);
 +          setCurrentHistoryUid(message.history_uid!);
            setMessages(message.messages);
          }
@@ -26959,10 +27454,11 @@ index 5283617..cc64537 100644
          // No need to open mic here
          if (message.history_uid) {
 +          confirmedHistoryRef.current = message.history_uid;
++          generationSession.confirmHistory(message.history_uid);
            setCurrentHistoryUid(message.history_uid);
            setMessages([]);
            const newHistory: HistoryInfo = {
-@@ -189,15 +237,15 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -189,15 +244,16 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
              latest_message: null,
              timestamp: new Date().toISOString(),
            };
@@ -26976,6 +27472,7 @@ index 5283617..cc64537 100644
          }
          break;
        case 'history-deleted':
++        if (message.success && message.history_uid) generationSession.forgetHistory(message.history_uid);
 +        if (message.success && message.history_uid === confirmedHistoryRef.current) {
 +          confirmedHistoryRef.current = null;
 +          setCurrentHistoryUid(null);
@@ -26984,7 +27481,7 @@ index 5283617..cc64537 100644
          toaster.create({
            title: message.success
              ? t('notification.historyDeleteSuccess')
-@@ -209,26 +257,23 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -209,26 +265,23 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
        case 'history-list':
          if (message.histories) {
            setHistoryList(message.histories);
@@ -27014,7 +27511,7 @@ index 5283617..cc64537 100644
          if (message.members) {
            setGroupMembers(message.members);
          }
-@@ -267,7 +312,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -267,7 +320,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          if (message.tool_id && message.tool_name && message.status) {
            // If there's browser view data included, store it in the browser context
            if (message.browser_view) {
@@ -27022,7 +27519,15 @@ index 5283617..cc64537 100644
              setBrowserViewData(message.browser_view);
            }
  
-@@ -283,20 +327,37 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -275,6 +327,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+             id: message.tool_id,
+             type: 'tool_call_status',
+             role: 'ai',
++            request_id: message.request_id,
+             tool_id: message.tool_id,
+             tool_name: message.tool_name,
+             name: message.name,
+@@ -283,20 +336,39 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
              timestamp: message.timestamp || new Date().toISOString(),
            });
          } else {
@@ -27045,16 +27550,18 @@ index 5283617..cc64537 100644
 +      setSubtitleText('');clearResponse();setBackendSynthComplete(false);
 +    };
 +    const invalidate = () => {
++      dismissAutoMemoryNotices();
 +      clearPending();
 +      setMessages((previous) => previous.map((row) => row.role === 'ai' ? {...row,memory_invalidated:true} : row));
 +    };
-+    const offline = () => {generationSession.failed();sessionMemoryControls.disconnected();historyNavigation.disconnected();bootstrapHistoryExpected.current=true;clearPending();};
-+    const newSession = () => sessionMemoryControls.newChat();
++    const offline = () => {dismissAutoMemoryNotices();generationSession.failed();sessionMemoryControls.disconnected();historyNavigation.disconnected();bootstrapHistoryExpected.current=true;clearPending();};
++    const newSession = () => {dismissAutoMemoryNotices();sessionMemoryControls.newChat();};
++    const memoryPolicyChanging = () => {dismissAutoMemoryNotices();clearPending();};
 +    window.addEventListener('astra-session-changing',newSession);
-+    window.addEventListener('astra-memory-policy-changing',clearPending);
++    window.addEventListener('astra-memory-policy-changing',memoryPolicyChanging);
 +    window.addEventListener('astra-memory-invalidated',invalidate);
 +    window.addEventListener('astra-backend-offline',offline);
-+    return () => {window.removeEventListener('astra-session-changing',newSession);window.removeEventListener('astra-memory-policy-changing',clearPending);window.removeEventListener('astra-memory-invalidated',invalidate);window.removeEventListener('astra-backend-offline',offline);};
++    return () => {window.removeEventListener('astra-session-changing',newSession);window.removeEventListener('astra-memory-policy-changing',memoryPolicyChanging);window.removeEventListener('astra-memory-invalidated',invalidate);window.removeEventListener('astra-backend-offline',offline);};
 +  }, [setSubtitleText,clearResponse,setBackendSynthComplete,setMessages]);
  
    useEffect(() => {
@@ -27063,7 +27570,7 @@ index 5283617..cc64537 100644
      const messageSubscription = wsService.onMessage(handleWebSocketMessage);
      return () => {
        stateSubscription.unsubscribe();
-@@ -307,12 +368,13 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -307,12 +379,13 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
    const webSocketContextValue = useMemo(() => ({
      sendMessage: wsService.sendMessage.bind(wsService),
      wsState,
@@ -27081,7 +27588,7 @@ index 5283617..cc64537 100644
    return (
      <WebSocketContext.Provider value={webSocketContextValue}>
 diff --git a/src/renderer/src/services/websocket-service.tsx b/src/renderer/src/services/websocket-service.tsx
-index ad2b79f..722020b 100644
+index ad2b79f..1c2deb6 100644
 --- a/src/renderer/src/services/websocket-service.tsx
 +++ b/src/renderer/src/services/websocket-service.tsx
 @@ -1,7 +1,8 @@
@@ -27104,7 +27611,7 @@ index ad2b79f..722020b 100644
  
    // Fields for different message types (make optional)
    type?: 'text' | 'tool_call_status'; // Add possible types, default to 'text' if omitted
-@@ -49,6 +53,22 @@ export interface Actions {
+@@ -49,6 +53,25 @@ export interface Actions {
  }
  
  export interface MessageEvent {
@@ -27115,6 +27622,9 @@ index ad2b79f..722020b 100644
 +  profile_revision?: number | string;
 +  memory_revision?: number;
 +  reason_code?: string;
++  saved_memory_revision?: number;
++  memory_id?: string;
++  session_id?: string;
 +  final_content_seen?: boolean;
 +  mt1?: {enabled:boolean;memory_enabled:boolean;thinking_enabled:boolean;profile_revision?:number};
 +  items?: unknown[];
@@ -27127,7 +27637,7 @@ index ad2b79f..722020b 100644
    tool_id: any;
    tool_name: any;
    name: any;
-@@ -97,7 +117,6 @@ export interface MessageEvent {
+@@ -97,7 +120,6 @@ export interface MessageEvent {
  // Get translation function for error messages
  const getTranslation = () => {
    try {
@@ -27135,7 +27645,7 @@ index ad2b79f..722020b 100644
      return i18next.t.bind(i18next);
    } catch (e) {
      // Fallback if i18next is not available
-@@ -112,7 +131,13 @@ class WebSocketService {
+@@ -112,7 +134,13 @@ class WebSocketService {
  
    private messageSubject = new Subject<MessageEvent>();
  
@@ -27150,7 +27660,7 @@ index ad2b79f..722020b 100644
  
    private currentState: 'CONNECTING' | 'OPEN' | 'CLOSING' | 'CLOSED' = 'CLOSED';
  
-@@ -124,6 +149,7 @@ class WebSocketService {
+@@ -124,6 +152,7 @@ class WebSocketService {
    }
  
    private initializeConnection() {
@@ -27158,7 +27668,7 @@ index ad2b79f..722020b 100644
      this.sendMessage({
        type: 'fetch-backgrounds',
      });
-@@ -136,65 +162,62 @@ class WebSocketService {
+@@ -136,65 +165,62 @@ class WebSocketService {
      this.sendMessage({
        type: 'create-new-history',
      });
@@ -27256,7 +27766,7 @@ index ad2b79f..722020b 100644
      }
    }
  
-@@ -207,8 +230,10 @@ class WebSocketService {
+@@ -207,8 +233,10 @@ class WebSocketService {
    }
  
    disconnect() {
@@ -27364,6 +27874,107 @@ index 0000000..60c573e
 +  }
 +}
 +export const localAudioPlayback = new AudioPlaybackController();
+diff --git a/src/renderer/src/utils/auto-memory-notification.ts b/src/renderer/src/utils/auto-memory-notification.ts
+new file mode 100644
+index 0000000..3ee8a2f
+--- /dev/null
++++ b/src/renderer/src/utils/auto-memory-notification.ts
+@@ -0,0 +1,95 @@
++import type { AstraAPI, AstraState } from '../../../shared/astra';
++import { toaster } from '@/components/ui/toaster';
++import { generationSession, type AutoMemoryReceipt } from './generation-session';
++import { historyNavigation } from './history-navigation';
++import { sessionMemoryControls } from './session-memory';
++
++const prefix = 'astra-auto-memory-';
++const notified = new Set<string>();
++let noticeEpoch = 0;
++
++function currentSession(): string | null {
++  const memory = sessionMemoryControls.getSnapshot();
++  if (!memory.confirmed || memory.pending || memory.blocked || historyNavigation.getSnapshot().blocked) return null;
++  return memory.session_id;
++}
++
++async function readCoreState(api: AstraAPI): Promise<AstraState | undefined> {
++  try {
++    const result = await api.state();
++    return result.ok ? result.data : undefined;
++  } catch {
++    return undefined;
++  }
++}
++
++function savedContent(receipt: AutoMemoryReceipt, state?: AstraState): string | null {
++  if (typeof state?.memory_revision !== 'number' || !Number.isSafeInteger(state.memory_revision)
++    || state.memory_revision < receipt.saved_memory_revision || !Array.isArray(state.memories)) return null;
++  const row = state.memories.find((item) => item.id === receipt.memory_id && item.version === receipt.version);
++  const source = row?.source_ref;
++  if (row?.status !== 'accepted' || row.type !== 'preference' || row.source_kind !== 'auto_user_statement'
++    || source?.kind !== 'auto_user_statement' || source.session_id !== receipt.session_id
++    || source.request_id !== receipt.request_id || typeof row.content !== 'string') return null;
++  return row.content.trim() || null;
++}
++
++export function dismissAutoMemoryNotices(): void {
++  noticeEpoch++;
++  for (const { id } of toaster.getVisibleToasts()) {
++    if (id?.startsWith(prefix)) toaster.dismiss(id);
++  }
++}
++
++async function undoAutoMemory(api: AstraAPI, receipt: AutoMemoryReceipt): Promise<void> {
++  if (currentSession() !== receipt.session_id) return;
++  const state = await readCoreState(api);
++  if (currentSession() !== receipt.session_id) return;
++  if (!state) {
++    toaster.create({ title: '暂时无法读取记忆，请在记忆设置中重试', type: 'error' });
++    return;
++  }
++  if (!savedContent(receipt, state)) {
++    toaster.create({ title: '这条记忆已变化，请在记忆设置中查看', type: 'warning' });
++    return;
++  }
++  try {
++    const result = await api.deleteMemory({ memory_id: receipt.memory_id, expected_version: receipt.version });
++    if (currentSession() !== receipt.session_id) return;
++    if (result.ok && result.data?.id === receipt.memory_id && result.data.deleted === true) {
++      toaster.create({ title: '已撤销这条记忆', type: 'success' });
++    } else if (result.error_code === 'VERSION_CONFLICT' || result.error_code === 'NOT_FOUND') {
++      toaster.create({ title: '这条记忆已变化，请在记忆设置中查看', type: 'warning' });
++    } else {
++      toaster.create({ title: '撤销未完成，请在记忆设置中重试', type: 'error' });
++    }
++  } catch {
++    if (currentSession() === receipt.session_id) {
++      toaster.create({ title: '撤销未完成，请在记忆设置中重试', type: 'error' });
++    }
++  }
++}
++
++/** WebSocket events are hints. Display only the matching committed Core record. */
++export async function notifyAutoMemorySaved(value: Record<string, unknown>): Promise<void> {
++  const api = window.astra;
++  const receipt = generationSession.autoMemoryReceipt(value, currentSession());
++  if (!api || !receipt) return;
++  const id = `${prefix}${receipt.memory_id}-${receipt.version}`;
++  if (notified.has(id)) return;
++  const epoch = noticeEpoch;
++  const content = savedContent(receipt, await readCoreState(api));
++  if (!content || epoch !== noticeEpoch || notified.has(id)
++    || !generationSession.autoMemoryReceipt(receipt, currentSession())) return;
++  notified.add(id);
++  if (notified.size > 128) notified.delete(notified.values().next().value!);
++  toaster.create({
++    id,
++    title: '已记住你的偏好',
++    description: content,
++    type: 'success',
++    duration: 12000,
++    meta: { closable: true },
++    action: { label: '撤销', onClick: () => undoAutoMemory(api, receipt) },
++  });
++}
 diff --git a/src/renderer/src/utils/backend-model-status.ts b/src/renderer/src/utils/backend-model-status.ts
 new file mode 100644
 index 0000000..8e774c4
@@ -27545,6 +28156,105 @@ index 0000000..d0f2216
 +    at += 1;
 +  }
 +  add('text', text.slice(start)); return parts;
++}
+diff --git a/src/renderer/src/utils/chat-scroll.ts b/src/renderer/src/utils/chat-scroll.ts
+new file mode 100644
+index 0000000..fa7d5aa
+--- /dev/null
++++ b/src/renderer/src/utils/chat-scroll.ts
+@@ -0,0 +1,49 @@
++export interface ChatScrollMetrics { scrollTop: number; scrollHeight: number; clientHeight: number; }
++export interface ChatScrollSnapshot { following: boolean; hasNewContent: boolean; }
++export interface ChatScrollAction { kind: 'latest' | 'preserve' | 'none'; top: number; }
++
++function position(value: ChatScrollMetrics): { top: number; maximum: number } | null {
++  if (![value.scrollTop, value.scrollHeight, value.clientHeight].every(Number.isFinite)
++    || value.clientHeight <= 0 || value.scrollHeight < 0) return null;
++  const maximum = Math.max(0, value.scrollHeight - value.clientHeight);
++  return { top: Math.min(maximum, Math.max(0, value.scrollTop)), maximum };
++}
++
++/** Stores viewport intent only, never chat text or response content. */
++export class ChatScrollController {
++  private snapshot: ChatScrollSnapshot = { following: true, hasNewContent: false };
++  private readingTop = 0;
++  private conversationUid: string | null | undefined;
++  constructor(private threshold = 72) {}
++  getSnapshot = (): ChatScrollSnapshot => this.snapshot;
++  private change(following: boolean, hasNewContent: boolean): void {
++    if (following !== this.snapshot.following || hasNewContent !== this.snapshot.hasNewContent)
++      this.snapshot = { following, hasNewContent };
++  }
++  userScrolled(metrics: ChatScrollMetrics): void {
++    const value = position(metrics); if (!value) return;
++    this.readingTop = value.top;
++    const following = value.maximum - value.top <= this.threshold;
++    this.change(following, following ? false : this.snapshot.hasNewContent);
++  }
++  contentUpdated(metrics: ChatScrollMetrics, uid: string | null, changed: boolean): ChatScrollAction {
++    if (uid !== this.conversationUid) {
++      this.conversationUid = uid; this.readingTop = 0; this.change(true, false);
++    }
++    if (changed && !this.snapshot.following) this.change(false, true);
++    const value = position(metrics); if (!value) return { kind: 'none', top: this.readingTop };
++    if (this.snapshot.following || this.readingTop >= value.maximum - 1) {
++      this.readingTop = value.maximum; this.change(true, false);
++      return { kind: 'latest', top: value.maximum };
++    }
++    this.readingTop = Math.min(this.readingTop, value.maximum);
++    return { kind: 'preserve', top: this.readingTop };
++  }
++  latest(metrics: ChatScrollMetrics): ChatScrollAction {
++    const value = position(metrics);
++    this.change(true, false);
++    if (!value) return { kind: 'none', top: this.readingTop };
++    this.readingTop = value.maximum;
++    return { kind: 'latest', top: value.maximum };
++  }
++}
+diff --git a/src/renderer/src/utils/command-keyboard.ts b/src/renderer/src/utils/command-keyboard.ts
+new file mode 100644
+index 0000000..5b8695e
+--- /dev/null
++++ b/src/renderer/src/utils/command-keyboard.ts
+@@ -0,0 +1,38 @@
++interface CommandKeyEvent {
++  key: string;
++  keyCode?: number;
++  nativeEvent?: { isComposing?: boolean; keyCode?: number };
++}
++export type CommandKeyAction = { kind: 'none' } | { kind: 'move' | 'choose'; index: number };
++
++export function clampCommandIndex(index: number, count: number): number {
++  if (!Number.isSafeInteger(count) || count <= 0) return -1;
++  return Number.isFinite(index) ? Math.min(count - 1, Math.max(0, Math.trunc(index))) : 0;
++}
++
++export function commandKeyAction(event: CommandKeyEvent, composing: boolean, selected: number, count: number): CommandKeyAction {
++  if (composing || event.nativeEvent?.isComposing || event.keyCode === 229 || event.nativeEvent?.keyCode === 229) return { kind: 'none' };
++  const index = clampCommandIndex(selected, count);
++  if (index < 0) return { kind: 'none' };
++  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') return { kind: 'move', index: (index + (event.key === 'ArrowDown' ? 1 : -1) + count) % count };
++  if (event.key === 'Enter') return { kind: 'choose', index };
++  return { kind: 'none' };
++}
++
++interface CommandListViewport {
++  scrollTop: number;
++  clientHeight: number;
++  clientTop?: number;
++  getBoundingClientRect(): { top: number };
++}
++interface CommandOption { getBoundingClientRect(): { top: number; bottom: number }; }
++
++/** Move only the results viewport, leaving the dialog and document untouched. */
++export function keepCommandVisible(list: CommandListViewport, option: CommandOption): void {
++  if (list.clientHeight <= 0) return;
++  const top = list.getBoundingClientRect().top + (list.clientTop || 0);
++  const bottom = top + list.clientHeight;
++  const bounds = option.getBoundingClientRect();
++  const delta = bounds.top < top ? bounds.top - top : bounds.bottom > bottom ? bounds.bottom - bottom : 0;
++  if (Number.isFinite(delta) && delta !== 0) list.scrollTop = Math.max(0, list.scrollTop + delta);
 +}
 diff --git a/src/renderer/src/utils/companion-status.ts b/src/renderer/src/utils/companion-status.ts
 new file mode 100644
@@ -27738,25 +28448,26 @@ index 0000000..64ff943
 +}
 diff --git a/src/renderer/src/utils/generation-session.ts b/src/renderer/src/utils/generation-session.ts
 new file mode 100644
-index 0000000..64b1e15
+index 0000000..9d6de78
 --- /dev/null
 +++ b/src/renderer/src/utils/generation-session.ts
-@@ -0,0 +1,153 @@
+@@ -0,0 +1,184 @@
 +export type GenerationMode = 'normal' | 'deep';
-+export type GenerationPhase = 'submitted' | 'queued' | 'preparing' | 'thinking' | 'answering' | 'waiting_tool' | 'waiting_approval' | 'completed' | 'cancelled' | 'timeout' | 'budget_exceeded' | 'incomplete' | 'error';
++export type GenerationPhase = 'submitted' | 'queued' | 'preparing' | 'thinking' | 'answering' | 'remembering' | 'waiting_tool' | 'waiting_approval' | 'completed' | 'cancelled' | 'timeout' | 'budget_exceeded' | 'incomplete' | 'error';
 +export interface FeatureFlags { enabled: boolean; memory_enabled: boolean; thinking_enabled: boolean; }
 +export interface BundleItem { id: string; version: number; content: string; type:string; source_kind: string; source_status:string; scope: string; reason: string; }
 +export interface MemoryBundle { request_id: string; memory_revision: number|null; session_memory_disabled?:boolean; items: BundleItem[]; invalidated: boolean; enabled: boolean; error_code?: string; budget?: {limit:number;estimated_tokens:number;estimated:boolean}; }
 +export interface TranscriptEntry { message_id: string; request_id: string; role: 'user' | 'assistant'; content: string; source_kind: 'user_statement' | 'assistant_final_unverified'; memory_revision?: number; }
 +export interface CandidateNotice { request_id: string; proposal_id: string; content_hash: string; version: number; content: string; memory_revision:number; received_at_ms:number; }
++export type AutoMemoryReceipt = { session_id: string; request_id: string; memory_id: string; version: number; saved_memory_revision: number; };
 +export interface GenerationRequest { request_id: string; mode: GenerationMode | 'summary'; state: GenerationPhase; elapsed_seconds: number; memory_revision?: number; profile_revision?: number | string; final_content_seen?:boolean; stopping: boolean; invalidated: boolean; }
 +export interface GenerationSnapshot { selection: GenerationMode; features: FeatureFlags; active: GenerationRequest | null; bundle: MemoryBundle | null; transcript: TranscriptEntry[]; candidate: CandidateNotice | null; memory_revision: number | null; notice: string; }
-+const phases = new Set<GenerationPhase>(['queued','preparing','thinking','answering','waiting_tool','waiting_approval','completed','cancelled','timeout','budget_exceeded','incomplete','error']);
++const phases = new Set<GenerationPhase>(['queued','preparing','thinking','answering','remembering','waiting_tool','waiting_approval','completed','cancelled','timeout','budget_exceeded','incomplete','error']);
 +const terminal = new Set<GenerationPhase>(['completed','cancelled','timeout','budget_exceeded','incomplete','error']);
 +const id = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 +const integer = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 +const text = (value: unknown, max: number): string => typeof value === 'string' ? value.slice(0, max) : '';
-+export const phaseLabels: Record<GenerationPhase, string> = { submitted:'已发送，等待后端确认',queued:'排队中',preparing:'准备输入',thinking:'正在思考',answering:'正在回答',waiting_tool:'等待工具回执',waiting_approval:'等待你的审批',completed:'本轮完成',cancelled:'已取消',timeout:'已超时',budget_exceeded:'达到预算，结果未完整',incomplete:'回答未完整',error:'本轮未完成' };
++export const phaseLabels: Record<GenerationPhase, string> = { submitted:'已发送，等待后端确认',queued:'排队中',preparing:'准备输入',thinking:'正在思考',answering:'正在回答',remembering:'正在整理记忆…',waiting_tool:'等待工具回执',waiting_approval:'等待你的审批',completed:'本轮完成',cancelled:'已取消',timeout:'已超时',budget_exceeded:'达到预算，结果未完整',incomplete:'回答未完整',error:'本轮未完成' };
 +
 +/** Frontend metadata only. Thinking bodies and arbitrary options have no field here. */
 +export class GenerationSession {
@@ -27765,6 +28476,8 @@ index 0000000..64b1e15
 +  private revoked = new Set<string>();
 +  private known = new Set<string>();
 +  private candidateOperations = new Set<string>();
++  private historyUid: string | null = null;
++  private deepHistories = new Set<string>();
 +  getSnapshot = (): GenerationSnapshot => this.snapshot;
 +  subscribe = (callback: () => void): (() => void) => { this.listeners.add(callback); return () => { this.listeners.delete(callback); }; };
 +  private change(patch: Partial<GenerationSnapshot>): void { this.snapshot = { ...this.snapshot, ...patch }; this.listeners.forEach((callback) => callback()); }
@@ -27774,12 +28487,31 @@ index 0000000..64b1e15
 +    if (!value || typeof value !== 'object') return;
 +    const flags = value as Record<string, unknown>;
 +    const features = { enabled:flags.enabled === true,memory_enabled:flags.memory_enabled === true,thinking_enabled:flags.thinking_enabled === true };
-+    this.change({ features, ...(!features.enabled || !features.thinking_enabled ? { selection:'normal' as const } : {}) });
++    const selection = !features.enabled || !features.thinking_enabled ? 'normal'
++      : this.historyUid && this.deepHistories.has(this.historyUid) ? 'deep' : this.snapshot.selection;
++    this.change({ features, selection });
 +  }
 +  select(mode: GenerationMode): void {
 +    if (mode !== 'normal' && mode !== 'deep') throw new Error('INVALID_GENERATION_MODE');
 +    if (mode === 'deep' && (!this.snapshot.features.enabled || !this.snapshot.features.thinking_enabled)) throw new Error('THINKING_DISABLED');
++    if (this.historyUid) {
++      if (mode === 'deep') this.deepHistories.add(this.historyUid);
++      else this.deepHistories.delete(this.historyUid);
++    }
 +    this.change({ selection:mode });
++  }
++  confirmHistory(uid: string): void {
++    if (!id(uid)) return;
++    this.historyUid = uid;
++    const { features } = this.snapshot;
++    this.change({ selection: features.enabled && features.thinking_enabled && this.deepHistories.has(uid) ? 'deep' : 'normal' });
++  }
++  forgetHistory(uid: string): void {
++    this.deepHistories.delete(uid);
++    if (uid === this.historyUid) {
++      this.historyUid = null;
++      this.change({ selection: 'normal' });
++    }
 +  }
 +  begin(requestId: string, kind: 'chat' | 'summary' = 'chat'): GenerationRequest {
 +    if (!id(requestId) || this.known.has(requestId) || this.revoked.has(requestId)) throw new Error('INVALID_OR_REUSED_REQUEST_ID');
@@ -27789,11 +28521,19 @@ index 0000000..64b1e15
 +    this.known.add(requestId);
 +    if (this.known.size > 256) this.known.delete(this.known.values().next().value!);
 +    const active: GenerationRequest = { request_id:requestId,mode:kind === 'summary' ? 'summary' : this.snapshot.selection,state:'submitted',elapsed_seconds:0,stopping:false,invalidated:false };
-+    this.change({ selection:'normal',active,bundle:null,candidate:null,notice:'' });
++    this.change({ active,bundle:null,candidate:null,notice:'' });
 +    return active;
 +  }
 +  accepts(requestId: unknown): boolean {
 +    return id(requestId) && requestId === this.snapshot.active?.request_id && !this.revoked.has(requestId);
++  }
++  autoMemoryReceipt(value: Record<string, unknown>, sessionId: string | null): AutoMemoryReceipt | null {
++    if (!id(value.session_id) || value.session_id !== sessionId || !id(value.request_id)
++      || !this.known.has(value.request_id) || !this.accepts(value.request_id)
++      || !id(value.memory_id) || !integer(value.version) || value.version === 0
++      || !integer(value.saved_memory_revision)) return null;
++    return { session_id: value.session_id, request_id: value.request_id, memory_id: value.memory_id,
++      version: value.version, saved_memory_revision: value.saved_memory_revision };
 +  }
 +  receiveState(value: Record<string, unknown>): boolean {
 +    const active = this.snapshot.active;
@@ -27886,9 +28626,10 @@ index 0000000..64b1e15
 +    const active = this.snapshot.active;
 +    if (active) this.revoke(active.request_id);
 +    this.candidateOperations.forEach((requestId) => this.revoke(requestId)); this.candidateOperations.clear();
-+    this.change({selection:'normal',active:active ? {...active,state:'error',stopping:false} : null,bundle:null,candidate:null,transcript:[],notice:code});
++    this.change({active:active ? {...active,state:'error',stopping:false} : null,bundle:null,candidate:null,transcript:[],notice:code});
 +  }
 +  resetSession(): void {
++    this.historyUid = null;
 +    this.known.forEach((requestId) => this.revoke(requestId));this.known.clear();
 +    this.candidateOperations.forEach((requestId) => this.revoke(requestId)); this.candidateOperations.clear();
 +    this.change({selection:'normal',active:null,bundle:null,transcript:[],candidate:null,notice:''});
@@ -28141,35 +28882,88 @@ index 0000000..29de4b1
 +  }
 +  return { channels: pcm, sampleRate, samples, bits };
 +}
+diff --git a/src/renderer/src/utils/workspace-preferences.ts b/src/renderer/src/utils/workspace-preferences.ts
+new file mode 100644
+index 0000000..50d48d9
+--- /dev/null
++++ b/src/renderer/src/utils/workspace-preferences.ts
+@@ -0,0 +1,41 @@
++export interface WorkspacePreferences { sidebarExpanded: boolean; characterVisible: boolean; }
++type PreferenceStorage = Pick<Storage, 'getItem' | 'setItem'>;
++const key = 'astra.workspace-layout.v1';
++const defaults: WorkspacePreferences = { sidebarExpanded: true, characterVisible: true };
++
++export function createWorkspacePreferences(storage?: PreferenceStorage) {
++  let snapshot = { ...defaults };
++  const listeners = new Set<() => void>();
++  try {
++    const raw = storage?.getItem(key);
++    const saved = raw ? JSON.parse(raw) : null;
++    if (saved?.version === 1) {
++      if (typeof saved.sidebarExpanded === 'boolean') snapshot.sidebarExpanded = saved.sidebarExpanded;
++      if (typeof saved.characterVisible === 'boolean') snapshot.characterVisible = saved.characterVisible;
++    }
++  } catch { /* Optional layout storage must not prevent startup. */ }
++  const update = (changes: Partial<WorkspacePreferences>) => {
++    const next = { ...snapshot };
++    for (const field of ['sidebarExpanded', 'characterVisible'] as const) {
++      if (typeof changes[field] === 'boolean') next[field] = changes[field];
++    }
++    if (next.sidebarExpanded === snapshot.sidebarExpanded && next.characterVisible === snapshot.characterVisible) return;
++    snapshot = next;
++    try { storage?.setItem(key, JSON.stringify({ version: 1, ...snapshot })); } catch { /* Still usable in this run. */ }
++    listeners.forEach(listener => listener());
++  };
++  return {
++    getSnapshot: () => snapshot,
++    subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
++    update,
++    reset: () => update(defaults),
++  };
++}
++
++export function characterStageVisible(mode: string, preferred: boolean, viewportWidth: number): boolean {
++  return mode === 'pet' || (preferred && viewportWidth > 1100);
++}
++
++let storage: PreferenceStorage | undefined;
++try { storage = window.localStorage; } catch { /* Private or unavailable storage uses defaults. */ }
++export const workspacePreferences = createWorkspacePreferences(storage);
 diff --git a/src/renderer/src/workspace.css b/src/renderer/src/workspace.css
 new file mode 100644
-index 0000000..a6a56f6
+index 0000000..47d1c3b
 --- /dev/null
 +++ b/src/renderer/src/workspace.css
-@@ -0,0 +1,13 @@
+@@ -0,0 +1,15 @@
 +.workspace-backdrop{position:fixed;inset:0;background:#111722;z-index:0}
 +.workspace-sidebar{position:fixed;left:0;top:30px;bottom:0;width:var(--workspace-sidebar-width,230px);display:flex;flex-direction:column;z-index:38;background:#151c29;border-right:1px solid #ffffff09;color:#b9c3d6;font:13px system-ui,"Noto Sans CJK SC",sans-serif;overflow:hidden}
 +.workspace-brand{display:flex;align-items:center;gap:10px;padding:23px 17px 20px;color:#e3e6f2;min-height:80px}.workspace-brand-mark{display:flex;align-items:center;justify-content:center;width:32px;height:34px;flex-shrink:0;border:1px solid #ae99d833;border-radius:10px;background:#a082cb15;color:#c8b9f0}.workspace-brand strong{font-size:17px;font-weight:650}.workspace-brand small{display:block;font-size:10px;color:#7d8ba4;margin-top:3px}.workspace-history-content{flex:1;min-height:0;overflow:hidden}.workspace-history-content[hidden]{display:none}.workspace-navigation{display:grid;gap:3px;padding:11px 10px;border-top:1px solid #ffffff09}.workspace-navigation button{display:flex;align-items:center;gap:11px;border:0;border-radius:8px;background:transparent;color:#8e9db5;text-align:left;padding:10px;cursor:pointer;font-size:12px}.workspace-navigation button:hover{background:#ffffff06;color:#ded8f0}.workspace-navigation svg{width:16px;flex-shrink:0}.workspace-navigation .workspace-count{margin-left:auto;color:#d5bf8f;font-size:10px;background:#a4865220;padding:0 5px;border-radius:5px}.workspace-sidebar.compact .workspace-brand{justify-content:center;padding-inline:10px}.workspace-sidebar.compact .workspace-brand-copy,.workspace-sidebar.compact .workspace-navigation span{display:none}.workspace-sidebar.compact .workspace-navigation button{justify-content:center;padding:12px 0}
 +.workspace-chat{position:fixed;left:var(--workspace-sidebar-width,230px);right:var(--workspace-character-width,260px);top:30px;bottom:0;display:flex;flex-direction:column;z-index:20;overflow:hidden;background:#171e2b;color:#e7eaf3;font:13px system-ui,"Noto Sans CJK SC",sans-serif}.chat-surface[hidden]{display:none}.workspace-chat .pet-chat-header{padding:21px 26px 13px;min-height:88px}.workspace-chat .pet-brand-mark{display:none}.workspace-chat .pet-brand strong{font-size:18px}.chat-header-subtitle{display:block!important;color:#7889a4!important;margin-top:4px!important;font-size:11px!important;font-weight:400!important}.workspace-chat .pet-chat-connection{padding:0 28px 13px;min-height:27px}.workspace-chat .pet-chat-history{width:100%;max-width:920px;margin-inline:auto}.chat-history-region{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}.chat-history-region>.pet-chat-history{min-height:0;flex:1}.chat-footer-space{height:min(var(--astra-composer-height,198px),65vh);flex-shrink:0}.workspace-footer{left:var(--workspace-sidebar-width,230px);right:var(--workspace-character-width,260px);bottom:0;height:min(var(--astra-composer-height,198px),65vh);background:#171e2b}.workspace-footer .astra-composer{max-width:920px;margin-inline:auto;border-top:0}.workspace-footer .composer-body{padding:14px 25px 16px}.workspace-footer .composer-collapse{display:none}.workspace-footer .composer-keyboard-hint{font-size:10px;color:#73819a}.workspace-footer .composer-input{font-size:14px}
-+.workspace-character{position:fixed;right:0;top:30px;bottom:0;width:260px;z-index:2;background:radial-gradient(ellipse at 50% 55%,#9b84c80c,transparent 70%),#141b28;border-left:1px solid #ffffff08;color:#a5b1c8;display:flex;flex-direction:column;padding:30px 24px}.character-welcome{font:12px/1.8 system-ui,"Noto Sans CJK SC",sans-serif}.character-welcome>span{color:#a292c9;font-size:9px;letter-spacing:2px}.character-welcome h2{font-size:21px;color:#e2e1f1;font-weight:550;margin:6px 0}.character-welcome p{font-size:12px;color:#7d8da8;margin:5px 0}.character-welcome small{display:inline-flex;align-items:center;gap:6px;margin-top:18px;color:#93bba9;font-size:10px}.character-welcome small::before{content:"";width:5px;height:5px;border-radius:50%;background:#7cae99}.workspace-character-actions{position:absolute;left:24px;right:24px;bottom:22px;z-index:9;display:flex;gap:7px}.workspace-character-actions button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 6px;background:#a48cca0c;border:1px solid #a694c327;color:#b4a8d3;border-radius:8px;font:11px system-ui;cursor:pointer}.workspace-character-actions button:hover{background:#a48cca1a}.workspace-character-actions svg{width:13px}.character-hidden .workspace-character{visibility:hidden}.character-hidden #astra-character-stage{opacity:0;pointer-events:none!important}
++.workspace-character{position:fixed;right:0;top:30px;bottom:0;width:260px;z-index:2;background:radial-gradient(ellipse at 50% 55%,#9b84c80c,transparent 70%),#141b28;border-left:1px solid #ffffff08;color:#a5b1c8;display:flex;flex-direction:column;padding:30px 24px}.character-welcome{font:12px/1.8 system-ui,"Noto Sans CJK SC",sans-serif}.character-welcome>span{color:#a292c9;font-size:9px;letter-spacing:2px}.character-welcome h2{font-size:21px;color:#e2e1f1;font-weight:550;margin:6px 0}.character-welcome p{font-size:12px;color:#7d8da8;margin:5px 0}.character-welcome small{display:inline-flex;align-items:center;gap:6px;margin-top:18px;color:#93bba9;font-size:10px}.character-welcome small::before{content:"";width:5px;height:5px;border-radius:50%;background:#7cae99}.workspace-character-actions{position:absolute;left:24px;right:24px;bottom:22px;z-index:9;display:flex;gap:7px}.workspace-character-actions button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 6px;background:#a48cca0c;border:1px solid #a694c327;color:#b4a8d3;border-radius:8px;font:11px system-ui;cursor:pointer}.workspace-character-actions button:hover{background:#a48cca1a}.workspace-character-actions svg{width:13px}.character-hidden .workspace-character{visibility:hidden}.character-hidden #astra-character-stage{visibility:hidden;opacity:0;pointer-events:none!important}
 +.history-drawer-close{display:none}.workspace-history-scrim{display:none}.workspace-help-trigger{font-size:11px}.app-help-dialog{position:fixed;inset:0;margin:auto;width:min(580px,calc(100vw - 32px));max-height:calc(100vh - 40px);background:#1b2332;color:#d8deee;padding:24px;border:1px solid #65708b66;border-radius:17px;box-shadow:0 20px 80px #0008;overflow:auto;font:13px/1.7 system-ui;z-index:4000;color-scheme:dark}.app-help-dialog::backdrop{background:#080d17a6}.app-help-dialog>header{display:flex;align-items:center;justify-content:space-between;font-size:19px;font-weight:600;margin-bottom:14px}.app-help-dialog>header button{background:transparent;border:0;color:#a5afc4;padding:6px;cursor:pointer}.app-shortcuts{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:22px;border-top:1px solid #ffffff10;padding-top:18px;color:#96a5bd;font-size:12px}.app-shortcuts kbd{font:11px system-ui;border:1px solid #62718a55;border-radius:4px;padding:2px 6px;color:#c3bfdb}
 +.chat-history-toggle,.sidebar-expand-control{display:flex;align-items:center;justify-content:center;width:29px;height:31px;border:0;border-radius:7px;background:transparent;color:#8d9bb3;cursor:pointer;flex-shrink:0}.chat-history-toggle:hover,.sidebar-expand-control:hover{background:#ffffff08;color:#ded5fa}.chat-history-toggle svg{width:16px}.sidebar-expand-control{align-self:center;margin-bottom:auto}
 +.workspace-history-content>.conversation-sidebar{padding-inline:10px}.workspace-navigation button:disabled{opacity:.4;cursor:default}.astra-chat-history .ps__rail-y{width:7px!important;background:transparent!important}.astra-chat-history .ps__thumb-y{width:4px!important;right:1px!important;background:#63728a55!important;border-radius:4px!important}.astra-chat-history .ps__rail-y:hover .ps__thumb-y{background:#7c89a47a!important}
 +body[data-mode=pet] .workspace-sidebar{left:13px;top:13px;bottom:13px;width:290px;border:1px solid #64728b55;border-radius:16px;z-index:75;box-shadow:15px 0 40px #0005}.workspace-sidebar[hidden]{display:none}.history-drawer-close{position:absolute;right:10px;top:11px;border:0;background:transparent;color:#a8b5cd;padding:5px;cursor:pointer}body[data-mode=pet] .history-drawer-close{display:block}body[data-mode=pet] .workspace-history-scrim{display:block;position:fixed;left:12px;top:12px;right:344px;bottom:12px;z-index:70;background:#080b1480;border:0;border-radius:18px}body[data-mode=pet][data-pet-chat=closed] .workspace-sidebar,body[data-mode=pet][data-pet-chat=closed] .workspace-history-scrim{display:none}.pet-chat .pet-brand-caption{display:none!important}.pet-chat .pet-brand-copy strong{font-size:18px}.pet-chat .chat-footer-space{height:min(var(--astra-composer-height,198px),65vh)}.pet-chat .pet-chat-connection{align-items:flex-start}.pet-header-actions button[aria-pressed=true]{color:#ccbaed;background:#aa8bdc1c}.chat-quick-action svg{width:14px}.chat-quick-action kbd{font-size:9px;color:#8d91ad}
-+@media(max-width:1100px){body[data-mode=window] .companion-layout{--workspace-sidebar-width:210px!important;--workspace-character-width:0px!important}body[data-mode=window] .workspace-character{visibility:hidden}body[data-mode=window] #astra-character-stage{opacity:0;pointer-events:none!important}.workspace-chat .pet-chat-header{padding-inline:19px}.workspace-footer .composer-body{padding-inline:18px}}
-+@media(max-width:740px){body[data-mode=window] .companion-layout{--workspace-sidebar-width:0px!important}.workspace-sidebar{width:290px!important;z-index:75;border-right:1px solid #58678555;box-shadow:12px 0 40px #0004}.workspace-sidebar.compact{display:none}.workspace-sidebar .history-drawer-close{display:block}.workspace-chat .pet-chat-header{padding:16px 15px 12px}.workspace-footer .composer-body{padding-inline:12px}.chat-header-subtitle{font-size:10px!important}.pet-new-chat span{display:none}.workspace-chat .pet-brand-caption{display:none}.workspace-chat .pet-header-actions{gap:1px}.workspace-help-trigger span{display:none}body[data-mode=pet] .workspace-history-scrim{right:12px}}
++@media(max-width:1100px){body[data-mode=window] .companion-layout{--workspace-expanded-sidebar-width:210px;--workspace-character-width:0px!important}body[data-mode=window] .workspace-character{visibility:hidden}body[data-mode=window] #astra-character-stage{opacity:0;pointer-events:none!important}.workspace-chat .pet-chat-header{padding-inline:19px}.workspace-footer .composer-body{padding-inline:18px}}
++@media(max-width:740px){body[data-mode=window] .workspace-history-scrim{display:block;position:fixed;inset:30px 0 0;z-index:70;background:#080b1480;border:0}body[data-mode=window] .companion-layout{--workspace-sidebar-width:0px!important}.workspace-sidebar{width:290px!important;z-index:75;border-right:1px solid #58678555;box-shadow:12px 0 40px #0004}.workspace-sidebar.compact{display:none}.workspace-sidebar .history-drawer-close{display:block}.workspace-chat .pet-chat-header{padding:16px 15px 12px}.workspace-footer .composer-body{padding-inline:12px}.chat-header-subtitle{font-size:10px!important}.pet-new-chat span{display:none}.workspace-chat .pet-brand-caption{display:none}.workspace-chat .pet-header-actions{gap:1px}.workspace-help-trigger span{display:none}body[data-mode=pet] .workspace-history-scrim{right:12px}}
 +
 +.app-titlebar{position:fixed;top:0;left:0;right:0;height:30px;display:flex;align-items:center;justify-content:space-between;z-index:1000;background:#151b27;color:#72819b;font:10px system-ui;border-bottom:1px solid #ffffff07;-webkit-app-region:drag}.app-titlebar>span{display:flex;gap:7px;align-items:center;padding-left:13px}.app-titlebar>span svg{width:11px}.app-titlebar>div{height:100%;display:flex;-webkit-app-region:no-drag}.app-titlebar button{display:flex;align-items:center;justify-content:center;width:39px;height:100%;padding:0;background:transparent;border:0;color:#7e8da7;cursor:pointer}.app-titlebar button svg{width:11px;height:11px}.app-titlebar button:hover{background:#ffffff08;color:#d5dced}.app-titlebar .titlebar-close:hover{background:#9f425530;color:#fac9d3}.companion-layout .astra-launch{display:none}
++
++.pet-header-actions button:disabled{opacity:.35;cursor:default}.pet-header-actions button:disabled:hover{background:transparent;color:inherit}
 diff --git a/src/shared/astra.ts b/src/shared/astra.ts
 new file mode 100644
-index 0000000..3f02685
+index 0000000..2e7c1d7
 --- /dev/null
 +++ b/src/shared/astra.ts
-@@ -0,0 +1,53 @@
+@@ -0,0 +1,59 @@
++import type { WebSearchData } from './web-search';
++
 +export type Result<T = any> = { ok: boolean; data?: T; error_code?: string; request_id?: string };
 +export type Row = Record<string, any>;
++export type CompanionStyle = 'professional' | 'warm' | 'close';
++export type AstraSettings = { enable_memory?: boolean; auto_memory_enabled?: boolean; companion_style?: CompanionStyle; voice_enabled?: boolean };
 +export type HostAccessState = { enabled: boolean; admin_active: boolean; approval_mode: 'per_action' | 'session_auto'; configured_approval_mode?: 'per_action' | 'session_auto'; root_helper_installed?: boolean; running_count?: number | null; error_code?: string; expires_at?: string; };
-+export type AstraState = { projects: Row[]; todos: Row[]; reminders: Row[]; memories: Row[]; memory_proposals: Row[]; approvals: Row[]; settings: Row; study_sessions: Row[]; audit: Row[]; services: Row[]; apps: Row[]; focus: string; memory_revision?: number; mt1_memory_enabled?: boolean; host_access?: HostAccessState };
++export type AstraState = { projects: Row[]; todos: Row[]; reminders: Row[]; memories: Row[]; memory_proposals: Row[]; approvals: Row[]; settings: AstraSettings & Row; study_sessions: Row[]; audit: Row[]; services: Row[]; apps: Row[]; focus: string; memory_revision?: number; mt1_memory_enabled?: boolean; host_access?: HostAccessState };
 +export type MemoryScope = { kind: 'personal' | 'topic' | 'project'; id?: string };
 +export type MemoryFields = { content: string; scope?: MemoryScope; topic_tags?: string[]; expires_at?: string | null };
 +export type ProposalBinding = { proposal_id: string; expected_version: number; content_hash: string };
@@ -28178,9 +28972,11 @@ index 0000000..3f02685
 +export type PetState = { mode: Mode; chatOpen: boolean; pinned: boolean; corner: PetCorner };
 +export interface AstraAPI {
 +  state(): Promise<Result<AstraState>>; backendStatus(): Promise<Result>; systemSnapshot(): Promise<Result>;
++  webSearch(p: { query: string; max_results?: number }): Promise<Result<WebSearchData>>;
++  openWebSource(url: string): Promise<Result>;
 +  grantProject(): Promise<Result>; revokeProject(id: string): Promise<Result>;
 +  hostAdminStart(): Promise<Result>; hostAdminStop(): Promise<Result>; hostCancelCommands(): Promise<Result>;
-+  updateSettings(p: { enable_memory?: boolean; voice_enabled?: boolean }): Promise<Result>;
++  updateSettings(p: AstraSettings): Promise<Result>;
 +  createTodo(p: Row): Promise<Result>; updateTodo(p: Row): Promise<Result>; completeTodo(id: string): Promise<Result>; deleteTodo(id: string): Promise<Result>;
 +  createReminder(p: Row): Promise<Result>; cancelReminder(id: string): Promise<Result>; setFocus(mode: 'work' | 'rest' | 'off'): Promise<Result>;
 +  proposeMemory(p: MemoryFields & { type: 'preference' | 'summary'; replacement_for?: string }): Promise<Result>;
@@ -28218,6 +29014,97 @@ index 0000000..3f02685
 +  onToggleScrollToResize(callback: () => void): () => void;
 +  onSwitchCharacter(callback: (filename: string) => void): () => void;
 +  setMode(mode: Mode): void; getConfigFiles(): Promise<any[]>; updateConfigFiles(files: any[]): void;
++}
+diff --git a/src/shared/web-search.ts b/src/shared/web-search.ts
+new file mode 100644
+index 0000000..7269346
+--- /dev/null
++++ b/src/shared/web-search.ts
+@@ -0,0 +1,85 @@
++export const webSearchQueryLimit = 280;
++export type WebSearchSource = { title: string; url: string; snippet: string };
++export type WebSearchData = { provider: 'DuckDuckGo'; query: string; results: WebSearchSource[]; fetched_at: string; untrusted: true };
++
++export function webSearchQuery(value: unknown): string | null {
++  if (typeof value !== 'string' || value.length > 2 * webSearchQueryLimit
++    || [...value].length > webSearchQueryLimit || /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(value)) return null;
++  return value.trim() || null;
++}
++
++const blockedV4: [number[], number][] = [
++  [[0], 8], [[10], 8], [[100, 64], 10], [[127], 8], [[169, 254], 16],
++  [[172, 16], 12], [[192, 0, 0], 24], [[192, 0, 2], 24], [[192, 88, 99], 24],
++  [[192, 168], 16], [[198, 18], 15], [[198, 51, 100], 24], [[203, 0, 113], 24], [[224], 3],
++];
++
++export function publicIpAddress(address: string, family: number): boolean {
++  if (family === 4) {
++    const octets = address.split('.').map(Number);
++    if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(address) || octets.some(n => n > 255)) return false;
++    const ip = octets.reduce((total, octet) => total * 256 + octet, 0);
++    return !blockedV4.some(([prefix, bits]) => {
++      const network = prefix.reduce((total, octet) => total * 256 + octet, 0) * 256 ** (4 - prefix.length);
++      return (ip >>> (32 - bits)) === (network >>> (32 - bits));
++    });
++  }
++  if (family !== 6 || !/^[0-9a-f:]+$/i.test(address)) return false;
++  const [first, second = '0'] = address.split(':', 2);
++  const lead = Number.parseInt(first, 16);
++  const next = Number.parseInt(second || '0', 16);
++  return lead >= 0x2000 && lead <= 0x3fff && lead !== 0x2002
++    && !(lead === 0x2001 && (next < 0x0200 || next === 0x0db8))
++    && !(lead === 0x3fff && next < 0x1000);
++}
++
++const localSuffixes = new Set(['localhost', 'local', 'internal', 'lan', 'home', 'intranet', 'arpa', 'test', 'invalid', 'example', 'onion']);
++
++export function publicWebUrl(value: unknown): URL | null {
++  if (typeof value !== 'string' || value.length > 2048 || /[\s\\\x00-\x1f\x7f]/.test(value)) return null;
++  const authority = /^https?:\/\/([^/?#]+)/i.exec(value)?.[1];
++  if (!authority || authority.includes('@')) return null;
++  try {
++    if (/[<>\p{Cc}\p{Cf}]/u.test(decodeURI(value))) return null;
++    const url = new URL(value);
++    if (url.href.length > 2048 || url.port || url.username || url.password) return null;
++    if (url.hostname.startsWith('[')) return publicIpAddress(url.hostname.slice(1, -1), 6) ? url : null;
++    if (/^[0-9.]+$/.test(url.hostname)) return publicIpAddress(url.hostname, 4) ? url : null;
++    const host = url.hostname.replace(/\.$/, '');
++    const labels = host.split('.');
++    const tld = labels[labels.length - 1];
++    if (host.length > 253 || labels.length < 2 || labels.some(label => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))
++      || !/^(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/.test(tld) || localSuffixes.has(tld)) return null;
++    url.hostname = host;
++    return url;
++  } catch {
++    return null;
++  }
++}
++
++export function parseWebSearchData(value: unknown): WebSearchData | null {
++  if (!value || typeof value !== 'object') return null;
++  const raw = value as Record<string, unknown>;
++  const query = webSearchQuery(raw.query);
++  if (raw.provider !== 'DuckDuckGo' || raw.untrusted !== true || !query || !Array.isArray(raw.results)
++    || raw.results.length > 5 || typeof raw.fetched_at !== 'string' || raw.fetched_at.length > 40
++    || !Number.isFinite(Date.parse(raw.fetched_at))) return null;
++  const results: WebSearchSource[] = [];
++  for (const item of raw.results) {
++    const url = publicWebUrl(item?.url);
++    if (!url || typeof item.title !== 'string' || !item.title.trim() || item.title.length > 512
++      || typeof item.snippet !== 'string' || item.snippet.length > 1024) return null;
++    results.push({ title: item.title, url: url.href, snippet: item.snippet });
++  }
++  return { provider: 'DuckDuckGo', query, results, fetched_at: raw.fetched_at, untrusted: true };
++}
++
++export function parseWebSearchReceipt(content: string): WebSearchData | null {
++  if (typeof content !== 'string' || content.length > 32768) return null;
++  try {
++    const envelope = JSON.parse(content);
++    return envelope?.ok === true ? parseWebSearchData(envelope.data) : null;
++  } catch {
++    return null;
++  }
 +}
 diff --git a/tests/audio-diagnostics.test.mjs b/tests/audio-diagnostics.test.mjs
 new file mode 100644
@@ -28796,12 +29683,243 @@ index 0000000..007abf4
 +  assert.equal(runtime.getCancelRevision(),before+1);assert.equal(runtime.getProfile().activity,'idle');
 +  for(const cleanup of cleanups)cleanup();assert.equal(runtime.getProfile().desktopIdleEligible,false);
 +});
+diff --git a/tests/chat-scroll.test.mjs b/tests/chat-scroll.test.mjs
+new file mode 100644
+index 0000000..c110d80
+--- /dev/null
++++ b/tests/chat-scroll.test.mjs
+@@ -0,0 +1,146 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync } from 'node:fs';
++import vm from 'node:vm';
++import ts from 'typescript';
++
++function load(file, dependencies = {}, globals = {}) {
++  const exports = {};
++  const code = ts.transpileModule(readFileSync(new URL(file, import.meta.url), 'utf8'), {
++    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
++  }).outputText;
++  vm.runInNewContext(code, { exports, require(name) {
++    assert.ok(name in dependencies, `Unexpected dependency: ${name}`); return dependencies[name];
++  }, ...globals });
++  return exports;
++}
++const scroll = load('../src/renderer/src/utils/chat-scroll.ts');
++const metric = (scrollTop = 0, scrollHeight = 1000, clientHeight = 300) => ({scrollTop,scrollHeight,clientHeight});
++const plain = value => JSON.parse(JSON.stringify(value));
++
++test('a confirmed conversation starts at the latest content and follows within the 72px reading boundary', () => {
++  const state = new scroll.ChatScrollController();
++  assert.deepEqual(plain(state.contentUpdated(metric(), 'chat-a', false)), {kind:'latest',top:700});
++  state.userScrolled(metric(628));assert.equal(state.getSnapshot().following,true);
++  state.userScrolled(metric(627));assert.equal(state.getSnapshot().following,false);
++});
++test('streamed growth preserves the exact reading top instead of maintaining distance from the bottom', () => {
++  const state = new scroll.ChatScrollController();state.contentUpdated(metric(), 'chat-a', false);
++  state.userScrolled(metric(200));
++  assert.deepEqual(plain(state.contentUpdated(metric(400,1200), 'chat-a', true)), {kind:'preserve',top:200});
++  assert.deepEqual(plain(state.getSnapshot()),{following:false,hasNewContent:true});
++  const previous=state.getSnapshot();state.contentUpdated(metric(500,1300), 'chat-a', true);
++  assert.equal(state.getSnapshot(),previous);
++});
++test('return to latest clears the new-content cue and resumes following subsequent chunks', () => {
++  const state = new scroll.ChatScrollController();state.contentUpdated(metric(), 'chat-a', false);
++  state.userScrolled(metric(100));state.contentUpdated(metric(300,1200), 'chat-a', true);
++  assert.deepEqual(plain(state.latest(metric(100,1200))),{kind:'latest',top:900});
++  assert.deepEqual(plain(state.getSnapshot()),{following:true,hasNewContent:false});
++  assert.deepEqual(plain(state.contentUpdated(metric(900,1400),'chat-a',true)),{kind:'latest',top:1100});
++});
++test('hidden content does not erase a reading position; a confirmed different UID resets even while hidden', () => {
++  const state = new scroll.ChatScrollController();state.contentUpdated(metric(),'chat-a',false);state.userScrolled(metric(180));
++  assert.equal(state.contentUpdated(metric(0,0,0),'chat-a',true).kind,'none');
++  assert.equal(state.getSnapshot().following,false);assert.equal(state.getSnapshot().hasNewContent,true);
++  assert.equal(state.contentUpdated(metric(0,1200),'chat-a',false).top,180);
++  state.contentUpdated(metric(0,0,0),'chat-b',true);assert.equal(state.getSnapshot().following,true);
++  assert.deepEqual(plain(state.contentUpdated(metric(0,1200),'chat-b',false)),{kind:'latest',top:900});
++});
++test('invalid geometry is ignored, while shortened content that now fits resumes at its real end', () => {
++  const state = new scroll.ChatScrollController();state.contentUpdated(metric(),'chat-a',false);state.userScrolled(metric(500));
++  const before=state.getSnapshot();state.userScrolled(metric(NaN));assert.equal(state.getSnapshot(),before);
++  assert.equal(state.contentUpdated(metric(0,0,0),'chat-a',false).kind,'none');
++  assert.deepEqual(plain(state.contentUpdated(metric(0,250,300),'chat-a',true)),{kind:'latest',top:0});
++  assert.equal(state.getSnapshot().following,true);
++});
++
++function harness() {
++  const slots=[], effects=[], wrapperEvents=new Map(), windowEvents=new Map(), documentEvents=new Map(), raf=new Map();
++  const calls={api:[],focus:0,setState:0};let cursor=0,dirty=false,output,clock=0,frame=0;
++  let messages=[{id:'one',content:'initial'}],uid='chat-a',top=0;
++  const same=(a,b)=>a&&b&&a.length===b.length&&a.every((value,index)=>Object.is(value,b[index]));
++  const react={
++    useRef(initial){const index=cursor++;if(!(index in slots))slots[index]={current:initial};return slots[index];},
++    useState(initial){const index=cursor++;if(!(index in slots))slots[index]=initial;
++      return [slots[index],value=>{calls.setState++;const next=typeof value==='function'?value(slots[index]):value;if(!Object.is(next,slots[index])){slots[index]=next;dirty=true;}}];},
++    useCallback(callback,deps){const index=cursor++;if(!slots[index]||!same(slots[index].deps,deps))slots[index]={callback,deps};return slots[index].callback;},
++    useLayoutEffect(callback,deps){const index=cursor++;if(!effects[index]||!same(effects[index].deps,deps))effects[index]={callback,deps,cleanup:effects[index]?.cleanup,pending:true};},
++  };
++  const add=(map,name,fn)=>{if(!map.has(name))map.set(name,new Set());map.get(name).add(fn);};
++  const remove=(map,name,fn)=>map.get(name)?.delete(fn);
++  const emit=(map,name,event={})=>{for(const listener of map.get(name)||[])listener(event);};
++  const tail={};const attributes=new Map();
++  const wrapper={scrollHeight:1000,clientHeight:300,tabIndex:-1,
++    get scrollTop(){return top;},set scrollTop(value){top=Math.max(0,Math.min(value,this.scrollHeight-this.clientHeight));},
++    addEventListener:(name,fn)=>add(wrapperEvents,name,fn),removeEventListener:(name,fn)=>remove(wrapperEvents,name,fn),
++    querySelector:()=>tail,getAttribute:name=>attributes.get(name)??null,removeAttribute:name=>attributes.delete(name),
++    focus(options){assert.equal(options.preventScroll,true);calls.focus++;},
++  };
++  const root={querySelector(selector){assert.equal(selector,'.cs-message-list__scroll-wrapper');return wrapper;}};
++  const document={visibilityState:'visible',addEventListener:(name,fn)=>{assert.equal(name,'visibilitychange');add(documentEvents,name,fn);},removeEventListener:(name,fn)=>remove(documentEvents,name,fn)};
++  const window={addEventListener:(name,fn)=>{assert.equal(name,'resize');add(windowEvents,name,fn);},removeEventListener:(name,fn)=>remove(windowEvents,name,fn)};
++  const observers=[];
++  class ResizeObserver {constructor(callback){this.callback=callback;this.disconnected=false;observers.push(this);}observe(){}unobserve(){}disconnect(){this.disconnected=true;}}
++  const {useChatScroll}=load('../src/renderer/src/hooks/sidebar/use-chat-scroll.ts',{react,'@/utils/chat-scroll':scroll},{
++    document,window,ResizeObserver,performance:{now:()=>clock},
++    requestAnimationFrame(callback){raf.set(++frame,callback);return frame;},cancelAnimationFrame:id=>raf.delete(id),
++  });
++  const api={scrollToBottom(behavior){calls.api.push(behavior);wrapper.scrollTop=wrapper.scrollHeight-wrapper.clientHeight;}};
++  const render=(beforeLayout)=>{
++    for(let count=0;count<10;count++){
++      dirty=false;cursor=0;output=useChatScroll(messages,uid);output.rootRef.current=root;output.messageListRef.current=api;
++      if(beforeLayout){beforeLayout();beforeLayout=null;}
++      for(const effect of effects)if(effect?.pending){effect.pending=false;effect.cleanup?.();effect.cleanup=effect.callback();}
++      if(!dirty)return output;
++    }
++    throw new Error('HOOK_RENDER_LOOP');
++  };
++  render();
++  return {calls,wrapper,document,get current(){return output;},
++    update(nextMessages=messages,nextUid=uid,beforeLayout){messages=nextMessages;uid=nextUid;return render(beforeLayout);},
++    userScroll(value){emit(wrapperEvents,'wheel');wrapper.scrollTop=value;emit(wrapperEvents,'scroll');render();},
++    programScroll(value){wrapper.scrollTop=value;emit(wrapperEvents,'scroll');render();},
++    key(event){emit(wrapperEvents,'keydown',{altKey:false,ctrlKey:false,metaKey:false,target:{closest:()=>null},...event});},
++    scroll(value){wrapper.scrollTop=value;emit(wrapperEvents,'scroll');render();},
++    resize(){emit(windowEvents,'resize');},
++    visible(value){document.visibilityState=value;emit(documentEvents,'visibilitychange');},
++    flushFrames(){const frames=[...raf.values()];raf.clear();for(const callback of frames)callback();render();},
++    advance(milliseconds){clock+=milliseconds;},
++    unmount(){for(const effect of effects)effect?.cleanup?.();assert.equal([...wrapperEvents.values()].reduce((n,set)=>n+set.size,0),0);assert.equal([...windowEvents.values()].reduce((n,set)=>n+set.size,0),0);assert.ok(observers.every(observer=>observer.disconnected));},
++  };
++}
++
++test('the actual hook preserves a user reading position against Chatscope streaming adjustments and ignores its own scroll events', () => {
++  const h=harness();assert.equal(h.wrapper.scrollTop,700);assert.deepEqual(h.calls.api,['auto']);
++  h.userScroll(200);assert.equal(h.current.following,false);
++  h.wrapper.scrollHeight=1200;
++  h.update([{id:'one',content:'stream grows'}],'chat-a',()=>{h.wrapper.scrollTop=400;});
++  assert.equal(h.wrapper.scrollTop,200);assert.equal(h.current.following,false);assert.equal(h.current.hasNewContent,true);
++  const writes=h.calls.setState;h.programScroll(200);assert.equal(h.calls.setState,writes);assert.equal(h.current.following,false);
++  h.unmount();
++});
++test('the actual hook follows near-bottom reading and the explicit latest action uses the library public API', () => {
++  const h=harness();h.userScroll(650);assert.equal(h.current.following,true);
++  h.wrapper.scrollHeight=1200;h.update([{id:'one',content:'more'}]);assert.equal(h.wrapper.scrollTop,900);
++  h.userScroll(200);h.wrapper.scrollHeight=1400;h.update([{id:'one',content:'even more'}]);
++  assert.equal(h.current.hasNewContent,true);h.current.jumpToLatest();h.update();
++  assert.equal(h.wrapper.scrollTop,1100);assert.equal(h.current.following,true);assert.equal(h.current.hasNewContent,false);
++  assert.equal(h.calls.api.at(-1),'auto');assert.equal(h.calls.focus,1);h.unmount();
++});
++test('resize and hidden/reopen programmatic movement cannot silently change user follow intent', () => {
++  const h=harness();h.userScroll(200);h.wrapper.scrollHeight=1300;
++  h.resize();h.programScroll(1000);assert.equal(h.current.following,false);h.flushFrames();assert.equal(h.wrapper.scrollTop,200);
++  h.visible('hidden');h.wrapper.clientHeight=0;h.programScroll(0);h.flushFrames();assert.equal(h.current.following,false);
++  h.update([{id:'one',content:'changed while hidden'}]);assert.equal(h.current.hasNewContent,true);
++  h.wrapper.clientHeight=300;h.visible('visible');h.flushFrames();assert.equal(h.wrapper.scrollTop,200);assert.equal(h.current.following,false);
++  h.update([{id:'other',content:'loaded history'}],'chat-b');assert.equal(h.wrapper.scrollTop,1000);assert.equal(h.current.following,true);
++  h.unmount();
++});
++test('only owned viewport gestures change follow intent, and repeated scroll events do not schedule redundant React state', () => {
++  const h=harness();const baseline=h.calls.setState;h.programScroll(100);assert.equal(h.current.following,true);assert.equal(h.wrapper.scrollTop,700);assert.equal(h.calls.setState,baseline);
++  h.key({key:'PageUp'});h.scroll(150);assert.equal(h.current.following,false);
++  const detached=h.calls.setState;for(let index=0;index<20;index++)h.scroll(150+index);
++  assert.equal(h.calls.setState,detached);h.advance(1300);h.programScroll(700);assert.equal(h.current.following,false);assert.equal(h.wrapper.scrollTop,169);
++  h.unmount();
++});
+diff --git a/tests/command-keyboard.test.mjs b/tests/command-keyboard.test.mjs
+new file mode 100644
+index 0000000..42ba255
+--- /dev/null
++++ b/tests/command-keyboard.test.mjs
+@@ -0,0 +1,73 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync } from 'node:fs';
++import vm from 'node:vm';
++import ts from 'typescript';
++
++function load(file, dependencies = {}) {
++  const exports = {};
++  const source = readFileSync(new URL(file, import.meta.url), 'utf8');
++  const code = ts.transpileModule(source, { fileName: file,
++    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
++  }).outputText;
++  vm.runInNewContext(code, { exports, require(name) {
++    assert.ok(name in dependencies, `Unexpected dependency ${name}`); return dependencies[name];
++  } });
++  return exports;
++}
++const keyboard = load('../src/renderer/src/utils/command-keyboard.ts');
++
++test('IME composition and both 229 compatibility paths leave Enter and arrows entirely to the input method', () => {
++  for (const key of ['Enter', 'ArrowDown', 'ArrowUp']) {
++    for (const [patch, composing] of [[{}, true], [{ nativeEvent: { isComposing: true } }, false], [{ keyCode: 229 }, false], [{ nativeEvent: { keyCode: 229 } }, false]]) {
++      assert.equal(keyboard.commandKeyAction({ key, ...patch }, composing, 1, 4).kind, 'none');
++    }
++  }
++});
++test('selection clamps after result changes, wraps arrows and never chooses from an empty list', () => {
++  assert.equal(keyboard.clampCommandIndex(8, 2), 1);
++  assert.equal(keyboard.clampCommandIndex(-1, 3), 0);
++  assert.equal(keyboard.clampCommandIndex(0, 0), -1);
++  assert.equal(keyboard.commandKeyAction({ key: 'ArrowUp' }, false, 0, 3).index, 2);
++  assert.equal(keyboard.commandKeyAction({ key: 'ArrowDown' }, false, 2, 3).index, 0);
++  const choose = keyboard.commandKeyAction({ key: 'Enter' }, false, 8, 2);
++  assert.equal(choose.kind, 'choose'); assert.equal(choose.index, 1);
++  for (const key of ['Enter', 'ArrowDown', 'ArrowUp']) assert.equal(keyboard.commandKeyAction({ key }, false, 4, 0).kind, 'none');
++});
++test('selected options scroll only the result viewport by the nearest necessary distance', () => {
++  const list = { scrollTop: 100, clientHeight: 180, clientTop: 1, getBoundingClientRect: () => ({ top: 50 }) };
++  keyboard.keepCommandVisible(list, { getBoundingClientRect: () => ({ top: 220, bottom: 260 }) });
++  assert.equal(list.scrollTop, 129);
++  keyboard.keepCommandVisible(list, { getBoundingClientRect: () => ({ top: 31, bottom: 70 }) });
++  assert.equal(list.scrollTop, 109);
++  keyboard.keepCommandVisible(list, { getBoundingClientRect: () => ({ top: 80, bottom: 120 }) });
++  assert.equal(list.scrollTop, 109);
++  list.clientHeight = 0;
++  keyboard.keepCommandVisible(list, { getBoundingClientRect: () => ({ top: -100, bottom: 700 }) });
++  assert.equal(list.scrollTop, 109);
++});
++test('actual command input gates composing events while retaining normal choice and native dialog cancellation', () => {
++  let closeCount = 0, runCount = 0, prevented = 0;
++  const jsx = (type, props) => ({ type, props });
++  const react = { useRef: value => ({ current: value }), useEffect() {}, useLayoutEffect() {}, useState: value => [value, () => {}] };
++  const { default: CommandCenter } = load('../src/renderer/src/components/product/command-center.tsx', {
++    react, 'react/jsx-runtime': { jsx, jsxs: jsx }, 'react-icons/fi': {}, './command-center.css': {}, '@/utils/command-keyboard': keyboard,
++  });
++  const tree = CommandCenter({ open: true, onClose: () => closeCount++, commands: [{ id: 'safe', label: '设置', detail: '打开设置', run: () => runCount++ }] });
++  function find(node, type) {
++    if (!node || typeof node !== 'object') return null;
++    if (node.type === type) return node;
++    for (const child of [node.props?.children].flat(Infinity)) { const result = find(child, type); if (result) return result; }
++    return null;
++  }
++  const input = find(tree, 'input'); assert.ok(input);
++  const event = key => ({ key, preventDefault: () => prevented++, nativeEvent: { isComposing: false } });
++  input.props.onCompositionStart();
++  input.props.onKeyDown(event('Enter')); input.props.onKeyDown(event('ArrowDown'));
++  input.props.onCompositionEnd();
++  input.props.onKeyDown({ ...event('Enter'), keyCode: 229 });
++  assert.equal(runCount, 0); assert.equal(closeCount, 0); assert.equal(prevented, 0);
++  input.props.onKeyDown(event('Enter')); assert.equal(runCount, 1); assert.equal(closeCount, 1); assert.equal(prevented, 1);
++  tree.props.onCancel({ preventDefault: () => prevented++ });
++  assert.equal(closeCount, 2); assert.equal(prevented, 2);
++});
 diff --git a/tests/conversation-product.test.mjs b/tests/conversation-product.test.mjs
 new file mode 100644
-index 0000000..960fa9b
+index 0000000..2f92ae2
 --- /dev/null
 +++ b/tests/conversation-product.test.mjs
-@@ -0,0 +1,120 @@
+@@ -0,0 +1,137 @@
 +import test from 'node:test';
 +import assert from 'node:assert/strict';
 +import { readFileSync } from 'node:fs';
@@ -28825,6 +29943,23 @@ index 0000000..960fa9b
 +const format=load('../src/renderer/src/utils/chat-format.ts');
 +const history=load('../src/renderer/src/utils/conversation-history.ts',{'./chat-format':format});
 +const plain=value=>JSON.parse(JSON.stringify(value));
++
++test('search results escape source text, hide browser actions on Web and preserve provider error details',()=>{
++  const {default:Results,searchReceiptError}=load('../src/renderer/src/components/search/web-search-results.tsx',{
++    '../conversation/copy-button':{default:()=>null},'./web-search.css':{},
++  },{window:{},URL});
++  const html=renderToStaticMarkup(React.createElement(Results,{
++    data:{provider:'DuckDuckGo',query:'Go',results:[
++      {title:'<img src=x>',url:'https://go.dev/doc/',snippet:'<script>snippet</script>'},
++    ]},
++  }));
++  assert.match(html,/&lt;img src=x&gt;/);
++  assert.match(html,/&lt;script&gt;snippet&lt;\/script&gt;/);
++  assert.doesNotMatch(html,/<img|<script|<a href|在浏览器打开/);
++  assert.match(html,/桌面版中打开来源/);
++  assert.match(searchReceiptError('Error: {"error_code":"WEB_SEARCH_BLOCKED"}'),/暂时拦截/);
++  assert.match(searchReceiptError('WEB_SEARCH_TIMEOUT'),/响应超时/);
++});
 +
 +test('fenced code keeps its exact body and language without interpreting HTML or image URLs',()=>{
 +  const body='if (x < y) {\n  return "😊";\n}\n';
@@ -29913,10 +31048,10 @@ index 0000000..947e755
 +}
 diff --git a/tests/helpers/electron-harness.mjs b/tests/helpers/electron-harness.mjs
 new file mode 100644
-index 0000000..53758ec
+index 0000000..478be5d
 --- /dev/null
 +++ b/tests/helpers/electron-harness.mjs
-@@ -0,0 +1,46 @@
+@@ -0,0 +1,63 @@
 +import test from 'node:test';
 +import assert from 'node:assert/strict';
 +import { readFileSync } from 'node:fs';
@@ -29925,10 +31060,21 @@ index 0000000..53758ec
 +import ts from 'typescript';
 +import { resolve, dirname, sep } from 'node:path';
 +import { pathToFileURL } from 'node:url';
++import { isIP } from 'node:net';
++
++export function webSearchModule() {
++  const source = readFileSync(new URL('../../src/shared/web-search.ts', import.meta.url), 'utf8');
++  const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
++  const exports = {};
++  vm.runInNewContext(js, { exports, URL });
++  return exports;
++}
 +
 +export async function harness() {
 +  const handlers = new Map(); const events = new Map(); const network = [];
 +  const dialogs = []; let dialogResponse = 0;
++  const opened = []; const hostLookups = [];
++  let addresses = [{ address: '93.184.216.34', family: 4 }];
 +  const policy = {}; const coreState = { approvals: [{ id: 'request-1', status: 'pending', action: 'app.launch', params: { app_id: 'fixture.desktop' }, params_hash: 'hash-1', expires_at: '2099-01-01T00:00:00Z' }] };
 +  const contents = { id: 8, mainFrame: { url: pathToFileURL(resolve('out/renderer/index.html')).href }, send() {}, setWindowOpenHandler(fn) { policy.openWindow = fn; }, on(name, fn) { events.set(name, fn); } };
 +  class Window extends EventEmitter { constructor(options) { super(); this.webContents = contents; policy.windowOptions = options; } loadFile() {} loadURL() {} show() {} close() {} minimize() {} maximize() {} unmaximize() {} isMaximized() { return false; } setBackgroundColor() {} }
@@ -29936,6 +31082,7 @@ index 0000000..53758ec
 +    app: { whenReady: () => Promise.resolve(), setName() {}, on() {}, quit() {} }, BrowserWindow: Window,
 +    dialog: { async showMessageBox(_parent, opts) { dialogs.push(opts); return { response: dialogResponse }; }, async showOpenDialog() { return { canceled: true, filePaths: [] }; }, async showSaveDialog() { return { canceled: true }; } },
 +    ipcMain: { handle(name, fn) { handlers.set(name, fn); }, on(name, fn) { events.set(name, fn); } },
++    shell: { async openExternal(url) { opened.push(url); } },
 +    session: { defaultSession: {
 +      setPermissionRequestHandler(fn) { policy.permission = fn; }, setPermissionCheckHandler(fn) { policy.permissionCheck = fn; }, setDisplayMediaRequestHandler(fn) { policy.display = fn; },
 +      webRequest: { onBeforeRequest(fn) { policy.before = fn; }, onBeforeSendHeaders(_filter, fn) { policy.headers = fn; } },
@@ -29953,6 +31100,9 @@ index 0000000..53758ec
 +    } };
 +    if (name === 'node:path') return { join: (...parts) => resolve(...parts), dirname, sep };
 +    if (name === 'node:url') return { fileURLToPath: (url) => decodeURIComponent(url.pathname) };
++    if (name === 'node:net') return { isIP };
++    if (name === 'node:dns/promises') return { async lookup(host) { hostLookups.push(host); return addresses; } };
++    if (name === '../shared/web-search') return webSearchModule();
 +    throw new Error(`Unexpected dependency ${name}`);
 +  };
 +  const source = readFileSync(new URL('../../src/main/index.ts', import.meta.url), 'utf8');
@@ -29960,7 +31110,9 @@ index 0000000..53758ec
 +  vm.runInNewContext(js, { require: requireMock, exports: {}, process, Buffer, URL, __dirname: resolve('out/main'), queueMicrotask, setInterval: () => ({ unref() {} }) });
 +  await new Promise((r) => setImmediate(r));
 +  const trusted = { sender: contents, senderFrame: contents.mainFrame };
-+  return { state:coreState, handlers, events, network, dialogs, policy, contents, trusted, invoke: (channel, ...args) => handlers.get(channel)(trusted, ...args), respond: (value) => { dialogResponse = value; } };
++  return { state:coreState, handlers, events, network, dialogs, policy, contents, trusted, opened, hostLookups,
++    invoke: (channel, ...args) => handlers.get(channel)(trusted, ...args),
++    respond: (value) => { dialogResponse = value; }, resolveTo(value) { addresses = value; } };
 +}
 +
 diff --git a/tests/host-access-ipc.test.mjs b/tests/host-access-ipc.test.mjs
@@ -30067,10 +31219,10 @@ index 0000000..e03ad61
 +});
 diff --git a/tests/mt1-generation.test.mjs b/tests/mt1-generation.test.mjs
 new file mode 100644
-index 0000000..82b99f9
+index 0000000..fe9036a
 --- /dev/null
 +++ b/tests/mt1-generation.test.mjs
-@@ -0,0 +1,106 @@
+@@ -0,0 +1,127 @@
 +import test from 'node:test';
 +import assert from 'node:assert/strict';
 +import { readFileSync } from 'node:fs';
@@ -30081,13 +31233,25 @@ index 0000000..82b99f9
 +const enabled={enabled:true,memory_enabled:true,thinking_enabled:true};
 +const session=()=>{const s=new exports.GenerationSession();s.setFeatures(enabled);return s;};
 +const backendCapture=JSON.parse(readFileSync(new URL('./fixtures/mt1-backend-envelopes.json',import.meta.url),'utf8'));
-+test('T02 mode defaults normal, deep is one-shot and untrusted enums cannot become options',()=>{
++test('T02 mode defaults normal, deep persists through multiple turns and arbitrary options remain rejected',()=>{
 +  const s=session();assert.equal(s.getSnapshot().selection,'normal');s.select('deep');
-+  const first=s.begin('request-one');assert.equal(first.mode,'deep');assert.equal(s.getSnapshot().selection,'normal');
++  const first=s.begin('request-one');assert.equal(first.mode,'deep');assert.equal(s.getSnapshot().selection,'deep');
 +  assert.throws(()=>s.select({think:true,options:{num_ctx:8192}}),/INVALID_GENERATION_MODE/);
 +  assert.throws(()=>s.begin('request-two'),/GENERATION_BUSY/);
 +  s.receiveState({request_id:'request-one',mode:'deep',state:'completed'});
-+  assert.equal(s.begin('request-two').mode,'normal');
++  assert.equal(s.begin('request-two').mode,'deep');
++  s.failed();assert.equal(s.getSnapshot().selection,'deep');
++  assert.equal(s.begin('summary-request','summary').mode,'summary');
++  assert.equal(s.getSnapshot().selection,'deep');
++});
++test('confirmed chat mode stays in memory per history and new conversations begin normal',()=>{
++  const s=session();s.confirmHistory('history-a');s.select('deep');
++  s.resetSession();assert.equal(s.getSnapshot().selection,'normal');
++  s.confirmHistory('history-b');assert.equal(s.getSnapshot().selection,'normal');
++  s.resetSession();s.confirmHistory('history-a');assert.equal(s.getSnapshot().selection,'deep');
++  s.select('normal');s.resetSession();s.confirmHistory('history-a');assert.equal(s.getSnapshot().selection,'normal');
++  s.select('deep');s.forgetHistory('history-a');s.confirmHistory('history-a');assert.equal(s.getSnapshot().selection,'normal');
++  const fresh=session();fresh.confirmHistory('history-a');assert.equal(fresh.getSnapshot().selection,'normal');
 +});
 +test('C03 feature flags are separate and do not modify user consent or enable deep by memory alone',()=>{
 +  const s=new exports.GenerationSession();assert.throws(()=>s.select('deep'),/THINKING_DISABLED/);
@@ -30110,6 +31274,14 @@ index 0000000..82b99f9
 +  assert.equal(s.receiveState({request_id:'old',mode:'normal',state:'cancelled'}),true);
 +  s.begin('new');assert.equal(s.accepts('new'),true);
 +  assert.equal(s.receiveState({request_id:'old',mode:'normal',state:'completed'}),false);
++});
++test('backend remembering stage displays a distinct busy state and can still be stopped',()=>{
++  const s=session();s.begin('remembering-turn');
++  assert.equal(s.receiveState({request_id:'remembering-turn',mode:'normal',state:'remembering',final_content_seen:true}),true);
++  assert.equal(exports.phaseLabels[s.getSnapshot().active.state],'正在整理记忆…');
++  assert.equal(s.isBusy(),true);assert.equal(s.stopRequested(),'remembering-turn');
++  assert.equal(s.receiveState({request_id:'remembering-turn',mode:'normal',state:'cancelled'}),true);
++  assert.equal(s.isBusy(),false);
 +});
 +test('M11/M16 captured-old-revision invalidation clears references and rejects late output',()=>{
 +  const s=session();s.revisionChanged(7);s.begin('active');
@@ -30168,7 +31340,8 @@ index 0000000..82b99f9
 +    const terminal=captured.events.find((event)=>event.type==='generation-state');
 +    assert.ok(terminal.mode);assert.equal(s.receiveState({...terminal,mode:'forged'}),false);assert.equal(s.isBusy(),true);
 +    assert.equal(s.receiveState(terminal),true);assert.equal(s.isBusy(),false);assert.equal(s.getSnapshot().active.state,'error');
-+    assert.equal(s.getSnapshot().active.final_content_seen,false);assert.equal(s.begin(request.request_id+'_next').mode,'normal');
++    assert.equal(s.getSnapshot().active.final_content_seen,false);
++    assert.equal(s.begin(request.request_id+'_next').mode,request.mode==='deep'?'deep':'normal');
 +  }
 +});
 +test('session transcript reset rejects old source IDs and leaves unsent editor ownership unchanged',()=>{
@@ -30504,10 +31677,10 @@ index 0000000..589d26f
 +});
 diff --git a/tests/pet-window.test.mjs b/tests/pet-window.test.mjs
 new file mode 100644
-index 0000000..b3e9caa
+index 0000000..19b43ef
 --- /dev/null
 +++ b/tests/pet-window.test.mjs
-@@ -0,0 +1,164 @@
+@@ -0,0 +1,167 @@
 +import test from 'node:test';
 +import assert from 'node:assert/strict';
 +import { readFileSync } from 'node:fs';
@@ -30516,6 +31689,7 @@ index 0000000..b3e9caa
 +import ts from 'typescript';
 +import { resolve, dirname, sep } from 'node:path';
 +import { pathToFileURL } from 'node:url';
++import { webSearchModule } from './helpers/electron-harness.mjs';
 +
 +async function petHarness() {
 +  const handlers = new Map(); const windowEvents = new Map(); const displayEvents = new Map();
@@ -30557,6 +31731,8 @@ index 0000000..b3e9caa
 +        queueMicrotask(() => { response.emit('data', Buffer.from(JSON.stringify(options.path === '/api/state' ? { ok: true, data: core } : { ok: true, data: {} }))); response.emit('end'); }); };
 +      return request;
 +    } };
++    if (name === '../shared/web-search') return webSearchModule();
++    if (name === 'node:net' || name === 'node:dns/promises') return {};
 +    throw new Error(`Unexpected dependency ${name}`);
 +  };
 +  const source = readFileSync(new URL('../src/main/index.ts', import.meta.url), 'utf8');
@@ -30847,10 +32023,10 @@ index 0000000..f93795d
 +});
 diff --git a/tests/product-memory-ui.test.mjs b/tests/product-memory-ui.test.mjs
 new file mode 100644
-index 0000000..c161d72
+index 0000000..97ed7e5
 --- /dev/null
 +++ b/tests/product-memory-ui.test.mjs
-@@ -0,0 +1,282 @@
+@@ -0,0 +1,382 @@
 +import test from "node:test";
 +import assert from "node:assert/strict";
 +import { readFileSync } from "node:fs";
@@ -30994,6 +32170,7 @@ index 0000000..c161d72
 +
 +function renderPanel({
 +  enabled = false,
++  autoEnabled = false,
 +  feature = true,
 +  saved = [],
 +  pending = [],
@@ -31042,7 +32219,7 @@ index 0000000..c161d72
 +    { window: { astra: api } },
 +  ).default;
 +  const state = {
-+    settings: { enable_memory: enabled },
++    settings: { enable_memory: enabled, auto_memory_enabled: autoEnabled },
 +    mt1_memory_enabled: feature,
 +    memories: saved,
 +    memory_proposals: pending,
@@ -31072,6 +32249,17 @@ index 0000000..c161d72
 +  assert.match(html, /开启后才能新增或使用记忆/);
 +  assert.match(html, /role="switch"[^>]*aria-label="使用长期记忆"/);
 +  assert.doesNotMatch(html, /role="switch"[^>]*checked/);
++});
++
++test("automatic memory shows committed consent and remains paused when long-term memory is off", () => {
++  const auto = { ...row, source_kind: "auto_user_statement" };
++  const disabled = renderPanel({ autoEnabled: true });
++  const enabled = renderPanel({ enabled: true, autoEnabled: true, saved: [auto] });
++  assert.match(disabled.html, /aria-label="从聊天中自动记住偏好"[^>]*disabled/);
++  assert.match(disabled.html, /自动保存已暂停/);
++  assert.match(enabled.html, /aria-label="从聊天中自动记住偏好"[^>]*checked/);
++  assert.match(enabled.html, /从你的聊天中自动提取/);
++  assert.equal(disabled.calls.length + enabled.calls.length, 0);
 +});
 +
 +test("pending candidate remains explicitly unsaved with a separate confirmation and raw metadata folded into details", () => {
@@ -31112,7 +32300,7 @@ index 0000000..c161d72
 +  assert.doesNotMatch(html, /<img src=x/);
 +  assert.match(html, /内容仍需核实/);
 +  assert.match(html, /role="switch"[^>]*checked/);
-+  assert.doesNotMatch(html, /role="switch"[^>]*disabled/);
++  assert.doesNotMatch(html, /aria-label="使用长期记忆"[^>]*disabled/);
 +});
 +
 +test("chat-level proposal pause blocks only chat-sourced creation and does not revoke global consent or manual library controls", () => {
@@ -31132,6 +32320,94 @@ index 0000000..c161d72
 +  assert.match(html, /role="switch"[^>]*checked/);
 +  assert.match(html, /更正/);
 +  assert.match(html, /导出记忆/);
++});
++
++const receipt = {
++  session_id: "current_chat", request_id: "current_turn", memory_id: row.id,
++  version: 1, saved_memory_revision: 6,
++};
++const committed = {
++  ...row, version: 1, status: "accepted", source_kind: "auto_user_statement",
++  source_ref: { kind: "auto_user_statement", session_id: receipt.session_id, request_id: receipt.request_id },
++};
++const { GenerationSession } = load("../src/renderer/src/utils/generation-session.ts");
++
++function notices() {
++  const generationSession = new GenerationSession();
++  generationSession.begin(receipt.request_id);
++  const session = { confirmed: true, pending: false, blocked: false, session_id: receipt.session_id };
++  const toasts = [];
++  const deletes = [];
++  const context = { data: { memory_revision: 6, memories: [committed] }, reads: 0 };
++  const api = {
++    async state() { context.reads++; return { ok: true, data: await context.data }; },
++    async deleteMemory(params) {
++      deletes.push(copy(params));
++      return { ok: true, data: { id: params.memory_id, deleted: true } };
++    },
++  };
++  const notification = load("../src/renderer/src/utils/auto-memory-notification.ts", {
++    "@/components/ui/toaster": { toaster: {
++      create: (toast) => toasts.push(toast),
++      getVisibleToasts: () => toasts,
++      dismiss: (id) => toasts.splice(toasts.findIndex((toast) => toast.id === id), 1),
++    } },
++    "./generation-session": { generationSession },
++    "./history-navigation": { historyNavigation: { getSnapshot: () => ({ blocked: false }) } },
++    "./session-memory": { sessionMemoryControls: { getSnapshot: () => session } },
++  }, { window: { astra: api } });
++  return { ...notification, context, deletes, generationSession, session, toasts };
++}
++
++test("automatic save notice comes from the matching persisted row, deduplicates and undoes that exact version", async () => {
++  const n = notices();
++  await n.notifyAutoMemorySaved({ ...receipt, content: "forged chat content" });
++  await n.notifyAutoMemorySaved(receipt);
++  assert.equal(n.toasts.length, 1);
++  assert.equal(n.toasts[0].description, committed.content);
++  assert.equal(n.generationSession.getSnapshot().active.invalidated, false);
++  assert.equal(n.generationSession.getSnapshot().memory_revision, null);
++  await n.toasts[0].action.onClick();
++  assert.deepEqual(n.deletes, [{ memory_id: receipt.memory_id, expected_version: 1 }]);
++  assert.equal(n.toasts.at(-1).title, "已撤销这条记忆");
++});
++
++test("wrong session, unknown or revoked request, stale Core state and forged source cannot produce a saved notice", async () => {
++  const n = notices();
++  await n.notifyAutoMemorySaved({ ...receipt, session_id: "other_chat" });
++  await n.notifyAutoMemorySaved({ ...receipt, request_id: "unknown_turn" });
++  assert.equal(n.context.reads, 0);
++  n.context.data = { memory_revision: 5, memories: [committed] };
++  await n.notifyAutoMemorySaved(receipt);
++  n.context.data = {
++    memory_revision: 6,
++    memories: [{ ...committed, source_ref: { ...committed.source_ref, request_id: "another_turn" } }],
++  };
++  await n.notifyAutoMemorySaved(receipt);
++  n.context.data = { memory_revision: 6, memories: [committed] };
++  n.generationSession.stopRequested();
++  await n.notifyAutoMemorySaved(receipt);
++  assert.equal(n.context.reads, 2);
++  assert.equal(n.toasts.length, 0);
++});
++
++test("session change during receipt verification and a corrected record during undo are both rejected", async () => {
++  const old = notices();
++  let complete;
++  old.context.data = new Promise((resolve) => { complete = resolve; });
++  const pending = old.notifyAutoMemorySaved(receipt);
++  old.dismissAutoMemoryNotices();
++  old.session.session_id = "next_chat";
++  complete({ memory_revision: 6, memories: [committed] });
++  await pending;
++  assert.equal(old.toasts.length, 0);
++
++  const current = notices();
++  await current.notifyAutoMemorySaved(receipt);
++  current.context.data = { memory_revision: 7, memories: [{ ...committed, version: 2 }] };
++  await current.toasts[0].action.onClick();
++  assert.equal(current.deletes.length, 0);
++  assert.match(current.toasts.at(-1).title, /已变化/);
 +});
 diff --git a/tests/product-permissions-ui.test.mjs b/tests/product-permissions-ui.test.mjs
 new file mode 100644
@@ -31401,10 +32677,10 @@ index 0000000..5997337
 +});
 diff --git a/tests/security.test.mjs b/tests/security.test.mjs
 new file mode 100644
-index 0000000..c357c22
+index 0000000..3ae5b23
 --- /dev/null
 +++ b/tests/security.test.mjs
-@@ -0,0 +1,73 @@
+@@ -0,0 +1,133 @@
 +import test from 'node:test';
 +import assert from 'node:assert/strict';
 +import { readFileSync } from 'node:fs';
@@ -31414,7 +32690,7 @@ index 0000000..c357c22
 +import { resolve, dirname, sep } from 'node:path';
 +import { pathToFileURL } from 'node:url';
 +
-+import { harness } from './helpers/electron-harness.mjs';
++import { harness, webSearchModule } from './helpers/electron-harness.mjs';
 +
 +test('privileged handlers reject a different renderer and even a same-origin subframe', async () => {
 +  const h = await harness();
@@ -31477,6 +32753,66 @@ index 0000000..c357c22
 +  vm.runInNewContext(js, { exports: {}, process: { platform: 'linux' }, require: (name) => { assert.equal(name, 'electron'); return { contextBridge: { exposeInMainWorld(key, value) { exposed[key] = value; } }, ipcRenderer: { invoke() {}, send() {}, on() {}, removeListener() {} } }; } });
 +  assert.equal(typeof exposed.astra.resolveApproval, 'function');
 +  for (const object of Object.values(exposed)) for (const key of ['ipcRenderer', 'invoke', 'send', 'desktopCapturer', 'token', 'readFile', 'shell']) assert.equal(key in object, false);
++});
++
++test('web search IPC only accepts a bounded explicit query and never allows a different frame', async () => {
++  const h = await harness();
++  for (const params of [null, { query: '   ' }, { query: 'a\nb' }, { query: 'x'.repeat(281) },
++    { query: 'a', context: 'private' }, { query: 'a', max_results: 6 }, { query: 'a', max_results: 2.5 }]) {
++    assert.equal((await h.invoke('astra:web-search', params)).error_code, 'INVALID_PARAMS');
++  }
++  assert.equal((await h.handlers.get('astra:web-search')({
++    sender: h.contents, senderFrame: { url: h.contents.mainFrame.url },
++  }, { query: '公开资料' })).error_code, 'UNTRUSTED_SENDER');
++  assert.equal(h.network.length, 0);
++  assert.equal((await h.invoke('astra:web-search', { query: '  Go 官方文档 ', max_results: 3 })).ok, true);
++  assert.deepEqual(h.network.at(-1).body, { action: 'web.search', params: { query: 'Go 官方文档', max_results: 3 } });
++});
++
++test('external source opening denies local, private, malformed and credential-bearing URLs before shell launch', async () => {
++  const h = await harness();
++  for (const url of ['file:///etc/passwd', 'data:text/html,x', 'javascript:alert(1)', 'https://u:p@example.com',
++    'https://@example.com', 'https://localhost', 'https://foo.local/', 'http://2130706433', 'http://0x7f000001',
++    'http://172.17.0.2', 'http://[::ffff:127.0.0.1]', 'https://example.com:8443/', 'https://example.com/%0d']) {
++    assert.equal((await h.invoke('astra:open-web-source', url)).error_code, 'UNSAFE_WEB_SOURCE', url);
++  }
++  assert.equal(h.hostLookups.length, 0);
++  assert.equal(h.opened.length, 0);
++  h.resolveTo([{ address: '93.184.216.34', family: 4 }, { address: 'fc00::2', family: 6 }]);
++  assert.equal((await h.invoke('astra:open-web-source', 'https://public.example.com/')).error_code, 'UNSAFE_WEB_SOURCE');
++  assert.equal(h.opened.length, 0);
++  h.resolveTo([{ address: '93.184.216.34', family: 4 }, { address: '2606:4700::1', family: 6 }]);
++  assert.equal((await h.invoke('astra:open-web-source', 'https://public.example.com/docs')).ok, true);
++  assert.deepEqual(h.opened, ['https://public.example.com/docs']);
++  assert.equal((await h.handlers.get('astra:open-web-source')({ sender: {} }, 'https://example.com')).error_code, 'UNTRUSTED_SENDER');
++});
++
++test('preload search and opening require current renderer activation before sending IPC', async () => {
++  const exposed = {}; const invocations = []; const userActivation = { isActive: false };
++  const source = readFileSync(new URL('../src/preload/index.ts', import.meta.url), 'utf8');
++  const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
++  vm.runInNewContext(js, { exports: {}, process: { platform: 'linux' }, navigator: { userActivation }, require: () => ({
++    contextBridge: { exposeInMainWorld(key, value) { exposed[key] = value; } },
++    ipcRenderer: { invoke(...args) { invocations.push(args); return Promise.resolve({ ok: true }); } },
++  }) });
++  assert.equal((await exposed.astra.webSearch({ query: 'Go' })).error_code, 'USER_ACTIVATION_REQUIRED');
++  assert.equal((await exposed.astra.openWebSource('https://go.dev/')).error_code, 'USER_ACTIVATION_REQUIRED');
++  assert.equal(invocations.length, 0);
++  userActivation.isActive = true;
++  await exposed.astra.webSearch({ query: 'Go' }); await exposed.astra.openWebSource('https://go.dev/');
++  assert.deepEqual(invocations.map(([name]) => name), ['astra:web-search', 'astra:open-web-source']);
++});
++
++test('a search citation needs a successful bounded provider receipt and safe source URLs', () => {
++  const { parseWebSearchReceipt } = webSearchModule();
++  const data = { provider: 'DuckDuckGo', query: 'Go', fetched_at: '2026-11-05T08:20:00Z', untrusted: true,
++    results: [{ title: '<script>not markup</script>', url: 'https://go.dev/doc/', snippet: 'Reference' }] };
++  const receipt = (value) => JSON.stringify({ ok: true, data: value });
++  assert.equal(parseWebSearchReceipt(receipt(data)).results[0].title, data.results[0].title);
++  assert.equal(parseWebSearchReceipt(JSON.stringify({ ok: false, data })), null);
++  assert.equal(parseWebSearchReceipt(receipt({ ...data, untrusted: false })), null);
++  assert.equal(parseWebSearchReceipt(receipt({ ...data, results: [...data.results, { ...data.results[0], url: 'https://192.168.2.2' }] })), null);
++  assert.equal(parseWebSearchReceipt('assistant said: ' + receipt(data)), null);
 +});
 diff --git a/tests/session-memory.test.mjs b/tests/session-memory.test.mjs
 new file mode 100644
@@ -31546,10 +32882,10 @@ index 0000000..4ab1e43
 +});
 diff --git a/tests/settings-workspace.test.mjs b/tests/settings-workspace.test.mjs
 new file mode 100644
-index 0000000..d67ce21
+index 0000000..1d779f0
 --- /dev/null
 +++ b/tests/settings-workspace.test.mjs
-@@ -0,0 +1,110 @@
+@@ -0,0 +1,126 @@
 +import test from 'node:test';
 +import assert from 'node:assert/strict';
 +import { readFileSync } from 'node:fs';
@@ -31595,7 +32931,7 @@ index 0000000..d67ce21
 +      useEffect(callback) { effects.push(callback); }, useCallback(callback) { return callback; },
 +    },
 +    'react/jsx-runtime': jsx,
-+    'react-icons/fi': Object.fromEntries(['FiArrowLeft','FiX','FiSliders','FiUser','FiBookOpen','FiShield','FiCheckSquare','FiBook','FiClock','FiRefreshCw','FiCheckCircle'].map(name => [name, 'svg'])),
++    'react-icons/fi': Object.fromEntries(['FiArrowLeft','FiX','FiSliders','FiUser','FiBookOpen','FiShield','FiCheckSquare','FiBook','FiClock','FiRefreshCw','FiCheckCircle','FiGlobe'].map(name => [name, 'svg'])),
 +    '@/context/vad-context': { useVAD: () => ({ micOn: false }) },
 +    '@/context/mode-context': { useMode: () => ({ mode: 'pet', setMode() {}, setChatOpen: value => chat.push(value) }) },
 +    '@/services/websocket-service': { wsService: { getCurrentState: () => 'OPEN' } },
@@ -31605,6 +32941,7 @@ index 0000000..d67ce21
 +    './host-access-panel': { default: () => null }, './approval-panel': { default: () => null },
 +    '@/utils/companion-status': { companionStatus: { update() {} } }, './character-motion-settings': { default: () => null },
 +    './character-appearance-settings': { default: () => null }, './settings-navigation': navigation,
++    '../search/web-search-panel': { default: () => null },
 +    './astra-panel.css': {}, '@/product.css': {}, './settings-workspace.css': {},
 +  };
 +  const component = load('../src/renderer/src/components/astra/astra-panel.tsx', dependencies, {
@@ -31619,7 +32956,7 @@ index 0000000..d67ce21
 +
 +test('old assistant destinations and new role destination still open the controlled settings view', () => {
 +  const h = harness(); h.effects.find(effect => effect.toString().includes('const openMemory'))();
-+  for (const [input, expected] of [['总览','总览'],['权限','权限'],['记忆','记忆'],['审批','审批'],['角色','角色'],['memory','记忆']]) {
++  for (const [input, expected] of [['总览','总览'],['权限','权限'],['记忆','记忆'],['审批','审批'],['角色','角色'],['memory','记忆'],['搜索','搜索']]) {
 +    h.writes.length = 0; h.listeners['astra-open-assistant']({ detail: { tab: input } });
 +    assert.deepEqual(h.writes, [[1, expected], [0, true]]); assert.equal(h.chat.at(-1), true);
 +  }
@@ -31651,6 +32988,21 @@ index 0000000..d67ce21
 +  h.listeners.keydown(event({ key:'Tab', shiftKey:true })); assert.equal(h.document.activeElement, h.last);
 +  h.listeners.keydown(event({ key:'Escape' })); assert.deepEqual(h.writes.at(-1), [0, false]);
 +  cleanup(); assert.equal(h.document.activeElement, h.previous);
++});
++
++test('IME Escape remains with the composition session, and ordinary Escape still closes settings', () => {
++  const h = harness(true);
++  const cleanup = h.effects.find(effect => effect.toString().includes('focusableSelector'))();
++  const event = values => ({ defaultPrevented: false, preventDefault() {this.defaultPrevented = true;}, stopPropagation() {}, key:'Escape', isComposing:false, keyCode:27, ...values });
++  for (const values of [{isComposing:true}, {keyCode:229}]) {
++    const composing = event(values); h.listeners.keydown(composing);
++    assert.equal(composing.defaultPrevented, false);
++    assert.equal(h.writes.length, 0);
++  }
++  const ordinary = event({}); h.listeners.keydown(ordinary);
++  assert.equal(ordinary.defaultPrevented, true);
++  assert.deepEqual(h.writes, [[0, false]]);
++  cleanup();
 +});
 +
 +test('refreshing settings while the conversation is online never disconnects the live conversation', async () => {
@@ -31724,6 +33076,64 @@ index 0000000..c1a7dd9
 +  assert.equal(received.length,0);
 +  h.sockets[0].onmessage({data:JSON.stringify({type:'generation-state',request_id:'fixture',mode:'deep',state:'thinking',elapsed_seconds:1})});
 +  assert.equal(received.length,1);assert.equal(received[0].state,'thinking');assert.equal(JSON.stringify(received).includes('PRIVATE_SENTINEL'),false);
++});
+diff --git a/tests/workspace-preferences.test.mjs b/tests/workspace-preferences.test.mjs
+new file mode 100644
+index 0000000..20ef8cf
+--- /dev/null
++++ b/tests/workspace-preferences.test.mjs
+@@ -0,0 +1,52 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync } from 'node:fs';
++import vm from 'node:vm';
++import ts from 'typescript';
++
++const code = ts.transpileModule(readFileSync(new URL('../src/renderer/src/utils/workspace-preferences.ts', import.meta.url), 'utf8'), {
++  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
++}).outputText;
++const exported = {};
++vm.runInNewContext(code, { exports: exported });
++const { createWorkspacePreferences, characterStageVisible } = exported;
++const plain = value => JSON.parse(JSON.stringify(value));
++
++test('layout choices survive a fresh store without persisting content or consent', () => {
++  const values = new Map(), writes = [];
++  const storage = { getItem: key => values.get(key), setItem: (key, value) => { writes.push(key); values.set(key, value); } };
++  const first = createWorkspacePreferences(storage);
++  first.update({ sidebarExpanded: false, characterVisible: false, voice_enabled: true, enable_memory: true, message: 'private' });
++  assert.deepEqual(plain(createWorkspacePreferences(storage).getSnapshot()), { sidebarExpanded: false, characterVisible: false });
++  assert.deepEqual(writes, ['astra.workspace-layout.v1']);
++  assert.deepEqual(JSON.parse(values.get(writes[0])), { version: 1, sidebarExpanded: false, characterVisible: false });
++});
++
++test('malformed, unsupported and non-boolean saved values fall back safely', () => {
++  for (const value of ['{', 'null', '[]', '{"version":2,"characterVisible":false}', '{"version":1,"sidebarExpanded":"false","characterVisible":0}']) {
++    const store = createWorkspacePreferences({ getItem: () => value, setItem() { throw new Error('should not write on read'); } });
++    assert.deepEqual(plain(store.getSnapshot()), { sidebarExpanded: true, characterVisible: true });
++  }
++});
++
++test('storage failures keep this run usable, and reset notifies only when layout changes', () => {
++  const store = createWorkspacePreferences({ getItem() { throw new Error('disabled'); }, setItem() { throw new Error('full'); } });
++  let notifications = 0;
++  const unsubscribe = store.subscribe(() => { notifications++; });
++  const original = store.getSnapshot();
++  store.update({ characterVisible: true });
++  assert.equal(store.getSnapshot(), original);
++  store.update({ characterVisible: false });
++  assert.equal(store.getSnapshot().characterVisible, false);
++  store.reset();
++  assert.deepEqual(plain(store.getSnapshot()), { sidebarExpanded: true, characterVisible: true });
++  assert.equal(notifications, 2);
++  unsubscribe(); store.update({ sidebarExpanded: false }); assert.equal(notifications, 2);
++});
++
++test('hiding the normal-window role never hides the desktop pet, including narrow viewports', () => {
++  for (const width of [320, 900, 1360]) assert.equal(characterStageVisible('pet', false, width), true);
++  assert.equal(characterStageVisible('window', false, 1360), false);
++  assert.equal(characterStageVisible('window', true, 1100), false);
++  assert.equal(characterStageVisible('window', true, 1360), true);
 +});
 diff --git a/tsconfig.main.json b/tsconfig.main.json
 new file mode 100644

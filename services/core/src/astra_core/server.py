@@ -18,7 +18,7 @@ from fastapi.responses import JSONResponse
 
 from .core import Core, uid
 from .schemas import (Request as ActionRequest, ToolRequest, MemoryBundleRequest,
-                      MemorySourceRequest, MemoryDraft, MemoryTicketID)
+                      MemorySourceRequest, MemoryDraft, MemoryTicketID, AutoMemorySource, AutoMemorySave)
 from .security import CoreError, private_dir, write_secret
 
 
@@ -110,6 +110,10 @@ def create_app(core: Core, ui_token: str, tools_token: str, *, scheduler=True, m
     def memory_revision():
         return envelope(core.memory_api('revision', {}))
 
+    @app.get('/api/companion/profile', dependencies=[Depends(auth('memory'))])
+    def companion_profile():
+        return envelope(core.companion_profile())
+
     @app.post('/api/memory/bundle', dependencies=[Depends(auth('memory'))])
     def memory_bundle(body: MemoryBundleRequest):
         return envelope(core.memory_api('bundle', body.model_dump(exclude_none=True)))
@@ -121,6 +125,14 @@ def create_app(core: Core, ui_token: str, tools_token: str, *, scheduler=True, m
     @app.post('/api/memory/draft', dependencies=[Depends(auth('memory'))])
     def memory_draft(body: MemoryDraft):
         return envelope(core.memory_api('draft', body.model_dump(exclude_none=True)))
+
+    @app.post('/api/memory/auto/source', dependencies=[Depends(auth('memory'))])
+    def auto_memory_source(body: AutoMemorySource):
+        return envelope(core.memory_api('auto.source', body.model_dump()))
+
+    @app.post('/api/memory/auto/save', dependencies=[Depends(auth('memory'))])
+    def auto_memory_save(body: AutoMemorySave):
+        return envelope(core.memory_api('auto.save', body.model_dump()))
 
     @app.post('/api/memory/source/cancel', dependencies=[Depends(auth('memory'))])
     def memory_cancel(body: MemoryTicketID):

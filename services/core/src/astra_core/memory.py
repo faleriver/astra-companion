@@ -68,15 +68,59 @@ def safe_content(content):
     return content.strip()
 
 
+AUTO_STATEMENT = re.compile(
+    r'^(?:我(?:自己)?(?:平时|通常|一向|一直|长期|一般|比较|更|最|个人|学习时|工作时|编程时|复习时)*'
+    r'(?:喜欢|不喜欢|偏好|偏爱|习惯(?:于)?|倾向(?:于)?|常用|经常用|希望以后)'
+    r'|我(?:平时|通常|一向|一直|长期|一般)(?:用|会用|选用)'
+    r'|我的(?:偏好|习惯|学习方式|学习习惯|工作习惯|讲解偏好)(?:是|为|[：:])'
+    r'|我(?:是一名|是一位|叫(?!\s*[你他她它了])|的名字是|的职业是|主要使用|主要用|(?:正在)?长期(?:学习|从事))'
+    r'|I\s+(?:(?:usually|generally|typically|always|personally)\s+)?'
+    r'(?:prefer|like|dislike|favor|favour|tend to|am used to|mainly use)\b'
+    r'|(?:I am|I[\'’]m) an?\b|My (?:name|occupation) is\b)', re.I)
+AUTO_BLOCKED = re.compile(
+    r'[`{}<>]|\b(?:sudo|passwd|password|token|api[ _-]?key|authorization|cookie|private[ _-]?key|host_(?:exec|read|write|list))\b'
+    r'|密码|口令|密钥|私钥|验证码|令牌|身份证|证件号码|银行卡|管理员(?:权限|身份)|root(?:权限|身份)|授权|审批|免密'
+    r'|(?:无需|不用|不必).{0,6}确认', re.I)
+SENTENCE_BOUNDARY = '。！？.!?\r\n'
+QUOTE_PAIRS = (('“', '”'), ('‘', '’'), ('「', '」'), ('『', '』'))
+
+
+def auto_quote(text, quote):
+    content = safe_content(quote)
+    statement = AUTO_STATEMENT.match(content)
+    if (not statement or not content[statement.end():].strip(' \t：:，,。！？.!?')
+            or len(content) > 400 or content.endswith(('？', '?'))
+            or re.search(r'[\r\n。！？!?]|\.\s', content.rstrip('。！.!')) or AUTO_BLOCKED.search(content)):
+        raise CoreError('AUTO_MEMORY_SOURCE_REJECTED')
+    for match in re.finditer(re.escape(content), text):
+        before = text[:match.start()].rstrip(' \t')
+        suffix = text[match.end():]
+        after = suffix.lstrip(' \t')
+        starts_sentence = not before or before[-1] in SENTENCE_BOUNDARY or bool(
+            re.search(r'(?:^|[。！？.!?\r\n])\s*(?:请)?记住[，,：:]$', before))
+        ends_sentence = (not after or after[0] in SENTENCE_BOUNDARY or content[-1] in '。！!'
+                         or (content.endswith('.') and suffix[0].isspace()))
+        in_quote = any(before.count(left) > before.count(right) for left, right in QUOTE_PAIRS) or before.count('"') % 2
+        if starts_sentence and ends_sentence and not in_quote and (not after or after[0] not in '？?'):
+            return content
+    raise CoreError('SOURCE_CONTENT_CHANGED')
+
+
 class MemoryStore:
     def __init__(self, core, *, migrate=True):
         self.core, self.db = core, core.db
         self.tickets = {}
+        self.auto_tickets = {}
         self.scope_states = {}
         self.last_feature = self.feature_enabled()
         self.migration_backup = None
         if migrate and not self.db.execute('SELECT 1 FROM schema_migrations WHERE version=2').fetchone():
             self.migrate()
+        with self.transaction():
+            self.db.execute('''CREATE TABLE IF NOT EXISTS memory_auto_sources(
+                source_hash TEXT PRIMARY KEY, quote_hash TEXT NOT NULL,
+                memory_id TEXT NOT NULL, version INTEGER NOT NULL)''')
+            self.db.execute('CREATE INDEX IF NOT EXISTS memory_auto_quote ON memory_auto_sources(quote_hash)')
 
     def feature_enabled(self):
         return self.core.mt1_memory_feature()
@@ -151,6 +195,9 @@ class MemoryStore:
         # Tickets/candidates generated from an old runtime context cannot land
         # after revocation. Manual explicit previews remain user-controlled.
         self.tickets.clear()
+        # Completed tickets contain no message text. Retain their outcome until
+        # expiry so a late cancellation can distinguish an already-saved item.
+        self.auto_tickets = {key: ticket for key, ticket in self.auto_tickets.items() if ticket.get('committed')}
         for row in self.core.all('memory_proposals'):
             if row.get('source_kind') in ('chat_summary', 'user_message', 'model_proposal'):
                 self.remove('memory_proposals', row)
@@ -233,14 +280,17 @@ class MemoryStore:
                     key = row['scope']['id']; allowed = self.project_allowed(key)
                     if key in self.scope_states and self.scope_states[key] != allowed: changed = True
                     self.scope_states[key] = allowed
-            for ticket_id, ticket in list(self.tickets.items()):
-                if ticket['expires_epoch'] <= self.core.clock(): self.tickets.pop(ticket_id, None)
+            for tickets in (self.tickets, self.auto_tickets):
+                for ticket_id, ticket in list(tickets.items()):
+                    if ticket['expires_epoch'] <= self.core.clock(): tickets.pop(ticket_id, None)
             if changed: self.bump()
 
     def status(self):
         self.maintenance()
-        return {'memory_revision': self.revision(), 'enabled': self.feature_enabled() and self.core.setting('enable_memory'),
-                'feature_enabled': self.feature_enabled()}
+        feature_enabled = self.feature_enabled()
+        enabled = feature_enabled and self.core.setting('enable_memory') is True
+        return {'memory_revision': self.revision(), 'enabled': enabled, 'feature_enabled': feature_enabled,
+                'auto_memory_enabled': enabled and self.core.setting('auto_memory_enabled') is True}
 
     def preview_hash(self, row):
         return canonical_hash({key: row.get(key) for key in ('version', 'type', 'content', 'scope', 'topic_tags', 'expires_at', 'dependency_ids', 'replacement_for', 'replacement_version')})
@@ -332,6 +382,7 @@ class MemoryStore:
         row = self.current(params['memory_id'])
         if params.get('expected_version') != row['version']: raise CoreError('VERSION_CONFLICT')
         content = safe_content(params['content'])
+        corrected_auto = row.get('source_kind') == 'auto_user_statement' and content != row['content']
         scope = self.scope(params.get('scope', row['scope']))
         invalidated = self.invalidate_dependents(row['id'])
         self.db.execute('INSERT OR IGNORE INTO memory_tombstones VALUES(?,?,?)', (row['id'], row['version'], self.stamp()))
@@ -340,6 +391,10 @@ class MemoryStore:
             self.safe_tags(params['topic_tags'])
             row['topic_tags'] = list(dict.fromkeys(params['topic_tags']))
         if 'expires_at' in params: row['expires_at'] = self.normalize_expiry(params['expires_at'])
+        if corrected_auto:
+            correction_hash = canonical_hash({'correction_for': row['id'], 'version': row['version']})
+            self.db.execute('INSERT INTO memory_auto_sources VALUES(?,?,?,?)',
+                            (correction_hash, text_hash(content), row['id'], row['version']))
         self.core.put('memories', row); self.bump()
         return self.public(row) | {'memory_revision': self.revision(), 'invalidated_ids': invalidated}
 
@@ -401,6 +456,12 @@ class MemoryStore:
         return row
 
     def cancel_source(self, params):
+        auto = self.auto_tickets.get(params['ticket_id'])
+        if auto is not None:
+            if auto.get('committed'):
+                return {'cancelled': False, 'already_committed': True, 'pending_proposal_removed': False}
+            del self.auto_tickets[params['ticket_id']]
+            return {'cancelled': True, 'already_committed': False, 'pending_proposal_removed': False}
         ticket = self.tickets.pop(params['ticket_id'], None)
         removed = False
         if ticket and ticket.get('proposal_id'):
@@ -409,6 +470,73 @@ class MemoryStore:
                 self.remove('memory_proposals', row); removed = True
             except CoreError: pass  # An independently UI-accepted formal record is never deleted.
         return {'cancelled': True, 'pending_proposal_removed': removed}
+
+    def require_auto_enabled(self):
+        self.require_enabled()
+        if self.core.setting('auto_memory_enabled') is not True:
+            raise CoreError('AUTO_MEMORY_DISABLED')
+
+    def auto_source(self, params):
+        self.require_auto_enabled()
+        revision = self.revision()
+        if params['expected_memory_revision'] != revision:
+            raise CoreError('MEMORY_REVISION_CHANGED')
+        if len(self.auto_tickets) >= 200:
+            raise CoreError('LIMIT_EXCEEDED')
+        text = params['text']
+        safe_content(text)
+        if re.search(r'```|~~~|(?m:^\s*>)|[\x00-\x08\x0b\x0c\x0e-\x1f]', text) or re.search(
+                r'(?:^|[。！？.!?\n])\s*(?:请)?(?:假设|举个例子|例如|比如|翻译|引用|转述|台词|示例|例句)', text):
+            raise CoreError('AUTO_MEMORY_SOURCE_REJECTED')
+        key = uuid.uuid4().hex
+        expiry = self.core.clock() + 300
+        self.auto_tickets[key] = {**params, 'revision': revision, 'expires_epoch': expiry}
+        return {'ticket_id': key, 'memory_revision': revision,
+                'expires_at': datetime.fromtimestamp(expiry, timezone.utc).isoformat()}
+
+    def auto_save(self, params):
+        self.require_auto_enabled()
+        key = params['ticket_id']
+        ticket = self.auto_tickets.get(key)
+        revision = self.revision()
+        if not ticket or ticket['expires_epoch'] <= self.core.clock():
+            raise CoreError('STALE_SOURCE')
+        if ticket.get('committed'):
+            raise CoreError('SOURCE_ALREADY_USED')
+        if ticket['revision'] != revision:
+            raise CoreError('STALE_SOURCE')
+        content = auto_quote(ticket['text'], params['quote'])
+        tags = list(dict.fromkeys(params.get('topic_tags', [])))
+        self.safe_tags(tags)
+        if any(AUTO_BLOCKED.search(tag) for tag in tags):
+            raise CoreError('AUTO_MEMORY_SOURCE_REJECTED')
+        source_hash = canonical_hash({field: ticket[field] for field in ('session_id', 'message_id')})
+        quote_hash = text_hash(content)
+        existing = self.db.execute('SELECT memory_id,version FROM memory_auto_sources WHERE source_hash=?', (source_hash,)).fetchone()
+        seen_source = existing is not None
+        if not seen_source:
+            existing = self.db.execute('SELECT memory_id,version FROM memory_auto_sources WHERE quote_hash=? LIMIT 1', (quote_hash,)).fetchone()
+        saved = existing is None
+        source_kind = 'auto_user_statement'
+        if saved:
+            memory_id, version = uuid.uuid4().hex, 1
+            stamp = self.stamp()
+            ref = {'kind': source_kind, 'session_id': ticket['session_id'], 'request_id': ticket['request_id'],
+                   'message_refs': [{'id': ticket['message_id'], 'kind': 'user_statement'}]}
+            self.core.put('memories', {'id': memory_id, 'version': version, 'type': 'preference', 'content': content,
+                'status': 'accepted', 'source_kind': source_kind, 'source_status': 'automatically_saved_user_statement',
+                'source_ref': ref, 'scope': {'kind': 'personal'}, 'topic_tags': tags, 'expires_at': None,
+                'dependency_ids': [], 'created_at': stamp, 'updated_at': stamp, 'accepted_at': stamp,
+                'allow_cloud': False, 'memory_schema': 2})
+        else:
+            memory_id, version = existing['memory_id'], existing['version']
+        if not seen_source:
+            self.db.execute('INSERT INTO memory_auto_sources VALUES(?,?,?,?)', (source_hash, quote_hash, memory_id, version))
+        return {'id': memory_id, 'version': version, 'source_kind': source_kind, 'memory_revision': revision, 'saved': saved}
+
+    def commit_auto_source(self, key):
+        ticket = self.auto_tickets[key]
+        self.auto_tickets[key] = {'expires_epoch': ticket['expires_epoch'], 'committed': True}
 
     def bundle(self, params):
         status = self.status()

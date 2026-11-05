@@ -1,0 +1,589 @@
+.........................................................                [100%]
+=============================== warnings summary ===============================
+services/core/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /home/s/Projects/astra-companion/services/core/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+57 passed, 1 warning in 2.74s
+.........................................................                [100%]
+57 passed in 0.83s
+..............................                                           [100%]
+30 passed in 1.32s
+........................................................................ [100%]
+=============================== warnings summary ===============================
+services/core/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /home/s/Projects/astra-companion/services/core/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+72 passed, 1 warning in 0.48s
+.....................................                                    [100%]
+37 passed in 3.84s
+..........................................                               [100%]
+=============================== warnings summary ===============================
+services/core/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /home/s/Projects/astra-companion/services/core/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+42 passed, 1 warning in 0.36s
+test_cancelled_epoch_cannot_start_a_delayed_command (__main__.BrokerTests.test_cancelled_epoch_cannot_start_a_delayed_command) ... ok
+test_config_rejects_writable_file_and_unknown_policy (__main__.BrokerTests.test_config_rejects_writable_file_and_unknown_policy) ... ok
+test_finished_leader_does_not_leave_background_group (__main__.BrokerTests.test_finished_leader_does_not_leave_background_group) ... ok
+test_large_script_stdin_is_bounded_and_does_not_block_cancellation_lock (__main__.BrokerTests.test_large_script_stdin_is_bounded_and_does_not_block_cancellation_lock) ... ok
+test_late_authenticated_start_is_revoked_by_closed_stdin_lease (__main__.BrokerTests.test_late_authenticated_start_is_revoked_by_closed_stdin_lease) ... ok
+test_nonzero_exec_is_never_success_and_script_is_not_in_argv (__main__.BrokerTests.test_nonzero_exec_is_never_success_and_script_is_not_in_argv) ... ok
+test_output_limit_is_explicit (__main__.BrokerTests.test_output_limit_is_explicit) ... ok
+test_peer_pid_and_session_binding_with_real_unix_socket (__main__.BrokerTests.test_peer_pid_and_session_binding_with_real_unix_socket) ... ok
+test_read_has_true_hash_and_bounded_content (__main__.BrokerTests.test_read_has_true_hash_and_bounded_content) ... ok
+test_timeout_reaps_process (__main__.BrokerTests.test_timeout_reaps_process) ... ok
+test_write_does_not_follow_replaced_final_symlink (__main__.BrokerTests.test_write_does_not_follow_replaced_final_symlink) ... ok
+test_write_hash_binding_and_exclusive_create (__main__.BrokerTests.test_write_hash_binding_and_exclusive_create) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 3.470s
+
+OK
+test_auth_required_including_static_equivalent (__main__.BackendSecurity.test_auth_required_including_static_equivalent) ... ok
+test_authenticated_ws (__main__.BackendSecurity.test_authenticated_ws) ... ok
+test_bad_origin_denied_even_with_token (__main__.BackendSecurity.test_bad_origin_denied_even_with_token) ... ok
+test_body_limit_runs_before_multipart_parser (__main__.BackendSecurity.test_body_limit_runs_before_multipart_parser) ... ok
+test_cloud_config_rejected (__main__.BackendSecurity.test_cloud_config_rejected) ... ok
+test_config_generator_is_portable_and_preserves_existing_edits (__main__.BackendSecurity.test_config_generator_is_portable_and_preserves_existing_edits) ... ok
+test_core_envelope_denial_and_pending_are_not_success (__main__.BackendSecurity.test_core_envelope_denial_and_pending_are_not_success) ... 2026-11-05 13:44:06.992 | INFO     | src.open_llm_vtuber.mcpp.tool_executor:run_single_tool:332 - Executing tool: fixture (ID: a)
+2026-11-05 13:44:06.993 | INFO     | src.open_llm_vtuber.mcpp.tool_executor:run_single_tool:332 - Executing tool: fixture (ID: a)
+2026-11-05 13:44:06.993 | INFO     | src.open_llm_vtuber.mcpp.tool_executor:run_single_tool:393 - Tool 'fixture' executed successfully.
+2026-11-05 13:44:06.993 | INFO     | src.open_llm_vtuber.mcpp.tool_executor:run_single_tool:395 - Content items from tool 'fixture':
+2026-11-05 13:44:06.993 | INFO     | src.open_llm_vtuber.mcpp.tool_executor:run_single_tool:398 -   Type: text
+2026-11-05 13:44:06.993 | INFO     | src.open_llm_vtuber.mcpp.tool_executor:run_single_tool:408 -     text: {"ok":true,"data":{"status":"pending"}}
+ok
+test_forged_ws_rejected (__main__.BackendSecurity.test_forged_ws_rejected) ... ok
+test_generation_busy_is_global_across_ui_connections (__main__.BackendSecurity.test_generation_busy_is_global_across_ui_connections) ... /home/s/Projects/astra-companion/upstream/Open-LLM-VTuber/.venv/lib/python3.12/site-packages/pydub/utils.py:14: DeprecationWarning: 'audioop' is deprecated and slated for removal in Python 3.13
+  import audioop
+ok
+test_history_is_ephemeral_and_bounded (__main__.BackendSecurity.test_history_is_ephemeral_and_bounded) ... ok
+test_host_rebinding_denied (__main__.BackendSecurity.test_host_rebinding_denied) ... ok
+test_metadata_only_logging (__main__.BackendSecurity.test_metadata_only_logging) ... ok
+test_missing_asr_never_downloads (__main__.BackendSecurity.test_missing_asr_never_downloads) ... ok
+test_ollama_tool_roundtrip_uses_native_arguments (__main__.BackendSecurity.test_ollama_tool_roundtrip_uses_native_arguments) ... ok
+test_one_time_bootstrap_cookie_and_csrf (__main__.BackendSecurity.test_one_time_bootstrap_cookie_and_csrf) ... ok
+test_only_accepted_enabled_memory_enters_prompt_and_revocation_clears_context (__main__.BackendSecurity.test_only_accepted_enabled_memory_enters_prompt_and_revocation_clears_context) ... ok
+test_project_context_uses_only_granted_ids_and_observed_names (__main__.BackendSecurity.test_project_context_uses_only_granted_ids_and_observed_names) ... ok
+test_tool_schema_keeps_nullable_and_nested_constraints (__main__.BackendSecurity.test_tool_schema_keeps_nullable_and_nested_constraints) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.904s
+
+OK
+test_actual_payload_is_controlled_not_constructor_or_tool_temperature (__main__.G12Backend.test_actual_payload_is_controlled_not_constructor_or_tool_temperature) ... ok
+test_ambiguous_timezone_and_hour_require_clarification (__main__.G12Backend.test_ambiguous_timezone_and_hour_require_clarification) ... ok
+test_budget_trims_whole_old_turn_keeps_current_tool_pair (__main__.G12Backend.test_budget_trims_whole_old_turn_keeps_current_tool_pair) ... ok
+test_busy_computer_synonym_selects_real_snapshot (__main__.G12Backend.test_busy_computer_synonym_selects_real_snapshot) ... ok
+test_cancel_partial_tool_stream_closes_transport_without_call (__main__.G12Backend.test_cancel_partial_tool_stream_closes_transport_without_call) ... ok
+test_complete_structured_arguments_only_after_done (__main__.G12Backend.test_complete_structured_arguments_only_after_done) ... ok
+test_diagnostics_distinguish_selected_and_actual_loaded_without_inference (__main__.G12Backend.test_diagnostics_distinguish_selected_and_actual_loaded_without_inference) ... ok
+test_evening_activity_is_reminder_proposal_with_local_aware_time (__main__.G12Backend.test_evening_activity_is_reminder_proposal_with_local_aware_time) ... ok
+test_existing_cancel_reminder_does_not_require_new_datetime (__main__.G12Backend.test_existing_cancel_reminder_does_not_require_new_datetime) ... ok
+test_explicit_future_iso_and_complete_local_date_are_preserved (__main__.G12Backend.test_explicit_future_iso_and_complete_local_date_are_preserved) ... ok
+test_length_cutoff_is_explicit_and_never_executes_buffered_call (__main__.G12Backend.test_length_cutoff_is_explicit_and_never_executes_buffered_call) ... ok
+test_negation_filters_schema_and_hard_blocks_forged_side_effect (__main__.G12Backend.test_negation_filters_schema_and_hard_blocks_forged_side_effect) ... ok
+test_passed_evening_does_not_silently_roll_to_tomorrow (__main__.G12Backend.test_passed_evening_does_not_silently_roll_to_tomorrow) ... ok
+test_plain_text_tool_markers_are_inert (__main__.G12Backend.test_plain_text_tool_markers_are_inert) ... ok
+test_pre_success_text_is_not_released_before_pending_approval (__main__.G12Backend.test_pre_success_text_is_not_released_before_pending_approval) ... ok
+test_time_mismatch_and_unadvertised_tool_never_reach_core (__main__.G12Backend.test_time_mismatch_and_unadvertised_tool_never_reach_core) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.129s
+
+OK
+test_actual_q9_request_maps_only_supported_sampler_fields (__main__.Q9Backend.test_actual_q9_request_maps_only_supported_sampler_fields) ... ok
+test_no_call_clear_reminder_uses_notice_without_text_success_detection (__main__.Q9Backend.test_no_call_clear_reminder_uses_notice_without_text_success_detection) ... ok
+test_no_call_notice_preserves_chat_denial_clarification_and_cancel (__main__.Q9Backend.test_no_call_notice_preserves_chat_denial_clarification_and_cancel) ... ok
+test_no_call_notice_requires_advertised_reminder_create (__main__.Q9Backend.test_no_call_notice_requires_advertised_reminder_create) ... ok
+test_no_call_reminder_cannot_claim_submitted_or_successful (__main__.Q9Backend.test_no_call_reminder_cannot_claim_submitted_or_successful) ... ok
+test_request_level_keepalive_honors_explicit_30minute_profile (__main__.Q9Backend.test_request_level_keepalive_honors_explicit_30minute_profile) ... ok
+test_restored_gemma_profile_retains_its_original_sampler_without_qwen_extras (__main__.Q9Backend.test_restored_gemma_profile_retains_its_original_sampler_without_qwen_extras) ... ok
+test_wrong_response_identity_cannot_be_accepted_as_q9 (__main__.Q9Backend.test_wrong_response_identity_cannot_be_accepted_as_q9) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.239s
+
+OK
+test_actual_input_count_checks_estimator_limit (__main__.MT1Backend.test_actual_input_count_checks_estimator_limit) ... ok
+test_cancel_during_thought_closes_upstream_and_erases_temporary_buffer (__main__.MT1Backend.test_cancel_during_thought_closes_upstream_and_erases_temporary_buffer) ... ok
+test_cold_delay_before_first_chunk_is_allowed (__main__.MT1Backend.test_cold_delay_before_first_chunk_is_allowed) ... ok
+test_continuous_thought_cannot_extend_total_deadline (__main__.MT1Backend.test_continuous_thought_cannot_extend_total_deadline) ... ok
+test_cross_session_or_forged_summary_selection_rejected (__main__.MT1Backend.test_cross_session_or_forged_summary_selection_rejected) ... ok
+test_current_question_is_never_silently_sliced (__main__.MT1Backend.test_current_question_is_never_silently_sliced) ... ok
+test_estimation_labels_and_complete_old_turn_trimming (__main__.MT1Backend.test_estimation_labels_and_complete_old_turn_trimming) ... ok
+test_length_with_content_is_explicitly_incomplete (__main__.MT1Backend.test_length_with_content_is_explicitly_incomplete) ... ok
+test_multi_field_fragmented_ndjson_keeps_content_and_call_not_thought (__main__.MT1Backend.test_multi_field_fragmented_ndjson_keeps_content_and_call_not_thought) ... ok
+test_native_context_rejection_is_explicit_budget_error_without_body (__main__.MT1Backend.test_native_context_rejection_is_explicit_budget_error_without_body) ... ok
+test_normal_deep_summary_payloads_are_trusted_and_thinking_is_top_level (__main__.MT1Backend.test_normal_deep_summary_payloads_are_trusted_and_thinking_is_top_level) ... ok
+test_normal_unexpected_thought_channel_fails_without_emitting_body (__main__.MT1Backend.test_normal_unexpected_thought_channel_fails_without_emitting_body) ... ok
+test_raw_malformed_response_never_enters_exception (__main__.MT1Backend.test_raw_malformed_response_never_enters_exception) ... ok
+test_request_mode_and_arbitrary_options_rejected_and_identity_bound (__main__.MT1Backend.test_request_mode_and_arbitrary_options_rejected_and_identity_bound) ... ok
+test_revision_change_stops_before_next_model_call (__main__.MT1Backend.test_revision_change_stops_before_next_model_call) ... ok
+test_round_and_total_output_bounds (__main__.MT1Backend.test_round_and_total_output_bounds) ... ok
+test_same_turn_tool_thought_and_result_cannot_be_trimmed (__main__.MT1Backend.test_same_turn_tool_thought_and_result_cannot_be_trimmed) ... ok
+test_same_user_tool_round_resends_native_thought_but_history_and_next_turn_do_not (__main__.MT1Backend.test_same_user_tool_round_resends_native_thought_but_history_and_next_turn_do_not) ... ok
+test_stop_without_content_or_call_is_failure (__main__.MT1Backend.test_stop_without_content_or_call_is_failure) ... ok
+test_thinking_only_length_is_explicit_no_answer_and_no_tool_execution (__main__.MT1Backend.test_thinking_only_length_is_explicit_no_answer_and_no_tool_execution) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.099s
+
+OK
+test_busy_and_validation_rejects_include_request_terminal_but_legacy_stays_compatible (__main__.MT1State.test_busy_and_validation_rejects_include_request_terminal_but_legacy_stays_compatible) ... ok
+test_cancel_during_core_draft_cancels_source_and_never_delivers_candidate (__main__.MT1State.test_cancel_during_core_draft_cancels_source_and_never_delivers_candidate) ... ok
+test_cancel_waits_for_body_reaping_before_terminal (__main__.MT1State.test_cancel_waits_for_body_reaping_before_terminal) ... ok
+test_completed_only_after_native_body_cleanup_and_reservation_release (__main__.MT1State.test_completed_only_after_native_body_cleanup_and_reservation_release) ... ok
+test_exception_body_is_not_forwarded_to_ws (__main__.MT1State.test_exception_body_is_not_forwarded_to_ws) ... ok
+test_immediate_playback_ack_is_registered_and_bound_before_complete_notice (__main__.MT1State.test_immediate_playback_ack_is_registered_and_bound_before_complete_notice) ... 2026-11-05 13:44:10.752 | INFO     | src.open_llm_vtuber.conversations.conversation_utils:send_conversation_end_signal:227 - 😎👍✅ Conversation Chain 😊 completed!
+ok
+test_initial_ws_status_has_trusted_mt1_features (__main__.MT1State.test_initial_ws_status_has_trusted_mt1_features) ... ok
+test_legacy_playback_ack_without_turn_remains_compatible (__main__.MT1State.test_legacy_playback_ack_without_turn_remains_compatible) ... 2026-11-05 13:44:10.753 | INFO     | src.open_llm_vtuber.conversations.conversation_utils:send_conversation_end_signal:227 - 😎👍✅ Conversation Chain 😊 completed!
+ok
+test_mixed_restricted_scope_summary_is_rejected_without_core_call (__main__.MT1State.test_mixed_restricted_scope_summary_is_rejected_without_core_call) ... ok
+test_new_chat_clears_authoritative_ids_and_history (__main__.MT1State.test_new_chat_clears_authoritative_ids_and_history) ... ok
+test_old_or_missing_ack_cannot_release_new_turn (__main__.MT1State.test_old_or_missing_ack_cannot_release_new_turn) ... 2026-11-05 13:44:10.764 | INFO     | src.open_llm_vtuber.conversations.conversation_utils:send_conversation_end_signal:227 - 😎👍✅ Conversation Chain 😊 completed!
+ok
+test_remember_authoritative_user_text_hash_and_no_llm (__main__.MT1State.test_remember_authoritative_user_text_hash_and_no_llm) ... ok
+test_repeated_stop_still_reaps_native_tts_file_before_cancellation_finishes (__main__.MT1State.test_repeated_stop_still_reaps_native_tts_file_before_cancellation_finishes) ... 2026-11-05 13:44:10.764 | DEBUG    | src.open_llm_vtuber.conversations.tts_manager:_generate_audio:173 - Generating audio (20 characters)
+ok
+test_revision_change_cancels_body_clears_history_then_allows_normal_request (__main__.MT1State.test_revision_change_cancels_body_clears_history_then_allows_normal_request) ... ok
+test_secret_or_thought_selection_is_rejected_before_source_or_model (__main__.MT1State.test_secret_or_thought_selection_is_rejected_before_source_or_model) ... ok
+test_summary_only_selected_final_entries_preserves_unverified_source_and_dependencies (__main__.MT1State.test_summary_only_selected_final_entries_preserves_unverified_source_and_dependencies) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.299s
+
+OK
+test_real_memory_role_cannot_accept_and_cancel_removes_generated_draft (__main__.MT1Core.test_real_memory_role_cannot_accept_and_cancel_removes_generated_draft) ... ok
+test_real_new_session_restart_correction_disable_and_deletion_payloads (__main__.MT1Core.test_real_new_session_restart_correction_disable_and_deletion_payloads) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 2.173s
+
+OK
+test_error_or_unknown_shape_never_becomes_success (__main__.MT1Projection.test_error_or_unknown_shape_never_becomes_success) ... ok
+test_full_core_result_stays_in_ui_only_model_result_is_projected_and_pair_id_unchanged (__main__.MT1Projection.test_full_core_result_stays_in_ui_only_model_result_is_projected_and_pair_id_unchanged) ... 2026-11-05 13:44:14.922 | INFO     | src.open_llm_vtuber.mcpp.tool_executor:execute_tools:168 - Executing 1 tool(s) for OpenAI caller.
+2026-11-05 13:44:14.922 | INFO     | src.open_llm_vtuber.mcpp.tool_executor:execute_tools:179 - Executing tool: ToolCallObject(id='fixture-call', type='function', index=0, function=ToolCallFunctionObject(name='system_snapshot', arguments='{}'))
+2026-11-05 13:44:14.922 | INFO     | src.open_llm_vtuber.mcpp.tool_executor:run_single_tool:332 - Executing tool: system_snapshot (ID: fixture-call)
+2026-11-05 13:44:14.922 | INFO     | src.open_llm_vtuber.mcpp.tool_executor:run_single_tool:393 - Tool 'system_snapshot' executed successfully.
+2026-11-05 13:44:14.923 | INFO     | src.open_llm_vtuber.mcpp.tool_executor:run_single_tool:395 - Content items from tool 'system_snapshot':
+2026-11-05 13:44:14.923 | INFO     | src.open_llm_vtuber.mcpp.tool_executor:run_single_tool:398 -   Type: text
+2026-11-05 13:44:14.923 | INFO     | src.open_llm_vtuber.mcpp.tool_executor:run_single_tool:408 -     text: (length: 465)
+2026-11-05 13:44:14.923 | INFO     | src.open_llm_vtuber.mcpp.tool_executor:execute_tools:307 - Finished executing tools with 1 results.
+ok
+test_only_checksum_known_presentation_is_shortened_mapping_and_syntax_preserved (__main__.MT1Projection.test_only_checksum_known_presentation_is_shortened_mapping_and_syntax_preserved) ... ok
+test_persona_and_other_security_prompt_remain_exact (__main__.MT1Projection.test_persona_and_other_security_prompt_remain_exact) ... 2026-11-05 13:44:14.923 | DEBUG    | src.open_llm_vtuber.service_context:construct_system_prompt:432 - Persona prompt prepared (33 characters)
+2026-11-05 13:44:14.923 | DEBUG    | src.open_llm_vtuber.service_context:construct_system_prompt:454 - 
+ === System Prompt ===
+2026-11-05 13:44:14.923 | DEBUG    | src.open_llm_vtuber.service_context:construct_system_prompt:455 - ORIGINAL_PERSONA_PERMISSION_RULES
+角色动作标签仅限：[joy], [neutral],，使用时保留方括号；这些标签只控制角色，不是聊天表情。聊天可自然使用真正的 Unicode emoji（如 😊、✨），用户要求 emoji 时直接输出字符。闲聊适量使用，不强加到技术代码、工具回执或每句话；不用未列出的动作标签。
+EXACT_OTHER_SECURITY_RULE
+ok
+test_projection_retains_receipt_facts_and_declares_omissions (__main__.MT1Projection.test_projection_retains_receipt_facts_and_declares_omissions) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.002s
+
+OK
+test_memory_feature_off_still_sends_native_deep_thinking_without_memory (__main__.IndependentFlags.test_memory_feature_off_still_sends_native_deep_thinking_without_memory) ... ok
+test_thinking_feature_off_still_injects_accepted_memory_into_normal_payload (__main__.IndependentFlags.test_thinking_feature_off_still_injects_accepted_memory_into_normal_payload) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.994s
+
+OK
+test_action_only_frame_does_not_synthesize_empty_audio (__main__.EmotionBackend.test_action_only_frame_does_not_synthesize_empty_audio) ... ok
+test_action_only_frame_survives_with_disabled_tts (__main__.EmotionBackend.test_action_only_frame_survives_with_disabled_tts) ... ok
+test_adjacent_and_spaced_known_controls_are_all_extracted (__main__.EmotionBackend.test_adjacent_and_spaced_known_controls_are_all_extracted) ... ok
+test_case_insensitive_prefix_and_adjacent_real_emoji (__main__.EmotionBackend.test_case_insensitive_prefix_and_adjacent_real_emoji) ... ok
+test_character_chunks_and_stats_between_tag_fragments (__main__.EmotionBackend.test_character_chunks_and_stats_between_tag_fragments) ... ok
+test_consumed_control_does_not_change_literal_references_or_array_prefixes (__main__.EmotionBackend.test_consumed_control_does_not_change_literal_references_or_array_prefixes) ... ok
+test_inline_and_fenced_code_remain_literal_across_sentences (__main__.EmotionBackend.test_inline_and_fenced_code_remain_literal_across_sentences) ... ok
+test_joined_unicode_emoji_survive_chunked_display_and_action_extraction (__main__.EmotionBackend.test_joined_unicode_emoji_survive_chunked_display_and_action_extraction) ... ok
+test_links_quotes_escaped_brackets_and_array_indices_are_not_controls (__main__.EmotionBackend.test_links_quotes_escaped_brackets_and_array_indices_are_not_controls) ... ok
+test_literal_unicode_emoji_and_unknown_brackets_stay_text (__main__.EmotionBackend.test_literal_unicode_emoji_and_unknown_brackets_stay_text) ... ok
+test_new_turn_does_not_inherit_unclosed_code_context (__main__.EmotionBackend.test_new_turn_does_not_inherit_unclosed_code_context) ... ok
+test_presentation_prompt_distinguishes_real_emoji_from_private_character_controls (__main__.EmotionBackend.test_presentation_prompt_distinguishes_real_emoji_from_private_character_controls) ... ok
+test_screenshot_suffix_is_clean_and_action_survives (__main__.EmotionBackend.test_screenshot_suffix_is_clean_and_action_survives) ... ok
+test_unfinished_unknown_control_is_preserved (__main__.EmotionBackend.test_unfinished_unknown_control_is_preserved) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.005s
+
+OK
+test_arbitrary_mcp_server_cannot_impersonate_core_host_tools (__main__.HostBackend.test_arbitrary_mcp_server_cannot_impersonate_core_host_tools) ... ok
+test_directory_read_and_explanation_keep_only_readonly_schemas (__main__.HostBackend.test_directory_read_and_explanation_keep_only_readonly_schemas) ... ok
+test_executed_receipt_needs_success_and_zero_exit_not_just_word_executed (__main__.HostBackend.test_executed_receipt_needs_success_and_zero_exit_not_just_word_executed) ... ok
+test_explicit_root_read_survives_negative_exec_and_write_clauses (__main__.HostBackend.test_explicit_root_read_survives_negative_exec_and_write_clauses) ... ok
+test_explicit_root_request_cannot_silently_run_as_user (__main__.HostBackend.test_explicit_root_request_cannot_silently_run_as_user) ... ok
+test_host_schema_is_not_evicted_by_eight_unrelated_tools (__main__.HostBackend.test_host_schema_is_not_evicted_by_eight_unrelated_tools) ... ok
+test_latest_incomplete_states_missing_output_and_bounded_literal_output_are_not_upgraded (__main__.HostBackend.test_latest_incomplete_states_missing_output_and_bounded_literal_output_are_not_upgraded) ... ok
+test_latest_result_is_read_once_and_core_receipt_overrides_model_preface (__main__.HostBackend.test_latest_result_is_read_once_and_core_receipt_overrides_model_preface) ... ok
+test_long_timeout_is_private_to_host_exec_and_write_sessions (__main__.HostBackend.test_long_timeout_is_private_to_host_exec_and_write_sessions) ... ok
+test_negated_read_or_explanation_never_becomes_an_affirmative_read (__main__.HostBackend.test_negated_read_or_explanation_never_becomes_an_affirmative_read) ... ok
+test_no_native_call_cannot_claim_to_have_run_host_command (__main__.HostBackend.test_no_native_call_cannot_claim_to_have_run_host_command) ... ok
+test_old_user_or_tool_injection_cannot_select_host_operations_for_new_turn (__main__.HostBackend.test_old_user_or_tool_injection_cannot_select_host_operations_for_new_turn) ... ok
+test_only_real_per_turn_core_status_enables_host_schemas (__main__.HostBackend.test_only_real_per_turn_core_status_enables_host_schemas) ... ok
+test_pending_approval_ends_turn_without_executing_or_replaying (__main__.HostBackend.test_pending_approval_ends_turn_without_executing_or_replaying) ... ok
+test_personal_files_use_read_schemas_without_project_or_mutation (__main__.HostBackend.test_personal_files_use_read_schemas_without_project_or_mutation) ... ok
+test_real_context_preparation_reads_core_status_not_renderer_claims (__main__.HostBackend.test_real_context_preparation_reads_core_status_not_renderer_claims) ... ok
+test_receipt_recovery_uses_only_known_error_codes (__main__.HostBackend.test_receipt_recovery_uses_only_known_error_codes) ... ok
+test_result_followup_selects_only_readonly_latest_receipt_and_no_new_execution (__main__.HostBackend.test_result_followup_selects_only_readonly_latest_receipt_and_no_new_execution) ... ok
+test_success_is_released_after_actual_core_receipt_and_output_is_not_pending_heuristic (__main__.HostBackend.test_success_is_released_after_actual_core_receipt_and_output_is_not_pending_heuristic) ... ok
+test_sudo_requests_expose_structured_root_exec_only_for_action (__main__.HostBackend.test_sudo_requests_expose_structured_root_exec_only_for_action) ... ok
+test_trusted_core_metadata_sanitized_and_new_turn_never_inherits_admin_state (__main__.HostBackend.test_trusted_core_metadata_sanitized_and_new_turn_never_inherits_admin_state) ... ok
+test_user_intent_selects_schemas_never_extracts_executable_arguments (__main__.HostBackend.test_user_intent_selects_schemas_never_extracts_executable_arguments) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 0.014s
+
+OK
+test_authenticated_connection_gets_new_server_session_and_initial_ack (__main__.ProductMemory.test_authenticated_connection_gets_new_server_session_and_initial_ack) ... ok
+test_defaults_are_local_choices_not_a_core_consent_grant (__main__.ProductMemory.test_defaults_are_local_choices_not_a_core_consent_grant) ... ok
+test_direct_source_and_draft_paths_also_enforce_proposal_choice (__main__.ProductMemory.test_direct_source_and_draft_paths_also_enforce_proposal_choice) ... ok
+test_independent_choices_ack_server_session_revision_and_clear_old_model_context (__main__.ProductMemory.test_independent_choices_ack_server_session_revision_and_clear_old_model_context) ... ok
+test_malformed_or_extra_settings_fail_without_changing_state (__main__.ProductMemory.test_malformed_or_extra_settings_fail_without_changing_state) ... ok
+test_memory_off_never_constructs_core_client_and_does_not_leak_old_recall (__main__.ProductMemory.test_memory_off_never_constructs_core_client_and_does_not_leak_old_recall) ... ok
+test_model_cannot_call_disabled_memory_propose_even_if_it_forges_the_call (__main__.ProductMemory.test_model_cannot_call_disabled_memory_propose_even_if_it_forges_the_call) ... ok
+test_new_chat_replaces_source_ids_and_resets_local_preferences (__main__.ProductMemory.test_new_chat_replaces_source_ids_and_resets_local_preferences) ... ok
+test_policy_revision_stops_late_memory_or_candidate_events (__main__.ProductMemory.test_policy_revision_stops_late_memory_or_candidate_events) ... ok
+test_proposals_off_blocks_remember_and_summary_before_source_or_llm (__main__.ProductMemory.test_proposals_off_blocks_remember_and_summary_before_source_or_llm) ... ok
+test_real_core_global_off_cannot_be_enabled_by_local_choices (__main__.ProductMemory.test_real_core_global_off_cannot_be_enabled_by_local_choices) ... ok
+test_real_core_independent_allow_proposals_and_use_memory_choices (__main__.ProductMemory.test_real_core_independent_allow_proposals_and_use_memory_choices) ... ok
+test_switch_waits_for_generation_cleanup_and_terminal_before_ack_only_for_this_client (__main__.ProductMemory.test_switch_waits_for_generation_cleanup_and_terminal_before_ack_only_for_this_client) ... ok
+test_text_deep_audio_and_summary_routes_freeze_actual_session_choices (__main__.ProductMemory.test_text_deep_audio_and_summary_routes_freeze_actual_session_choices) ... ok
+test_unchanged_choices_do_not_cancel_or_advance_revision (__main__.ProductMemory.test_unchanged_choices_do_not_cancel_or_advance_revision) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 1.069s
+
+OK
+test_invalid_navigation_never_resets_or_changes_history (__main__.Navigation.test_invalid_navigation_never_resets_or_changes_history) ... ok
+test_load_receipt_contains_actual_uid_and_exact_navigation_id (__main__.Navigation.test_load_receipt_contains_actual_uid_and_exact_navigation_id) ... ok
+test_missing_history_returns_bound_error_without_clearing_current_context (__main__.Navigation.test_missing_history_returns_bound_error_without_clearing_current_context) ... ok
+test_new_receipt_uses_created_id_and_keeps_bootstrap_compatible (__main__.Navigation.test_new_receipt_uses_created_id_and_keeps_bootstrap_compatible) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.005s
+
+OK
+test_completed_voice_or_text_pipeline_extracts_after_real_answer_only (__main__.AutoMemoryBackend.test_completed_voice_or_text_pipeline_extracts_after_real_answer_only) ... ok
+test_cookie_browser_cannot_auto_save_even_with_global_opt_in (__main__.AutoMemoryBackend.test_cookie_browser_cannot_auto_save_even_with_global_opt_in) ... ok
+test_default_off_and_global_memory_disabled_stop_before_inference (__main__.AutoMemoryBackend.test_default_off_and_global_memory_disabled_stop_before_inference) ... ok
+test_duplicate_and_failed_save_are_silent (__main__.AutoMemoryBackend.test_duplicate_and_failed_save_are_silent) ... ok
+test_extractor_gets_only_current_user_source_and_emits_real_receipt (__main__.AutoMemoryBackend.test_extractor_gets_only_current_user_source_and_emits_real_receipt) ... ok
+test_native_gemma_wire_never_sends_tools_or_thinking (__main__.AutoMemoryBackend.test_native_gemma_wire_never_sends_tools_or_thinking) ... ok
+test_pipeline_skips_proactive_multimodal_and_incomplete_turns (__main__.AutoMemoryBackend.test_pipeline_skips_proactive_multimodal_and_incomplete_turns) ... ok
+test_rephrasing_or_empty_output_releases_ticket_without_writing (__main__.AutoMemoryBackend.test_rephrasing_or_empty_output_releases_ticket_without_writing) ... ok
+test_session_change_before_save_releases_ticket (__main__.AutoMemoryBackend.test_session_change_before_save_releases_ticket) ... ok
+test_session_recall_and_automatic_writes_are_independent (__main__.AutoMemoryBackend.test_session_recall_and_automatic_writes_are_independent) ... ok
+test_stable_self_statement_does_not_require_a_remember_command (__main__.AutoMemoryBackend.test_stable_self_statement_does_not_require_a_remember_command) ... ok
+test_stop_closes_inference_and_cancels_the_ticket (__main__.AutoMemoryBackend.test_stop_closes_inference_and_cancels_the_ticket) ... ok
+test_wrong_role_previous_request_or_sensitive_source_is_never_submitted (__main__.AutoMemoryBackend.test_wrong_role_previous_request_or_sensitive_source_is_never_submitted) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.025s
+
+OK
+test_agent_search_does_not_access_prior_chat_or_store_search_in_memory (__main__.WebSearchBackend.test_agent_search_does_not_access_prior_chat_or_store_search_in_memory) ... Executing <Task pending name='Task-2' coro=<WebSearchBackend.test_agent_search_does_not_access_prior_chat_or_store_search_in_memory() running at /home/s/Projects/astra-companion/tests/web_search_backend_test.py:230> wait_for=<_GatheringFuture pending cb=[Task.task_wakeup()] created at /home/s/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:712> cb=[_run_until_complete_cb() at /home/s/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py:181] created at /home/s/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/asyncio/runners.py:100> took 0.165 seconds
+ok
+test_conversation_logs_only_metadata_for_private_turns (__main__.WebSearchBackend.test_conversation_logs_only_metadata_for_private_turns) ... ok
+test_cookie_only_websocket_is_not_desktop_authority (__main__.WebSearchBackend.test_cookie_only_websocket_is_not_desktop_authority) ... ok
+test_exact_query_with_verified_results_cites_only_real_links (__main__.WebSearchBackend.test_exact_query_with_verified_results_cites_only_real_links) ... ok
+test_failed_or_invalid_tool_results_never_become_source_cards (__main__.WebSearchBackend.test_failed_or_invalid_tool_results_never_become_source_cards) ... ok
+test_missing_or_private_query_never_reaches_the_model_or_mcp (__main__.WebSearchBackend.test_missing_or_private_query_never_reaches_the_model_or_mcp) ... ok
+test_model_cannot_expand_query_add_calls_or_skip_real_receipt (__main__.WebSearchBackend.test_model_cannot_expand_query_add_calls_or_skip_real_receipt) ... ok
+test_native_wire_has_two_rounds_and_no_tool_after_untrusted_result (__main__.WebSearchBackend.test_native_wire_has_two_rounds_and_no_tool_after_untrusted_result) ... ok
+test_non_core_mcp_cannot_impersonate_web_search (__main__.WebSearchBackend.test_non_core_mcp_cannot_impersonate_web_search) ... ok
+test_only_latest_affirmative_search_can_expose_the_web_tool (__main__.WebSearchBackend.test_only_latest_affirmative_search_can_expose_the_web_tool) ... ok
+test_stop_during_search_cancels_mcp_without_a_completion_event (__main__.WebSearchBackend.test_stop_during_search_cancels_mcp_without_a_completion_event) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.185s
+
+OK
+test_close_style_allows_non_explicit_adult_affection (__main__.CompanionStyle.test_close_style_allows_non_explicit_adult_affection) ... ok
+test_only_enum_profile_fields_enter_prompt (__main__.CompanionStyle.test_only_enum_profile_fields_enter_prompt) ... ok
+test_profile_read_uses_restricted_client_and_failure_falls_back (__main__.CompanionStyle.test_profile_read_uses_restricted_client_and_failure_falls_back) ... ok
+test_work_focus_and_professional_style_remain_available (__main__.CompanionStyle.test_work_focus_and_professional_style_remain_available) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.002s
+
+OK
+test_default_and_remove_dryruns_never_sudo_or_mutate (__main__.DesktopCompat.test_default_and_remove_dryruns_never_sudo_or_mutate) ... ok
+test_exact_executable_attachment_and_profile_syntax_not_globs (__main__.DesktopCompat.test_exact_executable_attachment_and_profile_syntax_not_globs) ... ok
+test_existing_profile_requires_identical_content (__main__.DesktopCompat.test_existing_profile_requires_identical_content) ... ok
+test_nonroot_writable_and_symlink_profiles_are_refused (__main__.DesktopCompat.test_nonroot_writable_and_symlink_profiles_are_refused) ... ok
+test_remove_apply_foreign_content_fails_before_any_sudo (__main__.DesktopCompat.test_remove_apply_foreign_content_fails_before_any_sudo) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.003s
+
+OK
+
+> astra-companion@1.2.1 typecheck
+> npm run typecheck:main && npm run typecheck:node && npm run typecheck:web
+
+
+> astra-companion@1.2.1 typecheck:main
+> tsc --noEmit -p tsconfig.main.json
+
+
+> astra-companion@1.2.1 typecheck:node
+> tsc --noEmit -p tsconfig.node.json --composite false
+
+
+> astra-companion@1.2.1 typecheck:web
+> tsc --noEmit -p tsconfig.web.json --composite false
+
+
+> astra-companion@1.2.1 test
+> node --test tests/security.test.mjs tests/websocket.test.mjs tests/pcm-worklet.test.mjs tests/audio-playback.test.mjs tests/backend-model-status.test.mjs tests/audio-diagnostics.test.mjs tests/mt1-generation.test.mjs tests/mt1-memory-ipc.test.mjs tests/expression-delivery.test.mjs tests/host-access-ipc.test.mjs tests/pet-window.test.mjs tests/pet-live2d.test.mjs tests/product-memory-ui.test.mjs tests/product-permissions-ui.test.mjs tests/session-memory.test.mjs tests/character-motion.test.mjs tests/character-appearance.test.mjs tests/emoji-text.test.mjs tests/conversation-product.test.mjs tests/product-recovery.test.mjs tests/settings-workspace.test.mjs tests/product-input.test.mjs tests/workspace-preferences.test.mjs tests/command-keyboard.test.mjs tests/chat-scroll.test.mjs
+
+✔ passive DOM diagnostics record actual playing/end and retain buffer lip readiness (7.135736ms)
+✔ DOM diagnostics expose only allowed enums, booleans and counts (1.572172ms)
+✔ playback attaches before src, plays without load reset, starts lip sync only on playing (12.155769ms)
+✔ rejected audio.play is visible and resolves the task rather than deadlocking (5.153838ms)
+✔ an unexpected abort has a diagnostic, while cleanup abort is ignored (6.238063ms)
+✔ explicit stop resolves and releases the current audio and lip state exactly once (1.036649ms)
+✔ disabled voice reports a skip without creating an audio element (0.481529ms)
+✔ a stopped old audio cannot stop or finish the replacement audio (1.957529ms)
+✔ queued playback is sequential and cancellation cannot let stale completion release the new queue (118.726875ms)
+✔ WAV decoding and SDK in-memory lip sync need no fetch or data URL (1.973931ms)
+✔ truncated or unsupported WAV is rejected with no allocation beyond its bounds (1.7672ms)
+✔ model identity and full locked/resident digests are independent backend values (3.093161ms)
+✔ an unloaded selected model is never presented as resident or assigned its locked digest (0.684628ms)
+✔ rollback and unknown status show the actual backend identity without a hardcoded 12B label (0.51331ms)
+✔ missing, invalid and mismatch metadata cannot be called a successfully loaded model (0.699644ms)
+✔ selected and requested identities remain distinct and all actual residents are shown (0.515132ms)
+✔ appearance presets are small static facial offsets without blink, pupil, or phoneme ownership (4.835607ms)
+✔ the rig receives only available smile parameters and never creates virtual parameters or mouth opening (4.291897ms)
+✔ explicit emotions receive zero appearance writes immediately, then restoration fades in (1.659775ms)
+✔ returning to original settles without changing saved baseline or retaining visible enhancement (8.338359ms)
+✔ unknown and partial rigs degrade safely using only existing parameter IDs (1.062677ms)
+✔ nonfinite or delayed frames cannot introduce NaN or a large appearance jump (0.870009ms)
+✔ preferences validate saved values and persist only the chosen visual enum (62.133266ms)
+✔ only the reviewed mao_pro identity can enable facial adjustments (0.668252ms)
+✔ the authored mao model binds real lips separately from every adjusted parameter (2.144652ms)
+✔ real model expression selection suspends appearance until default reset, ahead of expressions and WAV lips (485.922579ms)
+✔ natural offsets stay bounded over long playback, pointer extremes and state transitions (173.805484ms)
+✔ quiet, focus and reduced-motion are actual amplitude controls, not display-only labels (19.687498ms)
+✔ off mode eases existing movement to neutral and does not replay latent taps (3.64627ms)
+✔ pointer tracking eases in, returns to centre on leave, and expires if a leave event is lost (9.497296ms)
+✔ a tap has one bounded acknowledgement, cooldown, and a complete return (6.969451ms)
+✔ pose progression remains similar at the existing work/rest frame rates (5.076477ms)
+✔ invalid or resume-sized time steps cannot produce a large pose jump or NaN (2.757905ms)
+✔ activity derives from real playback metadata, not the combined thinking-speaking label (0.522784ms)
+✔ stopping a speaking pose returns to the same idle trajectory, with no mouth fields (12.54813ms)
+✔ neutral Idle transformation preserves the first-frame outfit/part values and removes all dynamic segments (3.578394ms)
+✔ preferences validate stored mode and persist only the simple visual preference (65.92293ms)
+✔ SDK native gesture bindings are skipped only for the owned React canvas (195.70615ms)
+✔ the actual model update still blinks during neutral Idle and preserves expression/physics/true WAV lips (197.475163ms)
+✔ four public gestures have distinct bounded trajectories and return fully to idle (35.668261ms)
+✔ gesture transitions remain finite and bounded with extreme gaze and changing activity (25.02448ms)
+✔ gesture request validation preserves default nod and binds each exact preview revision (0.462168ms)
+✔ manual gestures honor quiet/work scaling and refuse reduced/off without latent playback (7.73787ms)
+✔ desktop idle waits twenty seconds and then leaves long quiet intervals between glances (111.189641ms)
+✔ automatic glances never run in a window, open chat, quiet/work/reduced/off or a busy activity (616.059134ms)
+✔ hover cancels an automatic glance and postpones it rather than fighting the user gaze (24.914459ms)
+✔ dragging cancels gesture playback and suppresses new/manual/automatic gestures until release (36.350053ms)
+✔ listening and stop cancellation return an automatic or manual pose to the correct idle path (12.03594ms)
+✔ real behavior hook uses mode and document visibility, and its stop listener cancels animations (6.839436ms)
+✔ a confirmed conversation starts at the latest content and follows within the 72px reading boundary (5.612828ms)
+✔ streamed growth preserves the exact reading top instead of maintaining distance from the bottom (0.708184ms)
+✔ return to latest clears the new-content cue and resumes following subsequent chunks (1.029401ms)
+✔ hidden content does not erase a reading position; a confirmed different UID resets even while hidden (0.825335ms)
+✔ invalid geometry is ignored, while shortened content that now fits resumes at its real end (0.853973ms)
+✔ the actual hook preserves a user reading position against Chatscope streaming adjustments and ignores its own scroll events (239.147044ms)
+✔ the actual hook follows near-bottom reading and the explicit latest action uses the library public API (92.488675ms)
+✔ resize and hidden/reopen programmatic movement cannot silently change user follow intent (86.855153ms)
+✔ only owned viewport gestures change follow intent, and repeated scroll events do not schedule redundant React state (50.361582ms)
+✔ IME composition and both 229 compatibility paths leave Enter and arrows entirely to the input method (3.013073ms)
+✔ selection clamps after result changes, wraps arrows and never chooses from an empty list (0.745654ms)
+✔ selected options scroll only the result viewport by the nearest necessary distance (0.791684ms)
+✔ actual command input gates composing events while retaining normal choice and native dialog cancellation (342.286816ms)
+✔ search results escape source text, hide browser actions on Web and preserve provider error details (120.060109ms)
+✔ fenced code keeps its exact body and language without interpreting HTML or image URLs (3.855488ms)
+✔ streaming unfinished blocks and longer matching fences preserve nested fence literals (1.201196ms)
+✔ inline code and emphasis remain literal text values with escaped/unpaired delimiters intact (1.542042ms)
+✔ actual prose/code rendering escapes HTML and never loads markdown images or links (99.717994ms)
+✔ headings and consecutive flat lists keep hierarchy, inline values and explicit ordered numbers (1.353721ms)
+✔ heading/list content stays escaped and formatting never leaks into fenced source code (64.131474ms)
+✔ history grouping uses actual dates, removes duplicate IDs and labels unknown dates honestly (3.530121ms)
+✔ search uses loaded summary only and current message overlay without changing saved histories (1.139811ms)
+✔ history preview removes display markup while raw summary search and original code/content remain intact (1.182684ms)
+✔ history load stops the old turn and sends the exact controlled UID and navigation nonce (18.036758ms)
+✔ new conversation shares the same authoritative navigation path and never opts into host-command cancellation (17.257614ms)
+✔ offline or already pending navigation never interrupts or sends, while failures remain unconfirmed (97.334445ms)
+✔ common emoji are displayed separately without removing or replacing original text (35.835511ms)
+✔ joined families, skin tones, flags and keycaps stay in whole grapheme clusters (1.253599ms)
+✔ plain text, code and control-looking strings retain exact literal semantics (1.200373ms)
+✔ missing Segmenter falls back to intact text rather than splitting joined emoji (45.998568ms)
+✔ rendering preserves emoji as text and escapes HTML without accepting unsafe markup (120.240329ms)
+✔ sentence-final silent action changes the face without erasing the last subtitle or adding blank chat (337.005568ms)
+✔ muting voice still permits expressions and the last emotion in a frame wins (104.06469ms)
+✔ queued expression from a stopped or revoked request cannot animate the new response (42.008849ms)
+✔ admin activation rejects extra renderer options and unauthorized frames before privilege handling (721.795785ms)
+✔ disabled full-host feature cannot be activated by the renderer (195.639617ms)
+✔ activation previews the configured automatic policy before auth, with denial default (269.212957ms)
+✔ native activation only requests the named Core action with no root argv or credentials (85.944191ms)
+✔ admin close does not require another confirmation and cannot take forged parameters (61.977281ms)
+✔ command cancellation is a named empty action even when the admin feature is off (76.066475ms)
+✔ root command approval displays the frozen command, cwd, identity and hash, with bounded long response wait (81.541443ms)
+✔ host write approval shows exact target and replacement binding; stale hashes cannot mutate (67.70231ms)
+✔ invisible command controls are visible in native preview and cannot rewrite approved request identity (69.224508ms)
+✔ forwarded and speech-only interrupts cannot cancel host commands; explicit stop can cancel without an active generation (23.375849ms)
+✔ T02 mode defaults normal, deep persists through multiple turns and arbitrary options remain rejected (6.057825ms)
+✔ confirmed chat mode stays in memory per history and new conversations begin normal (2.757374ms)
+✔ C03 feature flags are separate and do not modify user consent or enable deep by memory alone (0.630367ms)
+✔ T04/T05 only actual bound phase updates show thinking and no thinking body is retained (0.541615ms)
+✔ T10 local stop blocks content but holds the slot until a backend terminal state (0.756129ms)
+✔ backend remembering stage displays a distinct busy state and can still be stopped (0.528744ms)
+✔ M11/M16 captured-old-revision invalidation clears references and rejects late output (1.551903ms)
+✔ M13 authority is server IDs, user statements and unverified assistant finals only (1.173909ms)
+✔ M04 candidates require a tracked request and exact hash/version metadata, not automatic consent (1.442952ms)
+✔ M16 bundle contains only filtered actual short entries and reports unavailable separately (0.7564ms)
+✔ M16 idle global revision clears a completed request bundle in every window (0.546173ms)
+✔ T09 no-final budget outcome is backend metadata, not guessed from answer wording (0.416814ms)
+✔ cross-end actual initial WS status enables deep without changing SQLite user consent (1.792836ms)
+✔ cross-end actual BUSY and invalid-fields envelopes release only the bound controlled mode (0.838108ms)
+✔ session transcript reset rejects old source IDs and leaves unsent editor ownership unchanged (0.414732ms)
+✔ M14 memory proposal IPC refuses renderer forged source/consent/status and arbitrary options (769.248967ms)
+✔ M04 accept is bound to latest pending hash and version, old id-only calls fail (208.132406ms)
+✔ M09 correction uses canonical old/new native preview and denial leaves Core unchanged (172.209678ms)
+✔ M09 stale correction cannot show a misleading native confirmation or mutate current version (136.962026ms)
+✔ M04 candidate editing cannot forge a new source and retains expected hash/version (116.729431ms)
+✔ MT1 every new memory handler retains sender and main-frame isolation (114.509592ms)
+✔ PCM capture preserves complete mono samples across worklet block boundaries (10.443949ms)
+✔ stop flush includes the final partial audio and never duplicates it (2.302573ms)
+✔ a model click opens pet chat once without moving the model or requiring raw IPC (641.195964ms)
+✔ transparent canvas space and right-click never open chat (227.260546ms)
+✔ a visible pet triangle still opens chat during model fade when old SDK hit tests miss (100.293173ms)
+✔ SDK bounding-box hits cannot open the transparent gaps around the rendered pet (140.173804ms)
+✔ pet drag uses screen deltas after its threshold and never opens chat even after returning (75.325972ms)
+✔ passive hover follows local canvas coordinates and leaving releases gaze without moving the pet (45.563776ms)
+✔ a transparent-space click never produces a character acknowledgement (40.96619ms)
+✔ focus-related leave preserves a normal click; leaving a real drag cancels it (116.809324ms)
+✔ a passive focus move cannot swallow an undragged model click or move the pet (32.646998ms)
+✔ a released mouse cancels an existing drag and cannot keep moving or open chat (27.333743ms)
+✔ ordinary window model taps retain their existing motion and do not open pet chat (31.294119ms)
+✔ expanded window dimensions cannot stretch the fixed pet canvas (18.679127ms)
+✔ each rendered frame clears color to zero alpha so desktop pixels and previous poses do not remain (51.841793ms)
+✔ the actual SDK GL context keeps alpha without retaining GPU buffers for geometric hit testing (6.903746ms)
+✔ triangle interiors hit but bounding-box empty corners and transparent canvas corners do not (30.788459ms)
+✔ the final MVP handles portrait aspect, scale, translation and rotation rather than screen-only coordinates (57.428602ms)
+✔ planar perspective and a CSS-offset high-DPI canvas map to the same rendered triangles (52.34845ms)
+✔ partially faded visible triangles remain clickable; invisible, zero-opacity and singular geometry are rejected (111.168211ms)
+✔ the Live2D wrapper has one mouse gesture path rather than duplicate pointer and mouse presses (0.231119ms)
+✔ pet starts transparent and frameless in the primary work-area corner with app-local X11 (828.059476ms)
+✔ opening and collapsing chat keeps the same renderer/session and character bottom-right position (197.117226ms)
+✔ dragging is bounded, supports negative display origins, and remembered when chat closes (136.556477ms)
+✔ geometry payloads cannot supply arbitrary rectangles, paths or non-finite movement (106.081355ms)
+✔ dragging an expanded left-corner panel starts from its displayed bounds (87.939314ms)
+✔ all presentation IPC still rejects subframes and foreign renderers (64.958098ms)
+✔ ordinary window mode restores room for existing controls without replacing the renderer (66.526468ms)
+✔ menu offers chat, normal window, corner positioning, pinning and explicit exit (104.420387ms)
+✔ a removed display and small work area cannot strand the pet off-screen (74.887424ms)
+✔ pet mode retains microphone consent and per-action native denial defaults (52.062763ms)
+✔ closing the native window records closed status without touching destroyed handles (56.882341ms)
+✔ unconfirmed history blocks the actual text hook without consuming draft, then an ACK allows one send (442.130238ms)
+✔ IME composition, native composing flags, keyCode 229 and Shift+Enter cannot submit (157.594177ms)
+✔ starter actions fill only the owned draft, preserve existing writing and never send automatically (79.708535ms)
+✔ offline transport and rejected sends do not append a human message or erase the draft (65.614162ms)
+✔ history-blocked recording throws before begin or partitions; confirmation permits the actual audio hook (89.183362ms)
+✔ memory consent and disconnected transport still gate audio before any generation or partition (68.096842ms)
+✔ friendly source labels do not promote model proposals or unknown origin to a verified fact (3.881599ms)
+✔ search uses actual contents, human labels, tags and authorized project labels (0.99709ms)
+✔ candidate preview binds the current version and exact hash, including missing or malformed bindings (3.512895ms)
+✔ draft normalization preserves explicit scope, replacement-independent fields and timezone-bound expiration (3.952323ms)
+✔ disabled memory renders manageable saved records without auto-enabling consent or making API calls (326.972346ms)
+✔ automatic memory shows committed consent and remains paused when long-term memory is off (327.045625ms)
+✔ pending candidate remains explicitly unsaved with a separate confirmation and raw metadata folded into details (144.231033ms)
+✔ untrusted text stays escaped, summary provenance stays unverified and feature-off consent remains revocable (86.595731ms)
+✔ chat-level proposal pause blocks only chat-sourced creation and does not revoke global consent or manual library controls (81.774846ms)
+✔ automatic save notice comes from the matching persisted row, deduplicates and undoes that exact version (17.593463ms)
+✔ wrong session, unknown or revoked request, stale Core state and forged source cannot produce a saved notice (15.217177ms)
+✔ session change during receipt verification and a corrected record during undo are both rejected (21.59838ms)
+✔ pending and executing host attempts cannot be promoted by an optimistic receipt (2.859279ms)
+✔ unknown, missing and malformed host receipts never display completion (0.624285ms)
+✔ cancel, timeout, explicit failure and nonzero exit override success bits (2.234138ms)
+✔ only actual successful host receipts complete, while declined and expired requests stay unexecuted (0.711078ms)
+✔ persisted metadata can retain known success while missing full command output is explicit (0.574638ms)
+✔ missing or failed capability snapshots are unknown rather than disabled or per-action assumptions (0.65575ms)
+✔ full local scope, root session and review policy remain distinct concepts (0.619185ms)
+✔ expiry uses server deadlines and cannot turn malformed dates into permission (0.70982ms)
+✔ the review button requires exact binding and available host body, denial can still reject unavailable previews (0.755786ms)
+✔ invisible ordering/control characters become visible without changing newlines or Unicode text (0.809052ms)
+✔ commercial review cards preserve the original native request ID/hash and never approve from synthetic DOM events (141.956112ms)
+✔ busy review is disabled, while host stop controls remain independently usable with unknown state (101.112257ms)
+✔ ready transport never promotes pending operations or unknown Core status to completed authority (4.45573ms)
+✔ connection progress distinguishes a slow local start without promising a fixed completion time (0.769925ms)
+✔ authentication and capacity codes produce specific recovery, unknown diagnostics stay private (0.792873ms)
+✔ manual recovery reconnects only the fixed transport and never resends an old message (125.112751ms)
+✔ history begins blocked and only the legitimate bootstrap or matching explicit ACK confirms it (1.441834ms)
+✔ a timed-out switch remains unconfirmed, can be retried, and ignores the old request ACK (0.677692ms)
+✔ the exact delayed ACK can confirm a timeout only if a newer request has not replaced it (0.695504ms)
+✔ disconnect revokes a previous navigation and operation errors do not silently unlock sending (0.765582ms)
+✔ composer diagnoses actual connection and history codes with readable recovery rather than raw codes (1.864195ms)
+✔ composer notice formatting preserves human progress text and conceals unknown diagnostic codes (0.832246ms)
+✔ displaying a readable notice never changes the diagnostic code, nonce or blocked state (0.61653ms)
+✔ privileged handlers reject a different renderer and even a same-origin subframe (672.041438ms)
+✔ no generic action, shell or file-path IPC capability is registered (161.601457ms)
+✔ forged approval hash cannot open a confirmation or execute an action (145.306463ms)
+✔ native confirmation defaults to denial and canonical parameters are displayed (96.541321ms)
+✔ a positive native decision binds request id and parameter hash (82.556108ms)
+✔ microphone is off initially, requires native consent, and never permits video (97.921479ms)
+✔ network blocks cloud origins and backend credentials are scoped to the owned window (81.411481ms)
+✔ window runs sandboxed and navigation, popups and screen capture are denied (108.936672ms)
+✔ preload only exposes named functions, never raw IPC, capture or credentials (27.456321ms)
+✔ web search IPC only accepts a bounded explicit query and never allows a different frame (52.030614ms)
+✔ external source opening denies local, private, malformed and credential-bearing URLs before shell launch (59.85171ms)
+✔ preload search and opening require current renderer activation before sending IPC (8.645131ms)
+✔ a search citation needs a successful bounded provider receipt and safe source URLs (6.395168ms)
+✔ controls never treat malformed or nonboolean metadata as a confirmed preference (4.430842ms)
+✔ user changes stay pending and block sending until the actual matching server ACK (0.59297ms)
+✔ unexpected disconnect reapplies both restrictive choices before a new connection can send (2.488852ms)
+✔ new-history ACK during restoration cannot permit memory or duplicate a pending request (0.643614ms)
+✔ old revisions and retired session ACKs never overwrite a newer confirmed policy (0.58842ms)
+✔ explicit new chat restores defaults without changing any global consent field (0.503724ms)
+✔ errors never claim success; retry uses exactly the last user choice (0.652791ms)
+✔ policy switch revokes old replies and references but preserves authoritative global revision (1.77526ms)
+✔ old assistant destinations and new role destination still open the controlled settings view (544.201229ms)
+✔ untrusted unknown destinations cannot select a fabricated page or prototype property (241.464581ms)
+✔ the memory editor remains mounted while the settings surface is closed and state is not loaded (152.315197ms)
+✔ settings Tab boundary cycles focus and Escape closes, then restores the original trigger (124.149466ms)
+✔ IME Escape remains with the composition session, and ordinary Escape still closes settings (117.382434ms)
+✔ refreshing settings while the conversation is online never disconnects the live conversation (114.170446ms)
+Rejected unsafe local event envelope.
+Rejected unsafe local event envelope.
+✔ late subscribers receive the actual current connection state immediately (429.571083ms)
+✔ initial connect emits CONNECTING then OPEN, and initialization messages use the live socket (64.991749ms)
+✔ duplicate connection attempts do not create a second live socket (32.927616ms)
+✔ an old sockets delayed close cannot overwrite a new OPEN state (32.196663ms)
+✔ server capacity and authentication closes produce bounded diagnostic codes (45.914045ms)
+✔ a remote destination is rejected before creating a WebSocket (27.889821ms)
+✔ T05 a thinking body never reaches frontend subscribers while phase metadata still does (48.009337ms)
+✔ layout choices survive a fresh store without persisting content or consent (3.590294ms)
+✔ malformed, unsupported and non-boolean saved values fall back safely (0.756437ms)
+✔ storage failures keep this run usable, and reset notifies only when layout changes (0.874243ms)
+✔ hiding the normal-window role never hides the desktop pet, including narrow viewports (0.435471ms)
+ℹ tests 225
+ℹ suites 0
+ℹ pass 225
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2615.618983

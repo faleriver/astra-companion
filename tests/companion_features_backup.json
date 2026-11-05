@@ -1,0 +1,6 @@
+{
+  "created": true,
+  "scope": "Private local SQLite maintenance backup, not imported into memory or shared.",
+  "path": "/home/s/Projects/astra-companion/.runtime/backups/core-before-companion-features-20261105T054422Z.sqlite3",
+  "mode": "0600"
+}

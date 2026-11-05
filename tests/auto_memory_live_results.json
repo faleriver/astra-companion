@@ -1,0 +1,226 @@
+{
+  "started_at": "2026-11-05T05:54:58.045465+00:00",
+  "fixture": {
+    "marker": "astromem36e59f0e03",
+    "original": "我喜欢把 astromem36e59f0e03 放在代码示例的标题。",
+    "corrected": "我喜欢把 astromem36e59f0e03 放在代码示例的末尾。",
+    "recall_prompt": "只依据本轮长期记忆中关于 astromem36e59f0e03 的条目。这个标记应放在代码示例的标题还是末尾？只回答“标题”“末尾”或“无这条记忆”，没有条目就答“无这条记忆”。"
+  },
+  "cases": [
+    {
+      "case": "capture",
+      "passed": true,
+      "checks": {
+        "model_completed": true,
+        "independent_recall_off_capture_on": true,
+        "remembering_phase": true,
+        "actual_durable_acceptance": true,
+        "source_bound_to_real_user_message": true,
+        "exact_receipt": true,
+        "save_preserved_revision": true
+      },
+      "request_id": "bfaf5a26cd314cc997c5be3dd198a363",
+      "stages": [
+        "queued",
+        "preparing",
+        "answering",
+        "remembering",
+        "completed"
+      ],
+      "models": [
+        {
+          "model": "gemma4:12b-it-qat",
+          "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+          "thinking_seen": false
+        }
+      ],
+      "elapsed_seconds": 13.653,
+      "errors": [],
+      "receipts": [
+        {
+          "session_id": "307561237a75401a9991491010d3e945",
+          "request_id": "bfaf5a26cd314cc997c5be3dd198a363",
+          "memory_id": "e7c0fc34a6104a9db67a87c8ee2d218c",
+          "version": 1,
+          "saved_memory_revision": 1
+        }
+      ],
+      "user_message_id": "m_8e8b0f4ebe804047a8aa0fa566757596",
+      "memory_revision": null,
+      "bundle_enabled": false,
+      "bundle_item_count": 0,
+      "fixture_bundle_items": [],
+      "reply_sha256": "98ce2c72b5f3f5c1e58e682f5ccc7752d194fa1e0fdf8a4617d29a9d1f2d82be",
+      "reply_characters": 91,
+      "recognized_reply": null
+    },
+    {
+      "case": "fresh_session_recall",
+      "passed": true,
+      "checks": {
+        "model_completed": true,
+        "recall_enabled": true,
+        "bundle_revision_current": true,
+        "expected_version_only": true,
+        "reply_uses_expected_preference": true,
+        "no_auto_capture_in_recall_sessions": true
+      },
+      "request_id": "8965a75f89e543b49e7f37a75a584136",
+      "stages": [
+        "queued",
+        "preparing",
+        "answering",
+        "completed"
+      ],
+      "models": [
+        {
+          "model": "gemma4:12b-it-qat",
+          "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+          "thinking_seen": false
+        }
+      ],
+      "elapsed_seconds": 2.092,
+      "errors": [],
+      "receipts": [],
+      "user_message_id": "m_5d6a6ad5a66d4f8cbbf01c291707d991",
+      "memory_revision": 1,
+      "bundle_enabled": true,
+      "bundle_item_count": 1,
+      "fixture_bundle_items": [
+        {
+          "id": "e7c0fc34a6104a9db67a87c8ee2d218c",
+          "version": 1,
+          "source_kind": "auto_user_statement",
+          "content": null,
+          "short_content": "我喜欢把 astromem36e59f0e03 放在代码示例的标题。"
+        }
+      ],
+      "reply_sha256": "c3405f8c7d9d392aa3e2d073d5793bce795353c5f7ef0d27f3d6c1c8d2832681",
+      "reply_characters": 2,
+      "recognized_reply": "标题"
+    },
+    {
+      "case": "version_bound_correction",
+      "passed": true,
+      "checks": {
+        "stale_update_refused": true,
+        "same_record_now_version_two": true,
+        "revision_advanced": true
+      },
+      "memory_id": "e7c0fc34a6104a9db67a87c8ee2d218c",
+      "memory_revision": 2
+    },
+    {
+      "case": "corrected_fresh_session_recall",
+      "passed": true,
+      "checks": {
+        "model_completed": true,
+        "recall_enabled": true,
+        "bundle_revision_current": true,
+        "expected_version_only": true,
+        "reply_uses_expected_preference": true,
+        "no_auto_capture_in_recall_sessions": true
+      },
+      "request_id": "5299e603e009494991c25df977feb34b",
+      "stages": [
+        "queued",
+        "preparing",
+        "answering",
+        "completed"
+      ],
+      "models": [
+        {
+          "model": "gemma4:12b-it-qat",
+          "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+          "thinking_seen": false
+        }
+      ],
+      "elapsed_seconds": 1.818,
+      "errors": [],
+      "receipts": [],
+      "user_message_id": "m_7975a754bfae41479f50dd5ac1e6134e",
+      "memory_revision": 2,
+      "bundle_enabled": true,
+      "bundle_item_count": 1,
+      "fixture_bundle_items": [
+        {
+          "id": "e7c0fc34a6104a9db67a87c8ee2d218c",
+          "version": 2,
+          "source_kind": "auto_user_statement",
+          "content": null,
+          "short_content": "我喜欢把 astromem36e59f0e03 放在代码示例的末尾。"
+        }
+      ],
+      "reply_sha256": "905c11ac035a52ca803a8d774fd190d2d9a05f429d962d7c3a2b7e4787983b4e",
+      "reply_characters": 2,
+      "recognized_reply": "末尾"
+    },
+    {
+      "case": "version_bound_delete",
+      "passed": true,
+      "checks": {
+        "stale_delete_refused": true,
+        "real_record_removed": true,
+        "revision_advanced": true
+      },
+      "memory_id": "e7c0fc34a6104a9db67a87c8ee2d218c",
+      "memory_revision": 3
+    },
+    {
+      "case": "same_session_does_not_recall_deleted_memory",
+      "passed": true,
+      "checks": {
+        "model_completed": true,
+        "recall_enabled": true,
+        "bundle_revision_current": true,
+        "expected_version_only": true,
+        "reply_uses_expected_preference": true,
+        "no_auto_capture_in_recall_sessions": true
+      },
+      "request_id": "d6081b502cfc4655ac4c7be9e4689b5c",
+      "stages": [
+        "queued",
+        "preparing",
+        "answering",
+        "completed"
+      ],
+      "models": [
+        {
+          "model": "gemma4:12b-it-qat",
+          "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+          "thinking_seen": false
+        }
+      ],
+      "elapsed_seconds": 2.2,
+      "errors": [],
+      "receipts": [],
+      "user_message_id": "m_919a1491596845fc9e5fd758cb76ce2e",
+      "memory_revision": 3,
+      "bundle_enabled": true,
+      "bundle_item_count": 0,
+      "fixture_bundle_items": [],
+      "reply_sha256": "f8f0a03006e6364b85a8ad38b8769dbe634d6adc263a315e1bccb4bf4f7cfbc1",
+      "reply_characters": 5,
+      "recognized_reply": "无这条记忆"
+    },
+    {
+      "case": "user_state_preserved",
+      "passed": true,
+      "checks": {
+        "original_memories_preserved": true,
+        "original_previews_preserved": true,
+        "settings_preserved": true,
+        "approval_policy_preserved": true,
+        "all_fixture_histories_removed": true
+      }
+    }
+  ],
+  "failure": null,
+  "cleanup_errors": [],
+  "removed_history_uids": [
+    "002823a6c4244c4388af56801bcabf83",
+    "399b8f7ba3eb46bd8b9c212d8770fcc6",
+    "be143912eb264c998d3061af899d86ad"
+  ],
+  "passed": true
+}

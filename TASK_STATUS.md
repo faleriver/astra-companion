@@ -3,7 +3,26 @@
 Implementation started 2026-11-01, Asia/Shanghai. User authorized installation and
 local implementation. NVIDIA/system Python/proxy/desktop configuration retained.
 
-## Current application experience — shared workspace and confirmed navigation
+## Current companion experience — web sources, conversation Thinking and automatic memory
+
+2026-11-05: the desktop can search DuckDuckGo from a dedicated panel or an explicit
+chat request. Search sends only the public query for that turn; the answer is
+based on actual returned snippets and includes the sources. Deep mode applies to
+subsequent text and voice requests in the same conversation. A new conversation
+starts in normal mode. Layout preferences and reading position also work across
+the workspace and pet transitions.
+
+This installation enables automatic memory capture and the close companion style
+at the user's request. Automatic capture is limited to eligible user statements
+in new desktop conversations, with a notification and undo after a real save.
+The saved library still supports correction, deletion and manual review. Private
+file reading and inactive administrator guidance are available through structured
+tools; file writes and commands still require per-action confirmation.
+
+See [COMPANION_FEATURES.md](docs/COMPANION_FEATURES.md) for use, runtime evidence,
+and feature controls.
+
+## Application experience — shared workspace and confirmed navigation
 
 2026-11-05: unified normal-window workspace and pet chat, runtime conversation
 sidebar/search, readable headings/lists/code with explicit copy feedback, starter

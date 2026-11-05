@@ -66,6 +66,57 @@ async def chat_round(prompt, core_result=None, first_reply='已执行成功。',
 
 
 class HostBackend(unittest.TestCase):
+    def test_sudo_requests_expose_structured_root_exec_only_for_action(self):
+        for text in ('sudo id', '请用 sudo 运行 id', '帮我运行 sudo id'):
+            with self.subTest(text=text):
+                messages = [{'role': 'user', 'content': text}]
+                self.assertEqual(host_request(messages)['tools'], {'host_exec'})
+                policy = turn_policy(messages)
+                self.assertEqual(tool_allowed('host_exec', {}, policy), (False, 'HOST_ROOT_REQUEST_REQUIRED'))
+                self.assertEqual(tool_allowed('host_exec', {'as_root': True}, policy), (True, None))
+        for text in ('sudo id 是什么？', '不要运行 sudo id，只讲解', '为什么用 sudo id', "Don't run sudo id"):
+            messages = [{'role': 'user', 'content': text}]
+            self.assertNotIn('host_exec', host_request(messages)['tools'])
+            self.assertFalse(turn_policy(messages)['host_root_required'])
+        messages = [{'role': 'user', 'content': '用 sudo 读取 /root/astra-fixture.txt'}]
+        self.assertEqual(host_request(messages)['tools'], {'host_read'})
+        self.assertEqual(tool_allowed('host_read', {}, turn_policy(messages)), (False, 'HOST_ROOT_REQUEST_REQUIRED'))
+
+    def test_personal_files_use_read_schemas_without_project_or_mutation(self):
+        for text in ('读一下 ~/Documents/private.txt', '读~/Documents/private.txt', '请读取我的隐私文件',
+                     '打开我家目录里的 notes.txt', '请读 /tmp/astra-private.txt，不要执行命令'):
+            with self.subTest(text=text), turn_scope(new_turn()):
+                messages = [{'role': 'user', 'content': text}]
+                intent = host_request(messages)
+                self.assertEqual(intent['tools'], {'host_read'})
+                self.assertEqual(intent['needs_path'], '/' not in text)
+                self.assertEqual({x['function']['name'] for x in relevant_tools(TOOLS, messages)},
+                                 {'host_read', 'host_access_status'})
+        for text in ('不要打开我自己的文件 ~/private.txt', '只解释怎么打开 ~/private.txt'):
+            self.assertNotIn('host_read', host_request([{'role': 'user', 'content': text}])['tools'])
+
+    def test_host_schema_is_not_evicted_by_eight_unrelated_tools(self):
+        other = [{'function': {'name': f'system_fixture_{i}'}} for i in range(9)]
+        messages = [{'role': 'user', 'content': '系统 CPU GPU'}, {'role': 'user', 'content': '读取我的隐私文件 ~/test.txt'}]
+        with turn_scope(new_turn()):
+            names = [x['function']['name'] for x in relevant_tools(other + TOOLS, messages)]
+        self.assertIn('host_read', names)
+        self.assertNotIn('project_read', names)
+        self.assertEqual(len(names), 8)
+        disabled = {**STATUS, 'enabled': False, 'admin_active': False}
+        with turn_scope(new_turn(disabled)):
+            names = [x['function']['name'] for x in relevant_tools(TOOLS, messages)]
+        self.assertIn('host_access_status', names)
+        self.assertNotIn('host_read', names)
+        self.assertNotIn('project_read', names)
+
+    def test_receipt_recovery_uses_only_known_error_codes(self):
+        receipt = host_receipt(json.dumps({'ok': False, 'error_code': 'ADMIN_SESSION_REQUIRED'}))
+        self.assertFalse(receipt['success'])
+        self.assertIn('管理员会话', receipt['recovery'])
+        unexpected = host_receipt(json.dumps({'ok': False, 'error_code': 'untrusted output'}))
+        self.assertNotIn('recovery', unexpected)
+
     def test_explicit_root_read_survives_negative_exec_and_write_clauses(self):
         prompt = '用管理员身份读取 /usr/local/libexec/astra-companion-admin 的前200字节（as_root=true），只告诉我文件首行。不执行命令，不改文件。'
         message = [{'role': 'user', 'content': prompt}]
@@ -157,7 +208,7 @@ class HostBackend(unittest.TestCase):
         self.assertEqual(names, {'host_access_status', 'host_read'})
         with turn_scope(new_turn({**STATUS, 'enabled': False})):
             names = {x['function']['name'] for x in relevant_tools(TOOLS, message)}
-        self.assertIn('project_read', names); self.assertIn('host_access_status', names); self.assertNotIn('host_read', names)
+        self.assertNotIn('project_read', names); self.assertIn('host_access_status', names); self.assertNotIn('host_read', names)
 
     def test_trusted_core_metadata_sanitized_and_new_turn_never_inherits_admin_state(self):
         self.assertIsNone(safe_status({**STATUS, 'admin_active': 'true'}))

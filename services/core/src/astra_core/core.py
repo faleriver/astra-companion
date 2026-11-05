@@ -19,7 +19,7 @@ from pathlib import Path
 import psutil
 from pydantic import ValidationError
 
-from . import schemas, study
+from . import schemas, study, web_search
 from .memory import MemoryStore
 from .host_access import HostAccess
 from .security import CoreError, MAX_FILE, canonical_hash, clean, components, open_absolute_dir, private_dir, read_text, run_fixed, safe_fd
@@ -45,7 +45,8 @@ def timestamp(value: str | None) -> str | None:
         raise CoreError("INVALID_PARAMS") from None
 
 
-DEFAULTS = {"enable_memory": False, "voice_enabled": False, "cloud_enabled": False, "allow_project_content_to_cloud": False}
+DEFAULTS = {"enable_memory": False, "auto_memory_enabled": False, "companion_style": "warm",
+            "voice_enabled": False, "cloud_enabled": False, "allow_project_content_to_cloud": False}
 
 
 class Core:
@@ -114,7 +115,11 @@ class Core:
 
     def memory_status(self):
         if self.memory: return self.memory.status()
-        return {'memory_revision': 0, 'enabled': False, 'feature_enabled': False}
+        return {'memory_revision': 0, 'enabled': False, 'feature_enabled': False, 'auto_memory_enabled': False}
+
+    def companion_profile(self):
+        with self.lock:
+            return {'style': self.setting('companion_style'), 'focus': self.setting('focus')}
 
     def memory_api(self, action, params):
         with self.lock:
@@ -126,10 +131,15 @@ class Core:
             if action == 'revision': return self.memory.status()
             if action == 'bundle': return self.memory.bundle(params)
             with self.memory.transaction():
-                result = {'source': self.memory.source, 'draft': self.memory.draft, 'cancel': self.memory.cancel_source}[action](params)
+                operations = {'source': self.memory.source, 'draft': self.memory.draft,
+                              'cancel': self.memory.cancel_source, 'auto.source': self.memory.auto_source,
+                              'auto.save': self.memory.auto_save}
+                result = operations[action](params)
                 # Tickets are backend-only capabilities, not UI audit resources.
                 self.audit('memory.' + action, result.get('id'), 'executed')
-                return result
+            if action == 'auto.save':
+                self.memory.commit_auto_source(params['ticket_id'])
+            return result
 
     def close(self):
         self.host_access.close()
@@ -228,6 +238,8 @@ class Core:
         return row
 
     def call_ui(self, action: str, params: dict) -> dict:
+        if action == 'web.search':
+            return web_search.search(**self._validate(action, params, schemas.UI_SCHEMAS))
         if action.startswith('host.'):
             return self._call_host(action, params, ui=True)
         if action == 'approval.resolve':
@@ -261,6 +273,8 @@ class Core:
                 raise
 
     def call_tool(self, name: str, arguments: dict) -> dict:
+        if name == 'web_search':
+            return web_search.search(**self._validate(name, arguments, schemas.TOOL_SCHEMAS))
         if name.startswith('host_'):
             return self._call_host(name, arguments, ui=False)
         with self.lock:
@@ -483,11 +497,14 @@ class Core:
             raise CoreError('MEMORY_FEATURE_DISABLED')
         if action == "settings.update":
             previous_memory = self.setting('enable_memory')
+            previous_auto = self.setting('auto_memory_enabled')
             for key, value in p.items():
                 self.db.execute("UPDATE kv SET value=? WHERE key=?", (json.dumps(value), key))
             if p.get("enable_memory") is False:
                 self.db.execute("DELETE FROM entities WHERE kind='memory_proposals'")
-            if self.memory and 'enable_memory' in p and p['enable_memory'] != previous_memory:
+            memory_changed = 'enable_memory' in p and p['enable_memory'] != previous_memory
+            auto_revoked = p.get('auto_memory_enabled') is False and previous_auto is True
+            if self.memory and (memory_changed or auto_revoked):
                 self.memory.bump()
             return {k: self.setting(k) for k in DEFAULTS}
         if action == "project.grant":

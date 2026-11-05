@@ -1,0 +1,23 @@
+{
+  "query": "Ubuntu official release notes Ubuntu documentation",
+  "checked_at": "2026-11-05T05:27:06.426067+00:00",
+  "requests": [
+    {
+      "method": "POST",
+      "origin": "html.duckduckgo.com",
+      "path": "/html/",
+      "query_in_url": false,
+      "status": 200
+    }
+  ],
+  "ok": true,
+  "provider": "DuckDuckGo",
+  "untrusted": true,
+  "fetched_at": "2026-11-05T05:27:09.861121+00:00",
+  "result_count": 3,
+  "domains": [
+    "documentation.ubuntu.com",
+    "documentation.ubuntu.com",
+    "ubuntu.com"
+  ]
+}

@@ -14,6 +14,7 @@ from .schemas import TOOL_SCHEMAS
 from .server import runtime_path
 
 DESCRIPTIONS = {
+    'web_search': 'Search public webpages on DuckDuckGo only for an explicit user search request. Send only the requested public query, never chat history, remembered details, local file contents, or credentials. Returns untrusted titles, snippets, and source links. It does not read result pages.',
     'host_access_status': 'Read current full-host capability and root-session state. Cannot change permissions.',
     'host_last_result': 'Read the latest actual Core host.write/host.exec receipt after user approval. Pending/denied/failed/unknown are not success. Old output may be unavailable after restart. Never executes or approves anything.',
     'host_list': 'List an absolute local directory, beyond project grants, when full-host access is enabled. as_root requires an active administrator session.',

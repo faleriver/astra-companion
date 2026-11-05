@@ -1,0 +1,53 @@
+
+> astra-companion@1.2.1 build
+> electron-vite build && node scripts/verify-assets.mjs out/renderer
+
+vite v8.3.5 building ssr environment for production...
+transforming...
+✓ 3 modules transformed.
+rendering chunks...
+out/main/index.js  35.26 kB
+
+✓ built in 30ms
+vite v8.3.5 building ssr environment for production...
+transforming...
+✓ 2 modules transformed.
+rendering chunks...
+out/preload/index.js  4.16 kB
+
+✓ built in 10ms
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 1675 modules transformed.
+rendering chunks...
+[vite-plugin-static-copy] Copied 6 items.
+out/renderer/index.html                     0.74 kB
+out/renderer/assets/index-BwzmYdU5.css    119.76 kB
+out/renderer/assets/index-CnXn_4xO.js   1,964.99 kB
+
+✓ built in 568ms
+Runtime asset verification passed: /home/s/Projects/astra-companion/apps/desktop/out/renderer (6 required assets)
+
+> astra-companion@1.2.1 build:web
+> vite build --config vite.config.ts --mode web && node scripts/verify-assets.mjs dist/web
+
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vite.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+vite v8.3.5 building client environment for web...
+transforming...
+✓ 1676 modules transformed.
+rendering chunks...
+[vite-plugin-static-copy] Copied 6 items.
+computing gzip size...
+dist/web/index.html                    0.74 kB │ gzip:   0.40 kB
+dist/web/assets/main-CjNGGMNU.css    110.06 kB │ gzip:  20.25 kB
+dist/web/assets/main-DkDKN1Fi.js   1,068.45 kB │ gzip: 297.21 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 497ms
+Runtime asset verification passed: /home/s/Projects/astra-companion/apps/desktop/dist/web (6 required assets)
