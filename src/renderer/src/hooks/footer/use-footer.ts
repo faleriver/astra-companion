@@ -3,6 +3,7 @@ import { useTextInput } from '@/hooks/footer/use-text-input';
 import { useInterrupt } from '@/hooks/utils/use-interrupt';
 import { useMicToggle } from '@/hooks/utils/use-mic-toggle';
 import { useAiState, AiStateEnum } from '@/context/ai-state-context';
+import { useGenerationSession } from '@/hooks/utils/use-generation-session';
 
 export const useFooter = () => {
   const {
@@ -12,7 +13,9 @@ export const useFooter = () => {
     handleCompositionStart,
     handleCompositionEnd,
     handleSend,
+    retryNormal,
   } = useTextInput();
+  const canRetryNormal = useGenerationSession().active?.normal_retry_available === true;
 
   const { interrupt } = useInterrupt();
   const { handleMicToggle, micOn } = useMicToggle();
@@ -38,6 +41,8 @@ export const useFooter = () => {
     handleCompositionStart,
     handleCompositionEnd,
     handleSend,
+    canRetryNormal,
+    retryNormal,
     handleInterrupt,
     handleMicToggle,
     micOn,

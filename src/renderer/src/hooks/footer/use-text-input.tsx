@@ -14,7 +14,7 @@ export function useTextInput() {
   const [isComposing, setIsComposing] = useState(false);
   const wsContext = useWebSocket();
   const { setAiState } = useAiState();
-  const { appendHumanMessage } = useChatHistory();
+  const { appendHumanMessage, setForceNewMessage } = useChatHistory();
   const { stopMic, autoStopMic } = useVAD();
   useEffect(()=>{
     const compose=(event:Event)=>{const text=(event as CustomEvent).detail?.text;if(typeof text!=='string'||!text.trim()||text.length>2000)return;setInputText(previous=>previous.trim()?`${previous}\n${text}`:text);requestAnimationFrame(()=>document.querySelector<HTMLTextAreaElement>('.composer-input')?.focus());};
@@ -25,12 +25,29 @@ export function useTextInput() {
     setInputText(e.target.value);
   };
 
+  const canSend = () => {
+    if (!wsContext) return false;
+    if (wsService.getCurrentState() !== 'OPEN') {
+      toaster.create({ title: '请先连接本机对话服务，草稿已保留', type: 'error' });
+      return false;
+    }
+    if (historyNavigation.getSnapshot().blocked) {
+      toaster.create({ title: '请先打开或新建一段已确认的对话，草稿已保留', type: 'info' });
+      return false;
+    }
+    if (sessionMemoryControls.getSnapshot().blocked) {
+      toaster.create({ title: '请先确认本聊天记忆设置，草稿已保留', type: 'info' });
+      return false;
+    }
+    if (generationSession.isBusy()) {
+      toaster.create({ title: '本轮仍在进行，请先停止并等待后端确认释放，草稿已保留', type: 'info' });
+      return false;
+    }
+    return true;
+  };
+
   const handleSend = async () => {
-    if (!inputText.trim() || !wsContext) return;
-    if(wsService.getCurrentState() !== 'OPEN') {toaster.create({title:'请先连接本机对话服务；草稿已保留',type:'error'});return;}
-    if(historyNavigation.getSnapshot().blocked){toaster.create({title:'请先打开或新建一段已确认的对话；草稿已保留',type:'info'});return;}
-    if(sessionMemoryControls.getSnapshot().blocked){toaster.create({title:'请先确认本聊天记忆设置；草稿已保留',type:'info'});return;}
-    if(generationSession.isBusy()) {toaster.create({title:'本轮仍在进行，请先停止并等待后端确认释放；草稿已保留',type:'info'});return;}
+    if (!inputText.trim() || !canSend()) return;
     const request=generationSession.begin(crypto.randomUUID());
     window.dispatchEvent(new Event('astra-stop-audio'));
     const sent=wsService.sendMessage({
@@ -45,6 +62,25 @@ export function useTextInput() {
     setAiState('thinking-speaking');
     if (autoStopMic) stopMic();
     setInputText('');
+  };
+
+  const retryNormal = () => {
+    if (!canSend()) return;
+    const request = generationSession.beginNormalRetry(crypto.randomUUID());
+    if (!request) return;
+    window.dispatchEvent(new Event('astra-stop-audio'));
+    setForceNewMessage(true);
+    const sent = wsService.sendMessage({
+      type: 'retry-normal',
+      request_id: request.request_id,
+      retry_of: request.retry_of,
+    });
+    if (!sent) {
+      generationSession.failed('BACKEND_OFFLINE');
+      return;
+    }
+    setAiState('thinking-speaking');
+    if (autoStopMic) stopMic();
   };
 
   const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -63,6 +99,7 @@ export function useTextInput() {
     inputText,
     setInputText: handleInputChange,
     handleSend,
+    retryNormal,
     handleKeyPress,
     handleCompositionStart,
     handleCompositionEnd,

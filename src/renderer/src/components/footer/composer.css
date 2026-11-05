@@ -30,6 +30,12 @@
 .composer-state-row .session-chip { font-size:10px; padding:3px 6px; border-radius:6px; background:#ffffff04; border-color:#ffffff08; color:#8f9bb1; line-height:1.4; min-height:22px; }
 .composer-state-row .session-chip:hover { color:#d7dbea; background:#ffffff09; }
 .composer-state-row .session-attention { background:#54412666; color:#e8c891; border-color:#ac854633; }
+.composer-generation-status { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:4px 8px; min-width:0; margin-left:auto; }
+.composer-retry { display:inline-flex; align-items:center; gap:5px; min-height:24px; padding:3px 7px; border:1px solid #b6a6ec44; border-radius:6px; background:#b6a6ec17; color:#e0d5fd; font:inherit; font-size:11px; white-space:nowrap; cursor:pointer; }
+.composer-retry:enabled:hover { background:#b6a6ec2e; }
+.composer-retry:focus-visible { outline:2px solid #c5b7f0; outline-offset:2px; }
+.composer-retry:disabled { opacity:.5; cursor:default; }
+.composer-retry svg { width:12px; height:12px; flex-shrink:0; }
 .composer-message-row { display:flex; min-width:0; }
 .composer-input-wrap { position:relative; width:100%; background:#242938; border:1px solid #626c8340; border-radius:13px; transition:border-color .15s,box-shadow .15s; }
 .composer-input-wrap:focus-within { border-color:#a293d680; box-shadow:0 0 0 3px #a293d60c; }

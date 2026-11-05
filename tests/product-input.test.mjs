@@ -19,8 +19,8 @@ function load(file, dependencies, globals) {
 
 function harness(kind = 'text') {
   const state = [], effects = [], handlers = new Map(), raf = [];
-  const calls = { sent: [], begin: [], failed: [], humans: [], ai: [], toast: [], events: [], prevented: 0, focused: 0, stopMic: 0, ids: 0 };
-  const policy = { memoryBlocked: false, socket: 'OPEN', busy: false, sendSucceeds: true };
+  const calls = { sent: [], begin: [], retry: [], failed: [], humans: [], forceNewMessage: [], ai: [], toast: [], events: [], prevented: 0, focused: 0, stopMic: 0, ids: 0 };
+  const policy = { memoryBlocked: false, socket: 'OPEN', busy: false, sendSucceeds: true, mode: 'normal', retryOf: null };
   const { HistoryNavigation } = load('../src/renderer/src/utils/history-navigation.ts', {}, {});
   const history = new HistoryNavigation(() => 'navigation-fixture', () => () => {});
   let cursor = 0, output, hook;
@@ -52,11 +52,18 @@ function harness(kind = 'text') {
     react,
     '@/context/websocket-context': { useWebSocket: () => context },
     '@/context/ai-state-context': { useAiState: () => ({ setAiState: value => calls.ai.push(value) }) },
-    '@/context/chat-history-context': { useChatHistory: () => ({ appendHumanMessage: text => calls.humans.push(text) }) },
+    '@/context/chat-history-context': { useChatHistory: () => ({
+      appendHumanMessage: text => calls.humans.push(text),
+      setForceNewMessage: value => calls.forceNewMessage.push(value),
+    }) },
     '@/context/vad-context': { useVAD: () => ({ autoStopMic: true, stopMic: () => { calls.stopMic++; } }) },
     '@/utils/generation-session': { generationSession: {
       isBusy: () => policy.busy,
-      begin(id) { calls.begin.push(id); return { request_id: id, mode: 'normal' }; },
+      begin(id) { calls.begin.push(id); return { request_id: id, mode: policy.mode }; },
+      beginNormalRetry(id) {
+        calls.retry.push(id);
+        return policy.retryOf ? { request_id: id, mode: 'normal', retry_of: policy.retryOf } : null;
+      },
       failed: code => calls.failed.push(code),
     } },
     '@/services/websocket-service': { wsService: {
@@ -111,6 +118,31 @@ test('unconfirmed history blocks the actual text hook without consuming draft, t
   assert.deepEqual(plain(h.calls.sent[0]), { type: 'text-input', text: '解释一下这段代码', mode: 'normal', request_id: 'request-1' });
   assert.deepEqual(h.calls.humans, ['解释一下这段代码']); assert.equal(h.current.inputText, '');
   assert.deepEqual(h.calls.ai, ['thinking-speaking']); assert.equal(h.calls.stopMic, 1);
+});
+
+test('ordinary retry submits the previous request ID and preserves the draft and existing human bubble', async () => {
+  const h = harness();
+  h.confirmHistory();
+  h.policy.mode = 'deep';
+  h.draft('原来的深入问题');
+  await h.current.handleSend();
+  h.draft('下一条消息的草稿');
+  h.policy.retryOf = 'request-1';
+  h.policy.socket = 'CLOSED';
+  h.current.retryNormal();
+  assert.equal(h.calls.retry.length, 0);
+  assert.equal(h.calls.sent.length, 1);
+
+  h.policy.socket = 'OPEN';
+  h.current.retryNormal();
+  h.render();
+  assert.deepEqual(h.calls.retry, ['request-2']);
+  assert.deepEqual(plain(h.calls.sent.slice(1)), [{
+    type: 'retry-normal', request_id: 'request-2', retry_of: 'request-1',
+  }]);
+  assert.deepEqual(h.calls.humans, ['原来的深入问题']);
+  assert.deepEqual(h.calls.forceNewMessage, [true]);
+  assert.equal(h.current.inputText, '下一条消息的草稿');
 });
 
 test('IME composition, native composing flags, keyCode 229 and Shift+Enter cannot submit', () => {

@@ -6,10 +6,26 @@ export interface MemoryBundle { request_id: string; memory_revision: number|null
 export interface TranscriptEntry { message_id: string; request_id: string; role: 'user' | 'assistant'; content: string; source_kind: 'user_statement' | 'assistant_final_unverified'; memory_revision?: number; }
 export interface CandidateNotice { request_id: string; proposal_id: string; content_hash: string; version: number; content: string; memory_revision:number; received_at_ms:number; }
 export type AutoMemoryReceipt = { session_id: string; request_id: string; memory_id: string; version: number; saved_memory_revision: number; };
-export interface GenerationRequest { request_id: string; mode: GenerationMode | 'summary'; state: GenerationPhase; elapsed_seconds: number; memory_revision?: number; profile_revision?: number | string; final_content_seen?:boolean; stopping: boolean; invalidated: boolean; }
+export interface GenerationRequest {
+  request_id: string;
+  mode: GenerationMode | 'summary';
+  state: GenerationPhase;
+  started_at_ms: number;
+  elapsed_seconds: number;
+  memory_revision?: number;
+  profile_revision?: number | string;
+  final_content_seen?: boolean;
+  reason_code?: string;
+  input_budget_exceeded?: boolean;
+  normal_retry_available?: boolean;
+  stopping: boolean;
+  invalidated: boolean;
+}
 export interface GenerationSnapshot { selection: GenerationMode; features: FeatureFlags; active: GenerationRequest | null; bundle: MemoryBundle | null; transcript: TranscriptEntry[]; candidate: CandidateNotice | null; memory_revision: number | null; notice: string; }
 const phases = new Set<GenerationPhase>(['queued','preparing','thinking','answering','remembering','waiting_tool','waiting_approval','completed','cancelled','timeout','budget_exceeded','incomplete','error']);
 const terminal = new Set<GenerationPhase>(['completed','cancelled','timeout','budget_exceeded','incomplete','error']);
+const inputBudgetReasons = new Set(['CONTEXT_BUDGET_EXCEEDED', 'ACTUAL_INPUT_BUDGET_EXCEEDED', 'NATIVE_CONTEXT_BUDGET_REJECTED']);
+const statusReasons = new Set([...inputBudgetReasons, 'GENERATION_TIMEOUT', 'GENERATION_BUDGET_EXCEEDED', 'GENERATION_OUTPUT_BUDGET_EXCEEDED', 'MODEL_ROUND_LIMIT']);
 const id = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 const integer = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 const text = (value: unknown, max: number): string => typeof value === 'string' ? value.slice(0, max) : '';
@@ -48,25 +64,37 @@ export class GenerationSession {
   }
   confirmHistory(uid: string): void {
     if (!id(uid)) return;
+    const changed = uid !== this.historyUid;
     this.historyUid = uid;
-    const { features } = this.snapshot;
-    this.change({ selection: features.enabled && features.thinking_enabled && this.deepHistories.has(uid) ? 'deep' : 'normal' });
+    const { active, features } = this.snapshot;
+    this.change({ selection: features.enabled && features.thinking_enabled && this.deepHistories.has(uid) ? 'deep' : 'normal',
+      ...(changed && active?.normal_retry_available ? { active: { ...active, normal_retry_available: false } } : {}) });
   }
   forgetHistory(uid: string): void {
     this.deepHistories.delete(uid);
     if (uid === this.historyUid) {
       this.historyUid = null;
-      this.change({ selection: 'normal' });
+      const active = this.snapshot.active;
+      this.change({ selection: 'normal',
+        ...(active?.normal_retry_available ? { active: { ...active, normal_retry_available: false } } : {}) });
     }
   }
   begin(requestId: string, kind: 'chat' | 'summary' = 'chat'): GenerationRequest {
+    return this.start(requestId, kind === 'summary' ? 'summary' : this.snapshot.selection);
+  }
+  beginNormalRetry(requestId: string): (GenerationRequest & { retry_of: string }) | null {
+    const previous = this.snapshot.active;
+    if (!this.historyUid || !previous?.normal_retry_available || this.isBusy()) return null;
+    return { ...this.start(requestId, 'normal'), retry_of: previous.request_id };
+  }
+  private start(requestId: string, mode: GenerationRequest['mode']): GenerationRequest {
     if (!id(requestId) || this.known.has(requestId) || this.revoked.has(requestId)) throw new Error('INVALID_OR_REUSED_REQUEST_ID');
     if (this.isBusy()) throw new Error('GENERATION_BUSY');
-    if (kind === 'summary' && (!this.snapshot.features.enabled || !this.snapshot.features.memory_enabled)) throw new Error('MEMORY_FEATURE_DISABLED');
+    if (mode === 'summary' && (!this.snapshot.features.enabled || !this.snapshot.features.memory_enabled)) throw new Error('MEMORY_FEATURE_DISABLED');
     if (this.snapshot.active) this.revoke(this.snapshot.active.request_id);
     this.known.add(requestId);
     if (this.known.size > 256) this.known.delete(this.known.values().next().value!);
-    const active: GenerationRequest = { request_id:requestId,mode:kind === 'summary' ? 'summary' : this.snapshot.selection,state:'submitted',elapsed_seconds:0,stopping:false,invalidated:false };
+    const active: GenerationRequest = { request_id:requestId,mode,state:'submitted',started_at_ms:Date.now(),elapsed_seconds:0,stopping:false,invalidated:false };
     this.change({ active,bundle:null,candidate:null,notice:'' });
     return active;
   }
@@ -87,11 +115,17 @@ export class GenerationSession {
     const state = value.state as GenerationPhase;
     if (this.revoked.has(active.request_id) && !terminal.has(state)) return false;
     if (terminal.has(active.state)) return false;
+    const reasonCode = typeof value.reason_code === 'string' && statusReasons.has(value.reason_code) ? value.reason_code : undefined;
     this.change({ ...(this.snapshot.memory_revision === null && integer(value.memory_revision) ? {memory_revision:value.memory_revision} : {}),active:{ ...active,state,
       elapsed_seconds:typeof value.elapsed_seconds === 'number' && Number.isFinite(value.elapsed_seconds) && value.elapsed_seconds >= 0 ? Math.min(value.elapsed_seconds, 86400) : active.elapsed_seconds,
       ...(integer(value.memory_revision) ? { memory_revision:value.memory_revision } : {}),
       ...(integer(value.profile_revision) || id(value.profile_revision) ? { profile_revision:value.profile_revision } : {}),
       ...(typeof value.final_content_seen === 'boolean' ? {final_content_seen:value.final_content_seen} : {}),
+      ...(reasonCode ? { reason_code: reasonCode } : {}),
+      input_budget_exceeded: state === 'budget_exceeded' && (Boolean(reasonCode && inputBudgetReasons.has(reasonCode))
+        || Boolean(value.budget_failure && typeof value.budget_failure === 'object' && 'input_tokens_limit' in value.budget_failure)),
+      normal_retry_available: value.normal_retry_available === true && active.mode === 'deep'
+        && (state === 'timeout' || state === 'budget_exceeded') && !active.invalidated && !active.stopping,
       stopping:terminal.has(state) ? false : active.stopping } });
     return true;
   }
@@ -106,7 +140,7 @@ export class GenerationSession {
     if(active && !terminal.has(active.state))this.revoke(active.request_id);
     this.candidateOperations.forEach(requestId=>this.revoke(requestId));this.candidateOperations.clear();
     this.change({bundle:this.snapshot.bundle?{...this.snapshot.bundle,items:[],invalidated:true}:null,candidate:null,
-      active:active && !terminal.has(active.state)?{...active,stopping:true,invalidated:true}:active,
+      active:active ? {...active,normal_retry_available:false,...(!terminal.has(active.state) ? {stopping:true,invalidated:true} : {})} : null,
       notice:'正在更新本聊天记忆设置，已清理旧引用与待播内容。草稿保留。'});
   }
   memoryPolicyConfirmed(): void {this.change({notice:'本聊天记忆设置已更新。已显示聊天保留，后续从新的上下文继续。'});}
@@ -155,7 +189,7 @@ export class GenerationSession {
     if (active && !terminal.has(active.state)) this.revoke(active.request_id);
     this.change({memory_revision:revision,bundle:this.snapshot.bundle ? {...this.snapshot.bundle,items:[],invalidated:true,memory_revision:revision} : null,
       candidate:null,transcript:this.snapshot.transcript.filter((row) => row.role === 'user'),
-      active:active && !terminal.has(active.state) ? {...active,stopping:true,invalidated:true} : active,
+      active:active ? {...active,normal_retry_available:false,...(!terminal.has(active.state) ? {stopping:true,invalidated:true} : {})} : null,
       notice:'记忆已更正、撤销或禁用；旧引用已失效，待播内容已清理。未发送草稿保留。'});
     return true;
   }
@@ -165,14 +199,14 @@ export class GenerationSession {
     // Server reports the captured old revision. The newest revision comes from Core state.
     this.revoke(active.request_id);
     this.candidateOperations.forEach((requestId) => this.revoke(requestId)); this.candidateOperations.clear();
-    this.change({active:{...active,stopping:!terminal.has(active.state),invalidated:true},bundle:this.snapshot.bundle ? {...this.snapshot.bundle,items:[],invalidated:true} : null,candidate:null,transcript:this.snapshot.transcript.filter((row) => row.role === 'user'),notice:'本轮记忆版本已失效，旧引用与待播内容已清除。未发送草稿保留。'});
+    this.change({active:{...active,stopping:!terminal.has(active.state),invalidated:true,normal_retry_available:false},bundle:this.snapshot.bundle ? {...this.snapshot.bundle,items:[],invalidated:true} : null,candidate:null,transcript:this.snapshot.transcript.filter((row) => row.role === 'user'),notice:'本轮记忆版本已失效，旧引用与待播内容已清除。未发送草稿保留。'});
     return true;
   }
   failed(code = 'CONNECTION_CLOSED'): void {
     const active = this.snapshot.active;
     if (active) this.revoke(active.request_id);
     this.candidateOperations.forEach((requestId) => this.revoke(requestId)); this.candidateOperations.clear();
-    this.change({active:active ? {...active,state:'error',stopping:false} : null,bundle:null,candidate:null,transcript:[],notice:code});
+    this.change({active:active ? {...active,state:'error',stopping:false,normal_retry_available:false} : null,bundle:null,candidate:null,transcript:[],notice:code});
   }
   resetSession(): void {
     this.historyUid = null;

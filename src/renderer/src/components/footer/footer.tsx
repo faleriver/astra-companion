@@ -1,6 +1,6 @@
 /* eslint-disable react/require-default-props */
 import { Box, Textarea } from '@chakra-ui/react';
-import { FiChevronDown, FiMic, FiSquare, FiArrowUp, FiVolume2, FiVolumeX, FiBookOpen } from 'react-icons/fi';
+import { FiChevronDown, FiMic, FiSquare, FiArrowUp, FiVolume2, FiVolumeX, FiBookOpen, FiRotateCcw } from 'react-icons/fi';
 import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { toaster } from '@/components/ui/toaster';
 import { setVoiceOutputEnabled, voiceOutputEnabled } from '@/utils/voice-output';
@@ -172,6 +172,8 @@ function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
     handleCompositionStart,
     handleCompositionEnd,
     handleSend,
+    canRetryNormal,
+    retryNormal,
     handleInterrupt,
     handleMicToggle,
     micOn,
@@ -188,7 +190,23 @@ function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
           <button className="composer-memory" disabled={!window.astra} title={window.astra ? '打开可信记忆管理与摘要预览' : '完整记忆中心请使用Electron桌面版'} onClick={() => window.dispatchEvent(new Event('astra-open-memory'))}><FiBookOpen /><span>记忆</span></button>
           <span className="composer-references"><MemoryReferences /></span>
         </div>
-        <div className="composer-state-row"><SessionControls /><AIStateIndicator /></div>
+        <div className="composer-state-row">
+          <SessionControls />
+          <div className="composer-generation-status">
+            <AIStateIndicator />
+            {canRetryNormal && (
+              <button
+                className="composer-retry"
+                type="button"
+                disabled={wsState !== 'OPEN' || navigation.blocked || sessionMemory.blocked || micOn}
+                title="仅重试这条消息，保留当前对话的生成模式"
+                onClick={retryNormal}
+              >
+                <FiRotateCcw aria-hidden="true" />用普通模式重试
+              </button>
+            )}
+          </div>
+        </div>
         {navigation.blocked&&wsState==='OPEN'&&<div className="composer-notice" role="status">{navigation.pending?'正在打开对话，草稿会保留…':navigation.error?historyNavigationError(navigation.error):'正在确认当前对话…'}{navigation.error&&<button type="button" onClick={()=>window.dispatchEvent(new Event('astra-new-conversation'))}>新建对话</button>}</div>}
         {voiceError && <div className="composer-notice is-error" role="alert">{voiceError}</div>}
         {generation.notice && <div className="composer-notice" role="status">{composerNoticeLabel(generation.notice)}</div>}

@@ -8,6 +8,70 @@ vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../src/renderer/src/
 const enabled={enabled:true,memory_enabled:true,thinking_enabled:true};
 const session=()=>{const s=new exports.GenerationSession();s.setFeatures(enabled);return s;};
 const backendCapture=JSON.parse(readFileSync(new URL('./fixtures/mt1-backend-envelopes.json',import.meta.url),'utf8'));
+test('a server-approved Deep failure retries in normal for one turn without changing the chat selection', () => {
+  const s = session();
+  s.confirmHistory('chat');
+  s.select('deep');
+  const deep = s.begin('original-deep');
+  assert.ok(Number.isFinite(deep.started_at_ms));
+  assert.equal(s.beginNormalRetry('premature'), null);
+  s.receiveState({ request_id: deep.request_id, mode: 'deep', state: 'timeout',
+    reason_code: 'GENERATION_TIMEOUT', normal_retry_available: true });
+  const retry = s.beginNormalRetry('retry-normal');
+  assert.equal(retry?.mode, 'normal');
+  assert.equal(retry?.retry_of, deep.request_id);
+  assert.equal(s.getSnapshot().selection, 'deep');
+  assert.equal(s.beginNormalRetry('duplicate'), null);
+  assert.equal(s.accepts(deep.request_id), false);
+  assert.equal(s.receiveState({ request_id: retry.request_id, mode: 'normal', state: 'completed' }), true);
+  assert.equal(s.begin('next-deep').mode, 'deep');
+});
+test('only the current eligible Deep failure can expose retry, and navigation or memory revokes it', () => {
+  const fail = (s, options = {}) => {
+    const active = s.begin('failed-turn');
+    s.receiveState({ request_id: active.request_id, mode: active.mode, state: 'budget_exceeded',
+      reason_code: 'CONTEXT_BUDGET_EXCEEDED', normal_retry_available: true, ...options });
+  };
+  for (const invalidate of [
+    (s) => s.confirmHistory('other-chat'),
+    (s) => s.memoryPolicyChanging(),
+    (s) => s.revisionChanged(8),
+    (s) => s.failed(),
+  ]) {
+    const s = session();
+    s.confirmHistory('chat');
+    s.select('deep');
+    s.revisionChanged(7);
+    fail(s);
+    assert.equal(s.getSnapshot().active.input_budget_exceeded, true);
+    invalidate(s);
+    assert.equal(s.beginNormalRetry('stale-retry'), null);
+  }
+  const s = session();
+  s.confirmHistory('chat');
+  fail(s);
+  assert.equal(s.beginNormalRetry('normal-is-not-deep'), null);
+});
+const status = {};
+vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../src/renderer/src/utils/generation-status.ts', import.meta.url), 'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText, {exports:status, require:()=>exports});
+
+test('elapsed time advances between backend phases and freezes at terminal elapsed', () => {
+  const thinking = { mode:'deep', state:'thinking', elapsed_seconds:1.3, started_at_ms:5000 };
+  assert.equal(status.generationElapsedSeconds(thinking, true, 6200), 1);
+  assert.equal(status.generationElapsedSeconds(thinking, true, 50300), 45);
+  assert.equal(status.generationElapsedSeconds({ ...thinking, state:'timeout', elapsed_seconds:180.1 }, false, 700000), 180);
+});
+
+test('status distinguishes timeout, context budget, output budget and tool rounds', () => {
+  const request = { mode:'deep', final_content_seen:false };
+  assert.match(status.generationStatusLabel({ ...request, state:'timeout' }), /超时.*尚未形成答案/);
+  assert.match(status.generationStatusLabel({ ...request, state:'budget_exceeded', input_budget_exceeded:true }), /输入.*上下文预算/);
+  assert.match(status.generationStatusLabel({ ...request, state:'budget_exceeded' }), /生成预算.*尚未形成答案/);
+  assert.match(status.generationStatusLabel({ ...request, state:'budget_exceeded', final_content_seen:true }), /生成预算.*回答未完整/);
+  assert.match(status.generationStatusLabel({ ...request, state:'budget_exceeded', reason_code:'MODEL_ROUND_LIMIT' }), /轮次上限/);
+  assert.equal(status.generationStatusLabel({ ...request, state:'thinking', stopping:true }), '正在停止，等待后端释放');
+});
+
 test('T02 mode defaults normal, deep persists through multiple turns and arbitrary options remain rejected',()=>{
   const s=session();assert.equal(s.getSnapshot().selection,'normal');s.select('deep');
   const first=s.begin('request-one');assert.equal(first.mode,'deep');assert.equal(s.getSnapshot().selection,'deep');

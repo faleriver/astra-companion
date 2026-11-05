@@ -21,10 +21,16 @@ import { useGroup } from '@/context/group-context';
 import { useInterrupt } from '@/hooks/utils/use-interrupt';
 import { useBrowser } from '@/context/browser-context';
 import { generationSession } from '@/utils/generation-session';
+import { generationStatusLabel } from '@/utils/generation-status';
 import { sessionMemoryControls } from '@/utils/session-memory';
 import { historyNavigation } from '@/utils/history-navigation';
 import { dismissAutoMemoryNotices, notifyAutoMemorySaved } from '@/utils/auto-memory-notification';
 import { whiteDragonReactions } from '@/utils/white-dragon-reactions';
+
+const errorsWithGenerationOutcome = new Set([
+  'GENERATION_TIMEOUT', 'CONTEXT_BUDGET_EXCEEDED', 'ACTUAL_INPUT_BUDGET_EXCEEDED',
+  'NATIVE_CONTEXT_BUDGET_REJECTED', 'GENERATION_BUDGET_EXCEEDED', 'MODEL_ROUND_LIMIT',
+]);
 
 function WebSocketHandler({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
@@ -119,12 +125,16 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         generationSession.setFeatures(message.mt1);
         window.dispatchEvent(new CustomEvent('astra-backend-status', { detail: message }));
         break;
-      case 'generation-state':
+      case 'generation-state': {
         if(generationSession.receiveState(value) && ['completed','cancelled','timeout','budget_exceeded','incomplete','error'].includes(message.state || '')) {
           if(!audioTaskQueue.hasTask()) setAiState('idle');
-          if(message.state === 'budget_exceeded') toaster.create({title:message.final_content_seen === false ? message.mode === 'deep' ? '本次思考达到预算，尚未形成最终答案' : '本轮达到预算，尚未形成最终答案' : '最终回答不完整（达到预算）',type:'warning',duration:12000});
+          const active = generationSession.getSnapshot().active;
+          if (active && (active.state === 'budget_exceeded' || active.state === 'timeout')) {
+            toaster.create({ title: generationStatusLabel(active), type: 'warning', duration: 12000 });
+          }
         }
         break;
+      }
       case 'memory-bundle':
         generationSession.receiveBundle(value);
         break;
@@ -279,6 +289,8 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         }
         break;
       case 'error':
+        if (message.request_id && message.request_id === generationSession.getSnapshot().active?.request_id
+          && message.message && errorsWithGenerationOutcome.has(message.message)) break;
         toaster.create({
           title: '这次请求未完成，请查看当前状态或重新发送',
           type: 'error',
