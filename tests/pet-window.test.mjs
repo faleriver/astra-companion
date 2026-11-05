@@ -12,6 +12,9 @@ async function petHarness() {
   const handlers = new Map(); const windowEvents = new Map(); const displayEvents = new Map();
   const network = []; const dialogs = []; const switches = []; const sent = []; const status = [];
   let window; let menu; let dialogResponse = 0;
+  let now = 100000;
+  const timers = new Set();
+  class ClockDate extends Date { static now() { return now; } }
   const area = { x: 0, y: 0, width: 1920, height: 1040 };
   const core = { approvals: [] };
   const contents = { id: 8, mainFrame: { url: pathToFileURL(resolve('out/renderer/index.html')).href },
@@ -54,10 +57,17 @@ async function petHarness() {
   };
   const source = readFileSync(new URL('../src/main/index.ts', import.meta.url), 'utf8');
   const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  vm.runInNewContext(js, { require: requireMock, exports: {}, process: { platform: 'linux', env: { DISPLAY: ':99' }, getuid: () => 1000, pid: 999 }, Buffer, URL, __dirname: resolve('out/main'), queueMicrotask, setInterval: () => ({ unref() {} }) });
+  vm.runInNewContext(js, { require: requireMock, exports: {}, process: { platform: 'linux', env: { DISPLAY: ':99' }, getuid: () => 1000, pid: 999 }, Buffer, URL, Date: ClockDate, __dirname: resolve('out/main'), queueMicrotask,
+    setInterval: (callback, period) => { const timer = { callback, period, unref() {} }; timers.add(timer); return timer; },
+    clearInterval: (timer) => timers.delete(timer) });
   await new Promise((resolve) => setImmediate(resolve)); window.emit('ready-to-show');
   const trusted = { sender: contents, senderFrame: contents.mainFrame };
   return { window, handlers, network, dialogs, switches, sent, status, core, area, displayEvents, windowEvents,
+    advance(ms, step = 1000 / 60) {
+      const end = now + ms;
+      while (now < end) { now = Math.min(end, now + step); for (const timer of [...timers]) if (timer.period < 100) timer.callback(); }
+    },
+    activeAnimationTimers: () => [...timers].filter(timer => timer.period < 100).length,
     invoke: (name, ...args) => handlers.get('astra:' + name)(trusted, ...args),
     respond(value) { dialogResponse = value; }, get menu() { return menu; } };
 }
@@ -128,11 +138,107 @@ test('dragging an expanded left-corner panel starts from its displayed bounds', 
 
 test('all presentation IPC still rejects subframes and foreign renderers', async () => {
   const h = await petHarness();
-  for (const name of ['pet-state','pet-chat','pet-move','pet-snap','pet-pin','pet-menu']) {
+  for (const name of ['pet-state','pet-chat','pet-move','pet-snap','pet-pin','pet-menu','pet-roam-start','pet-roam-stop','pet-roam-state']) {
     const result = await h.handlers.get('astra:' + name)({ sender: h.window.webContents, senderFrame: { url: h.window.webContents.mainFrame.url } });
     assert.equal(result.error_code, 'UNTRUSTED_SENDER');
   }
   assert.equal(h.network.length, 0);
+});
+
+test('a desktop stroll traverses the complete available width with gentle acceleration and no per-frame status writes', async () => {
+  const h = await petHarness();
+  const before = { ...h.window.bounds };
+  const started = await h.invoke('pet-roam-start');
+  assert.equal(started.ok, true); assert.equal(started.data.direction, 'left');
+  assert.equal(started.data.distancePx, before.x - 16); assert.equal(started.data.runId, 1);
+  assert.equal(h.activeAnimationTimers(), 1);
+  const writes = h.status.length, events = h.sent.length;
+  h.advance(200); const first = h.window.bounds.x;
+  h.advance(200); const second = h.window.bounds.x;
+  assert.ok(before.x - first < first - second, 'take-off smoothly accelerates');
+  assert.equal(h.status.length, writes); assert.equal(h.sent.length, events);
+  assert.equal(h.window.bounds.y, before.y);
+  h.advance(started.data.durationMs - 400);
+  assert.equal(h.window.bounds.x, 16); assert.equal(h.window.bounds.y, before.y);
+  const final = (await h.invoke('pet-roam-state')).data;
+  assert.equal(final.progress, 1); assert.equal(final.reason, 'complete'); assert.equal(final.moving, false);
+  assert.equal(h.activeAnimationTimers(), 0); assert.equal(h.status.length, writes + 1);
+  assert.equal(h.sent.length, events + 1); assert.equal(h.window.loads, 1);
+  assert.equal(h.network.length, 0); assert.equal(h.dialogs.length, 0);
+  const back = (await h.invoke('pet-roam-start')).data;
+  assert.equal(back.direction, 'right'); assert.equal(back.runId, 2);
+  h.advance(back.durationMs); assert.equal(h.window.bounds.x, before.x);
+});
+
+test('stroll is bounded at a negative display origin and preserves user-selected height', async () => {
+  const h = await petHarness();
+  Object.assign(h.area, { x: -1920, y: -300 });
+  await h.invoke('pet-snap', 'top-left');
+  await h.invoke('pet-move', { dx: 100, dy: 110 });
+  const y = h.window.bounds.y;
+  const started = (await h.invoke('pet-roam-start', { direction: 'right' })).data;
+  let previousX = h.window.bounds.x;
+  for (let elapsed = 0; elapsed < started.durationMs; elapsed += 100) {
+    h.advance(100); const bounds = h.window.bounds;
+    assert.ok(bounds.x >= previousX); assert.ok(bounds.x >= h.area.x);
+    assert.ok(bounds.x + bounds.width <= h.area.x + h.area.width);
+    assert.equal(bounds.y, y); previousX = bounds.x;
+  }
+  assert.equal(h.window.bounds.x, h.area.x + h.area.width - h.window.bounds.width - 16);
+});
+
+test('chat open, dragging and presentation changes cancel a stroll without replacing the renderer', async () => {
+  for (const interrupt of [
+    h => h.invoke('pet-chat', true), h => h.invoke('pet-move', { dx: 1, dy: 2 }),
+    h => h.invoke('mode', 'window'), h => h.invoke('pet-snap', 'top-left'),
+    h => h.window.setBounds({ ...h.window.bounds, x: h.window.bounds.x - 7 }),
+    h => h.window.emit('minimize'), h => h.window.emit('resize'),
+    h => h.displayEvents.get('display-removed')(),
+    h => h.windowEvents.get('did-finish-load')(),
+    h => h.windowEvents.get('render-process-gone')({}, { reason: 'crashed' }),
+    h => h.invoke('pet-roam-stop'),
+  ]) {
+    const h = await petHarness(); await h.invoke('pet-roam-start'); h.advance(1000);
+    await interrupt(h);
+    assert.equal((await h.invoke('pet-roam-state')).data.moving, false);
+    assert.equal(h.activeAnimationTimers(), 0);
+    const interrupted = { ...h.window.bounds }; h.advance(10000);
+    assert.deepEqual(h.window.bounds, interrupted); assert.equal(h.window.loads, 1);
+  }
+});
+
+test('a suspended timer stops in place instead of teleporting or replaying motion', async () => {
+  const h = await petHarness(); await h.invoke('pet-roam-start'); h.advance(1000);
+  const before = { ...h.window.bounds }; h.advance(10000, 10000);
+  assert.deepEqual(h.window.bounds, before);
+  assert.equal((await h.invoke('pet-roam-state')).data.reason, 'suspended');
+  assert.equal(h.activeAnimationTimers(), 0);
+});
+
+test('stroll commands reject invalid payloads, open chat, ordinary mode and insufficient space', async () => {
+  const h = await petHarness();
+  for (const value of [null, [], 'left', { direction: 'up' }, { direction: 1 }, { direction: 'left', x: 99999 }, { speed: 100000 }, { command: 'id' }]) {
+    assert.equal((await h.invoke('pet-roam-start', value)).error_code, 'INVALID_PARAMS');
+  }
+  assert.equal((await h.invoke('pet-roam-stop', { command: 'id' })).error_code, 'INVALID_PARAMS');
+  assert.equal((await h.invoke('pet-roam-state', { path: '/' })).error_code, 'INVALID_PARAMS');
+  await h.invoke('pet-chat', true);
+  assert.equal((await h.invoke('pet-roam-start')).error_code, 'CHAT_OPEN');
+  await h.invoke('mode', 'window');
+  assert.equal((await h.invoke('pet-roam-start')).error_code, 'NOT_PET_MODE');
+  await h.invoke('mode', 'pet');
+  h.area.width = 360; await h.invoke('pet-snap', 'bottom-right');
+  assert.equal((await h.invoke('pet-roam-start')).error_code, 'NO_ROAM_SPACE');
+  assert.equal(h.activeAnimationTimers(), 0); assert.equal(h.network.length, 0);
+});
+
+test('repeated start requests preserve one route and close releases its timer', async () => {
+  const h = await petHarness(); const first = (await h.invoke('pet-roam-start')).data;
+  h.advance(2000); const second = (await h.invoke('pet-roam-start', { direction: 'right' })).data;
+  assert.equal(second.runId, first.runId); assert.equal(second.direction, first.direction);
+  assert.ok(second.elapsedMs >= 1999); assert.ok(second.progress > 0);
+  assert.equal(h.activeAnimationTimers(), 1);
+  h.window.close(); assert.equal(h.activeAnimationTimers(), 0);
 });
 
 test('ordinary window mode restores room for existing controls without replacing the renderer', async () => {

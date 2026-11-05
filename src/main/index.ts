@@ -5,7 +5,7 @@ import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { join, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Result, Mode, PetState, PetCorner } from '../shared/astra';
+import type { Result, Mode, PetState, PetCorner, PetRoamState, PetRoamDirection } from '../shared/astra';
 import { publicIpAddress, publicWebUrl, webSearchQuery } from '../shared/web-search';
 
 const runtime = join(process.env.XDG_RUNTIME_DIR || `/run/user/${process.getuid?.()}`, 'astra-companion');
@@ -25,6 +25,71 @@ let normalBounds: Rectangle | null = null;
 let lastAppliedBounds: Rectangle | null = null;
 let previewTimer: ReturnType<typeof setTimeout> | null = null;
 let previewGeneration = 0;
+let roamTimer: ReturnType<typeof setInterval> | null = null;
+let roamPlan: { origin: Rectangle; area: Rectangle; targetX: number; startedAt: number; lastTick: number; rampMs: number } | null = null;
+let roam: PetRoamState = { runId: 0, moving: false, direction: 'left', durationMs: 0, elapsedMs: 0, distancePx: 0, progress: 0 };
+function roamSnapshot(): PetRoamState { return { ...roam }; }
+function publishRoam(): Result<PetRoamState> {
+  const state = roamSnapshot();
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('astra:pet-roam-changed', state);
+  writeStatus();
+  return { ok: true, data: state };
+}
+function stopRoam(reason: PetRoamState['reason'] = 'stopped'): Result<PetRoamState> {
+  if (roamTimer) clearInterval(roamTimer);
+  roamTimer = null; roamPlan = null;
+  if (!roam.moving) return { ok: true, data: roamSnapshot() };
+  roam = { ...roam, moving: false, reason };
+  return publishRoam();
+}
+/** Integrated smoothstep velocity: gentle take-off/braking, steady steps between. */
+function roamProgress(elapsed: number, duration: number, ramp: number): number {
+  const t = Math.min(duration, Math.max(0, elapsed));
+  const integral = (u: number) => u * u * u - .5 * u * u * u * u;
+  if (t < ramp) return ramp * integral(t / ramp) / (duration - ramp);
+  if (t > duration - ramp) return 1 - ramp * integral((duration - t) / ramp) / (duration - ramp);
+  return (t - ramp / 2) / (duration - ramp);
+}
+function stepRoam(): void {
+  const plan = roamPlan;
+  const window = mainWindow;
+  if (!plan || !roam.moving) return;
+  if (!window || window.isDestroyed() || pet.mode !== 'pet' || pet.chatOpen) { stopRoam('presentation'); return; }
+  const now = Date.now();
+  // A suspended computer or stalled compositor must not teleport the character.
+  if (now < plan.lastTick || now - plan.lastTick > 1500) { stopRoam('suspended'); return; }
+  plan.lastTick = now;
+  const elapsedMs = Math.min(roam.durationMs, Math.max(0, now - plan.startedAt));
+  const progress = roamProgress(elapsedMs, roam.durationMs, plan.rampMs);
+  roam = { ...roam, elapsedMs, progress };
+  const bounds = clampBounds({ ...plan.origin, x: plan.origin.x + (plan.targetX - plan.origin.x) * progress }, plan.area);
+  petAnchor = bounds; lastAppliedBounds = bounds;
+  // No focus changes, renderer reloads or status-file writes in this frame loop.
+  const previous = window.getBounds();
+  if (bounds.x !== previous.x || bounds.y !== previous.y) window.setBounds(bounds);
+  if (elapsedMs >= roam.durationMs) stopRoam('complete');
+}
+function startRoam(direction?: PetRoamDirection): Result<PetRoamState> {
+  if (!mainWindow || mainWindow.isDestroyed()) return { ok: false, error_code: 'WINDOW_UNAVAILABLE', data: roamSnapshot() };
+  if (pet.mode !== 'pet') return { ok: false, error_code: 'NOT_PET_MODE', data: roamSnapshot() };
+  if (pet.chatOpen) return { ok: false, error_code: 'CHAT_OPEN', data: roamSnapshot() };
+  if (roam.moving) return { ok: true, data: roamSnapshot() };
+  const origin = clampBounds(mainWindow.getBounds());
+  const area = workArea(origin);
+  const margin = Math.min(16, Math.max(0, (area.width - origin.width) / 2));
+  const left = area.x + margin, right = area.x + area.width - origin.width - margin;
+  const heading = direction || (origin.x - left >= right - origin.x ? 'left' : 'right');
+  const targetX = heading === 'left' ? left : right;
+  const distancePx = Math.abs(targetX - origin.x);
+  if (distancePx < 24) return { ok: false, error_code: 'NO_ROAM_SPACE', data: roamSnapshot() };
+  const durationMs = Math.round(distancePx / 75 * 1000 + 700);
+  const now = Date.now();
+  roamPlan = { origin, area, targetX, startedAt: now, lastTick: now, rampMs: Math.min(700, durationMs / 3) };
+  roam = { runId: roam.runId + 1, moving: true, direction: heading, durationMs, elapsedMs: 0, distancePx, progress: 0 };
+  roamTimer = setInterval(stepRoam, 1000 / 60);
+  roamTimer.unref?.();
+  return publishRoam();
+}
 function workArea(bounds?: Rectangle | null): Rectangle {
   const display = bounds ? screen?.getDisplayMatching(bounds) : screen?.getPrimaryDisplay();
   return display?.workArea || { x: 0, y: 0, width: 1920, height: 1080 };
@@ -72,6 +137,7 @@ function scheduleOwnWindowPreview(): void {
 function nativePetStatus(): Record<string, unknown> {
   const window = mainWindow && !mainWindow.isDestroyed?.() ? mainWindow : null;
   return { ...petSnapshot(), requested_window_backend: useXWayland ? 'x11' : 'native', transparent_window: true,
+    roaming: roamSnapshot(),
     transparency_requested: pet.mode === 'pet', click_through: false,
     always_on_top: window?.isAlwaysOnTop?.() ?? false,
     native_window_id: process.platform === 'linux' ? window?.getNativeWindowHandle?.().readUInt32LE(0) : undefined,
@@ -99,20 +165,24 @@ function applyPresentation(): void {
   mainWindow.setBounds?.(lastAppliedBounds);
 }
 function changeMode(mode: Mode): Result<PetState> {
+  stopRoam('presentation');
   if (pet.mode === 'window' && mode === 'pet') normalBounds = mainWindow?.getBounds?.() || normalBounds;
   pet.mode = mode; pet.chatOpen = false;
   applyPresentation(); return publishPet();
 }
 function setPetChat(open: boolean): Result<PetState> {
+  if (open) stopRoam('interaction');
   if (pet.mode === 'pet') { pet.chatOpen = open; applyPresentation(); }
   return publishPet();
 }
 function snapPet(corner: PetCorner): Result<PetState> {
+  stopRoam('interaction');
   pet.corner = corner; petAnchor = cornerBounds(corner);
   applyPresentation(); return publishPet();
 }
 function showPetMenu(): void {
   if (!mainWindow) return;
+  stopRoam('interaction');
   Menu.buildFromTemplate([
     { label: pet.mode === 'pet' && pet.chatOpen ? '收起聊天面板' : '打开聊天面板', click: () => { if (pet.mode !== 'pet') changeMode('pet'); setPetChat(!pet.chatOpen); mainWindow?.show(); } },
     { label: pet.mode === 'pet' ? '切回普通窗口' : '切换为桌宠', click: () => changeMode(pet.mode === 'pet' ? 'window' : 'pet') },
@@ -353,6 +423,7 @@ function setupIPC(): void {
   handle('astra:pet-move', (delta) => {
     if (!exactKeys(delta, ['dx','dy']) || !['dx','dy'].every((key) => typeof delta[key] === 'number' && Number.isFinite(delta[key]) && Math.abs(delta[key]) <= 2000)) return { ok: false, error_code: 'INVALID_PARAMS' };
     if (pet.mode !== 'pet') return { ok: false, error_code: 'NOT_PET_MODE' };
+    stopRoam('interaction');
     const anchor = petAnchor || cornerBounds(pet.corner);
     if (pet.chatOpen && lastAppliedBounds) {
       // Expansion may have shifted the role to keep the chat on-screen (e.g.
@@ -362,12 +433,25 @@ function setupIPC(): void {
     } else petAnchor = clampBounds({ ...anchor, x: anchor.x + delta.dx, y: anchor.y + delta.dy });
     applyPresentation(); return publishPet();
   });
+  handle('astra:pet-roam-start', (p) => {
+    if (p !== undefined && (!exactKeys(p, ['direction']) || (p.direction !== undefined && p.direction !== 'left' && p.direction !== 'right'))) return { ok: false, error_code: 'INVALID_PARAMS' };
+    return startRoam(p?.direction);
+  });
+  handle('astra:pet-roam-stop', (p) => {
+    if (p !== undefined && !exactKeys(p, [])) return { ok: false, error_code: 'INVALID_PARAMS' };
+    return stopRoam();
+  });
+  handle('astra:pet-roam-state', (p) => {
+    if (p !== undefined && !exactKeys(p, [])) return { ok: false, error_code: 'INVALID_PARAMS' };
+    return { ok: true, data: roamSnapshot() };
+  });
   handle('astra:pet-snap', (corner) => {
     if (!corners.includes(corner)) return { ok: false, error_code: 'INVALID_PARAMS' };
     return snapPet(corner);
   });
   handle('astra:pet-pin', (pinned) => {
     if (typeof pinned !== 'boolean') return { ok: false, error_code: 'INVALID_PARAMS' };
+    stopRoam('presentation');
     pet.pinned = pinned; applyPresentation(); return publishPet();
   });
   handle('astra:pet-menu', (p) => {
@@ -376,6 +460,7 @@ function setupIPC(): void {
   });
   for (const name of ['minimize', 'maximize', 'close']) ipcMain.on(`astra:window-${name}`, (event) => {
     if (!trusted(event)) return;
+    stopRoam('interaction');
     if (name === 'minimize') mainWindow?.minimize();
     if (name === 'maximize' && pet.mode === 'window') mainWindow?.isMaximized() ? mainWindow.unmaximize() : mainWindow?.maximize();
     if (name === 'close') mainWindow?.close();
@@ -418,12 +503,16 @@ app.whenReady().then(() => {
   mainWindow.webContents.on('will-attach-webview', (event) => event.preventDefault());
   writeStatus();
   setInterval(() => writeStatus(), 5000).unref();
-  mainWindow.webContents.on('did-finish-load', () => writeStatus({ renderer_loaded: true }));
-  mainWindow.webContents.on('did-fail-load', (_event, code, _description, _url, isMainFrame) => { if (isMainFrame) writeStatus({ load_failure: { code }, renderer_loaded: false }); });
-  mainWindow.webContents.on('render-process-gone', (_event, details) => writeStatus({ load_failure: { reason: details.reason }, ready_to_show: false }));
-  mainWindow.on('closed', () => { microphoneAllowed = false; writeStatus({ closed: true, ready_to_show: false }); mainWindow = null; });
+  mainWindow.webContents.on('did-finish-load', () => { stopRoam('renderer'); writeStatus({ renderer_loaded: true }); });
+  mainWindow.webContents.on('did-fail-load', (_event, code, _description, _url, isMainFrame) => { if (isMainFrame) { stopRoam('renderer'); writeStatus({ load_failure: { code }, renderer_loaded: false }); } });
+  mainWindow.webContents.on('render-process-gone', (_event, details) => { stopRoam('renderer'); writeStatus({ load_failure: { reason: details.reason }, ready_to_show: false }); });
+  mainWindow.on('closed', () => { stopRoam('renderer'); microphoneAllowed = false; writeStatus({ closed: true, ready_to_show: false }); mainWindow = null; });
+  mainWindow.on('minimize', () => stopRoam('interaction'));
+  mainWindow.on('resize', () => { if (roam.moving) stopRoam('presentation'); });
   mainWindow.on('move', () => {
     const bounds = mainWindow?.getBounds?.();
+    if (roam.moving && bounds && lastAppliedBounds && bounds.x === lastAppliedBounds.x && bounds.y === lastAppliedBounds.y) return;
+    if (roam.moving) stopRoam('interaction');
     if (pet.mode === 'window' && bounds) normalBounds = bounds;
     if (pet.mode === 'pet' && bounds && petAnchor && lastAppliedBounds && (bounds.x !== lastAppliedBounds.x || bounds.y !== lastAppliedBounds.y)) {
       petAnchor = clampBounds({ ...petAnchor, x: petAnchor.x + bounds.x - lastAppliedBounds.x, y: petAnchor.y + bounds.y - lastAppliedBounds.y });
@@ -431,7 +520,7 @@ app.whenReady().then(() => {
     }
     writeStatus();
   });
-  const displayChanged = () => { if (pet.mode === 'pet') petAnchor = cornerBounds(pet.corner); applyPresentation(); publishPet(); };
+  const displayChanged = () => { stopRoam('display'); if (pet.mode === 'pet') petAnchor = cornerBounds(pet.corner); applyPresentation(); publishPet(); };
   screen?.on('display-removed', displayChanged); screen?.on('display-metrics-changed', displayChanged);
   mainWindow.once('ready-to-show', () => { applyPresentation(); writeStatus({ ready_to_show: true }); mainWindow?.show(); publishPet(); }); setupIPC();
   if (process.env.ELECTRON_RENDERER_URL) mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL);

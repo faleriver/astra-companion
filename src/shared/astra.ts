@@ -12,6 +12,12 @@ export type ProposalBinding = { proposal_id: string; expected_version: number; c
 export type Mode = 'window' | 'pet';
 export type PetCorner = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
 export type PetState = { mode: Mode; chatOpen: boolean; pinned: boolean; corner: PetCorner };
+export type PetRoamDirection = 'left' | 'right';
+export type PetRoamState = {
+  runId: number; moving: boolean; direction: PetRoamDirection; durationMs: number; elapsedMs: number;
+  distancePx: number; progress: number;
+  reason?: 'complete' | 'stopped' | 'interaction' | 'presentation' | 'display' | 'renderer' | 'suspended';
+};
 export interface AstraAPI {
   state(): Promise<Result<AstraState>>; backendStatus(): Promise<Result>; systemSnapshot(): Promise<Result>;
   webSearch(p: { query: string; max_results?: number }): Promise<Result<WebSearchData>>;
@@ -41,6 +47,10 @@ export interface AstraAPI {
   petState(): Promise<Result<PetState>>;
   setPetChatOpen(open: boolean): Promise<Result<PetState>>;
   movePet(delta: { dx: number; dy: number }): Promise<Result<PetState>>;
+  startPetRoam(options?: { direction?: PetRoamDirection }): Promise<Result<PetRoamState>>;
+  stopPetRoam(): Promise<Result<PetRoamState>>;
+  petRoamState(): Promise<Result<PetRoamState>>;
+  onPetRoamChanged(callback: (state: PetRoamState) => void): () => void;
   snapPet(corner: PetCorner): Promise<Result<PetState>>;
   setPetPinned(pinned: boolean): Promise<Result<PetState>>;
   petMenu(): Promise<Result>;
