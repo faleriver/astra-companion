@@ -1,0 +1,6 @@
+.astra-chat-history { position:relative; }
+.astra-chat-latest { position:absolute; bottom:13px; left:50%; transform:translateX(-50%); z-index:6; display:inline-flex; align-items:center; justify-content:center; gap:7px; max-width:calc(100% - 32px); border:1px solid #b4a0d54a; border-radius:999px; padding:8px 13px; color:#dfd5f5; background:#242d42f5; box-shadow:0 4px 18px #0004; font:11px/1.5 system-ui,"Noto Sans CJK SC",sans-serif; cursor:pointer; white-space:nowrap; }
+.astra-chat-latest:hover { background:#35405a; color:#f4efff; }
+.astra-chat-latest svg { width:13px; height:13px; flex-shrink:0; }
+.astra-chat-latest:focus-visible { outline:2px solid #bca9ed; outline-offset:3px; }
+.astra-chat-history .cs-message-list__scroll-wrapper:focus-visible { outline:1px solid #ab95d44a; outline-offset:-2px; }

@@ -101,6 +101,21 @@ test('settings Tab boundary cycles focus and Escape closes, then restores the or
   cleanup(); assert.equal(h.document.activeElement, h.previous);
 });
 
+test('IME Escape remains with the composition session, and ordinary Escape still closes settings', () => {
+  const h = harness(true);
+  const cleanup = h.effects.find(effect => effect.toString().includes('focusableSelector'))();
+  const event = values => ({ defaultPrevented: false, preventDefault() {this.defaultPrevented = true;}, stopPropagation() {}, key:'Escape', isComposing:false, keyCode:27, ...values });
+  for (const values of [{isComposing:true}, {keyCode:229}]) {
+    const composing = event(values); h.listeners.keydown(composing);
+    assert.equal(composing.defaultPrevented, false);
+    assert.equal(h.writes.length, 0);
+  }
+  const ordinary = event({}); h.listeners.keydown(ordinary);
+  assert.equal(ordinary.defaultPrevented, true);
+  assert.deepEqual(h.writes, [[0, false]]);
+  cleanup();
+});
+
 test('refreshing settings while the conversation is online never disconnects the live conversation', async () => {
   const h = harness();
   const refresh = collect(h.tree, element => element.type === 'button' && element.props.title === '刷新本地服务状态')[0];

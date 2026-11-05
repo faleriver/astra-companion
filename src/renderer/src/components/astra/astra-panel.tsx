@@ -108,7 +108,7 @@ export default function AstraPanel(): JSX.Element | null {
     if (previous instanceof HTMLElement && !panelRef.current?.contains(previous)) restoreFocusRef.current = previous;
     const frame = requestAnimationFrame(() => closeRef.current?.focus({ preventScroll: true }));
     const keyboard = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return;
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setOpen(false); return; }
       if (event.key !== 'Tab') return;
       const elements = Array.from(panelRef.current?.querySelectorAll<HTMLElement>(focusableSelector) || [])

@@ -14,15 +14,18 @@ import { Global } from '@emotion/react';
 import { useConfig } from '@/context/character-config-context';
 import { useWebSocket } from '@/context/websocket-context';
 import { FaTools, FaCheck, FaTimes } from 'react-icons/fa';
-import { FiInfo } from 'react-icons/fi';
+import { FiInfo, FiArrowDown } from 'react-icons/fi';
 import ChatText from './chat-text';
 import CopyButton from '../conversation/copy-button';
 import { messageTime } from '@/utils/conversation-history';
 import ChatWelcome from '../product/chat-welcome';
+import { useChatScroll } from '@/hooks/sidebar/use-chat-scroll';
+import './chat-scroll.css';
 
 // Main component
 function ChatHistoryPanel(): JSX.Element {
-  const { messages } = useChatHistory(); // Get messages directly from context
+  const { messages, currentHistoryUid } = useChatHistory(); // Get messages directly from context
+  const scroll = useChatScroll(messages, currentHistoryUid);
   const { confName } = useConfig();
   const { baseUrl } = useWebSocket();
   const userName = "你";
@@ -35,6 +38,7 @@ function ChatHistoryPanel(): JSX.Element {
 
   return (
     <Box
+      ref={scroll.rootRef}
       h="full"
       overflow="hidden"
       bg="transparent"
@@ -43,7 +47,7 @@ function ChatHistoryPanel(): JSX.Element {
       <Global styles={chatPanelStyles} />
       <MainContainer>
         <ChatContainer>
-          <ChatMessageList>
+          <ChatMessageList ref={scroll.messageListRef} autoScrollToBottom={scroll.following} autoScrollToBottomOnMount scrollBehavior="auto">
             {validMessages.length === 0 ? (
               <ChatWelcome />
             ) : (
@@ -143,6 +147,10 @@ function ChatHistoryPanel(): JSX.Element {
           </ChatMessageList>
         </ChatContainer>
       </MainContainer>
+      {!scroll.following && <button className="astra-chat-latest" type="button" onClick={scroll.jumpToLatest}
+        aria-label={scroll.hasNewContent ? '有新内容，回到最新消息' : '回到最新消息'}>
+        <FiArrowDown aria-hidden="true" /><span>{scroll.hasNewContent ? '有新内容 · 回到最新' : '回到最新'}</span>
+      </button>}
     </Box>
   );
 }
