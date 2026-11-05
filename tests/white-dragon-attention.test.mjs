@@ -244,6 +244,7 @@ test('chat gestures rotate through expressive scenes while fast updates, work an
       WhiteDragonAttentionClock: class { tick() {} reset() {} },
     },
     '@/utils/white-dragon-reactions': { whiteDragonReactions: { subscribe: fn => { notify = fn; } } },
+    '@/utils/desktop-roaming': { desktopRoaming: { getSnapshot: () => ({}), start: () => false, stop() {} } },
   };
   const hook = readFileSync(new URL('../src/renderer/src/hooks/canvas/use-white-dragon-behavior.ts', import.meta.url), 'utf8');
   vm.runInNewContext(ts.transpileModule(hook, { compilerOptions: {

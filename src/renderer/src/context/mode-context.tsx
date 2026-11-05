@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
 import type { PetState } from '../../../shared/astra';
 export type ModeType = 'window' | 'pet';
-interface ModeContextType { mode: ModeType; setMode: (mode: ModeType) => void; isElectron: boolean; chatOpen: boolean; pinned: boolean; setChatOpen: (open: boolean) => void; }
+interface ModeContextType { mode: ModeType; setMode: (mode: ModeType) => void; isElectron: boolean; chatOpen: boolean; pinned: boolean; setChatOpen: (open: boolean) => void; chatSide?: PetState['chatSide']; characterOffset?: PetState['characterOffset']; }
 const ModeContext = createContext<ModeContextType | undefined>(undefined);
 export function ModeProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<PetState>({mode:window.astra ? 'pet' : 'window',chatOpen:false,pinned:true,corner:'bottom-right'});

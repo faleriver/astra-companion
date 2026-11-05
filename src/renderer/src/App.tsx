@@ -53,7 +53,7 @@ function AppContent(): JSX.Element {
   const [commandsOpen, setCommandsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [viewportWidth, setViewportWidth] = useState(window.innerWidth);
-  const { mode, setMode, chatOpen, setChatOpen, pinned } = useMode();
+  const { mode, setMode, chatOpen, setChatOpen, pinned, chatSide, characterOffset } = useMode();
   const { handleMicToggle, micOn } = useMicToggle();
   const { interrupt } = useInterrupt();
   const companion = useCompanionStatus();
@@ -130,11 +130,16 @@ function AppContent(): JSX.Element {
     '--workspace-sidebar-width': sidebarExpanded ? 'var(--workspace-expanded-sidebar-width,230px)' : '72px',
     '--workspace-character-width': characterShown ? `${workspaceCharacterWidth}px` : '0px',
     '--pet-character-width': `${petWidth}px`,
+    '--pet-character-height': `${petHeight}px`,
+    '--pet-character-x': `${characterOffset?.x ?? Math.max(0, viewportWidth - petWidth)}px`,
+    '--pet-character-y': `${characterOffset?.y ?? Math.max(0, window.innerHeight - petHeight)}px`,
   } as CSSProperties;
-  return <div className={`companion-layout ${!characterShown?'character-hidden':''}`} style={layoutStyle}>
+  return <div className={`companion-layout ${!characterShown?'character-hidden':''}`} style={layoutStyle} data-pet-chat-side={chatSide ?? 'left'}>
     {!isPet&&<><div className="workspace-backdrop"/>{isElectron&&<TitleBar/>}</>}
     <Subtitle collapsedPet={isPet && !chatOpen} active={isThinkingSpeaking} />
-    <Box id="astra-character-stage" aria-hidden={!characterShown} position="fixed" overflow="hidden" bottom={isPet?0:64} right={0}
+    <Box id="astra-character-stage" aria-hidden={!characterShown} position="fixed" overflow="hidden"
+      bottom={isPet?undefined:64} right={isPet?undefined:0}
+      left={isPet?'var(--pet-character-x)':undefined} top={isPet?'var(--pet-character-y)':undefined}
       width={isPet ? 'min(var(--pet-character-width), 100vw)' : `${workspaceCharacterWidth}px`}
       height={isPet ? `min(${petHeight}px, 100vh)` : 'min(520px, calc(100vh - 235px))'} zIndex={5}>
       <Live2D/>

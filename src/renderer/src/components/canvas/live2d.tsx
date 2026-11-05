@@ -14,6 +14,7 @@ import { useForceIgnoreMouse } from "@/hooks/utils/use-force-ignore-mouse";
 import { useMode } from "@/context/mode-context";
 import { useCharacterBehavior } from '@/hooks/canvas/use-character-behavior';
 import { useWhiteDragonBehavior } from '@/hooks/canvas/use-white-dragon-behavior';
+import { useDesktopRoaming } from '@/hooks/canvas/use-desktop-roaming';
 import { characterModelPreferences } from '@/utils/character-model';
 import { characterMotionPreferences } from '@/utils/character-motion';
 import { toaster } from '@/components/ui/toaster';
@@ -78,6 +79,7 @@ export const Live2D = memo(
     useInterrupt();
     useAudioTask();
     useCharacterBehavior();
+    useDesktopRoaming(showDragon, dragonMotion);
     useWhiteDragonBehavior(showDragon, dragonMotion);
 
     // Let a sentence-final expression remain visible after silent replies.

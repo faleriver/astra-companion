@@ -5,6 +5,7 @@ import { companionStatus } from '@/utils/companion-status';
 import { generationSession } from '@/utils/generation-session';
 import { canWhiteDragonNudge, whiteDragonAttention, WhiteDragonAttentionClock } from '@/utils/white-dragon-attention';
 import { whiteDragonReactions } from '@/utils/white-dragon-reactions';
+import { desktopRoaming } from '@/utils/desktop-roaming';
 import type { DragonAccentGesture, DragonEmotion } from '@/utils/white-dragon-rig';
 
 const chatGestures: Partial<Record<DragonEmotion, readonly DragonAccentGesture[]>> = {
@@ -30,6 +31,7 @@ export function useWhiteDragonBehavior(active: boolean, motion: MutableRefObject
       source = null;
     };
     const tick = () => {
+      if (desktopRoaming.getSnapshot().movement?.moving) { clock.reset(); return; }
       const allowed = canWhiteDragonNudge(companionMotionRuntime.getProfile(), {
         enabled: whiteDragonAttention.getSnapshot(),
         visible: visible(),
@@ -38,6 +40,7 @@ export function useWhiteDragonBehavior(active: boolean, motion: MutableRefObject
       });
       if (!allowed && source === 'attention') clear();
       const cue = clock.tick(Date.now(), allowed);
+      if (cue?.choreography === 'walk' && desktopRoaming.start()) { source = null; return; }
       if (cue && motion.current?.playEffect(cue)) source = 'attention';
     };
     const unsubscribeChat = whiteDragonReactions.subscribe(emotion => {
@@ -65,6 +68,8 @@ export function useWhiteDragonBehavior(active: boolean, motion: MutableRefObject
       }
     });
     const unsubscribePreview = whiteDragonAttention.subscribePreview(cue => {
+      if (cue.choreography === 'walk' && desktopRoaming.start()) { clock.reset(); source = null; return; }
+      desktopRoaming.stop();
       if (visible() && motion.current?.playEffect(cue)) {
         clock.reset();
         source = 'preview';

@@ -17,7 +17,7 @@ const actions: Action[] = [
 ];
 const dragonActions: Action[] = [
   { effect: { choreography: 'turn' }, group: '转身与步态', label: '转身回眸', detail: '转过身，稍停一下再看向你', icon: FiCompass },
-  { effect: { choreography: 'walk' }, label: '优雅小步', detail: '轻轻迈步，衣袖与尾巴随行', icon: FiActivity },
+  { effect: { choreography: 'walk' }, label: '优雅漫步', detail: '收起聊天时走向桌面另一侧', icon: FiActivity },
   { effect: { choreography: 'armsfold', emotion: 'proud' }, label: '抱臂看你', detail: '收拢双臂，带一点点得意', icon: FiAward },
   { effect: { gesture: 'wave', emotion: 'warm' }, group: '陪伴互动', label: '挥手打招呼', detail: '抬手时肩膀和衣袖也跟着动', icon: FiSmile },
   { effect: { gesture: 'bow', emotion: 'warm' }, label: '欠身行礼', detail: '轻轻低头，翼尖随后收拢', icon: FiCheck },

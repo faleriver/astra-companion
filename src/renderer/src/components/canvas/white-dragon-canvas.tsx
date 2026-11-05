@@ -21,6 +21,8 @@ import {
 import { createDragonAlphaMask, createDragonRenderer, dragonRenderSize, prepareDragonArtwork, type DragonRenderer } from '@/utils/white-dragon-renderer';
 import { createDragonChoreography, preloadDragonChoreography, type DragonChoreography } from '@/utils/white-dragon-choreography';
 import { whiteDragonChoreographyManifest } from '@/utils/white-dragon-choreography-manifest';
+import type { PetRoamState } from '../../../../shared/astra';
+import { desktopRoaming } from '@/utils/desktop-roaming';
 
 export interface WhiteDragonMotionPort {
   point(x: number, y: number): void;
@@ -29,6 +31,8 @@ export interface WhiteDragonMotionPort {
   tap(): void;
   playEffect(cue: DragonEffectCue): boolean;
   clearEffect(): void;
+  startTravel(state: PetRoamState, receivedAt: number): boolean;
+  stopTravel(): void;
 }
 
 interface Props {
@@ -81,6 +85,7 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
     let interacting = false;
     let activeEffect: { cue: DragonEffectCue; start: number; from: DragonEffect | null } | null = null;
     let renderedEffect: DragonEffect | null = null;
+    let travel: { state: PetRoamState; receivedAt: number } | null = null;
     let appendageIntensity = motionIntensity(companionMotionRuntime.getProfile());
     let ready = false;
     let alive = true;
@@ -94,6 +99,9 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
       renderedEffect = null;
     };
     const clearEffect = () => {
+      const travelling = travel !== null;
+      travel = null;
+      if (travelling) desktopRoaming.stop();
       clearRigEffect();
       choreography?.cancel();
       canvas.style.opacity = '1';
@@ -113,6 +121,7 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
       playEffect: (cue) => {
         if (!ready || failed || interacting || document.visibilityState !== 'visible'
           || !motionIntensity(companionMotionRuntime.getProfile()) || !isDragonEffectCue(cue)) return false;
+        if (travel) clearEffect();
         if (cue.choreography) {
           const profile = companionMotionRuntime.getProfile();
           if (profile.mode === 'natural' && profile.focus !== 'work'
@@ -133,9 +142,20 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
         return true;
       },
       clearEffect,
+      startTravel: (state, receivedAt) => {
+        const profile = companionMotionRuntime.getProfile();
+        if (!ready || failed || interacting || !desktop.current || document.visibilityState !== 'visible'
+          || profile.mode !== 'natural' || profile.reducedMotion || profile.focus === 'work'
+          || profile.activity !== 'idle' || !choreography?.play('walk', elapsed)) return false;
+        clearRigEffect();
+        travel = { state: { ...state }, receivedAt };
+        return true;
+      },
+      stopTravel: () => { if (travel) clearEffect(); },
     };
 
     const release = () => {
+      if (travel) clearEffect();
       cancelAnimationFrame(request);
       request = 0;
       renderer?.dispose();
@@ -148,6 +168,7 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
     const fail = (error: unknown) => {
       if (!alive || failed) return;
       failed = true;
+      if (travel) desktopRoaming.stop();
       release();
       console.warn('White Dragon renderer fell back to the original character.', error);
       readyCallback.current(false);
@@ -236,8 +257,11 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
           mouth,
         });
         try {
-          choreography?.draw({ now: elapsed, layout, viewWidth, viewHeight });
+          choreography?.draw({ now: elapsed, layout, viewWidth, viewHeight,
+            walk: travel ? { elapsed: (travel.state.elapsedMs + Math.max(0, now - travel.receivedAt)) / 1000,
+              duration: travel.state.durationMs / 1000, direction: travel.state.direction } : undefined });
         } catch {
+          if (travel) desktopRoaming.stop();
           choreography?.dispose();
           choreography = null;
           choreographyCanvas.dataset.ready = 'false';
