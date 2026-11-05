@@ -97,6 +97,7 @@ class GenerationTurn:
     host_access_status: dict | None = field(default=None, repr=False)
     use_memory: bool = True
     allow_memory_proposals: bool = True
+    desktop_authorized: bool = False
     memory_policy_checker: object = field(default=None, repr=False)
 
     def identity(self):

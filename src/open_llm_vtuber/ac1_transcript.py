@@ -23,6 +23,7 @@ async def add_entry(context, turn, role, content):
         items.pop(0)
     context._ac1_transcript = items
     await turn.emit({"type": "transcript-entry", **item})
+    return item
 
 
 def selection(context, ids, *, user_only=False):

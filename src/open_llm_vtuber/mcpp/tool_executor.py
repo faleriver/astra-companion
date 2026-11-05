@@ -176,7 +176,7 @@ class ToolExecutor:
                 parse_error,
             ) = self.parse_tool_call(call)
 
-            logger.info(f"Executing tool: {call}")
+            logger.info(f"Executing tool: {tool_name if tool_name == 'web_search' else call}")
 
             if parse_error:
                 logger.warning(
@@ -336,6 +336,14 @@ class ToolExecutor:
         if tool_name in HOST_TOOLS and tool_info and tool_info.related_server != 'astra-safe-tools':
             text = json.dumps({'ok': False, 'error_code': 'HOST_CORE_AUTHORITY_REQUIRED'})
             return True, text, {}, [{'type': 'error', 'text': text}]
+        if tool_name == 'web_search' and tool_info and tool_info.related_server != 'astra-safe-tools':
+            text = json.dumps({'ok': False, 'error_code': 'WEB_SEARCH_CORE_AUTHORITY_REQUIRED'})
+            return True, text, {}, [{'type': 'error', 'text': text}]
+        if tool_name == 'web_search':
+            if not turn or not turn.desktop_authorized:
+                text = json.dumps({'ok': False, 'error_code': 'WEB_SEARCH_DESKTOP_REQUIRED'})
+                return True, text, {}, [{'type': 'error', 'text': text}]
+            tool_input = {**tool_input, 'max_results': 3}
 
         is_error = False
         text_content = ""
@@ -383,7 +391,7 @@ class ToolExecutor:
 
                 if not is_error:
                     logger.info(f"Tool '{tool_name}' executed successfully.")
-                    if content_items:
+                    if content_items and tool_name != 'web_search':
                         logger.info(f"Content items from tool '{tool_name}':")
                         for item in content_items:
                             item_type = item.get("type", "unknown")

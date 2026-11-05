@@ -380,7 +380,7 @@ class ServiceContext:
             )
 
             logger.debug(f"Agent choice: {agent_config.conversation_agent_choice}")
-            logger.debug(f"System prompt: {system_prompt}")
+            logger.debug("System prompt prepared ({} characters)", len(system_prompt))
 
             # Save the current configuration
             self.character_config.agent_config = agent_config
@@ -429,7 +429,7 @@ class ServiceContext:
         Returns:
         - str: The system prompt with all tool prompts appended.
         """
-        logger.debug(f"constructing persona_prompt: '''{persona_prompt}'''")
+        logger.debug("Persona prompt prepared ({} characters)", len(persona_prompt))
 
         for prompt_name, prompt_file in self.system_config.tool_prompts.items():
             if (

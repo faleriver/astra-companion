@@ -20,6 +20,8 @@ from ..service_context import ServiceContext
 from ..ac1_generation import current_turn, turn_scope, GenerationError
 from ..ac1_transcript import add_entry, summarize
 from ..ac1_budget import BudgetError
+from ..ac1_auto_memory import save_user_statement
+from ..ac1_web_search import search_request
 
 # Import necessary types from agent outputs
 from ..agent.output_types import SentenceOutput, AudioOutput
@@ -63,9 +65,12 @@ async def _process_single_conversation(
         )
 
         turn = current_turn()
+        is_web_search = search_request(input_text) is not None
+        user_entry = None
         if turn:
             await turn.ensure_current()
-            await add_entry(context, turn, "user", input_text)
+            if not is_web_search:
+                user_entry = await add_entry(context, turn, "user", input_text)
 
         # Create batch input
         batch_input = create_batch_input(
@@ -84,12 +89,13 @@ async def _process_single_conversation(
                 role="human",
                 content=input_text,
                 name=context.character_config.human_name,
+                replay=not is_web_search,
             )
 
         if skip_history:
-            logger.debug("Skipping storing user input to history (proactive speak)")
+            logger.debug("Skipping history storage for this turn")
 
-        logger.info(f"User input: {input_text}")
+        logger.info("Received user input ({} characters)", len(input_text))
         if images:
             logger.info(f"With {len(images)} images")
 
@@ -104,7 +110,7 @@ async def _process_single_conversation(
                 ):
                     # Handle tool status event: send WebSocket message
                     output_item["name"] = context.character_config.character_name
-                    logger.debug(f"Sending tool status update: {output_item}")
+                    logger.debug("Sending status (type={}, state={})", output_item.get("type"), output_item.get("status"))
 
                     await websocket_send(json.dumps(output_item))
 
@@ -146,7 +152,7 @@ async def _process_single_conversation(
             client_uid=client_uid,
         )
 
-        if context.history_uid and full_response:  # Check full_response before storing
+        if context.history_uid and full_response:
             store_message(
                 conf_uid=context.character_config.conf_uid,
                 history_uid=context.history_uid,
@@ -154,12 +160,17 @@ async def _process_single_conversation(
                 content=full_response,
                 name=context.character_config.character_name,
                 avatar=context.character_config.avatar,
+                replay=not is_web_search,
             )
-            logger.info(f"AI response: {full_response}")
+            logger.info("Stored assistant response ({} characters)", len(full_response))
 
         if turn:
             await turn.ensure_current()
-            await add_entry(context, turn, "assistant", full_response)
+            if not is_web_search:
+                await add_entry(context, turn, "assistant", full_response)
+            if (user_entry and full_response and turn.final_content_seen and turn.completion_state == "completed"
+                    and not images and not skip_history and not (metadata or {}).get("skip_memory")):
+                await save_user_statement(context, turn, user_entry["message_id"])
         return full_response  # Return accumulated full_response
 
     except asyncio.CancelledError:

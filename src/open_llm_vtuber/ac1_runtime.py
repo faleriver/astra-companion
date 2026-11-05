@@ -180,6 +180,8 @@ class LocalAuthMiddleware:
             return await self.deny(scope, send)
         if not (bearer_ok or cookie_ok):
             return await self.deny(scope, send, 401)
+        if scope['type'] == 'websocket':
+            scope['ac1_desktop_authorized'] = bearer_ok
         if scope["type"] == "http" and scope.get("method") not in {"GET", "HEAD", "OPTIONS"}:
             # Bound multipart before Starlette can spool UploadFile to disk.
             maximum = 2 * 1024 * 1024 + 65536

@@ -24,6 +24,7 @@ def latest_user_text(messages):
 
 
 def turn_policy(messages, now=None):
+    from .ac1_host_tools import host_request, sudo_action
     text = latest_user_text(messages)
     now = now or local_now()
     if now.tzinfo is None:
@@ -31,7 +32,9 @@ def turn_policy(messages, now=None):
     reminder = '提醒' in text or ('叫我' in text and any(x in text for x in ('点', ':', '：', '活动', '起来')))
     denied = bool(reminder and (re.search(r'(先别|不要|别|不必|不需要|暂不|禁止).{0,12}(创建|设|建|提醒|叫我)', text) or any(x in text for x in ('只聊', '只讨论', '仅讨论', '聊怎么设计', '讨论怎么设计'))))
     result = {'reminder_intent': reminder, 'deny_side_effects': denied, 'reminder_at': None, 'clarification': None, 'context': '', 'reminder_action': 'create',
-              'host_root_required': bool(re.search(r'(?:root|管理员|超级用户)(?:权限|身份)?(?:执行|运行|读取|写入)|(?:使用|用|以)(?:root|管理员|超级用户)(?:权限|身份)', text, re.I))}
+              'host_root_required': bool(re.search(r'(?:root|管理员|超级用户)(?:权限|身份)?(?:执行|运行|读取|写入)|(?:使用|用|以)(?:root|管理员|超级用户)(?:权限|身份)', text, re.I)) or
+              ((sudo_action(text) or re.search(r'(?:使用|用|通过)\s*sudo\s*(?:读取|读|查看|检查|列出|写入|修改)', text, re.I))
+               and bool(host_request(messages)['tools'] & {'host_exec', 'host_read', 'host_list', 'host_write'}))}
     if not reminder or denied:
         return result
     if '提醒' in text and any(word in text for word in ('取消', '删除', '撤销')):
@@ -82,6 +85,9 @@ def turn_policy(messages, now=None):
 
 
 def tool_allowed(name, arguments, policy):
+    if name == 'web_search':
+        query = policy.get('web_query')
+        return (True, None) if query and arguments == {'query': query} else (False, 'WEB_SEARCH_EXPLICIT_QUERY_REQUIRED')
     if policy.get('deny_side_effects') and name in SIDE_EFFECTS:
         return False, 'USER_DENIED_SIDE_EFFECT'
     if name in {'host_list', 'host_read', 'host_write', 'host_exec'} and policy.get('host_root_required') and arguments.get('as_root') is not True:

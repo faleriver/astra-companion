@@ -14,11 +14,16 @@ from ...mcpp.types import ToolCallObject
 from ...ac1_generation import current_turn, GenerationError
 from ...ac1_budget import fit_messages, BudgetError
 from ...ac1_host_tools import HOST_TOOLS, selected_host_names, host_request
+from ...ac1_web_search import public_query, search_request, search_tools
 
 
 def relevant_tools(tools, messages):
     if not isinstance(tools, list):
         return []
+    query = search_request(latest_user_text(messages))
+    if query is not None:
+        turn = current_turn()
+        return search_tools(tools, query) if turn and turn.desktop_authorized and public_query(query) else []
     recent = [m.get('content', '') for m in messages if m.get('role') == 'user'][-3:]
     text = ' '.join(str(item) for item in recent).lower()
     current = latest_user_text(messages).lower()
@@ -43,10 +48,12 @@ def relevant_tools(tools, messages):
         # An old command mentioned in a result query is not a new execution
         # request, including old app-launch or service words.
         selected = []
-    elif host_intent['tools'] and host_names - {'host_access_status'}:
+    elif host_intent['tools']:
         selected = [t for t in selected if not t.get('function', {}).get('name', '').startswith('project_')]
+        if host_intent['read_only']:
+            selected = [t for t in selected if t.get('function', {}).get('name') != 'app_launch']
     selected = [t for t in selected if t.get('function', {}).get('name') not in HOST_TOOLS]
-    selected += [t for t in tools if t.get('function', {}).get('name') in host_names]
+    selected = [t for t in tools if t.get('function', {}).get('name') in host_names] + selected
     if policy['reminder_intent']:
         permitted_reminder = 'reminder_cancel' if policy.get('reminder_action') == 'cancel' else 'reminder_create'
         selected = [t for t in selected if not t.get('function', {}).get('name', '').startswith('reminder_') or t['function']['name'] == permitted_reminder]
@@ -161,10 +168,11 @@ class OllamaLLM(AsyncLLM):
         cfg = self.runtime
         turn = current_turn()
         policy = turn_policy(messages)
-        if policy['clarification'] and not (turn and turn.mode == 'summary'):
+        isolated = (turn and turn.mode == 'summary') or search_request(latest_user_text(messages)) is not None
+        if policy['clarification'] and not isolated:
             yield policy['clarification']
             return
-        if policy['context'] and not (turn and turn.mode == 'summary'):
+        if policy['context'] and not isolated:
             system = (system or '') + '\n' + policy['context']
         allocation = None
         if turn:

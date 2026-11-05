@@ -18,13 +18,14 @@ def create_new_history(conf_uid):
     return uid
 
 
-def store_message(conf_uid, history_uid, role, content, name=None, avatar=None):
+def store_message(conf_uid, history_uid, role, content, name=None, avatar=None, *, replay=True):
     history = _histories.get((conf_uid, history_uid))
     if history is None:
         return
     message = {"role": role, "content": str(content)[:12000], "timestamp": datetime.now().astimezone().isoformat()}
     if name: message["name"] = name
     if avatar: message["avatar"] = avatar
+    if not replay: message['replay'] = False
     history.append(message)
     if len(history) > 101:
         del history[1:len(history) - 100]

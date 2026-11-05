@@ -94,12 +94,12 @@ async def handle_sentence_output(
     async for display_text, tts_text, actions in output:
         from ..ac1_generation import ensure_current
         await ensure_current()
-        logger.debug(f"🏃 Processing output: '''{tts_text}'''...")
+        logger.debug("Processing TTS output ({} characters)", len(tts_text))
 
         if translate_engine:
             if len(re.sub(r'[\s.,!?，。！？\'"』」）】\s]+', "", tts_text)):
                 tts_text = translate_engine.translate(tts_text)
-            logger.info(f"🏃 Text after translation: '''{tts_text}'''...")
+            logger.info("TTS translation complete ({} characters)", len(tts_text))
         else:
             logger.debug("🚫 No translation engine available. Skipping translation.")
 

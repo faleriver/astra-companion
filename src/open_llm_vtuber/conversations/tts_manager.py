@@ -170,7 +170,7 @@ class TTSTaskManager:
 
     async def _generate_audio(self, tts_engine: TTSInterface, text: str) -> str:
         """Generate audio file from text"""
-        logger.debug(f"🏃Generating audio for '''{text}'''...")
+        logger.debug("Generating audio ({} characters)", len(text))
         # sherpa's shared native engine is serialized, limiting CPU and memory.
         async with self._lock:
             task = asyncio.create_task(tts_engine.async_generate_audio(

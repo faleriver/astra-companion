@@ -704,6 +704,7 @@ class WebSocketHandler:
                 from .ac1_transcript import selection
                 selection(self.client_contexts[client_uid], data.get("selected_message_ids"))
             turn = request_identity(data, getattr(getattr(self, "client_contexts", {}).get(client_uid), "_ac1_session_id", client_uid), summary=is_summary)
+            turn.desktop_authorized = getattr(websocket, 'scope', {}).get('ac1_desktop_authorized') is True
             bind_turn(self.client_contexts[client_uid], turn)
             seen = self.seen_request_ids.setdefault(client_uid, set())
             if turn.request_id in seen or len(seen) >= 200:
