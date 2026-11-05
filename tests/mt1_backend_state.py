@@ -197,6 +197,197 @@ class MT1State(unittest.TestCase):
             calls=[x.args[0] for x in ws.send_json.await_args_list]
             self.assertEqual(calls[-1]['request_id'],'fixture_busy');self.assertEqual(calls[-1]['state'],'error');self.assertEqual(calls[-1]['mode'],'deep');pending.cancel()
         asyncio.run(verify())
+    def test_deep_timeout_and_budgets_report_distinct_terminal_reasons(self):
+        from src.open_llm_vtuber import chat_history_manager
+        from src.open_llm_vtuber.ac1_budget import BudgetError
+        from src.open_llm_vtuber.ac1_generation import GenerationError, NormalRetry
+
+        async def verify(error, expected_state, expected_reason, final_content_seen, retry_available):
+            turn = make_turn('deep')
+            turn.desktop_authorized = True
+            turn.final_content_seen = final_content_seen
+            conf_uid = 'normal-retry-terminal-fixture'
+            history_uid = chat_history_manager.create_new_history(conf_uid)
+            tail = chat_history_manager.store_message(conf_uid, history_uid, 'human', '合成问题')
+            turn.normal_retry = NormalRetry(history_uid, 0, '合成问题', tail, prior_messages=[])
+            events = []
+            context = SimpleNamespace(
+                _ac1_session_id=turn.session_id,
+                history_uid=history_uid,
+                character_config=SimpleNamespace(conf_uid=conf_uid),
+                agent_engine=SimpleNamespace(_memory=[]),
+            )
+
+            async def send(data):
+                events.append(json.loads(data))
+
+            async def body(*args, **kwargs):
+                if error:
+                    raise error
+                turn.completion_state = 'budget_exceeded'
+                return ''
+
+            try:
+                with patch.object(single, '_process_single_conversation', side_effect=body):
+                    await single.process_single_conversation(
+                        context, send, 'fixture', '合成问题', metadata={'_mt1_turn': turn},
+                    )
+            finally:
+                chat_history_manager.delete_history(conf_uid, history_uid)
+            terminal = events[-1]
+            self.assertEqual(terminal['state'], expected_state)
+            self.assertEqual(terminal['reason_code'], expected_reason)
+            self.assertIs(terminal['final_content_seen'], final_content_seen)
+            self.assertIs(terminal.get('normal_retry_available', False), retry_available)
+            self.assertEqual(turn.normal_retry is not None, retry_available)
+            self.assertFalse(turn.active)
+            self.assertNotIn('合成问题', json.dumps(events, ensure_ascii=False))
+
+        cases = (
+            (GenerationError('GENERATION_TIMEOUT'), 'timeout', 'GENERATION_TIMEOUT', False, True),
+            (GenerationError('GENERATION_TIMEOUT'), 'timeout', 'GENERATION_TIMEOUT', True, False),
+            (BudgetError(estimated=1800, limit=1792), 'budget_exceeded', 'CONTEXT_BUDGET_EXCEEDED', False, True),
+            (None, 'budget_exceeded', 'GENERATION_OUTPUT_BUDGET_EXCEEDED', False, True),
+        )
+        for error, state, reason, final_seen, can_retry in cases:
+            with self.subTest(reason=reason, final_content_seen=final_seen):
+                asyncio.run(verify(error, state, reason, final_seen, can_retry))
+
+    def test_normal_retry_uses_original_text_and_is_consumed_once(self):
+        from src.open_llm_vtuber import chat_history_manager
+        from src.open_llm_vtuber.ac1_generation import NormalRetry
+        from src.open_llm_vtuber.agent.output_types import Actions, DisplayText, SentenceOutput
+
+        async def verify():
+            source = make_turn('deep')
+            source.state = 'timeout'
+            source.desktop_authorized = True
+            source.close()
+            conf_uid = 'normal-retry-fixture'
+            history_uid = chat_history_manager.create_new_history(conf_uid)
+            try:
+                prompt = '合成问题：列表如何排序？'
+                answer = '可以使用列表的排序方法。'
+                tail = chat_history_manager.store_message(conf_uid, history_uid, 'human', prompt)
+                previous = [{'role': 'user', 'content': '前一轮的合成问题'}]
+                source.normal_retry = NormalRetry(history_uid, 0, prompt, tail, prior_messages=previous)
+                captured = []
+
+                async def chat(batch):
+                    turn = current_turn()
+                    captured.append((batch.texts[0].content, turn, context.agent_engine._memory.copy()))
+                    turn.final_content_seen = True
+                    yield SentenceOutput(DisplayText(answer), answer, Actions())
+
+                context = SimpleNamespace(
+                    _ac1_session_id=source.session_id,
+                    _ac1_transcript=[{
+                        'message_id': 'original-user', 'request_id': source.request_id,
+                        'role': 'user', 'content': prompt, 'source_kind': 'user_statement',
+                    }],
+                    history_uid=history_uid,
+                    character_config=SimpleNamespace(
+                        conf_uid=conf_uid, human_name='User', character_name='Astra', avatar=None,
+                    ),
+                    agent_engine=SimpleNamespace(_memory=[], chat=chat),
+                    asr_engine=None, tts_engine=SimpleNamespace(disabled=True),
+                    live2d_model=None, translate_engine=None,
+                )
+                handler = object.__new__(WebSocketHandler)
+                handler.current_turns = {'fixture': source}
+                handler.current_conversation_tasks = {}
+                handler.seen_request_ids = {'fixture': {source.request_id}}
+                handler.client_contexts = {'fixture': context}
+                handler.client_connections = {}
+                handler.received_data_buffers = {}
+                handler.chat_group_manager = SimpleNamespace(get_client_group=lambda _: None)
+                ws = SimpleNamespace(
+                    scope={'ac1_desktop_authorized': True}, send_json=AsyncMock(), send_text=AsyncMock(),
+                )
+                retry = {'type': 'retry-normal', 'request_id': 'fixture_retry', 'retry_of': source.request_id}
+                with (
+                    patch.object(single, 'current_search', new_callable=AsyncMock) as search,
+                    patch.object(single, 'save_user_statement', new_callable=AsyncMock) as save,
+                ):
+                    await handler._handle_normal_retry(ws, 'fixture', retry)
+                    await asyncio.wait_for(handler.current_conversation_tasks['fixture'], 1)
+                    await handler._handle_normal_retry(ws, 'fixture', {**retry, 'request_id': 'fixture_second_retry'})
+                    search.assert_not_awaited()
+                    save.assert_not_awaited()
+                [(retried_prompt, turn, restored_memory)] = captured
+                self.assertEqual(retried_prompt, prompt)
+                self.assertEqual(restored_memory, previous)
+                self.assertEqual(turn.request_id, 'fixture_retry')
+                self.assertEqual(turn.mode, 'normal')
+                self.assertEqual(turn.state, 'completed')
+                self.assertIs(turn.profile['think'], False)
+                self.assertIsNone(source.normal_retry)
+                for rows, human_role, assistant_role in (
+                    (chat_history_manager.get_history(conf_uid, history_uid), 'human', 'ai'),
+                    (context._ac1_transcript, 'user', 'assistant'),
+                ):
+                    self.assertEqual([(row['role'], row['content']) for row in rows], [
+                        (human_role, prompt), (assistant_role, answer),
+                    ])
+            finally:
+                chat_history_manager.delete_history(conf_uid, history_uid)
+
+        asyncio.run(verify())
+
+    def test_normal_retry_rejects_spoofed_text_and_stale_session_or_history(self):
+        from src.open_llm_vtuber import chat_history_manager
+        from src.open_llm_vtuber.ac1_generation import NormalRetry
+        from src.open_llm_vtuber.ac1_session_memory import settings
+
+        async def verify():
+            source = make_turn('deep')
+            source.state = 'timeout'
+            source.desktop_authorized = True
+            source.close()
+            conf_uid = 'normal-retry-denial-fixture'
+            history_uid = chat_history_manager.create_new_history(conf_uid)
+            try:
+                prompt = '合成原始消息'
+                tail = chat_history_manager.store_message(conf_uid, history_uid, 'human', prompt)
+                candidate = NormalRetry(history_uid, 0, prompt, tail, prior_messages=[])
+                context = SimpleNamespace(character_config=SimpleNamespace(conf_uid=conf_uid))
+                handler = object.__new__(WebSocketHandler)
+                handler.current_turns = {'fixture': source}
+                handler.current_conversation_tasks = {}
+                handler.client_contexts = {'fixture': context}
+                handler._handle_conversation_trigger = AsyncMock()
+                envelope = {'type': 'retry-normal', 'request_id': 'fixture_retry', 'retry_of': source.request_id}
+                cases = (
+                    ('extra text', {**envelope, 'text': '替换原消息'}, True, source.session_id, history_uid, 0),
+                    ('extra mode', {**envelope, 'mode': 'deep'}, True, source.session_id, history_uid, 0),
+                    ('unauthorized', envelope, False, source.session_id, history_uid, 0),
+                    ('unrelated request', {**envelope, 'retry_of': 'unrelated_request'}, True, source.session_id, history_uid, 0),
+                    ('changed session', envelope, True, 'new-session', history_uid, 0),
+                    ('changed history', envelope, True, source.session_id, 'new-history', 0),
+                    ('changed memory policy', envelope, True, source.session_id, history_uid, 1),
+                    ('changed history tail', envelope, True, source.session_id, history_uid, 0),
+                )
+                for label, payload, authorized, session_id, selected_history, revision in cases:
+                    with self.subTest(case=label):
+                        source.normal_retry = candidate
+                        context._ac1_session_id = session_id
+                        context.history_uid = selected_history
+                        context._ac1_memory_settings = {**settings(context), 'revision': revision}
+                        if label == 'changed history tail':
+                            chat_history_manager.store_message(conf_uid, history_uid, 'human', '后续消息')
+                        ws = SimpleNamespace(
+                            scope={'ac1_desktop_authorized': authorized}, send_json=AsyncMock(), send_text=AsyncMock(),
+                        )
+                        await handler._handle_normal_retry(ws, 'fixture', payload)
+                        handler._handle_conversation_trigger.assert_not_awaited()
+                        terminal = ws.send_json.await_args_list[-1].args[0]
+                        self.assertEqual(terminal['state'], 'error')
+                        self.assertEqual(terminal['request_id'], envelope['request_id'])
+            finally:
+                chat_history_manager.delete_history(conf_uid, history_uid)
+
+        asyncio.run(verify())
+
     def test_remember_authoritative_user_text_hash_and_no_llm(self):
         async def verify():
             FakeMemory.calls=[];FakeMemory.gate=None;FakeMemory.started=None

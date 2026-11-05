@@ -48964,39 +48964,58 @@ index c79eded..9b9e4db 100644
 -
 -export default TitleBar;
 diff --git a/src/renderer/src/components/footer/ai-state-indicator.tsx b/src/renderer/src/components/footer/ai-state-indicator.tsx
-index 6d4192c..81d6db3 100644
+index 6d4192c..8e6b31d 100644
 --- a/src/renderer/src/components/footer/ai-state-indicator.tsx
 +++ b/src/renderer/src/components/footer/ai-state-indicator.tsx
-@@ -2,15 +2,21 @@ import { Box, Text } from '@chakra-ui/react';
+@@ -1,16 +1,40 @@
+ import { Box, Text } from '@chakra-ui/react';
++import { useEffect, useState } from 'react';
  import { useTranslation } from 'react-i18next';
  import { useAiState } from '@/context/ai-state-context';
  import { footerStyles } from './footer-styles';
 +import { useGenerationSession } from '@/hooks/utils/use-generation-session';
-+import { phaseLabels } from '@/utils/generation-session';
++import { generationSession } from '@/utils/generation-session';
++import { generationElapsedSeconds, generationStatusLabel } from '@/utils/generation-status';
++
++const modeLabels = { normal: '普通', deep: '深入', summary: '摘要' };
  
  function AIStateIndicator(): JSX.Element {
    const { t } = useTranslation();
    const { aiState } = useAiState();
    const styles = footerStyles.aiIndicator;
-+  const {active}=useGenerationSession();
-+  let phase=active ? phaseLabels[active.state] : '';
-+  if(active?.state === 'budget_exceeded') phase=active.final_content_seen === false ? active.mode === 'deep' ? '本次思考达到预算，尚未形成最终答案' : '本轮达到预算，尚未形成最终答案' : '最终回答不完整（达到预算）';
-+  if(active?.state === 'completed' && active.mode === 'summary') phase='摘要候选已生成，仍待预览采纳';
++  const { active } = useGenerationSession();
++  const running = generationSession.isBusy();
++  const [now, setNow] = useState(Date.now);
++  useEffect(() => {
++    if (!running) return;
++    const tick = () => setNow(Date.now());
++    tick();
++    const timer = window.setInterval(tick, 1000);
++    return () => window.clearInterval(timer);
++  }, [active?.request_id, running]);
++
++  const label = active ? `${generationStatusLabel(active)} · ${modeLabels[active.mode]}`
++    : aiState === 'thinking-speaking' ? '正在处理' : t(`aiState.${aiState}`);
++  const elapsed = active ? generationElapsedSeconds(active, running, now) : null;
++  const warning = active?.state === 'timeout' || active?.state === 'budget_exceeded';
  
    return (
 -    <Box {...styles.container}>
 -      <Text {...styles.text}>{t(`aiState.${aiState}`)}</Text>
-+    <Box {...styles.container} title={active ? `${phase} · ${active.mode} · ${Math.floor(active.elapsed_seconds)}秒` : ''} role="status" data-astra-generation-state={active?.state || 'idle'}>
-+      <Text {...styles.text}>{active ? `${active.stopping ? '正在停止，等待后端释放' : active.invalidated ? '请求已结束，记忆引用失效' : phase} · ${active.mode === 'deep' ? '深入' : active.mode === 'summary' ? '摘要' : '普通'} · ${Math.floor(active.elapsed_seconds)}秒` : aiState === 'thinking-speaking' ? '正在处理' : t(`aiState.${aiState}`)}</Text>
++    <Box {...styles.container} {...(warning && { color: '#efca98' })} data-astra-generation-state={active?.state || 'idle'}>
++      <Text {...styles.text}>
++        <span role="status">{label}</span>
++        {elapsed !== null && <span> · {elapsed}秒</span>}
++      </Text>
      </Box>
    );
  }
 diff --git a/src/renderer/src/components/footer/composer.css b/src/renderer/src/components/footer/composer.css
 new file mode 100644
-index 0000000..a6dba67
+index 0000000..4156d9b
 --- /dev/null
 +++ b/src/renderer/src/components/footer/composer.css
-@@ -0,0 +1,62 @@
+@@ -0,0 +1,68 @@
 +.astra-composer {
 +  color:var(--astra-text,#e8eaf3);
 +  background:var(--astra-panel,#171b29)!important;
@@ -49029,6 +49048,12 @@ index 0000000..a6dba67
 +.composer-state-row .session-chip { font-size:10px; padding:3px 6px; border-radius:6px; background:#ffffff04; border-color:#ffffff08; color:#8f9bb1; line-height:1.4; min-height:22px; }
 +.composer-state-row .session-chip:hover { color:#d7dbea; background:#ffffff09; }
 +.composer-state-row .session-attention { background:#54412666; color:#e8c891; border-color:#ac854633; }
++.composer-generation-status { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:4px 8px; min-width:0; margin-left:auto; }
++.composer-retry { display:inline-flex; align-items:center; gap:5px; min-height:24px; padding:3px 7px; border:1px solid #b6a6ec44; border-radius:6px; background:#b6a6ec17; color:#e0d5fd; font:inherit; font-size:11px; white-space:nowrap; cursor:pointer; }
++.composer-retry:enabled:hover { background:#b6a6ec2e; }
++.composer-retry:focus-visible { outline:2px solid #c5b7f0; outline-offset:2px; }
++.composer-retry:disabled { opacity:.5; cursor:default; }
++.composer-retry svg { width:12px; height:12px; flex-shrink:0; }
 +.composer-message-row { display:flex; min-width:0; }
 +.composer-input-wrap { position:relative; width:100%; background:#242938; border:1px solid #626c8340; border-radius:13px; transition:border-color .15s,box-shadow .15s; }
 +.composer-input-wrap:focus-within { border-color:#a293d680; box-shadow:0 0 0 3px #a293d60c; }
@@ -49060,7 +49085,7 @@ index 0000000..a6dba67
 +  .astra-composer,.astra-composer *, .composer-voice i::after { transition:none!important; }
 +}
 diff --git a/src/renderer/src/components/footer/footer-styles.tsx b/src/renderer/src/components/footer/footer-styles.tsx
-index 49769a1..15a6f6b 100644
+index 49769a1..51c284b 100644
 --- a/src/renderer/src/components/footer/footer-styles.tsx
 +++ b/src/renderer/src/components/footer/footer-styles.tsx
 @@ -19,14 +19,14 @@ export const footerStyles: {
@@ -49083,7 +49108,7 @@ index 49769a1..15a6f6b 100644
      }),
      toggleButton: {
        height: '24px',
-@@ -85,19 +85,21 @@ export const footerStyles: {
+@@ -85,22 +85,22 @@ export const footerStyles: {
    },
    aiIndicator: {
      container: {
@@ -49095,25 +49120,30 @@ index 49769a1..15a6f6b 100644
 +      bg: 'transparent',
 +      color: '#8d96ad',
 +      width: 'auto',
-+      maxWidth: '170px',
++      maxWidth: '100%',
 +      minWidth: 0,
 +      flexShrink: 1,
-+      height: '22px',
++      minHeight: '22px',
 +      borderRadius: 0,
        display: 'flex',
        alignItems: 'center',
        justifyContent: 'center',
 -      boxShadow: '0 2px 6px rgba(0,0,0,0.1)',
-       overflow: 'hidden',
+-      overflow: 'hidden',
      },
      text: {
 -      fontSize: '12px',
+-      whiteSpace: 'nowrap',
+-      overflow: 'hidden',
+-      textOverflow: 'ellipsis',
 +      fontSize: '10px',
-       whiteSpace: 'nowrap',
-       overflow: 'hidden',
-       textOverflow: 'ellipsis',
++      fontVariantNumeric: 'tabular-nums',
++      textAlign: 'right',
+     },
+   },
+ };
 diff --git a/src/renderer/src/components/footer/footer.tsx b/src/renderer/src/components/footer/footer.tsx
-index 7c05861..29cf996 100644
+index 7c05861..0cfad39 100644
 --- a/src/renderer/src/components/footer/footer.tsx
 +++ b/src/renderer/src/components/footer/footer.tsx
 @@ -1,16 +1,21 @@
@@ -49126,7 +49156,7 @@ index 7c05861..29cf996 100644
 -import { FiChevronDown } from 'react-icons/fi';
 -import { memo } from 'react';
 +import { Box, Textarea } from '@chakra-ui/react';
-+import { FiChevronDown, FiMic, FiSquare, FiArrowUp, FiVolume2, FiVolumeX, FiBookOpen } from 'react-icons/fi';
++import { FiChevronDown, FiMic, FiSquare, FiArrowUp, FiVolume2, FiVolumeX, FiBookOpen, FiRotateCcw } from 'react-icons/fi';
 +import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 +import { toaster } from '@/components/ui/toaster';
 +import { setVoiceOutputEnabled, voiceOutputEnabled } from '@/utils/voice-output';
@@ -49242,7 +49272,7 @@ index 7c05861..29cf996 100644
    );
  });
  
-@@ -112,43 +116,97 @@ MessageInput.displayName = 'MessageInput';
+@@ -112,43 +116,115 @@ MessageInput.displayName = 'MessageInput';
  
  // Main component
  function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
@@ -49302,6 +49332,8 @@ index 7c05861..29cf996 100644
      handleCompositionStart,
      handleCompositionEnd,
 +    handleSend,
++    canRetryNormal,
++    retryNormal,
      handleInterrupt,
      handleMicToggle,
      micOn,
@@ -49335,7 +49367,23 @@ index 7c05861..29cf996 100644
 +          <button className="composer-memory" disabled={!window.astra} title={window.astra ? '打开可信记忆管理与摘要预览' : '完整记忆中心请使用Electron桌面版'} onClick={() => window.dispatchEvent(new Event('astra-open-memory'))}><FiBookOpen /><span>记忆</span></button>
 +          <span className="composer-references"><MemoryReferences /></span>
 +        </div>
-+        <div className="composer-state-row"><SessionControls /><AIStateIndicator /></div>
++        <div className="composer-state-row">
++          <SessionControls />
++          <div className="composer-generation-status">
++            <AIStateIndicator />
++            {canRetryNormal && (
++              <button
++                className="composer-retry"
++                type="button"
++                disabled={wsState !== 'OPEN' || navigation.blocked || sessionMemory.blocked || micOn}
++                title="仅重试这条消息，保留当前对话的生成模式"
++                onClick={retryNormal}
++              >
++                <FiRotateCcw aria-hidden="true" />用普通模式重试
++              </button>
++            )}
++          </div>
++        </div>
 +        {navigation.blocked&&wsState==='OPEN'&&<div className="composer-notice" role="status">{navigation.pending?'正在打开对话，草稿会保留…':navigation.error?historyNavigationError(navigation.error):'正在确认当前对话…'}{navigation.error&&<button type="button" onClick={()=>window.dispatchEvent(new Event('astra-new-conversation'))}>新建对话</button>}</div>}
 +        {voiceError && <div className="composer-notice is-error" role="alert">{voiceError}</div>}
 +        {generation.notice && <div className="composer-notice" role="status">{composerNoticeLabel(generation.notice)}</div>}
@@ -52109,10 +52157,10 @@ index 766194a..baf1091 100644
    return statusInfo;
  };
 diff --git a/src/renderer/src/hooks/footer/use-footer.ts b/src/renderer/src/hooks/footer/use-footer.ts
-index 34865fa..4fe6046 100644
+index 34865fa..f23ec00 100644
 --- a/src/renderer/src/hooks/footer/use-footer.ts
 +++ b/src/renderer/src/hooks/footer/use-footer.ts
-@@ -1,11 +1,8 @@
+@@ -1,11 +1,9 @@
  import { ChangeEvent, KeyboardEvent } from 'react';
 -import { useVAD } from '@/context/vad-context';
  import { useTextInput } from '@/hooks/footer/use-text-input';
@@ -52121,15 +52169,18 @@ index 34865fa..4fe6046 100644
  import { useAiState, AiStateEnum } from '@/context/ai-state-context';
 -import { useTriggerSpeak } from '@/hooks/utils/use-trigger-speak';
 -import { useProactiveSpeak } from '@/context/proactive-speak-context';
++import { useGenerationSession } from '@/hooks/utils/use-generation-session';
  
  export const useFooter = () => {
    const {
-@@ -14,14 +11,12 @@ export const useFooter = () => {
+@@ -14,14 +12,14 @@ export const useFooter = () => {
      handleKeyPress: handleKey,
      handleCompositionStart,
      handleCompositionEnd,
 +    handleSend,
++    retryNormal,
    } = useTextInput();
++  const canRetryNormal = useGenerationSession().active?.normal_retry_available === true;
  
    const { interrupt } = useInterrupt();
 -  const { startMic, autoStartMicOn } = useVAD();
@@ -52141,7 +52192,7 @@ index 34865fa..4fe6046 100644
  
    const handleInputChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
      handleChange({ target: { value: e.target.value } } as ChangeEvent<HTMLInputElement>);
-@@ -33,14 +28,7 @@ export const useFooter = () => {
+@@ -33,14 +31,7 @@ export const useFooter = () => {
    };
  
    const handleInterrupt = () => {
@@ -52157,19 +52208,21 @@ index 34865fa..4fe6046 100644
    };
  
    return {
-@@ -49,6 +37,7 @@ export const useFooter = () => {
+@@ -49,6 +40,9 @@ export const useFooter = () => {
      handleKeyPress,
      handleCompositionStart,
      handleCompositionEnd,
 +    handleSend,
++    canRetryNormal,
++    retryNormal,
      handleInterrupt,
      handleMicToggle,
      micOn,
 diff --git a/src/renderer/src/hooks/footer/use-text-input.tsx b/src/renderer/src/hooks/footer/use-text-input.tsx
-index aba9315..d8411c7 100644
+index aba9315..f556cfe 100644
 --- a/src/renderer/src/hooks/footer/use-text-input.tsx
 +++ b/src/renderer/src/hooks/footer/use-text-input.tsx
-@@ -1,20 +1,25 @@
+@@ -1,47 +1,90 @@
 -import { useState } from 'react';
 +import { useEffect, useState } from 'react';
  import { useWebSocket } from '@/context/websocket-context';
@@ -52190,8 +52243,9 @@ index aba9315..d8411c7 100644
    const wsContext = useWebSocket();
 -  const { aiState, setAiState } = useAiState();
 -  const { interrupt } = useInterrupt();
+-  const { appendHumanMessage } = useChatHistory();
 +  const { setAiState } = useAiState();
-   const { appendHumanMessage } = useChatHistory();
++  const { appendHumanMessage, setForceNewMessage } = useChatHistory();
    const { stopMic, autoStopMic } = useVAD();
 -  const { captureAllMedia } = useMediaCapture();
 +  useEffect(()=>{
@@ -52201,22 +52255,39 @@ index aba9315..d8411c7 100644
  
    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
      setInputText(e.target.value);
-@@ -22,18 +27,20 @@ export function useTextInput() {
+   };
  
-   const handleSend = async () => {
-     if (!inputText.trim() || !wsContext) return;
+-  const handleSend = async () => {
+-    if (!inputText.trim() || !wsContext) return;
 -    if (aiState === 'thinking-speaking') {
 -      interrupt();
--    }
--
++  const canSend = () => {
++    if (!wsContext) return false;
++    if (wsService.getCurrentState() !== 'OPEN') {
++      toaster.create({ title: '请先连接本机对话服务，草稿已保留', type: 'error' });
++      return false;
+     }
++    if (historyNavigation.getSnapshot().blocked) {
++      toaster.create({ title: '请先打开或新建一段已确认的对话，草稿已保留', type: 'info' });
++      return false;
++    }
++    if (sessionMemoryControls.getSnapshot().blocked) {
++      toaster.create({ title: '请先确认本聊天记忆设置，草稿已保留', type: 'info' });
++      return false;
++    }
++    if (generationSession.isBusy()) {
++      toaster.create({ title: '本轮仍在进行，请先停止并等待后端确认释放，草稿已保留', type: 'info' });
++      return false;
++    }
++    return true;
++  };
+ 
 -    const images = await captureAllMedia();
 -
 -    appendHumanMessage(inputText.trim());
 -    wsContext.sendMessage({
-+    if(wsService.getCurrentState() !== 'OPEN') {toaster.create({title:'请先连接本机对话服务；草稿已保留',type:'error'});return;}
-+    if(historyNavigation.getSnapshot().blocked){toaster.create({title:'请先打开或新建一段已确认的对话；草稿已保留',type:'info'});return;}
-+    if(sessionMemoryControls.getSnapshot().blocked){toaster.create({title:'请先确认本聊天记忆设置；草稿已保留',type:'info'});return;}
-+    if(generationSession.isBusy()) {toaster.create({title:'本轮仍在进行，请先停止并等待后端确认释放；草稿已保留',type:'info'});return;}
++  const handleSend = async () => {
++    if (!inputText.trim() || !canSend()) return;
 +    const request=generationSession.begin(crypto.randomUUID());
 +    window.dispatchEvent(new Event('astra-stop-audio'));
 +    const sent=wsService.sendMessage({
@@ -52231,15 +52302,42 @@ index aba9315..d8411c7 100644
  
      setAiState('thinking-speaking');
      if (autoStopMic) stopMic();
-@@ -41,7 +48,7 @@ export function useTextInput() {
+     setInputText('');
    };
  
++  const retryNormal = () => {
++    if (!canSend()) return;
++    const request = generationSession.beginNormalRetry(crypto.randomUUID());
++    if (!request) return;
++    window.dispatchEvent(new Event('astra-stop-audio'));
++    setForceNewMessage(true);
++    const sent = wsService.sendMessage({
++      type: 'retry-normal',
++      request_id: request.request_id,
++      retry_of: request.retry_of,
++    });
++    if (!sent) {
++      generationSession.failed('BACKEND_OFFLINE');
++      return;
++    }
++    setAiState('thinking-speaking');
++    if (autoStopMic) stopMic();
++  };
++
    const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
 -    if (isComposing) return;
 +    if (isComposing || e.nativeEvent?.isComposing || e.keyCode === 229) return;
  
      if (e.key === 'Enter' && !e.shiftKey) {
        e.preventDefault();
+@@ -56,6 +99,7 @@ export function useTextInput() {
+     inputText,
+     setInputText: handleInputChange,
+     handleSend,
++    retryNormal,
+     handleKeyPress,
+     handleCompositionStart,
+     handleCompositionEnd,
 diff --git a/src/renderer/src/hooks/sidebar/use-chat-scroll.ts b/src/renderer/src/hooks/sidebar/use-chat-scroll.ts
 new file mode 100644
 index 0000000..584e693
@@ -53248,10 +53346,10 @@ index 0000000..2ce1a05
 +
 +.astra-offline-note{padding:12px;border:1px solid #a0845066;border-radius:10px;background:#483b2644;color:#dfc99f!important;font-size:12px}
 diff --git a/src/renderer/src/services/websocket-handler.tsx b/src/renderer/src/services/websocket-handler.tsx
-index 5283617..ce188c5 100644
+index 5283617..495a789 100644
 --- a/src/renderer/src/services/websocket-handler.tsx
 +++ b/src/renderer/src/services/websocket-handler.tsx
-@@ -17,18 +17,23 @@ import { useChatHistory } from '@/context/chat-history-context';
+@@ -17,18 +17,29 @@ import { useChatHistory } from '@/context/chat-history-context';
  import { toaster } from '@/components/ui/toaster';
  import { useVAD } from '@/context/vad-context';
  import { AiState, useAiState } from "@/context/ai-state-context";
@@ -53260,10 +53358,16 @@ index 5283617..ce188c5 100644
  import { useInterrupt } from '@/hooks/utils/use-interrupt';
  import { useBrowser } from '@/context/browser-context';
 +import { generationSession } from '@/utils/generation-session';
++import { generationStatusLabel } from '@/utils/generation-status';
 +import { sessionMemoryControls } from '@/utils/session-memory';
 +import { historyNavigation } from '@/utils/history-navigation';
 +import { dismissAutoMemoryNotices, notifyAutoMemorySaved } from '@/utils/auto-memory-notification';
 +import { whiteDragonReactions } from '@/utils/white-dragon-reactions';
++
++const errorsWithGenerationOutcome = new Set([
++  'GENERATION_TIMEOUT', 'CONTEXT_BUDGET_EXCEEDED', 'ACTUAL_INPUT_BUDGET_EXCEEDED',
++  'NATIVE_CONTEXT_BUDGET_REJECTED', 'GENERATION_BUDGET_EXCEEDED', 'MODEL_ROUND_LIMIT',
++]);
  
  function WebSocketHandler({ children }: { children: React.ReactNode }) {
    const { t } = useTranslation();
@@ -53280,7 +53384,7 @@ index 5283617..ce188c5 100644
    const { setSubtitleText } = useSubtitle();
    const { clearResponse, setForceNewMessage, appendHumanMessage, appendOrUpdateToolCallMessage } = useChatHistory();
    const { addAudioTask } = useAudioTask();
-@@ -38,6 +43,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -38,6 +49,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
    const { setSelfUid, setGroupMembers, setIsOwner } = useGroup();
    const { startMic, stopMic, autoStartMicOnConvEnd } = useVAD();
    const autoStartMicOnConvEndRef = useRef(autoStartMicOnConvEnd);
@@ -53288,7 +53392,7 @@ index 5283617..ce188c5 100644
    const { interrupt } = useInterrupt();
    const { setBrowserViewData } = useBrowser();
  
-@@ -53,17 +59,17 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -53,17 +65,17 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
    }, [pendingModelInfo, setModelInfo, confUid]);
  
    const {
@@ -53310,7 +53414,7 @@ index 5283617..ce188c5 100644
          stopMic();
          break;
        case 'conversation-chain-start':
-@@ -87,13 +93,64 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -87,13 +99,68 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          }));
          break;
        default:
@@ -53342,12 +53446,16 @@ index 5283617..ce188c5 100644
 +        generationSession.setFeatures(message.mt1);
 +        window.dispatchEvent(new CustomEvent('astra-backend-status', { detail: message }));
 +        break;
-+      case 'generation-state':
++      case 'generation-state': {
 +        if(generationSession.receiveState(value) && ['completed','cancelled','timeout','budget_exceeded','incomplete','error'].includes(message.state || '')) {
 +          if(!audioTaskQueue.hasTask()) setAiState('idle');
-+          if(message.state === 'budget_exceeded') toaster.create({title:message.final_content_seen === false ? message.mode === 'deep' ? '本次思考达到预算，尚未形成最终答案' : '本轮达到预算，尚未形成最终答案' : '最终回答不完整（达到预算）',type:'warning',duration:12000});
++          const active = generationSession.getSnapshot().active;
++          if (active && (active.state === 'budget_exceeded' || active.state === 'timeout')) {
++            toaster.create({ title: generationStatusLabel(active), type: 'warning', duration: 12000 });
++          }
 +        }
 +        break;
++      }
 +      case 'memory-bundle':
 +        generationSession.receiveBundle(value);
 +        break;
@@ -53377,7 +53485,7 @@ index 5283617..ce188c5 100644
        case 'control':
          if (message.text) {
            handleControlMessage(message.text);
-@@ -106,7 +163,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -106,7 +173,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          }
          if (message.conf_uid) {
            setConfUid(message.conf_uid);
@@ -53385,7 +53493,7 @@ index 5283617..ce188c5 100644
          }
          if (message.client_uid) {
            setSelfUid(message.client_uid);
-@@ -123,7 +179,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -123,7 +189,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          setAiState('idle');
          break;
        case 'full-text':
@@ -53394,7 +53502,7 @@ index 5283617..ce188c5 100644
            setSubtitleText(message.text);
          }
          break;
-@@ -136,15 +192,10 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -136,15 +202,10 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          setAiState('idle');
          setSubtitleText(t('notification.characterLoaded'));
  
@@ -53411,7 +53519,7 @@ index 5283617..ce188c5 100644
          wsService.sendMessage({ type: 'create-new-history' });
          break;
        case 'background-files':
-@@ -154,34 +205,42 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -154,34 +215,42 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          break;
        case 'audio':
          if (aiState === 'interrupted' || aiState === 'listening') {
@@ -53462,7 +53570,7 @@ index 5283617..ce188c5 100644
            setCurrentHistoryUid(message.history_uid);
            setMessages([]);
            const newHistory: HistoryInfo = {
-@@ -189,15 +248,16 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -189,15 +258,16 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
              latest_message: null,
              timestamp: new Date().toISOString(),
            };
@@ -53485,7 +53593,7 @@ index 5283617..ce188c5 100644
          toaster.create({
            title: message.success
              ? t('notification.historyDeleteSuccess')
-@@ -209,26 +269,23 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -209,26 +279,25 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
        case 'history-list':
          if (message.histories) {
            setHistoryList(message.histories);
@@ -53503,6 +53611,8 @@ index 5283617..ce188c5 100644
          }
          break;
        case 'error':
++        if (message.request_id && message.request_id === generationSession.getSnapshot().active?.request_id
++          && message.message && errorsWithGenerationOutcome.has(message.message)) break;
          toaster.create({
 -          title: message.message,
 +          title: '这次请求未完成，请查看当前状态或重新发送',
@@ -53515,7 +53625,7 @@ index 5283617..ce188c5 100644
          if (message.members) {
            setGroupMembers(message.members);
          }
-@@ -267,7 +324,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -267,7 +336,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
          if (message.tool_id && message.tool_name && message.status) {
            // If there's browser view data included, store it in the browser context
            if (message.browser_view) {
@@ -53523,7 +53633,7 @@ index 5283617..ce188c5 100644
              setBrowserViewData(message.browser_view);
            }
  
-@@ -275,6 +331,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -275,6 +343,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
              id: message.tool_id,
              type: 'tool_call_status',
              role: 'ai',
@@ -53531,7 +53641,7 @@ index 5283617..ce188c5 100644
              tool_id: message.tool_id,
              tool_name: message.tool_name,
              name: message.name,
-@@ -283,20 +340,41 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -283,20 +352,41 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
              timestamp: message.timestamp || new Date().toISOString(),
            });
          } else {
@@ -53577,7 +53687,7 @@ index 5283617..ce188c5 100644
      const messageSubscription = wsService.onMessage(handleWebSocketMessage);
      return () => {
        stateSubscription.unsubscribe();
-@@ -307,12 +385,13 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
+@@ -307,12 +397,13 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
    const webSocketContextValue = useMemo(() => ({
      sendMessage: wsService.sendMessage.bind(wsService),
      wsState,
@@ -54488,10 +54598,10 @@ index 0000000..64ff943
 +}
 diff --git a/src/renderer/src/utils/generation-session.ts b/src/renderer/src/utils/generation-session.ts
 new file mode 100644
-index 0000000..9d6de78
+index 0000000..c95a71e
 --- /dev/null
 +++ b/src/renderer/src/utils/generation-session.ts
-@@ -0,0 +1,184 @@
+@@ -0,0 +1,218 @@
 +export type GenerationMode = 'normal' | 'deep';
 +export type GenerationPhase = 'submitted' | 'queued' | 'preparing' | 'thinking' | 'answering' | 'remembering' | 'waiting_tool' | 'waiting_approval' | 'completed' | 'cancelled' | 'timeout' | 'budget_exceeded' | 'incomplete' | 'error';
 +export interface FeatureFlags { enabled: boolean; memory_enabled: boolean; thinking_enabled: boolean; }
@@ -54500,10 +54610,26 @@ index 0000000..9d6de78
 +export interface TranscriptEntry { message_id: string; request_id: string; role: 'user' | 'assistant'; content: string; source_kind: 'user_statement' | 'assistant_final_unverified'; memory_revision?: number; }
 +export interface CandidateNotice { request_id: string; proposal_id: string; content_hash: string; version: number; content: string; memory_revision:number; received_at_ms:number; }
 +export type AutoMemoryReceipt = { session_id: string; request_id: string; memory_id: string; version: number; saved_memory_revision: number; };
-+export interface GenerationRequest { request_id: string; mode: GenerationMode | 'summary'; state: GenerationPhase; elapsed_seconds: number; memory_revision?: number; profile_revision?: number | string; final_content_seen?:boolean; stopping: boolean; invalidated: boolean; }
++export interface GenerationRequest {
++  request_id: string;
++  mode: GenerationMode | 'summary';
++  state: GenerationPhase;
++  started_at_ms: number;
++  elapsed_seconds: number;
++  memory_revision?: number;
++  profile_revision?: number | string;
++  final_content_seen?: boolean;
++  reason_code?: string;
++  input_budget_exceeded?: boolean;
++  normal_retry_available?: boolean;
++  stopping: boolean;
++  invalidated: boolean;
++}
 +export interface GenerationSnapshot { selection: GenerationMode; features: FeatureFlags; active: GenerationRequest | null; bundle: MemoryBundle | null; transcript: TranscriptEntry[]; candidate: CandidateNotice | null; memory_revision: number | null; notice: string; }
 +const phases = new Set<GenerationPhase>(['queued','preparing','thinking','answering','remembering','waiting_tool','waiting_approval','completed','cancelled','timeout','budget_exceeded','incomplete','error']);
 +const terminal = new Set<GenerationPhase>(['completed','cancelled','timeout','budget_exceeded','incomplete','error']);
++const inputBudgetReasons = new Set(['CONTEXT_BUDGET_EXCEEDED', 'ACTUAL_INPUT_BUDGET_EXCEEDED', 'NATIVE_CONTEXT_BUDGET_REJECTED']);
++const statusReasons = new Set([...inputBudgetReasons, 'GENERATION_TIMEOUT', 'GENERATION_BUDGET_EXCEEDED', 'GENERATION_OUTPUT_BUDGET_EXCEEDED', 'MODEL_ROUND_LIMIT']);
 +const id = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 +const integer = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 +const text = (value: unknown, max: number): string => typeof value === 'string' ? value.slice(0, max) : '';
@@ -54542,25 +54668,37 @@ index 0000000..9d6de78
 +  }
 +  confirmHistory(uid: string): void {
 +    if (!id(uid)) return;
++    const changed = uid !== this.historyUid;
 +    this.historyUid = uid;
-+    const { features } = this.snapshot;
-+    this.change({ selection: features.enabled && features.thinking_enabled && this.deepHistories.has(uid) ? 'deep' : 'normal' });
++    const { active, features } = this.snapshot;
++    this.change({ selection: features.enabled && features.thinking_enabled && this.deepHistories.has(uid) ? 'deep' : 'normal',
++      ...(changed && active?.normal_retry_available ? { active: { ...active, normal_retry_available: false } } : {}) });
 +  }
 +  forgetHistory(uid: string): void {
 +    this.deepHistories.delete(uid);
 +    if (uid === this.historyUid) {
 +      this.historyUid = null;
-+      this.change({ selection: 'normal' });
++      const active = this.snapshot.active;
++      this.change({ selection: 'normal',
++        ...(active?.normal_retry_available ? { active: { ...active, normal_retry_available: false } } : {}) });
 +    }
 +  }
 +  begin(requestId: string, kind: 'chat' | 'summary' = 'chat'): GenerationRequest {
++    return this.start(requestId, kind === 'summary' ? 'summary' : this.snapshot.selection);
++  }
++  beginNormalRetry(requestId: string): (GenerationRequest & { retry_of: string }) | null {
++    const previous = this.snapshot.active;
++    if (!this.historyUid || !previous?.normal_retry_available || this.isBusy()) return null;
++    return { ...this.start(requestId, 'normal'), retry_of: previous.request_id };
++  }
++  private start(requestId: string, mode: GenerationRequest['mode']): GenerationRequest {
 +    if (!id(requestId) || this.known.has(requestId) || this.revoked.has(requestId)) throw new Error('INVALID_OR_REUSED_REQUEST_ID');
 +    if (this.isBusy()) throw new Error('GENERATION_BUSY');
-+    if (kind === 'summary' && (!this.snapshot.features.enabled || !this.snapshot.features.memory_enabled)) throw new Error('MEMORY_FEATURE_DISABLED');
++    if (mode === 'summary' && (!this.snapshot.features.enabled || !this.snapshot.features.memory_enabled)) throw new Error('MEMORY_FEATURE_DISABLED');
 +    if (this.snapshot.active) this.revoke(this.snapshot.active.request_id);
 +    this.known.add(requestId);
 +    if (this.known.size > 256) this.known.delete(this.known.values().next().value!);
-+    const active: GenerationRequest = { request_id:requestId,mode:kind === 'summary' ? 'summary' : this.snapshot.selection,state:'submitted',elapsed_seconds:0,stopping:false,invalidated:false };
++    const active: GenerationRequest = { request_id:requestId,mode,state:'submitted',started_at_ms:Date.now(),elapsed_seconds:0,stopping:false,invalidated:false };
 +    this.change({ active,bundle:null,candidate:null,notice:'' });
 +    return active;
 +  }
@@ -54581,11 +54719,17 @@ index 0000000..9d6de78
 +    const state = value.state as GenerationPhase;
 +    if (this.revoked.has(active.request_id) && !terminal.has(state)) return false;
 +    if (terminal.has(active.state)) return false;
++    const reasonCode = typeof value.reason_code === 'string' && statusReasons.has(value.reason_code) ? value.reason_code : undefined;
 +    this.change({ ...(this.snapshot.memory_revision === null && integer(value.memory_revision) ? {memory_revision:value.memory_revision} : {}),active:{ ...active,state,
 +      elapsed_seconds:typeof value.elapsed_seconds === 'number' && Number.isFinite(value.elapsed_seconds) && value.elapsed_seconds >= 0 ? Math.min(value.elapsed_seconds, 86400) : active.elapsed_seconds,
 +      ...(integer(value.memory_revision) ? { memory_revision:value.memory_revision } : {}),
 +      ...(integer(value.profile_revision) || id(value.profile_revision) ? { profile_revision:value.profile_revision } : {}),
 +      ...(typeof value.final_content_seen === 'boolean' ? {final_content_seen:value.final_content_seen} : {}),
++      ...(reasonCode ? { reason_code: reasonCode } : {}),
++      input_budget_exceeded: state === 'budget_exceeded' && (Boolean(reasonCode && inputBudgetReasons.has(reasonCode))
++        || Boolean(value.budget_failure && typeof value.budget_failure === 'object' && 'input_tokens_limit' in value.budget_failure)),
++      normal_retry_available: value.normal_retry_available === true && active.mode === 'deep'
++        && (state === 'timeout' || state === 'budget_exceeded') && !active.invalidated && !active.stopping,
 +      stopping:terminal.has(state) ? false : active.stopping } });
 +    return true;
 +  }
@@ -54600,7 +54744,7 @@ index 0000000..9d6de78
 +    if(active && !terminal.has(active.state))this.revoke(active.request_id);
 +    this.candidateOperations.forEach(requestId=>this.revoke(requestId));this.candidateOperations.clear();
 +    this.change({bundle:this.snapshot.bundle?{...this.snapshot.bundle,items:[],invalidated:true}:null,candidate:null,
-+      active:active && !terminal.has(active.state)?{...active,stopping:true,invalidated:true}:active,
++      active:active ? {...active,normal_retry_available:false,...(!terminal.has(active.state) ? {stopping:true,invalidated:true} : {})} : null,
 +      notice:'正在更新本聊天记忆设置，已清理旧引用与待播内容。草稿保留。'});
 +  }
 +  memoryPolicyConfirmed(): void {this.change({notice:'本聊天记忆设置已更新。已显示聊天保留，后续从新的上下文继续。'});}
@@ -54649,7 +54793,7 @@ index 0000000..9d6de78
 +    if (active && !terminal.has(active.state)) this.revoke(active.request_id);
 +    this.change({memory_revision:revision,bundle:this.snapshot.bundle ? {...this.snapshot.bundle,items:[],invalidated:true,memory_revision:revision} : null,
 +      candidate:null,transcript:this.snapshot.transcript.filter((row) => row.role === 'user'),
-+      active:active && !terminal.has(active.state) ? {...active,stopping:true,invalidated:true} : active,
++      active:active ? {...active,normal_retry_available:false,...(!terminal.has(active.state) ? {stopping:true,invalidated:true} : {})} : null,
 +      notice:'记忆已更正、撤销或禁用；旧引用已失效，待播内容已清理。未发送草稿保留。'});
 +    return true;
 +  }
@@ -54659,14 +54803,14 @@ index 0000000..9d6de78
 +    // Server reports the captured old revision. The newest revision comes from Core state.
 +    this.revoke(active.request_id);
 +    this.candidateOperations.forEach((requestId) => this.revoke(requestId)); this.candidateOperations.clear();
-+    this.change({active:{...active,stopping:!terminal.has(active.state),invalidated:true},bundle:this.snapshot.bundle ? {...this.snapshot.bundle,items:[],invalidated:true} : null,candidate:null,transcript:this.snapshot.transcript.filter((row) => row.role === 'user'),notice:'本轮记忆版本已失效，旧引用与待播内容已清除。未发送草稿保留。'});
++    this.change({active:{...active,stopping:!terminal.has(active.state),invalidated:true,normal_retry_available:false},bundle:this.snapshot.bundle ? {...this.snapshot.bundle,items:[],invalidated:true} : null,candidate:null,transcript:this.snapshot.transcript.filter((row) => row.role === 'user'),notice:'本轮记忆版本已失效，旧引用与待播内容已清除。未发送草稿保留。'});
 +    return true;
 +  }
 +  failed(code = 'CONNECTION_CLOSED'): void {
 +    const active = this.snapshot.active;
 +    if (active) this.revoke(active.request_id);
 +    this.candidateOperations.forEach((requestId) => this.revoke(requestId)); this.candidateOperations.clear();
-+    this.change({active:active ? {...active,state:'error',stopping:false} : null,bundle:null,candidate:null,transcript:[],notice:code});
++    this.change({active:active ? {...active,state:'error',stopping:false,normal_retry_available:false} : null,bundle:null,candidate:null,transcript:[],notice:code});
 +  }
 +  resetSession(): void {
 +    this.historyUid = null;
@@ -54676,6 +54820,34 @@ index 0000000..9d6de78
 +  }
 +}
 +export const generationSession = new GenerationSession();
+diff --git a/src/renderer/src/utils/generation-status.ts b/src/renderer/src/utils/generation-status.ts
+new file mode 100644
+index 0000000..03383c3
+--- /dev/null
++++ b/src/renderer/src/utils/generation-status.ts
+@@ -0,0 +1,22 @@
++import { phaseLabels, type GenerationRequest } from './generation-session';
++
++export function generationElapsedSeconds(request: GenerationRequest, running: boolean, now: number): number {
++  const localElapsed = running ? (now - request.started_at_ms) / 1000 : 0;
++  return Math.floor(Math.max(request.elapsed_seconds, localElapsed));
++}
++
++export function generationStatusLabel(request: GenerationRequest): string {
++  if (request.stopping) return '正在停止，等待后端释放';
++  if (request.invalidated) return '请求已结束，记忆引用失效';
++  if (request.state === 'preparing') return '正在准备';
++  if (request.state === 'timeout') {
++    return request.final_content_seen ? '本轮超时，处理未完成' : '本轮超时，尚未形成答案';
++  }
++  if (request.state === 'budget_exceeded') {
++    if (request.input_budget_exceeded) return '输入超出上下文预算';
++    if (request.reason_code === 'MODEL_ROUND_LIMIT') return '已达工具处理轮次上限';
++    return request.final_content_seen ? '生成预算已用完，回答未完整' : '生成预算已用完，尚未形成答案';
++  }
++  if (request.state === 'completed' && request.mode === 'summary') return '摘要候选已生成，仍待预览采纳';
++  return phaseLabels[request.state];
++}
 diff --git a/src/renderer/src/utils/history-navigation.ts b/src/renderer/src/utils/history-navigation.ts
 new file mode 100644
 index 0000000..b50d4af
@@ -58489,10 +58661,10 @@ index 0000000..e03ad61
 +});
 diff --git a/tests/mt1-generation.test.mjs b/tests/mt1-generation.test.mjs
 new file mode 100644
-index 0000000..fe9036a
+index 0000000..2b0a0d9
 --- /dev/null
 +++ b/tests/mt1-generation.test.mjs
-@@ -0,0 +1,127 @@
+@@ -0,0 +1,191 @@
 +import test from 'node:test';
 +import assert from 'node:assert/strict';
 +import { readFileSync } from 'node:fs';
@@ -58503,6 +58675,70 @@ index 0000000..fe9036a
 +const enabled={enabled:true,memory_enabled:true,thinking_enabled:true};
 +const session=()=>{const s=new exports.GenerationSession();s.setFeatures(enabled);return s;};
 +const backendCapture=JSON.parse(readFileSync(new URL('./fixtures/mt1-backend-envelopes.json',import.meta.url),'utf8'));
++test('a server-approved Deep failure retries in normal for one turn without changing the chat selection', () => {
++  const s = session();
++  s.confirmHistory('chat');
++  s.select('deep');
++  const deep = s.begin('original-deep');
++  assert.ok(Number.isFinite(deep.started_at_ms));
++  assert.equal(s.beginNormalRetry('premature'), null);
++  s.receiveState({ request_id: deep.request_id, mode: 'deep', state: 'timeout',
++    reason_code: 'GENERATION_TIMEOUT', normal_retry_available: true });
++  const retry = s.beginNormalRetry('retry-normal');
++  assert.equal(retry?.mode, 'normal');
++  assert.equal(retry?.retry_of, deep.request_id);
++  assert.equal(s.getSnapshot().selection, 'deep');
++  assert.equal(s.beginNormalRetry('duplicate'), null);
++  assert.equal(s.accepts(deep.request_id), false);
++  assert.equal(s.receiveState({ request_id: retry.request_id, mode: 'normal', state: 'completed' }), true);
++  assert.equal(s.begin('next-deep').mode, 'deep');
++});
++test('only the current eligible Deep failure can expose retry, and navigation or memory revokes it', () => {
++  const fail = (s, options = {}) => {
++    const active = s.begin('failed-turn');
++    s.receiveState({ request_id: active.request_id, mode: active.mode, state: 'budget_exceeded',
++      reason_code: 'CONTEXT_BUDGET_EXCEEDED', normal_retry_available: true, ...options });
++  };
++  for (const invalidate of [
++    (s) => s.confirmHistory('other-chat'),
++    (s) => s.memoryPolicyChanging(),
++    (s) => s.revisionChanged(8),
++    (s) => s.failed(),
++  ]) {
++    const s = session();
++    s.confirmHistory('chat');
++    s.select('deep');
++    s.revisionChanged(7);
++    fail(s);
++    assert.equal(s.getSnapshot().active.input_budget_exceeded, true);
++    invalidate(s);
++    assert.equal(s.beginNormalRetry('stale-retry'), null);
++  }
++  const s = session();
++  s.confirmHistory('chat');
++  fail(s);
++  assert.equal(s.beginNormalRetry('normal-is-not-deep'), null);
++});
++const status = {};
++vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../src/renderer/src/utils/generation-status.ts', import.meta.url), 'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText, {exports:status, require:()=>exports});
++
++test('elapsed time advances between backend phases and freezes at terminal elapsed', () => {
++  const thinking = { mode:'deep', state:'thinking', elapsed_seconds:1.3, started_at_ms:5000 };
++  assert.equal(status.generationElapsedSeconds(thinking, true, 6200), 1);
++  assert.equal(status.generationElapsedSeconds(thinking, true, 50300), 45);
++  assert.equal(status.generationElapsedSeconds({ ...thinking, state:'timeout', elapsed_seconds:180.1 }, false, 700000), 180);
++});
++
++test('status distinguishes timeout, context budget, output budget and tool rounds', () => {
++  const request = { mode:'deep', final_content_seen:false };
++  assert.match(status.generationStatusLabel({ ...request, state:'timeout' }), /超时.*尚未形成答案/);
++  assert.match(status.generationStatusLabel({ ...request, state:'budget_exceeded', input_budget_exceeded:true }), /输入.*上下文预算/);
++  assert.match(status.generationStatusLabel({ ...request, state:'budget_exceeded' }), /生成预算.*尚未形成答案/);
++  assert.match(status.generationStatusLabel({ ...request, state:'budget_exceeded', final_content_seen:true }), /生成预算.*回答未完整/);
++  assert.match(status.generationStatusLabel({ ...request, state:'budget_exceeded', reason_code:'MODEL_ROUND_LIMIT' }), /轮次上限/);
++  assert.equal(status.generationStatusLabel({ ...request, state:'thinking', stopping:true }), '正在停止，等待后端释放');
++});
++
 +test('T02 mode defaults normal, deep persists through multiple turns and arbitrary options remain rejected',()=>{
 +  const s=session();assert.equal(s.getSnapshot().selection,'normal');s.select('deep');
 +  const first=s.begin('request-one');assert.equal(first.mode,'deep');assert.equal(s.getSnapshot().selection,'deep');
@@ -59156,10 +59392,10 @@ index 0000000..9515646
 +});
 diff --git a/tests/product-input.test.mjs b/tests/product-input.test.mjs
 new file mode 100644
-index 0000000..f93795d
+index 0000000..3b799aa
 --- /dev/null
 +++ b/tests/product-input.test.mjs
-@@ -0,0 +1,167 @@
+@@ -0,0 +1,199 @@
 +import test from 'node:test';
 +import assert from 'node:assert/strict';
 +import { readFileSync } from 'node:fs';
@@ -59181,8 +59417,8 @@ index 0000000..f93795d
 +
 +function harness(kind = 'text') {
 +  const state = [], effects = [], handlers = new Map(), raf = [];
-+  const calls = { sent: [], begin: [], failed: [], humans: [], ai: [], toast: [], events: [], prevented: 0, focused: 0, stopMic: 0, ids: 0 };
-+  const policy = { memoryBlocked: false, socket: 'OPEN', busy: false, sendSucceeds: true };
++  const calls = { sent: [], begin: [], retry: [], failed: [], humans: [], forceNewMessage: [], ai: [], toast: [], events: [], prevented: 0, focused: 0, stopMic: 0, ids: 0 };
++  const policy = { memoryBlocked: false, socket: 'OPEN', busy: false, sendSucceeds: true, mode: 'normal', retryOf: null };
 +  const { HistoryNavigation } = load('../src/renderer/src/utils/history-navigation.ts', {}, {});
 +  const history = new HistoryNavigation(() => 'navigation-fixture', () => () => {});
 +  let cursor = 0, output, hook;
@@ -59214,11 +59450,18 @@ index 0000000..f93795d
 +    react,
 +    '@/context/websocket-context': { useWebSocket: () => context },
 +    '@/context/ai-state-context': { useAiState: () => ({ setAiState: value => calls.ai.push(value) }) },
-+    '@/context/chat-history-context': { useChatHistory: () => ({ appendHumanMessage: text => calls.humans.push(text) }) },
++    '@/context/chat-history-context': { useChatHistory: () => ({
++      appendHumanMessage: text => calls.humans.push(text),
++      setForceNewMessage: value => calls.forceNewMessage.push(value),
++    }) },
 +    '@/context/vad-context': { useVAD: () => ({ autoStopMic: true, stopMic: () => { calls.stopMic++; } }) },
 +    '@/utils/generation-session': { generationSession: {
 +      isBusy: () => policy.busy,
-+      begin(id) { calls.begin.push(id); return { request_id: id, mode: 'normal' }; },
++      begin(id) { calls.begin.push(id); return { request_id: id, mode: policy.mode }; },
++      beginNormalRetry(id) {
++        calls.retry.push(id);
++        return policy.retryOf ? { request_id: id, mode: 'normal', retry_of: policy.retryOf } : null;
++      },
 +      failed: code => calls.failed.push(code),
 +    } },
 +    '@/services/websocket-service': { wsService: {
@@ -59273,6 +59516,31 @@ index 0000000..f93795d
 +  assert.deepEqual(plain(h.calls.sent[0]), { type: 'text-input', text: '解释一下这段代码', mode: 'normal', request_id: 'request-1' });
 +  assert.deepEqual(h.calls.humans, ['解释一下这段代码']); assert.equal(h.current.inputText, '');
 +  assert.deepEqual(h.calls.ai, ['thinking-speaking']); assert.equal(h.calls.stopMic, 1);
++});
++
++test('ordinary retry submits the previous request ID and preserves the draft and existing human bubble', async () => {
++  const h = harness();
++  h.confirmHistory();
++  h.policy.mode = 'deep';
++  h.draft('原来的深入问题');
++  await h.current.handleSend();
++  h.draft('下一条消息的草稿');
++  h.policy.retryOf = 'request-1';
++  h.policy.socket = 'CLOSED';
++  h.current.retryNormal();
++  assert.equal(h.calls.retry.length, 0);
++  assert.equal(h.calls.sent.length, 1);
++
++  h.policy.socket = 'OPEN';
++  h.current.retryNormal();
++  h.render();
++  assert.deepEqual(h.calls.retry, ['request-2']);
++  assert.deepEqual(plain(h.calls.sent.slice(1)), [{
++    type: 'retry-normal', request_id: 'request-2', retry_of: 'request-1',
++  }]);
++  assert.deepEqual(h.calls.humans, ['原来的深入问题']);
++  assert.deepEqual(h.calls.forceNewMessage, [true]);
++  assert.equal(h.current.inputText, '下一条消息的草稿');
 +});
 +
 +test('IME composition, native composing flags, keyCode 229 and Shift+Enter cannot submit', () => {
