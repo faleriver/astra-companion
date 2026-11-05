@@ -263,9 +263,39 @@ def preserve_legacy_history(operation):
         raise SystemExit('Chat history migration failed. The launcher did not proceed with this operation.')
 
 
+def backend_features():
+    try:
+        token = (RUNTIME / 'backend.token').read_text().strip()
+        request = urllib.request.Request('http://127.0.0.1:12393/ac1/status',
+                                        headers={'Authorization': f'Bearer {token}'})
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(request, timeout=5) as response:
+            value = json.loads(response.read(65537))
+        return value if isinstance(value, dict) and value.get('ok') is True else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def backend_has_clients():
+    try:
+        result = subprocess.run(['ss', '-Hnt', 'state', 'established', 'sport = :12393'],
+                                capture_output=True, text=True, check=True, timeout=2)
+        return bool(result.stdout.strip())
+    except (OSError, subprocess.SubprocessError):
+        return True  # Keep a running service when client state cannot be checked.
+
+
 def start(no_gui=False, service=None):
     prepare()
     entries = read_pids()
+    if (service is None and not no_gui and (DATA / 'legacy-chat-checkpoint.json').is_file()
+            and owns_group('backend', entries.get('backend'))
+            and not owns_group('desktop', entries.get('desktop'))
+            and backend_features().get('chat_persistence') is False
+            and not backend_has_clients()):
+        print('backend: migrating the previous chat service before reopening Astra')
+        stop('backend', require_checkpoint=True)
+        entries = read_pids()
     names = [service] if service else ['ollama', 'core', 'backend'] + ([] if no_gui else ['desktop'])
     for name in names:
         if owns_group(name, entries.get(name)):
@@ -312,12 +342,14 @@ def start(no_gui=False, service=None):
             print('desktop: renderer ready (visual desktop validation is separate)')
         else: print(f'{name}: service ready')
 
-def stop(service=None):
+def stop(service=None, *, require_checkpoint=False):
     entries = read_pids()
     # Save old RAM-only history before stopping any UI or backend process.
     if (service in (None, 'backend') and owns_group('backend', entries.get('backend'))
-            and (RUNTIME / 'backend.token').is_file() and ready('backend')):
+            and (require_checkpoint or (RUNTIME / 'backend.token').is_file() and ready('backend'))):
         preserve_legacy_history('checkpoint')
+        if require_checkpoint and backend_has_clients():
+            raise SystemExit('Another client connected during chat migration. The backend is still running.')
     for name in ([service] if service else ('desktop', 'backend', 'core', 'ollama')):
         entry = entries.get(name)
         if owns_group(name, entry):

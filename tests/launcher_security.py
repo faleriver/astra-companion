@@ -101,12 +101,14 @@ def test_stale_pid_identity_does_not_stop_unrelated_process(launcher):
     finally: cleanup(unrelated)
 
 
-def test_failed_legacy_history_checkpoint_leaves_all_services_running(launcher, monkeypatch):
-    (launcher.RUNTIME / 'backend.token').touch(mode=0o600)
+@pytest.mark.parametrize('required', [False, True])
+def test_failed_legacy_history_checkpoint_leaves_all_services_running(launcher, monkeypatch, required):
+    if not required:
+        (launcher.RUNTIME / 'backend.token').touch(mode=0o600)
     entries = {'backend': {'pid': 101}, 'desktop': {'pid': 102}}
     monkeypatch.setattr(launcher, 'read_pids', lambda: entries)
     monkeypatch.setattr(launcher, 'owns_group', lambda name, entry: entry is not None)
-    monkeypatch.setattr(launcher, 'ready', lambda name: name == 'backend')
+    monkeypatch.setattr(launcher, 'ready', lambda name: name == 'backend' and not required)
 
     def fail_checkpoint(operation):
         assert operation == 'checkpoint'
@@ -118,8 +120,59 @@ def test_failed_legacy_history_checkpoint_leaves_all_services_running(launcher, 
     monkeypatch.setattr(launcher, 'preserve_legacy_history', fail_checkpoint)
     monkeypatch.setattr(launcher.os, 'killpg', unexpected_signal)
     with pytest.raises(SystemExit, match='migration failed'):
-        launcher.stop()
+        launcher.stop(require_checkpoint=required)
     assert entries == {'backend': {'pid': 101}, 'desktop': {'pid': 102}}
+
+
+@pytest.mark.parametrize('desktop_open,clients,durable,owned,upgrades', [
+    (False, False, False, True, True),
+    (True, False, False, True, False),
+    (False, True, False, True, False),
+    (False, False, True, True, False),
+    (False, False, None, True, False),
+    (False, False, False, False, False),
+])
+def test_reopening_desktop_upgrades_only_idle_owned_legacy_backend(
+        launcher, monkeypatch, desktop_open, clients, durable, owned, upgrades):
+    from types import SimpleNamespace
+
+    (launcher.DATA / 'legacy-chat-checkpoint.json').touch(mode=0o600)
+    entries = {'ollama': {'pid': 1}, 'core': {'pid': 2}, 'backend': {'pid': 3}}
+    if desktop_open:
+        entries['desktop'] = {'pid': 4}
+    launcher.save_pids(entries)
+    listening = set(entries)
+    events = []
+
+    def stop(name, *, require_checkpoint):
+        assert name == 'backend' and require_checkpoint
+        events.append('stop legacy backend')
+        listening.remove(name)
+        remaining = launcher.read_pids()
+        del remaining[name]
+        launcher.save_pids(remaining)
+
+    def launch(command, **_kwargs):
+        name = command[-1]
+        events.append(f'start {name}')
+        listening.add(name)
+        return SimpleNamespace(pid=100 + len(events))
+
+    monkeypatch.setattr(launcher, 'owns_group', lambda name, entry: bool(entry) and (name != 'backend' or owned))
+    monkeypatch.setattr(launcher, 'ready', listening.__contains__)
+    monkeypatch.setattr(launcher, 'desktop_ready', lambda entry: 'desktop' in listening)
+    monkeypatch.setattr(launcher, 'backend_features', lambda: {'chat_persistence': durable})
+    monkeypatch.setattr(launcher, 'backend_has_clients', lambda: clients)
+    monkeypatch.setattr(launcher, 'preserve_legacy_history', events.append)
+    monkeypatch.setattr(launcher, 'stop', stop)
+    monkeypatch.setattr(launcher, 'commands', lambda name: ([sys.executable], launcher.ROOT))
+    monkeypatch.setattr(launcher, 'start_ticks', lambda pid: 'fixture')
+    monkeypatch.setattr(launcher.subprocess, 'Popen', launch)
+    launcher.start()
+    expected = ['stop legacy backend', 'restore', 'start backend'] if upgrades else []
+    if not desktop_open:
+        expected.append('start desktop')
+    assert events == expected
 
 
 def test_status_requires_react_mount_and_rejects_renderer_failure(launcher, monkeypatch, capsys):
