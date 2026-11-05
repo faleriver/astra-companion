@@ -1,7 +1,13 @@
+import { useSyncExternalStore } from 'react';
 import { useCharacterAppearance } from '@/hooks/utils/use-character-appearance';
 import { characterAppearancePreferences, type CharacterAppearanceStyle } from '@/utils/character-appearance';
+import { characterModelPreferences, type CharacterModel } from '@/utils/character-model';
 import './character-appearance-settings.css';
 
+const models: { value: CharacterModel; label: string; detail: string }[] = [
+  { value: 'white-dragon', label: '白龙', detail: '银发、白翼与浅紫礼服' },
+  { value: 'mao', label: '魔女 Mao', detail: '保留原来的 Live2D 形象' },
+];
 const styles: { value: CharacterAppearanceStyle; label: string; detail: string }[] = [
   { value: 'soft', label: '柔和', detail: '轻柔笑意，淡淡红晕' },
   { value: 'bright', label: '明快', detail: '更有精神，笑意更鲜明' },
@@ -9,15 +15,27 @@ const styles: { value: CharacterAppearanceStyle; label: string; detail: string }
 ];
 export default function CharacterAppearanceSettings(): JSX.Element {
   const { style } = useCharacterAppearance();
+  const { model } = useSyncExternalStore(characterModelPreferences.subscribe, characterModelPreferences.getSnapshot);
   return <section className="character-appearance-settings" aria-labelledby="character-appearance-title">
-    <div className="character-appearance-heading"><div><h3 id="character-appearance-title">表情风格</h3><p>在原有形象上，添一点喜欢的神采。</p></div><span className="character-appearance-local">本机外观</span></div>
-    <div className="character-appearance-options" role="group" aria-label="人物形象风格">
-      {styles.map((item) => <button type="button" key={item.value} aria-pressed={style === item.value}
-        onClick={() => characterAppearancePreferences.setStyle(item.value)}>
-        <i className={`appearance-swatch appearance-${item.value}`} aria-hidden="true"><span /></i>
-        <strong>{item.label}</strong><span>{item.detail}</span>
+    <div className="character-appearance-heading"><div><h3 id="character-appearance-title">角色外观</h3><p>选择普通窗口和透明桌宠显示的角色。</p></div><span className="character-appearance-local">本机外观</span></div>
+    <div className="character-appearance-options character-model-options" role="group" aria-label="角色外观">
+      {models.map(({ value, label, detail }) => <button type="button" key={value} aria-pressed={model === value}
+        onClick={() => characterModelPreferences.setModel(value)}>
+        <i className={`appearance-swatch appearance-${value}`} aria-hidden="true" />
+        <strong>{label}</strong><span>{detail}</span>
       </button>)}
     </div>
-    <small>微调现有角色的神态，聊天中的情绪和语音口型优先。可随时恢复原始；此偏好仅保存在本机。</small>
+    {model === 'mao' && <>
+      <h4>表情风格</h4>
+      <div className="character-appearance-options" role="group" aria-label="魔女表情风格">
+        {styles.map((item) => <button type="button" key={item.value} aria-pressed={style === item.value}
+          onClick={() => characterAppearancePreferences.setStyle(item.value)}>
+          <i className={`appearance-swatch appearance-${item.value}`} aria-hidden="true"><span /></i>
+          <strong>{item.label}</strong><span>{item.detail}</span>
+        </button>)}
+      </div>
+      <small>微调魔女的神态，聊天中的情绪和语音口型优先。</small>
+    </>}
+    <small>切换外观后可继续当前对话。你的选择保存在本机。</small>
   </section>;
 }

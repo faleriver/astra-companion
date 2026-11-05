@@ -22,6 +22,32 @@ function rig(ids = ['ParamCheek','ParamEyeLSmile','ParamEyeRSmile','ParamMouthUp
 }
 const plain=value=>JSON.parse(JSON.stringify(value));
 
+test('the new appearance defaults to White Dragon and preserves only validated local choices', () => {
+  let saved = 'unrecognized-model'; let writes = 0;
+  const storage = { getItem: () => saved, setItem(key, value) {
+    assert.equal(key, 'astra.character-model.v1');
+    saved = value; writes++;
+  } };
+  const open = () => load('../src/renderer/src/utils/character-model.ts', {}, { localStorage: storage }).characterModelPreferences;
+  const preference = open();
+  const first = preference.getSnapshot();
+  assert.equal(first.model, 'white-dragon');
+  let notifications = 0;
+  const unsubscribe = preference.subscribe(() => notifications++);
+  preference.setModel('unsafe');
+  assert.equal(preference.getSnapshot(), first);
+  preference.setModel('mao');
+  assert.equal(open().getSnapshot().model, 'mao');
+  preference.setModel('mao');
+  assert.equal(writes, 1);
+  assert.equal(notifications, 1);
+  unsubscribe();
+  preference.setModel('white-dragon');
+  assert.equal(open().getSnapshot().model, 'white-dragon');
+  assert.equal(notifications, 1);
+  assert.ok(preference.getSnapshot().revision > first.revision);
+});
+
 test('appearance presets are small static facial offsets without blink, pupil, or phoneme ownership', () => {
   for(const style of ['soft','bright','original']) {
     const offsets=appearance.appearanceOffsets(style);

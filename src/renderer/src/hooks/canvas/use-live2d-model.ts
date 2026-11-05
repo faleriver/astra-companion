@@ -14,6 +14,13 @@ import { useMode } from '@/context/mode-context';
 interface UseLive2DModelProps {
   modelInfo: ModelInfo | undefined;
   canvasRef: RefObject<HTMLCanvasElement>;
+  appearance?: {
+    hitTest(clientX: number, clientY: number): boolean;
+    point(x: number, y: number): void;
+    leave(): void;
+    interact(active: boolean): void;
+    tap(): void;
+  };
 }
 
 interface Position {
@@ -134,6 +141,7 @@ export const playAudioWithLipSync = (audioPath: string, modelIndex = 0): Promise
 export const useLive2DModel = ({
   modelInfo,
   canvasRef,
+  appearance,
 }: UseLive2DModelProps) => {
   const { mode } = useMode();
   const isPet = mode === 'pet';
@@ -149,7 +157,7 @@ export const useLive2DModel = ({
     petGestureRef.current.active = false;
     isPotentialTapRef.current = false;
     setIsDragging(false);
-  }, [isPet]);
+  }, [isPet, appearance]);
 
   // --- State for Tap vs Drag ---
   const mouseDownTimeRef = useRef<number>(0);
@@ -254,22 +262,21 @@ export const useLive2DModel = ({
     if (e.button !== 0) return;
     if (isPet) petGestureRef.current.active = false;
     const adapter = (window as any).getLAppAdapter?.();
-    if (!adapter || !canvasRef.current) return;
-
-    const model = adapter.getModel();
-    const view = LAppDelegate.getInstance().getView();
-    if (!view || !model) return;
-
+    const model = adapter?.getModel();
     const canvas = canvasRef.current;
+    const view = canvas && model && !appearance ? LAppDelegate.getInstance().getView() : null;
     if (isPet) {
-      const hit = hitPetModelTriangles(canvas, model, e.clientX, e.clientY);
+      const hit = appearance ? appearance.hitTest(e.clientX, e.clientY)
+        : canvas && view && model && hitPetModelTriangles(canvas, model, e.clientX, e.clientY);
       if (hit) {
-        model.setCompanionInteraction?.(true);
+        model?.setCompanionInteraction?.(true);
+        appearance?.interact(true);
         petGestureRef.current = { active: true, moved: false, startX: e.screenX, startY: e.screenY, lastX: e.screenX, lastY: e.screenY };
         setIsDragging(false);
       }
       return;
     }
+    if (!canvas || !view || !model) return;
     const rect = canvas.getBoundingClientRect();
     const x = e.clientX - rect.left; // Screen X relative to canvas
     const y = e.clientY - rect.top; // Screen Y relative to canvas
@@ -299,23 +306,26 @@ export const useLive2DModel = ({
         modelStartPos.current = { x: matrix[12], y: matrix[13] };
       }
     }
-  }, [canvasRef, modelInfo, isPet]);
+  }, [canvasRef, isPet, appearance]);
 
   const handleMouseMove = useCallback((e: React.MouseEvent) => {
     const hoveredModel = (window as any).getLAppAdapter?.()?.getModel?.();
     const hoveredCanvas = canvasRef.current;
     if (hoveredCanvas && !isDragging && !petGestureRef.current.active && !isPotentialTapRef.current) {
       const rect = hoveredCanvas.getBoundingClientRect();
-      if (rect.width && rect.height) hoveredModel?.setCompanionPointer?.(
-        (e.clientX - rect.left) / rect.width * 2 - 1,
-        1 - (e.clientY - rect.top) / rect.height * 2,
-      );
+      if (rect.width && rect.height) {
+        const x = (e.clientX - rect.left) / rect.width * 2 - 1;
+        const y = 1 - (e.clientY - rect.top) / rect.height * 2;
+        if (appearance) appearance.point(x, y);
+        else hoveredModel?.setCompanionPointer?.(x, y);
+      }
     }
     if (isPet) {
       const gesture = petGestureRef.current;
       if (!gesture.active) return;
       if (e.buttons === 0) {
         hoveredModel?.setCompanionInteraction?.(false);
+        appearance?.interact(false);
         // Focus transitions may report a passive move between press and release.
         // Keep an undragged click for mouseup, but never move from that event.
         if (gesture.moved) { gesture.active = false; hoveredModel?.setCompanionInteraction?.(false); setIsDragging(false); }
@@ -326,6 +336,8 @@ export const useLive2DModel = ({
       gesture.moved = true;
       hoveredModel?.setCompanionInteraction?.(true);
       hoveredModel?.clearCompanionPointer?.();
+      appearance?.interact(true);
+      appearance?.leave();
       setIsDragging(true);
       const dx = e.screenX - gesture.lastX;
       const dy = e.screenY - gesture.lastY;
@@ -402,10 +414,11 @@ export const useLive2DModel = ({
     }
     // --- End Continue Drag Logic ---
 
-  }, [isPet, isDragging, canvasRef]);
+  }, [isPet, isDragging, canvasRef, appearance]);
 
   const handleMouseUp = useCallback((e: React.MouseEvent) => {
     (window as any).getLAppAdapter?.()?.getModel?.()?.setCompanionInteraction?.(false);
+    appearance?.interact(false);
     if (isPet) {
       const gesture = petGestureRef.current;
       // Only a press that started on the model can open chat. A drag never
@@ -414,7 +427,8 @@ export const useLive2DModel = ({
       gesture.active = false;
       setIsDragging(false);
       if (openChat) {
-        (window as any).getLAppAdapter?.()?.getModel?.()?.reactToCompanionTap?.();
+        if (appearance) appearance.tap();
+        else (window as any).getLAppAdapter?.()?.getModel?.()?.reactToCompanionTap?.();
         void window.astra?.setPetChatOpen(true);
       }
       return;
@@ -467,11 +481,13 @@ export const useLive2DModel = ({
 
     // Reset potential tap flag regardless of outcome
     isPotentialTapRef.current = false;
-  }, [isPet, isDragging, canvasRef, modelInfo]);
+  }, [isPet, isDragging, canvasRef, modelInfo, appearance]);
 
   const handleMouseLeave = useCallback(() => {
     (window as any).getLAppAdapter?.()?.getModel?.()?.clearCompanionPointer?.();
     (window as any).getLAppAdapter?.()?.getModel?.()?.setCompanionInteraction?.(false);
+    appearance?.leave();
+    appearance?.interact(false);
     if (isPet) {
       // Focus/enter/leave transitions can occur during a normal click. Only a
       // real drag leaving the surface is cancelled; mouseup owns click state.
@@ -491,7 +507,7 @@ export const useLive2DModel = ({
       (window as any).getLAppAdapter?.()?.getModel?.()?.setCompanionInteraction?.(false);
       isPotentialTapRef.current = false;
     }
-  }, [isPet, isDragging, handleMouseUp]);
+  }, [isPet, isDragging, handleMouseUp, appearance]);
 
   return {
     position,

@@ -20,7 +20,7 @@ const react = {
   useEffect() {}, useState: (value) => [value, () => {}],
 };
 
-function interaction(mode = 'pet') {
+function interaction(mode = 'pet', appearance) {
   const moved = [], opened = [], taps = [], matrixWrites = [], reactions = [], gaze = [];
   let hit = true, visible = true, opacity = 1;
   const matrix = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
@@ -54,7 +54,7 @@ function interaction(mode = 'pet') {
     },
     document: { getElementById: () => canvas },
     setTimeout: () => 1, clearTimeout() {},
-  }).useLive2DModel({ modelInfo: { pointerInteractive: true, tapMotions: { body: 'fixture' } }, canvasRef: { current: canvas } });
+  }).useLive2DModel({ modelInfo: { pointerInteractive: true, tapMotions: { body: 'fixture' } }, canvasRef: { current: canvas }, appearance });
   const event = (x = 20, y = 20, button = 0) => ({ clientX: x, clientY: y, screenX: x + 1000, screenY: y + 500, button });
   return { ...hook.handlers, moved, opened, taps, matrixWrites, reactions, gaze, event,
     miss: () => {hit = false;visible = false;}, missSdk:() => {hit = false;}, transparent:() => {opacity = 0;} };
@@ -74,6 +74,30 @@ test('transparent canvas space and right-click never open chat', () => {
   assert.deepEqual(h.opened, []);
   const right = interaction(); right.onMouseDown(right.event(20, 20, 2)); right.onMouseUp(right.event(20, 20, 2));
   assert.deepEqual(right.opened, []);
+});
+
+test('alternate pet appearance owns visible hit and tap without changing the shared window drag', () => {
+  const events = [];
+  const appearance = {
+    hitTest: (x, y) => x >= 100 && y >= 100,
+    point: (x, y) => events.push(['point', x, y]),
+    leave: () => events.push(['leave']),
+    interact: (active) => events.push(['interact', active]),
+    tap: () => events.push(['tap']),
+  };
+  const h = interaction('pet', appearance);
+  h.onMouseDown(h.event()); h.onMouseUp(h.event());
+  assert.deepEqual(h.opened, []); // The hidden legacy model would have accepted this location.
+  h.miss();
+  h.onMouseMove(h.event(120, 120));
+  h.onMouseDown(h.event(120, 120)); h.onMouseUp(h.event(120, 120));
+  assert.deepEqual(h.opened, [true]); assert.deepEqual(h.reactions, []);
+  assert.equal(events.filter(([type]) => type === 'point').length, 1);
+  assert.equal(events.filter(([type]) => type === 'tap').length, 1);
+  h.onMouseDown(h.event(120, 120)); h.onMouseMove({ ...h.event(128, 125), buttons: 1 });
+  h.onMouseUp(h.event(128, 125)); h.onMouseLeave();
+  assert.deepEqual(h.moved, [{ dx: 8, dy: 5 }]); assert.deepEqual(h.opened, [true]);
+  assert.deepEqual(events.slice(-3), [['interact', false], ['leave'], ['interact', false]]);
 });
 
 test('a visible pet triangle still opens chat during model fade when old SDK hit tests miss', () => {

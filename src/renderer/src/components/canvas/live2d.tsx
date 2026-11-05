@@ -1,7 +1,7 @@
 /* eslint-disable no-shadow */
 /* eslint-disable no-underscore-dangle */
 /* eslint-disable @typescript-eslint/ban-ts-comment */
-import { memo, useRef, useEffect } from "react";
+import { memo, useRef, useEffect, useCallback, useState, useSyncExternalStore } from "react";
 import { useLive2DConfig } from "@/context/live2d-config-context";
 import { useIpcHandlers } from "@/hooks/utils/use-ipc-handlers";
 import { useInterrupt } from "@/hooks/utils/use-interrupt";
@@ -13,6 +13,10 @@ import { useLive2DExpression } from "@/hooks/canvas/use-live2d-expression";
 import { useForceIgnoreMouse } from "@/hooks/utils/use-force-ignore-mouse";
 import { useMode } from "@/context/mode-context";
 import { useCharacterBehavior } from '@/hooks/canvas/use-character-behavior';
+import { characterModelPreferences } from '@/utils/character-model';
+import { characterMotionPreferences } from '@/utils/character-motion';
+import { toaster } from '@/components/ui/toaster';
+import WhiteDragonCanvas, { type WhiteDragonMotionPort } from './white-dragon-canvas';
 
 interface Live2DProps {
   showSidebar?: boolean;
@@ -27,6 +31,32 @@ export const Live2D = memo(
     const { aiState } = useAiState();
     const { resetExpression } = useLive2DExpression();
     const isPet = mode === 'pet';
+    const preference = useSyncExternalStore(characterModelPreferences.subscribe, characterModelPreferences.getSnapshot);
+    const [readyRevision, setReadyRevision] = useState<number | null>(null);
+    const dragonHitTest = useRef<((clientX: number, clientY: number) => boolean) | null>(null);
+    const dragonMotion = useRef<WhiteDragonMotionPort | null>(null);
+    const dragonInteraction = useRef({
+      hitTest: (clientX: number, clientY: number) => dragonHitTest.current?.(clientX, clientY) === true,
+      point: (x: number, y: number) => dragonMotion.current?.point(x, y),
+      leave: () => dragonMotion.current?.leave(),
+      interact: (active: boolean) => dragonMotion.current?.interact(active),
+      tap: () => {
+        if (dragonMotion.current) dragonMotion.current.tap();
+        else characterMotionPreferences.preview('nod');
+      },
+    });
+    const wantsDragon = preference.model === 'white-dragon';
+    const showDragon = wantsDragon && readyRevision === preference.revision;
+    const onDragonReady = useCallback((ready: boolean) => {
+      // An unmounted or superseded load cannot change the current selection.
+      if (characterModelPreferences.getSnapshot() !== preference) return;
+      if (ready) {
+        setReadyRevision(preference.revision);
+      } else {
+        characterModelPreferences.setModel('mao');
+        toaster.create({ title: '白龙外观加载失败，已切换至魔女 Mao', type: 'warning' });
+      }
+    }, [preference]);
 
     // Get canvasRef from useLive2DResize
     const { canvasRef } = useLive2DResize({
@@ -39,6 +69,7 @@ export const Live2D = memo(
     const { isDragging, handlers } = useLive2DModel({
       modelInfo,
       canvasRef,
+      appearance: showDragon ? dragonInteraction.current : undefined,
     });
 
     // Setup hooks
@@ -102,6 +133,7 @@ export const Live2D = memo(
       <div
         ref={internalContainerRef} // Ref for useLive2DResize if it observes this element
         id="live2d-internal-wrapper"
+        data-character-model={showDragon ? 'white-dragon' : 'mao'}
         style={{
           width: "100%",
           height: "100%",
@@ -117,14 +149,22 @@ export const Live2D = memo(
           id="canvas"
           data-astra-gesture-owner="react"
           ref={canvasRef}
+          aria-hidden={showDragon}
           style={{
             width: "100%",
             height: "100%",
-            pointerEvents: isPet && forceIgnoreMouse ? "none" : "auto",
+            opacity: showDragon ? 0 : 1,
+            pointerEvents: showDragon || (isPet && forceIgnoreMouse) ? "none" : "auto",
             display: "block",
             cursor: isDragging ? "grabbing" : "default",
           }}
         />
+        {wantsDragon && <div aria-hidden={!showDragon} style={{
+          position: 'absolute', inset: 0, opacity: showDragon ? 1 : 0,
+          pointerEvents: showDragon && !(isPet && forceIgnoreMouse) ? 'auto' : 'none',
+        }}>
+          <WhiteDragonCanvas key={preference.revision} onReady={onDragonReady} hitTestRef={dragonHitTest} motionRef={dragonMotion} />
+        </div>}
       </div>
     );
   },
