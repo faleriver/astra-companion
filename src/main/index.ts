@@ -107,7 +107,7 @@ function cornerBounds(corner: PetCorner, area = workArea(petAnchor)): Rectangle 
   return clampBounds({ width, height, x: corner.endsWith('right') ? area.x + area.width - width - margin : area.x + margin,
     y: corner.startsWith('bottom') ? area.y + area.height - height - margin : area.y + margin }, area);
 }
-function petSnapshot(): PetState { return { ...pet }; }
+function petSnapshot(): PetState { return { ...pet, ...(pet.characterOffset ? { characterOffset: { ...pet.characterOffset } } : {}) }; }
 function publishPet(): Result<PetState> {
   const state = petSnapshot();
   mainWindow?.webContents.send('astra:pet-state-changed', state);
@@ -151,9 +151,19 @@ function applyPresentation(): void {
     mainWindow.setBackgroundColor('#00000000'); mainWindow.setAlwaysOnTop?.(pet.pinned, 'floating');
     petAnchor = clampBounds(petAnchor || cornerBounds(pet.corner));
     const area = workArea(petAnchor);
-    const width = pet.chatOpen ? Math.min(petChatWindowSize.width, area.width) : petAnchor.width;
+    const leftSpace = Math.max(0, petAnchor.x - area.x);
+    const rightSpace = Math.max(0, area.x + area.width - petAnchor.x - petAnchor.width);
+    const preferredChatWidth = petChatWindowSize.width - petWindowSize.width;
+    // Keep the character planted where the user clicked. The panel opens on
+    // whichever side has room, rather than clamping a right-anchored composite.
+    pet.chatSide = leftSpace >= preferredChatWidth ? 'left' : rightSpace >= preferredChatWidth ? 'right'
+      : leftSpace >= rightSpace ? 'left' : 'right';
+    const extraWidth = pet.chatOpen ? Math.min(preferredChatWidth, pet.chatSide === 'left' ? leftSpace : rightSpace) : 0;
+    const width = petAnchor.width + extraWidth;
     const height = pet.chatOpen ? Math.min(petChatWindowSize.height, area.height) : petAnchor.height;
-    lastAppliedBounds = clampBounds({ width, height, x: petAnchor.x + petAnchor.width - width, y: petAnchor.y + petAnchor.height - height }, area);
+    lastAppliedBounds = clampBounds({ width, height, x: petAnchor.x - (pet.chatSide === 'left' ? extraWidth : 0),
+      y: petAnchor.y + petAnchor.height - height }, area);
+    pet.characterOffset = { x: petAnchor.x - lastAppliedBounds.x, y: petAnchor.y - lastAppliedBounds.y };
   } else {
     mainWindow.setAlwaysOnTop?.(false); mainWindow.setBackgroundColor('#111827');
     const area = workArea(petAnchor);
@@ -426,10 +436,12 @@ function setupIPC(): void {
     stopRoam('interaction');
     const anchor = petAnchor || cornerBounds(pet.corner);
     if (pet.chatOpen && lastAppliedBounds) {
-      // Expansion may have shifted the role to keep the chat on-screen (e.g.
-      // from a left corner). A drag starts from its displayed position.
+      // Preserve the current character offset while dragging either chat side.
       const moved = clampBounds({ ...lastAppliedBounds, x: lastAppliedBounds.x + delta.dx, y: lastAppliedBounds.y + delta.dy });
-      petAnchor = { ...anchor, x: moved.x + moved.width - anchor.width, y: moved.y + moved.height - anchor.height };
+      petAnchor = { ...anchor, x: moved.x + (pet.characterOffset?.x ?? 0), y: moved.y + (pet.characterOffset?.y ?? 0) };
+      lastAppliedBounds = moved;
+      mainWindow?.setBounds?.(moved);
+      return publishPet();
     } else petAnchor = clampBounds({ ...anchor, x: anchor.x + delta.dx, y: anchor.y + delta.dy });
     applyPresentation(); return publishPet();
   });

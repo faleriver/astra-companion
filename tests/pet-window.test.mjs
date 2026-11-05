@@ -130,10 +130,60 @@ test('geometry payloads cannot supply arbitrary rectangles, paths or non-finite 
 
 test('dragging an expanded left-corner panel starts from its displayed bounds', async () => {
   const h = await petHarness(); await h.invoke('pet-snap', 'top-left'); await h.invoke('pet-chat', true);
+  const offset = (await h.invoke('pet-state')).data.characterOffset;
   const displayed = { ...h.window.bounds }; await h.invoke('pet-move', { dx: 50, dy: 20 });
   assert.equal(h.window.bounds.x, displayed.x + 50); assert.equal(h.window.bounds.y, displayed.y + 20);
-  const right = h.window.bounds.x + h.window.bounds.width;
-  await h.invoke('pet-chat', false); assert.equal(h.window.bounds.x + h.window.bounds.width, right);
+  const character = { x: h.window.bounds.x + offset.x, y: h.window.bounds.y + offset.y };
+  await h.invoke('pet-chat', false);
+  assert.equal(h.window.bounds.x, character.x); assert.equal(h.window.bounds.y, character.y);
+});
+
+test('opening chat keeps the character planted at every corner, center and negative origin', async () => {
+  for (const origin of [{ x: 0, y: 0 }, { x: -1920, y: -300 }]) {
+    for (const corner of ['bottom-left', 'bottom-right', 'top-left', 'top-right', 'center']) {
+      const h = await petHarness(); Object.assign(h.area, origin);
+      await h.invoke('pet-snap', corner === 'center' ? 'top-left' : corner);
+      if (corner === 'center') await h.invoke('pet-move', { dx: 760, dy: 240 });
+      const before = { ...h.window.bounds };
+      const opened = (await h.invoke('pet-chat', true)).data;
+      assert.equal(h.window.bounds.x + opened.characterOffset.x, before.x, `${corner} x`);
+      assert.equal(h.window.bounds.y + opened.characterOffset.y, before.y, `${corner} y`);
+      assert.ok(h.window.bounds.x >= h.area.x); assert.ok(h.window.bounds.y >= h.area.y);
+      assert.ok(h.window.bounds.x + h.window.bounds.width <= h.area.x + h.area.width);
+      assert.ok(h.window.bounds.y + h.window.bounds.height <= h.area.y + h.area.height);
+      assert.equal(opened.chatSide, corner.endsWith('left') ? 'right' : 'left');
+      assert.equal(h.window.bounds.width, 1060);
+      await h.invoke('pet-chat', false); assert.deepEqual(h.window.bounds, before);
+      const collapsed = (await h.invoke('pet-state')).data;
+      assert.equal(collapsed.characterOffset.x, 0); assert.equal(collapsed.characterOffset.y, 0);
+      assert.equal(h.window.loads, 1);
+    }
+  }
+});
+
+test('a constrained display shrinks the panel on the roomier side without shifting the character', async () => {
+  for (const dimensions of [{ width: 1000, height: 800 }, { width: 300, height: 440 }]) {
+    const h = await petHarness(); Object.assign(h.area, { x: -500, y: -150, ...dimensions });
+    await h.invoke('pet-snap', 'top-left');
+    if (dimensions.width === 1000) await h.invoke('pet-move', { dx: 300, dy: 80 });
+    const before = { ...h.window.bounds };
+    const opened = (await h.invoke('pet-chat', true)).data;
+    assert.equal(h.window.bounds.x + opened.characterOffset.x, before.x);
+    assert.equal(h.window.bounds.y + opened.characterOffset.y, before.y);
+    assert.ok(h.window.bounds.width <= h.area.width); assert.ok(h.window.bounds.height <= h.area.height);
+    if (dimensions.width === 1000) { assert.equal(opened.chatSide, 'right'); assert.equal(h.window.bounds.width, 684); }
+    await h.invoke('pet-chat', false); assert.deepEqual(h.window.bounds, before);
+  }
+});
+
+test('after a full leftward stroll, opening chat expands right without moving the character', async () => {
+  const h = await petHarness(); const run = (await h.invoke('pet-roam-start')).data; h.advance(run.durationMs);
+  const before = { ...h.window.bounds };
+  const opened = (await h.invoke('pet-chat', true)).data;
+  assert.equal(opened.chatSide, 'right');
+  assert.equal(h.window.bounds.x + opened.characterOffset.x, before.x);
+  assert.equal(h.window.bounds.y + opened.characterOffset.y, before.y);
+  await h.invoke('pet-chat', false); assert.deepEqual(h.window.bounds, before);
 });
 
 test('all presentation IPC still rejects subframes and foreign renderers', async () => {

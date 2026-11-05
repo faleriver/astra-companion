@@ -11,7 +11,13 @@ export type MemoryFields = { content: string; scope?: MemoryScope; topic_tags?: 
 export type ProposalBinding = { proposal_id: string; expected_version: number; content_hash: string };
 export type Mode = 'window' | 'pet';
 export type PetCorner = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
-export type PetState = { mode: Mode; chatOpen: boolean; pinned: boolean; corner: PetCorner };
+export type PetState = {
+  mode: Mode; chatOpen: boolean; pinned: boolean; corner: PetCorner;
+  /** Side occupied by the chat panel relative to the character. */
+  chatSide?: 'left' | 'right';
+  /** Character top-left relative to the native window, in device-independent pixels. */
+  characterOffset?: { x: number; y: number };
+};
 export type PetRoamDirection = 'left' | 'right';
 export type PetRoamState = {
   runId: number; moving: boolean; direction: PetRoamDirection; durationMs: number; elapsedMs: number;
