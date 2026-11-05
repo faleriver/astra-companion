@@ -21,7 +21,7 @@ from ..ac1_generation import current_turn, turn_scope, GenerationError
 from ..ac1_transcript import add_entry, summarize
 from ..ac1_budget import BudgetError
 from ..ac1_auto_memory import save_user_statement
-from ..ac1_web_search import search_request
+from ..ac1_web_search import current_search
 
 # Import necessary types from agent outputs
 from ..agent.output_types import SentenceOutput, AudioOutput
@@ -65,7 +65,11 @@ async def _process_single_conversation(
         )
 
         turn = current_turn()
-        is_web_search = search_request(input_text) is not None
+        metadata = metadata or {}
+        search = await current_search(input_text, turn, allow_automatic=not images and not (
+            metadata.get('proactive_speak') or metadata.get('skip_memory') or metadata.get('skip_history')))
+        is_web_search = search[0] is not None
+        metadata = {**metadata, '_ac1_web_search': search}
         user_entry = None
         if turn:
             await turn.ensure_current()
@@ -81,7 +85,7 @@ async def _process_single_conversation(
         )
 
         # Store user message (check if we should skip storing to history)
-        skip_history = metadata and metadata.get("skip_history", False)
+        skip_history = metadata.get("skip_history", False)
         if context.history_uid and not skip_history:
             store_message(
                 conf_uid=context.character_config.conf_uid,
@@ -169,7 +173,7 @@ async def _process_single_conversation(
             if not is_web_search:
                 await add_entry(context, turn, "assistant", full_response)
             if (user_entry and full_response and turn.final_content_seen and turn.completion_state == "completed"
-                    and not images and not skip_history and not (metadata or {}).get("skip_memory")):
+                    and not images and not skip_history and not metadata.get("skip_memory")):
                 await save_user_statement(context, turn, user_entry["message_id"])
         return full_response  # Return accumulated full_response
 

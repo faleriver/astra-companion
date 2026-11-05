@@ -709,10 +709,13 @@ class BasicMemoryAgent(AgentInterface):
 
             from ...ac1_generation import current_turn
             active_turn = current_turn()
-            query = search_request('\n'.join(item.content for item in input_data.texts if item.source == TextSource.INPUT))
+            search = (input_data.metadata or {}).get('_ac1_web_search')
+            if search is None:
+                search = (search_request('\n'.join(item.content for item in input_data.texts if item.source == TextSource.INPUT)), False)
+            query, automatic = search
             if query is not None:
                 tools = search_tools(self._formatted_tools_openai, query) if self._use_mcpp else []
-                async with aclosing(answer_search(self._llm, self._tool_executor, active_turn, query, tools)) as output:
+                async with aclosing(answer_search(self._llm, self._tool_executor, active_turn, query, tools, automatic=automatic)) as output:
                     async for event in output:
                         yield event
                 return
