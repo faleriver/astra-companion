@@ -18,6 +18,8 @@ const useXWayland = process.platform === 'linux' && Boolean(process.env.DISPLAY)
 if (useXWayland) app.commandLine?.appendSwitch('ozone-platform', 'x11');
 const pet: PetState = { mode: 'pet', chatOpen: false, pinned: true, corner: 'bottom-right' };
 const corners: PetCorner[] = ['bottom-right', 'bottom-left', 'top-right', 'top-left'];
+const petWindowSize = { width: 360, height: 520 };
+const petChatWindowSize = { width: 1060, height: 720 };
 let petAnchor: Rectangle | null = null;
 let normalBounds: Rectangle | null = null;
 let lastAppliedBounds: Rectangle | null = null;
@@ -34,7 +36,8 @@ function clampBounds(bounds: Rectangle, area = workArea(bounds)): Rectangle {
     y: Math.round(Math.min(Math.max(bounds.y, area.y), area.y + area.height - height)) };
 }
 function cornerBounds(corner: PetCorner, area = workArea(petAnchor)): Rectangle {
-  const width = Math.min(320, area.width); const height = Math.min(460, area.height);
+  const width = Math.min(petWindowSize.width, area.width);
+  const height = Math.min(petWindowSize.height, area.height);
   const margin = Math.min(16, Math.max(0, (area.width - width) / 2), Math.max(0, (area.height - height) / 2));
   return clampBounds({ width, height, x: corner.endsWith('right') ? area.x + area.width - width - margin : area.x + margin,
     y: corner.startsWith('bottom') ? area.y + area.height - height - margin : area.y + margin }, area);
@@ -82,8 +85,8 @@ function applyPresentation(): void {
     mainWindow.setBackgroundColor('#00000000'); mainWindow.setAlwaysOnTop?.(pet.pinned, 'floating');
     petAnchor = clampBounds(petAnchor || cornerBounds(pet.corner));
     const area = workArea(petAnchor);
-    const width = pet.chatOpen ? Math.min(1020, area.width) : petAnchor.width;
-    const height = pet.chatOpen ? Math.min(720, area.height) : petAnchor.height;
+    const width = pet.chatOpen ? Math.min(petChatWindowSize.width, area.width) : petAnchor.width;
+    const height = pet.chatOpen ? Math.min(petChatWindowSize.height, area.height) : petAnchor.height;
     lastAppliedBounds = clampBounds({ width, height, x: petAnchor.x + petAnchor.width - width, y: petAnchor.y + petAnchor.height - height }, area);
   } else {
     mainWindow.setAlwaysOnTop?.(false); mainWindow.setBackgroundColor('#111827');

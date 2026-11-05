@@ -137,7 +137,9 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
       request = 0;
       if (!renderer || document.visibilityState !== 'visible') return;
       const profile = companionMotionRuntime.getProfile();
-      const step = 1000 / (profile.focus === 'work' ? 15 : 30);
+      const animated = profile.mode === 'natural' && !profile.reducedMotion;
+      const targetFps = profile.focus === 'work' ? 15 : animated ? 60 : 30;
+      const step = 1000 / targetFps;
       if (lastFrame !== undefined && now - lastFrame < step - .75) {
         schedule();
         return;

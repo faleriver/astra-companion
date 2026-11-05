@@ -39,6 +39,7 @@ import { useChatHistory } from './context/chat-history-context';
 import { useGenerationSession } from './hooks/utils/use-generation-session';
 import { phaseLabels } from './utils/generation-session';
 import { characterMotionPreferences } from './utils/character-motion';
+import { characterModelPreferences } from './utils/character-model';
 import ConnectionStatus from './components/product/connection-status';
 import GettingStarted from './components/product/getting-started';
 import CommandCenter, { type AppCommand } from './components/product/command-center';
@@ -47,6 +48,7 @@ import './workspace.css';
 
 function AppContent(): JSX.Element {
   const layout = useSyncExternalStore(workspacePreferences.subscribe, workspacePreferences.getSnapshot);
+  const { model } = useSyncExternalStore(characterModelPreferences.subscribe, characterModelPreferences.getSnapshot);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [commandsOpen, setCommandsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -120,12 +122,21 @@ function AppContent(): JSX.Element {
     {id:'help',label:'使用帮助',detail:'聊天、记忆、权限和快捷键',shortcut:'F1',run:openHelp},
   ];
   const sidebarHidden=(isPet||narrow)?!historyOpen:false;
-  const layoutStyle={'--workspace-sidebar-width':sidebarExpanded?'var(--workspace-expanded-sidebar-width,230px)':'72px','--workspace-character-width':characterShown?'260px':'0px'} as CSSProperties;
+  const dragon = model === 'white-dragon';
+  const petWidth = dragon ? 360 : 320;
+  const petHeight = dragon ? 520 : 460;
+  const workspaceCharacterWidth = dragon ? 300 : 260;
+  const layoutStyle = {
+    '--workspace-sidebar-width': sidebarExpanded ? 'var(--workspace-expanded-sidebar-width,230px)' : '72px',
+    '--workspace-character-width': characterShown ? `${workspaceCharacterWidth}px` : '0px',
+    '--pet-character-width': `${petWidth}px`,
+  } as CSSProperties;
   return <div className={`companion-layout ${!characterShown?'character-hidden':''}`} style={layoutStyle}>
     {!isPet&&<><div className="workspace-backdrop"/>{isElectron&&<TitleBar/>}</>}
     <Subtitle collapsedPet={isPet && !chatOpen} active={isThinkingSpeaking} />
     <Box id="astra-character-stage" aria-hidden={!characterShown} position="fixed" overflow="hidden" bottom={isPet?0:64} right={0}
-      width={isPet?'min(320px, 100vw)':'260px'} height={isPet?'min(460px, 100vh)':'min(520px, calc(100vh - 235px))'} zIndex={5}>
+      width={isPet ? 'min(var(--pet-character-width), 100vw)' : `${workspaceCharacterWidth}px`}
+      height={isPet ? `min(${petHeight}px, 100vh)` : 'min(520px, calc(100vh - 235px))'} zIndex={5}>
       <Live2D/>
     </Box>
     {historyIsModal&&<button className="workspace-history-scrim" aria-label="关闭对话列表" onClick={()=>{setHistoryOpen(false);if(!isPet)setSidebarExpanded(false);}}/>}

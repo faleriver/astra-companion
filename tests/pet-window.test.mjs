@@ -67,17 +67,17 @@ test('pet starts transparent and frameless in the primary work-area corner with 
   assert.equal(options.transparent, true); assert.equal(options.frame, false); assert.equal(options.hasShadow, false);
   assert.equal(options.resizable, false); assert.equal(options.backgroundColor, '#00000000');
   assert.deepEqual(h.switches[0], ['ozone-platform', 'x11']);
-  assert.deepEqual(h.window.bounds, { width: 320, height: 460, x: 1584, y: 564 });
+  assert.deepEqual(h.window.bounds, { width: 360, height: 520, x: 1544, y: 504 });
   assert.equal(h.window.pinned, true); assert.equal(h.window.shown, true);
   assert.equal(h.status.at(-1).pet.native_window_id, 1234);
-  assert.equal(h.status.at(-1).pet.actual_bounds.x, 1584);
+  assert.equal(h.status.at(-1).pet.actual_bounds.x, 1544);
   assert.equal(h.status.at(-1).pet.click_through, false);
 });
 
 test('opening and collapsing chat keeps the same renderer/session and character bottom-right position', async () => {
   const h = await petHarness(); const before = { ...h.window.bounds }; const contents = h.window.webContents;
   let state = await h.invoke('pet-chat', true); assert.equal(state.data.chatOpen, true);
-  assert.equal(h.window.bounds.width, 1020); assert.equal(h.window.bounds.height, 720);
+  assert.equal(h.window.bounds.width, 1060); assert.equal(h.window.bounds.height, 720);
   assert.equal(h.window.bounds.x + h.window.bounds.width, before.x + before.width);
   assert.equal(h.window.bounds.y + h.window.bounds.height, before.y + before.height);
   state = await h.invoke('pet-chat', false); assert.equal(state.data.chatOpen, false);
@@ -88,10 +88,22 @@ test('opening and collapsing chat keeps the same renderer/session and character 
 test('dragging is bounded, supports negative display origins, and remembered when chat closes', async () => {
   const h = await petHarness(); h.area.x = -1920; await h.invoke('pet-snap', 'bottom-left');
   await h.invoke('pet-move', { dx: -2000, dy: 2000 });
-  assert.equal(h.window.bounds.x, -1920); assert.equal(h.window.bounds.y, 580);
+  assert.equal(h.window.bounds.x, -1920); assert.equal(h.window.bounds.y, 520);
   const moved = { ...h.window.bounds }; await h.invoke('pet-chat', true); await h.invoke('pet-chat', false);
   assert.deepEqual(h.window.bounds, moved);
   assert.equal(h.window.bounds.x >= h.area.x, true);
+});
+
+test('larger pet and expanded chat remain inside a smaller work area at a negative origin', async () => {
+  const h = await petHarness();
+  Object.assign(h.area, { x: -430, y: -40, width: 300, height: 440 });
+  await h.invoke('pet-snap', 'bottom-right');
+  const bounds = { ...h.area };
+  assert.deepEqual(h.window.bounds, bounds);
+  await h.invoke('pet-chat', true);
+  assert.deepEqual(h.window.bounds, bounds);
+  await h.invoke('pet-chat', false);
+  assert.deepEqual(h.window.bounds, bounds);
 });
 
 test('geometry payloads cannot supply arbitrary rectangles, paths or non-finite movement', async () => {
@@ -128,7 +140,7 @@ test('ordinary window mode restores room for existing controls without replacing
   const ordinary = await h.invoke('mode', 'window'); assert.equal(ordinary.data.mode, 'window');
   assert.equal(h.window.bounds.width, 1360); assert.equal(h.window.bounds.height, 860);
   assert.equal(h.window.resizable, true); assert.equal(h.window.pinned, false); assert.equal(h.window.background, '#111827');
-  await h.invoke('mode', 'pet'); assert.equal(h.window.bounds.width, 320); assert.equal(h.window.resizable, false);
+  await h.invoke('mode', 'pet'); assert.equal(h.window.bounds.width, 360); assert.equal(h.window.resizable, false);
   assert.equal(h.window.webContents, contents); assert.equal(h.window.loads, 1); assert.equal(h.dialogs.length, 0);
 });
 

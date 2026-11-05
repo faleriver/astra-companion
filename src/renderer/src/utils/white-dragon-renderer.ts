@@ -62,14 +62,14 @@ void main() {
   vec2 dy = dFdy(uv);
   vec3 detail = vec3(0.0);
   if (color.a > 0.98) {
-    vec2 pixel = max(1.3 / vec2(textureSize(artwork, 0)), 0.72 * (abs(dx) + abs(dy)));
+    vec2 pixel = max(1.3 / vec2(textureSize(artwork, 0)), 0.80 * (abs(dx) + abs(dy)));
     vec4 west = textureGrad(artwork, uv - vec2(pixel.x, 0.0), dx, dy);
     vec4 east = textureGrad(artwork, uv + vec2(pixel.x, 0.0), dx, dy);
     vec4 north = textureGrad(artwork, uv - vec2(0.0, pixel.y), dx, dy);
     vec4 south = textureGrad(artwork, uv + vec2(0.0, pixel.y), dx, dy);
     if (min(min(west.a, east.a), min(north.a, south.a)) > 0.98) {
       vec3 surround = (west.rgb + east.rgb + north.rgb + south.rgb) * 0.25;
-      detail = 0.18 * clamp(color.rgb - surround, vec3(-0.065), vec3(0.065));
+      detail = 0.23 * clamp(color.rgb - surround, vec3(-0.065), vec3(0.065));
     }
   }
   color = eyeShape(color, leftEye, eyeSlopes.x, blink.x);
