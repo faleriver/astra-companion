@@ -92,7 +92,7 @@ test('actual two-bone targets remain reachable at launch, steady walking and fin
   assert.equal(failures.length, 0, `Unreachable targets break planted feet: ${JSON.stringify([...failures].sort((a,b)=>b.sourcePixelError-a.sourcePixelError).slice(0,8))}`);
 });
 
-test('displayed shoes and ankles stay planted in world space through real travel and pelvis bob', () => {
+test('displayed shoes and ankles stay planted in world space through real travel and pelvis bob', context => {
   const worst = { ankle: 0, shoe: 0 };
   for (const direction of ['left', 'right']) for (const distance of [28, 31, 50, 126, 1528]) {
     const references = new Map();
@@ -118,6 +118,7 @@ test('displayed shoes and ankles stay planted in world space through real travel
   }
   assert.ok(worst.ankle < .15, `Displayed ankle drift: ${JSON.stringify(worst)}`);
   assert.ok(worst.shoe < .15, `Displayed planted shoe drift: ${JSON.stringify(worst)}`);
+  context.diagnostic(`Measured maximum support drift in CSS pixels: ${JSON.stringify(worst)}`);
 });
 
 test('rightward walking mirrors the deformed painted ankle, shoe and knee without changing vertical placement', () => {
