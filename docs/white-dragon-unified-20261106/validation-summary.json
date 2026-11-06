@@ -15,7 +15,21 @@
     "web": true,
     "required_assets_per_build": 15
   },
-  "visual_qa": "Final serialized software movie under review; hardware performance not measured.",
+  "visual_qa": {
+    "accepted_as": "2D unified-puppet upgrade with front-facing walk limitations",
+    "renderer": "ANGLE SwiftShader",
+    "frames": 720,
+    "seconds": 24,
+    "hardware_performance_measured": false
+  },
   "voice_physical_test_this_round": false,
-  "changed_model": false
+  "changed_model": false,
+  "native_deployment": {
+    "desktop_restarted": true,
+    "background_workers_preserved": true,
+    "prior_messages_preserved": 61,
+    "native_window_capture": "native-pet.png",
+    "confirmed_detailed_dragon": true,
+    "physical_input_test_this_round": false
+  }
 }

@@ -1,0 +1,16 @@
+{
+  "source": "Read-only XGetImage of the owned collapsed Astra window; no new renderer or input automation.",
+  "size": [
+    720,
+    1040
+  ],
+  "depth": 32,
+  "alpha_from_ximage": true,
+  "bits_per_pixel": 32,
+  "transparent_pixel_fraction": 0.5859388354700855,
+  "window_pid": 87719,
+  "mode": "pet",
+  "chat_open": false,
+  "renderer_ready": true,
+  "load_failure": null
+}

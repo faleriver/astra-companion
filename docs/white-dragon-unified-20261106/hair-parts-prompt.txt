@@ -1,0 +1,9 @@
+Use case: identity-preserve.
+Asset type: transparent 2D animation hair-parts atlas matching the attached white dragon character.
+Reference image is the exact character style reference. Do NOT draw a new face or a new character. Her existing face will be retained unchanged.
+Primary request: four separate highly detailed pearl-white, pale lavender shaded wavy HAIR cutouts in a roomy 2 by 2 grid on a portrait transparent canvas.
+Top left: the complete long BACK HAIR silhouette, viewed from the front, flowing from behind the crown down to the hips. A broad outer silhouette with long layered wavy locks; leave the central face/neck/chest region OPEN AND TRANSPARENT so the original head and body can be layered in front. No scalp, face, horns, ears, skin, clothes, wings or body. Both sides of this one back-hair piece connected at the crown.
+Top right: one long viewer-left FRONT HAIR LOCK from temple to waist, softly twisting taper, delicate fine strands, elegant flowing S curve.
+Bottom left: matching viewer-right FRONT HAIR LOCK from temple to waist, mirror-complementary but not mechanically identical.
+Bottom right: a separate small cluster of 3–4 long wispy trailing hair tips, gently curving, tapering to fine points, for secondary motion.
+All are from the SAME hairstyle in the reference, with consistent thin ink lines, ivory highlights and very soft lavender shadows, airy and refined. Enough transparent overlap margin at the roots for animation attachment. Clean actual alpha edges, no checkerboard, no grey fog or backdrop, no outlines showing cut boundaries, no labels or grid lines. Four isolated cutouts only, no overlap. Keep the reference's original elegant mature anime aesthetic.
