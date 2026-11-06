@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astra · Full Body Rig Lab</title>
+<style>
+  :root { color-scheme: dark; background: #151d2c; color: #edf1f9; font: 16px/1.5 system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: auto; padding: 24px; max-width: 1260px; }
+  h1 { margin: 0; font-size: clamp(22px, 4vw, 31px); }
+  p { color: #bdc8dd; margin: 8px 0 16px; }
+  .controls, nav { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+  label { display: flex; align-items: center; gap: 8px; }
+  select, .stage { border: 1px solid #50627f; border-radius: 5px; background: #242d40; color: inherit; }
+  select { font: inherit; padding: 6px 10px; }
+  a { color: #b7d2ff; }
+  .stage { overflow: auto; padding: 10px; min-height: 150px; }
+  .stage.light { background: #aab1be; }
+  .stage img { display: block; width: 360px; }
+  .stage img[data-view="200pct"], .stage img[data-view="bones"],
+  .stage img[data-view="mesh"], .stage img[data-view="debug"], .stage img[data-view="weights"] { width: 720px; }
+  .stage img[data-view="order"] { width: auto; }
+  .legend { font-size: 14px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<header><h1>Astra · Full Body Rig Lab</h1>
+<p>AGG-V1A.4 · 白龙全身结构 · F0–F10 静态评审</p></header>
+<nav aria-label="评审文件">
+  <a href="neutral-overlay.png">原画静止叠加</a>
+  <a href="layer-explosion.png">分层爆炸图</a>
+  <a href="upper-a3-comparison.png">A.3 上半身局部试验</a>
+  <a href="joint-detail-sheet.png">关节 200% 对照</a>
+  <a href="contact-sheet.png">F0–F10 静态接触表</a>
+  <a href="static-summary.json">像素和网格数据</a>
+</nav>
+<div class="controls">
+  <label for="pose">姿态 <select id="pose"><option value="F0">F0 · 原始自然站立</option><option value="F1">F1 · 双腿自然微弯</option><option value="F2">F2 · 左腿轻微前伸</option><option value="F3">F3 · 右腿轻微前伸</option><option value="F4">F4 · 左膝弯曲</option><option value="F5">F5 · 右膝弯曲</option><option value="F6">F6 · 双腿前后交错</option><option value="F7">F7 · 双腿同时弯曲</option><option value="F8">F8 · 空中收腿</option><option value="F9">F9 · 落地缓冲</option><option value="F10">F10 · 原始姿态恢复</option></select></label>
+  <label for="view">视图 <select id="view"><option value="actual">桌宠原尺寸</option><option value="200pct">200% 放大</option><option value="bones">骨骼</option><option value="mesh">网格</option><option value="debug">骨骼和网格</option><option value="alpha">Alpha 遮罩</option><option value="order">图层顺序</option><option value="difference">原画差异</option><option value="weights">下肢权重</option><option value="leg-difference">腿、鞋和裙边差异</option></select></label>
+  <label for="light"><input id="light" type="checkbox"> 浅色背景</label>
+  <a id="download" href="F0-actual.png" download>下载当前 PNG</a>
+</div>
+<div class="stage" id="stage"><img id="image" src="F0-actual.png" alt="原画静止 · 桌宠原尺寸" data-view="actual"></div>
+<p class="legend" id="legend">桌宠视口 360 × 520 CSS px · PNG 使用 2× 像素密度。</p>
+<script>
+  const pose = document.getElementById('pose');
+  const view = document.getElementById('view');
+  const image = document.getElementById('image');
+  const download = document.getElementById('download');
+  const legend = document.getElementById('legend');
+  const notes = {
+    actual: '桌宠视口 360 × 520 CSS px · PNG 使用 2× 像素密度。',
+    '200pct': '同一帧的开衩、双膝、踝部和鞋履放大图。',
+    bones: '髋、膝、踝和鞋尖连线。紫色鞋跟、绿色前掌、黄色 IK 和接触目标。',
+    mesh: '显示与原始 Alpha 采样相交的下肢及开衩网格。',
+    debug: '下肢骨骼、鞋履参考点和网格。',
+    weights: '紫色大腿、蓝绿色小腿、金色鞋履。',
+    'leg-difference': '原画差异图的腿、鞋和裙边范围。',
+    alpha: '白色为完全不透明，黑色为完全透明。',
+    order: '实际提交绘制顺序。列表从后层排到前层。',
+    difference: '青色为 Alpha 增加，品红为 Alpha 减少，琥珀色为其他像素差异。',
+  };
+  function show() {
+    const url = pose.value + '-' + view.value + '.png';
+    image.src = url;
+    image.dataset.view = view.value;
+    image.alt = pose.selectedOptions[0].text + ' · ' + view.selectedOptions[0].text;
+    download.href = url;
+    legend.textContent = notes[view.value];
+  }
+  pose.addEventListener('change', show);
+  view.addEventListener('change', show);
+  document.getElementById('light').addEventListener('change', event => {
+    document.getElementById('stage').classList.toggle('light', event.target.checked);
+  });
+</script>
+</body>
+</html>

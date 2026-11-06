@@ -14,11 +14,13 @@ const desktop = join(root, 'apps/desktop');
 const sourceRoot = join(desktop, 'src/renderer/src');
 const publicRoot = join(desktop, 'src/renderer/public');
 const [mode = '--prepare', revision, ...extra] = process.argv.slice(2);
-if (!['--prepare', '--render'].includes(mode) || extra.length || (revision !== undefined && revision !== '--fringe-repair')) {
-  throw Error('Use --prepare or --render, optionally --fringe-repair');
+if (!['--prepare', '--render'].includes(mode) || extra.length || (revision !== undefined && !['--fringe-repair', '--full-body'].includes(revision))) {
+  throw Error('Use --prepare or --render, optionally --fringe-repair or --full-body');
 }
+const fullBody = revision === '--full-body';
 const runtime = join(root, '.runtime');
-const output = revision ? join(runtime, 'agg-v1a2-fringe') : join(root, 'docs/white-dragon-arm-torso-v1a');
+const output = revision === '--fringe-repair' ? join(runtime, 'agg-v1a2-fringe')
+  : join(root, 'docs', fullBody ? 'white-dragon-full-body-v1a4' : 'white-dragon-arm-torso-v1a');
 const lock = join(runtime, 'astra-visual-qa.lock');
 
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -33,8 +35,12 @@ const mainSource = (await readSource(join(desktop, 'src/main/index.ts'))).toStri
 const petSize = mainSource.match(/\bconst petWindowSize\s*=\s*\{\s*width:\s*(\d+),\s*height:\s*(\d+)\s*\}/);
 if (!petSize) throw Error('Unable to read the production pet window size');
 const config = {
-  width: Number(petSize[1]), height: Number(petSize[2]), deviceScale: 2,
-  poses: [
+  width: Number(petSize[1]), height: Number(petSize[2]), deviceScale: 2, fullBody,
+  poses: fullBody ? [
+    ['F0', '原始自然站立'], ['F1', '双腿自然微弯'], ['F2', '左腿轻微前伸'], ['F3', '右腿轻微前伸'],
+    ['F4', '左膝弯曲'], ['F5', '右膝弯曲'], ['F6', '双腿前后交错'], ['F7', '双腿同时弯曲'],
+    ['F8', '空中收腿'], ['F9', '落地缓冲'], ['F10', '原始姿态恢复'],
+  ] : [
     ['rest', '原画自然垂臂'], ['raise30', '单侧抬臂 30°'], ['raise45', '单侧抬臂 45°'],
     ['raise60', '单侧抬臂 60°'], ['bend', '自然弯肘'], ['fold', '双臂抱胸'],
     ['fold-hold', '抱臂保持'], ['return', '恢复原姿'],
@@ -42,7 +48,7 @@ const config = {
 };
 const assetRoutes = [
   '/characters/white-dragon.png',
-  '/characters/white-dragon-v1a/underpaint.png',
+  fullBody ? '/characters/white-dragon-v1a4/lower-underpaint.png' : '/characters/white-dragon-v1a/underpaint.png',
 ];
 const images = await Promise.all(assetRoutes.map(async route => [route, ['image/png', await readSource(join(publicRoot, route))]]));
 const modules = new Map();
@@ -78,14 +84,14 @@ async function collectModule(file) {
   modules.set(route, code);
   return route;
 }
-const entry = await collectModule(join(sourceRoot, 'utils/white-dragon-arm-torso-preview.ts'));
+const entry = await collectModule(join(sourceRoot, `utils/white-dragon-${fullBody ? 'full-body' : 'arm-torso'}-preview.ts`));
 if (mode === '--prepare') {
   console.log(JSON.stringify({ mode: 'prepare', modules: modules.size, ...config, hashes, gpuStarted: false }, null, 2));
   process.exit(0);
 }
 
 async function sceneMain(createPreview, config) {
-  const { width, height, deviceScale, poses } = config;
+  const { width, height, deviceScale, poses, fullBody } = config;
   const view = { width, height, deviceScale };
   const backingWidth = width * deviceScale, backingHeight = height * deviceScale;
   const artwork = document.createElement('canvas');
@@ -140,11 +146,11 @@ async function sceneMain(createPreview, config) {
   for (let i = 3; i < reference.length; i += 4) referenceVisiblePixels += Number(reference[i] >= 32);
   if (!referenceVisiblePixels) throw Error('Original reference rendered empty');
 
-  const crop = { x: 0, y: Math.floor((layout.top + layout.height * .05) * deviceScale), width: backingWidth };
-  crop.height = Math.ceil((layout.top + layout.height * .83) * deviceScale) - crop.y;
+  const crop = { x: 0, y: Math.floor((layout.top + layout.height * (fullBody ? .39 : .05)) * deviceScale), width: backingWidth };
+  crop.height = Math.ceil((layout.top + layout.height * (fullBody ? 1.02 : .83)) * deviceScale) - crop.y;
   const protectedRegions = {
     faceCore: [.355, .09, .535, .176],
-    lowerArtwork: [0, .83, 1, 1],
+    ...(fullBody ? { upperArtwork: [0, 0, 1, .39], legAndShoes: [.25, .44, .63, 1] } : { lowerArtwork: [0, .83, 1, 1] }),
   };
   const regionBounds = Object.fromEntries(Object.entries(protectedRegions).map(([name, [x0, y0, x1, y1]]) => [name, [
     Math.ceil((layout.left + layout.width * x0) * deviceScale), Math.ceil((layout.top + layout.height * y0) * deviceScale),
@@ -196,7 +202,7 @@ async function sceneMain(createPreview, config) {
       }
     }
     heat.ctx.putImageData(pixels, 0, 0);
-    return { image: png(heat), metrics: { changedPixels, visibleDeltaPixels, maxChannelDelta, addedAlphaPixels,
+    return { image: png(heat), canvas: heat.canvas, metrics: { changedPixels, visibleDeltaPixels, maxChannelDelta, addedAlphaPixels,
       removedAlphaPixels, changedByRegion,
       visibleDeltaBoundsCss: right < 0 ? null : [left, top, right + 1, bottom + 1].map(value => value / deviceScale),
     } };
@@ -245,6 +251,11 @@ async function sceneMain(createPreview, config) {
     result.ctx.drawImage(snapshot.canvas, crop.x, crop.y, crop.width, crop.height, 0, 0, result.canvas.width, result.canvas.height);
     return result;
   }
+  function legDifference(image) {
+    const { canvas, ctx } = surface(crop.width, crop.height);
+    ctx.drawImage(image, crop.x, crop.y, crop.width, crop.height, 0, 0, canvas.width, canvas.height);
+    return png({ canvas });
+  }
   function point(ctx, [x, y], color, radius = 2) {
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, Math.PI * 2);
@@ -275,7 +286,21 @@ async function sceneMain(createPreview, config) {
     ctx.translate(-crop.x * 2, -crop.y * 2);
     ctx.scale(deviceScale * 2, deviceScale * 2);
     for (const mesh of mode === 'bones' ? [] : debug.meshes) {
-      const { positions, indices } = mesh;
+      const { positions, indices, weights } = mesh;
+      if (mode === 'weights' && !weights) continue;
+      if (mode === 'weights') {
+        for (let i = 0; i < indices.length; i += 3) {
+          const joints = indices.slice(i, i + 3);
+          const weight = joints.reduce((sum, n) => sum + weights[n] / 3, 0);
+          ctx.beginPath();
+          ctx.moveTo(positions[joints[0] * 2], positions[joints[0] * 2 + 1]);
+          for (const n of joints.slice(1)) ctx.lineTo(positions[n * 2], positions[n * 2 + 1]);
+          ctx.closePath();
+          ctx.fillStyle = `hsla(${245 - 208 * weight},78%,65%,.48)`;
+          ctx.fill();
+        }
+        continue;
+      }
       ctx.beginPath();
       for (let i = 0; i < indices.length; i += 3) {
         const a = indices[i] * 2, b = indices[i + 1] * 2, c = indices[i + 2] * 2;
@@ -288,13 +313,16 @@ async function sceneMain(createPreview, config) {
       ctx.strokeStyle = /sleeve/.test(mesh.id) ? '#a494ee9b' : '#78e0a78c';
       ctx.stroke();
     }
-    for (const bone of mode === 'mesh' ? [] : debug.bones) {
-      const chain = [bone.shoulder, bone.elbow, bone.wrist, bone.tip];
+    for (const bone of mode === 'mesh' || mode === 'weights' ? [] : debug.bones) {
+      const chain = bone.chain ?? [bone.shoulder, bone.elbow, bone.wrist, bone.tip];
       const color = bone.side === 'left' ? '#70d9ff' : '#ffa484';
       polyline(ctx, chain, '#141827', 2.55);
       polyline(ctx, chain, color, 1.3);
       for (const joint of chain) point(ctx, joint, color);
-      for (const anchor of Object.values(bone.sleeveAnchors)) point(ctx, anchor, '#dfb2ff', 1.7);
+      for (const anchor of Object.values(bone.sleeveAnchors ?? {})) point(ctx, anchor, '#dfb2ff', 1.7);
+      if (bone.target) point(ctx, bone.target, '#f9e278', 3.4);
+      if (bone.heel) point(ctx, bone.heel, '#dfb2ff');
+      if (bone.ball) point(ctx, bone.ball, '#99efca');
     }
     for (const contact of mode === 'mesh' ? [] : debug.contacts ?? []) {
       polyline(ctx, [contact.from, contact.to], '#ffe789', 1.3);
@@ -306,9 +334,10 @@ async function sceneMain(createPreview, config) {
     ctx.font = '22px sans-serif';
     ctx.fillStyle = '#e4ebfa';
     const labels = {
-      bones: 'L/R bones  ·  lilac sleeve anchors  ·  yellow contact',
-      mesh: 'Green arm mesh  ·  lilac sleeve mesh',
-      debug: 'L/R bones  ·  green mesh  ·  lilac sleeve mesh/anchors  ·  yellow contact',
+      bones: fullBody ? 'L/R bones  ·  lilac heel  ·  green ball  ·  yellow IK target/contact' : 'L/R bones  ·  lilac sleeve anchors  ·  yellow contact',
+      mesh: fullBody ? 'Leg and slit mesh · triangles sampled at painted coverage' : 'Green arm mesh  ·  lilac sleeve mesh',
+      debug: fullBody ? 'L/R bones · ankle targets · shoe contacts · mesh' : 'L/R bones  ·  green mesh  ·  lilac sleeve mesh/anchors  ·  yellow contact',
+      weights: 'Purple thigh  ·  teal calf  ·  gold shoe',
     };
     ctx.fillText(labels[mode], 15, canvas.height - 8);
     return png(result);
@@ -337,16 +366,17 @@ async function sceneMain(createPreview, config) {
     }
     return { ...sheet, tile };
   }
-  const sheet = board(width, height, 4, 2, 'Astra  /  AGG-V1A.2 静态姿态',
+  const rows = Math.ceil(poses.length / 4);
+  const sheet = board(width, height, 4, rows, `Astra  /  ${fullBody ? 'AGG-V1A.4 全身静态' : 'AGG-V1A.2 静态姿态'}`,
     '桌宠原尺寸   ·   ' + width + ' × ' + height + ' CSS px   ·   SwiftShader');
   const detail = {
-    x: Math.floor((layout.left + layout.width * .24) * deviceScale),
-    y: Math.floor((layout.top + layout.height * .17) * deviceScale),
-    width: Math.ceil(layout.width * .70 * deviceScale),
-    height: Math.ceil(layout.height * .33 * deviceScale),
+    x: Math.floor((layout.left + layout.width * (fullBody ? .22 : .24)) * deviceScale),
+    y: Math.floor((layout.top + layout.height * (fullBody ? .42 : .17)) * deviceScale),
+    width: Math.ceil(layout.width * (fullBody ? .55 : .70) * deviceScale),
+    height: Math.ceil(layout.height * (fullBody ? .58 : .33) * deviceScale),
   };
-  const detailSheet = board(detail.width, detail.height, 4, 2, 'Astra  /  肩、腋下与肘部',
-    '桌宠尺寸的 200%   ·   八种姿态使用相同区域');
+  const detailSheet = board(detail.width, detail.height, 4, rows, fullBody ? 'Astra  /  裙开衩、膝、踝与鞋' : 'Astra  /  肩、腋下与肘部',
+    '桌宠尺寸的 200%   ·   各姿态使用相同区域');
   function neutralOverlay() {
     const result = board(width, height, 3, 1, 'Astra  /  原画静止对照',
       '同一个 WebGL2 渲染器、相同裁切和布局   ·   三栏以桌宠尺寸显示');
@@ -356,7 +386,7 @@ async function sceneMain(createPreview, config) {
     overlay.ctx.globalCompositeOperation = 'lighter';
     overlay.ctx.drawImage(snapshot.canvas, 0, 0);
     for (const [i, [label, source]] of [
-      ['原画', original], ['P0 重组结果', snapshot], ['原画 50% + P0 50%', overlay],
+      ['原画', original], [fullBody ? 'F0 重组结果' : 'P0 重组结果', snapshot], ['原画 50% + 重组 50%', overlay],
     ].entries()) result.tile(i, label, (ctx, x, y) => ctx.drawImage(source.canvas, x, y, width, height));
     return png(result);
   }
@@ -437,15 +467,15 @@ async function sceneMain(createPreview, config) {
     const result = preview.draw(id, view);
     if (JSON.stringify(result.layout) !== JSON.stringify(layout)) throw Error(id + ': layout differs from original');
     const rgba = copyFrame();
-    const { image: differenceImage, metrics } = difference(rgba);
+    const { image: differenceImage, canvas: differenceCanvas, metrics } = difference(rgba);
     const debug = result.debug;
-    if (debug.bones.length !== 2 || !debug.meshes.length) throw Error(id + ': missing arm debug geometry');
+    if (debug.bones.length !== 2 || !debug.meshes.length) throw Error(id + ': missing limb debug geometry');
     if (!debug.layers?.length) throw Error(id + ': missing draw-order debug');
     if (!restBones) {
       restBones = structuredClone(debug.bones);
       restMeshes = new Map(debug.meshes.map(mesh => [mesh.id, meshAreas(mesh)]));
     }
-    const measuredBones = debug.bones.map(bone => {
+    const measuredBones = fullBody ? debug.bones : debug.bones.map(bone => {
       const rest = restBones.find(item => item.side === bone.side);
       if (!rest) throw Error(id + ': missing reference bone ' + bone.side);
       const heading = ({ shoulder, elbow }) => Math.atan2(elbow[1] - shoulder[1], elbow[0] - shoulder[0]);
@@ -455,23 +485,41 @@ async function sceneMain(createPreview, config) {
       return { ...bone, upperArmDeltaDegrees, elbowMoveCss: distance(bone.elbow, rest.elbow),
         wristMoveCss: distance(bone.wrist, rest.wrist), tipMoveCss: distance(bone.tip, rest.tip) };
     });
-    const title = 'P' + frameIndex + '  /  ' + label;
+    const title = (fullBody ? id : 'P' + frameIndex) + '  /  ' + label;
     sheet.tile(frameIndex, title, (ctx, x, y) => ctx.drawImage(snapshot.canvas, x, y, width, height));
     detailSheet.tile(frameIndex, title, (ctx, x, y) => ctx.drawImage(snapshot.canvas, detail.x, detail.y,
       detail.width, detail.height, x, y, detail.width, detail.height));
-    if (id === 'rest') neutralImage = neutralOverlay();
+    if (frameIndex === 0) neutralImage = neutralOverlay();
     frameIndex++;
     return { images: { actual: png(snapshot), '200pct': png(enlarged()), bones: debugImage(debug, 'bones'),
       mesh: debugImage(debug, 'mesh'), debug: debugImage(debug, 'debug'), alpha: alphaImage(rgba),
-      order: orderImage(debug.layers, title), difference: differenceImage },
+      order: orderImage(debug.layers, title), difference: differenceImage,
+      ...(fullBody ? { weights: debugImage(debug, 'weights'), 'leg-difference': legDifference(differenceCanvas) } : {}) },
       metrics: { ...metrics, clearIslands: clearIslands(rgba), compositor: result.metrics, bones: measuredBones,
         meshes: debug.meshes.map(meshMetrics), layers: debug.layers, contacts: debug.contacts ?? [] } };
   }
 
+  function upperStudy() {
+    const boardWidth = 418, boardHeight = 340;
+    const result = board(boardWidth, boardHeight, 2, 1, 'Astra / A.3 连续上半身局部试验', '原画肩、上臂和胸侧连接保持原样 · 右腕局部变形');
+    const region = { x: Math.floor((layout.left + layout.width * .4) * deviceScale),
+      y: Math.floor((layout.top + layout.height * .15) * deviceScale),
+      width: Math.floor(layout.width * .60 * deviceScale), height: Math.floor(layout.height * .40 * deviceScale) };
+    function tile(i, label, source) {
+      result.tile(i, label, (ctx, x, y) => ctx.drawImage(source.canvas, region.x, region.y,
+        region.width, region.height, x, y, boardWidth, boardHeight));
+    }
+    tile(0, '原画', original);
+    const { degrees, minAreaRatio } = preview.drawUpper(view);
+    const { metrics } = difference(copyFrame());
+    tile(1, 'A.3 / 右腕 ' + degrees + '°', snapshot);
+    return { image: png(result), metrics: { ...metrics, degrees, minAreaRatio } };
+  }
   window.qa = {
     capture, referenceImage, sheet: () => png(sheet), detailSheet: () => png(detailSheet),
     neutralOverlay: () => neutralImage, dispose: () => preview.dispose(),
     exportArt: () => preview.exportArt?.() ?? null,
+    ...(fullBody ? { upperStudy } : {}),
     metadata: { ...view, layout, glRenderer, webGLContexts: contexts.size, backingWidth, backingHeight, referenceVisiblePixels,
       comparison: { method: 'Raw original and static pose drawn on the same WebGL2 renderer, then compared as RGBA.',
         visibleDeltaThreshold: 12, alphaThreshold: 16, regionsBackingPx: regionBounds,
@@ -483,9 +531,14 @@ async function sceneMain(createPreview, config) {
 }
 
 function labDocument(config, hasExplosion) {
+  const fullBody = config.fullBody;
+  const name = fullBody ? 'Full Body Rig Lab' : 'Upper Body Rig Lab';
+  const poseLabel = (id, index) => fullBody ? id : 'P' + index;
+  const firstPose = config.poses[0][0];
   const labels = [
     ['actual', '桌宠原尺寸'], ['200pct', '200% 放大'], ['bones', '骨骼'], ['mesh', '网格'],
     ['debug', '骨骼和网格'], ['alpha', 'Alpha 遮罩'], ['order', '图层顺序'], ['difference', '原画差异'],
+    ...(fullBody ? [['weights', '下肢权重'], ['leg-difference', '腿、鞋和裙边差异']] : []),
   ];
   const options = items => items.map(([value, label]) => `<option value="${value}">${label}</option>`).join('');
   return `<!doctype html>
@@ -493,7 +546,7 @@ function labDocument(config, hasExplosion) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Astra · Upper Body Rig Lab</title>
+<title>Astra · ${name}</title>
 <style>
   :root { color-scheme: dark; background: #151d2c; color: #edf1f9; font: 16px/1.5 system-ui, sans-serif; }
   * { box-sizing: border-box; }
@@ -509,28 +562,29 @@ function labDocument(config, hasExplosion) {
   .stage.light { background: #aab1be; }
   .stage img { display: block; width: ${config.width}px; }
   .stage img[data-view="200pct"], .stage img[data-view="bones"],
-  .stage img[data-view="mesh"], .stage img[data-view="debug"] { width: ${config.width * 2}px; }
+  .stage img[data-view="mesh"], .stage img[data-view="debug"], .stage img[data-view="weights"] { width: ${config.width * 2}px; }
   .stage img[data-view="order"] { width: auto; }
   .legend { font-size: 14px; margin-top: 12px; }
 </style>
 </head>
 <body>
-<header><h1>Astra · Upper Body Rig Lab</h1>
-<p>AGG-V1A.2 · 白龙上半身结构 · P0–P7 静态评审</p></header>
+<header><h1>Astra · ${name}</h1>
+<p>${fullBody ? 'AGG-V1A.4 · 白龙全身结构 · F0–F10 静态评审' : 'AGG-V1A.2 · 白龙上半身结构 · P0–P7 静态评审'}</p></header>
 <nav aria-label="评审文件">
   <a href="neutral-overlay.png">原画静止叠加</a>
-  ${hasExplosion ? '<a href="layer-explosion.png">上半身分层爆炸图</a>' : ''}
+  ${hasExplosion ? '<a href="layer-explosion.png">分层爆炸图</a>' : ''}
+  ${fullBody ? '<a href="upper-a3-comparison.png">A.3 上半身局部试验</a>' : ''}
   <a href="joint-detail-sheet.png">关节 200% 对照</a>
-  <a href="contact-sheet.png">P0–P7 静态接触表</a>
+  <a href="contact-sheet.png">${fullBody ? 'F0–F10' : 'P0–P7'} 静态接触表</a>
   <a href="static-summary.json">像素和网格数据</a>
 </nav>
 <div class="controls">
-  <label for="pose">姿态 <select id="pose">${options(config.poses.map(([id, label], index) => [id, 'P' + index + ' · ' + label]))}</select></label>
+  <label for="pose">姿态 <select id="pose">${options(config.poses.map(([id, label], index) => [id, poseLabel(id, index) + ' · ' + label]))}</select></label>
   <label for="view">视图 <select id="view">${options(labels)}</select></label>
   <label for="light"><input id="light" type="checkbox"> 浅色背景</label>
-  <a id="download" href="rest-actual.png" download>下载当前 PNG</a>
+  <a id="download" href="${firstPose}-actual.png" download>下载当前 PNG</a>
 </div>
-<div class="stage" id="stage"><img id="image" src="rest-actual.png" alt="P0 · 原画自然垂臂 · 桌宠原尺寸" data-view="actual"></div>
+<div class="stage" id="stage"><img id="image" src="${firstPose}-actual.png" alt="原画静止 · 桌宠原尺寸" data-view="actual"></div>
 <p class="legend" id="legend">桌宠视口 ${config.width} × ${config.height} CSS px · PNG 使用 2× 像素密度。</p>
 <script>
   const pose = document.getElementById('pose');
@@ -540,10 +594,12 @@ function labDocument(config, hasExplosion) {
   const legend = document.getElementById('legend');
   const notes = {
     actual: '桌宠视口 ${config.width} × ${config.height} CSS px · PNG 使用 2× 像素密度。',
-    '200pct': '同一帧的上半身及袖子放大图。',
-    bones: '两侧手臂骨骼、袖子锚点和抱臂接触点。',
-    mesh: '绿色为手臂网格，淡紫色为袖子网格。',
-    debug: '网格、骨骼、袖子锚点和接触点。',
+    '200pct': '${fullBody ? '同一帧的开衩、双膝、踝部和鞋履放大图。' : '同一帧的上半身及袖子放大图。'}',
+    bones: '${fullBody ? '髋、膝、踝和鞋尖连线。紫色鞋跟、绿色前掌、黄色 IK 和接触目标。' : '两侧手臂骨骼、袖子锚点和抱臂接触点。'}',
+    mesh: '${fullBody ? '显示与原始 Alpha 采样相交的下肢及开衩网格。' : '绿色为手臂网格，淡紫色为袖子网格。'}',
+    debug: '${fullBody ? '下肢骨骼、鞋履参考点和网格。' : '网格、骨骼、袖子锚点和接触点。'}',
+    weights: '紫色大腿、蓝绿色小腿、金色鞋履。',
+    'leg-difference': '原画差异图的腿、鞋和裙边范围。',
     alpha: '白色为完全不透明，黑色为完全透明。',
     order: '实际提交绘制顺序。列表从后层排到前层。',
     difference: '青色为 Alpha 增加，品红为 Alpha 减少，琥珀色为其他像素差异。',
@@ -629,6 +685,11 @@ async function electronMain(config, origin, profile, scratch) {
   await savePng('contact-sheet.png', await evaluate('qa.sheet()'));
   await savePng('joint-detail-sheet.png', await evaluate('qa.detailSheet()'));
   await savePng('neutral-overlay.png', await evaluate('qa.neutralOverlay()'));
+  if (config.fullBody) {
+    const upper = await evaluate('qa.upperStudy()');
+    await savePng('upper-a3-comparison.png', upper.image);
+    metadata.upperStudy = upper.metrics;
+  }
   const art = await evaluate('qa.exportArt()');
   if (art) {
     const layers = [];
@@ -683,8 +744,8 @@ try {
     ['/init', ['text/javascript', `window.qaFailure = null;
       window.addEventListener('error', e => { window.qaFailure = String(e.error || e.message || 'Preview load failed'); });
       window.addEventListener('unhandledrejection', e => { window.qaFailure = String(e.reason); });`]],
-    ['/scene', ['text/javascript', `import { createArmTorsoPreview } from ${JSON.stringify(entry)};
-      await (${sceneMain.toString()})(createArmTorsoPreview, ${JSON.stringify(config)});`]],
+    ['/scene', ['text/javascript', `import { ${fullBody ? 'createFullBodyPreview' : 'createArmTorsoPreview'} as createPreview } from ${JSON.stringify(entry)};
+      await (${sceneMain.toString()})(createPreview, ${JSON.stringify(config)});`]],
     ...images,
     ...[...modules].map(([route, code]) => [route, ['text/javascript', code]]),
   ]);
@@ -726,14 +787,17 @@ try {
   const summary = JSON.parse(await readFile(join(scratch, 'capture.json'), 'utf8'));
   const distinctActivePoses = new Set(config.poses.slice(1, -1).map(([id]) => summary.artifacts[`${id}-actual.png`])).size;
   summary.technicalChecks = {
-    restExact: summary.poses.rest.changedPixels === 0,
-    returnExact: summary.poses.return.changedPixels === 0,
+    restExact: summary.poses[fullBody ? 'F0' : 'rest'].changedPixels === 0,
+    returnExact: summary.poses[fullBody ? 'F10' : 'return'].changedPixels === 0,
     activePosesDistinct: distinctActivePoses === config.poses.length - 2 &&
       config.poses.slice(1, -1).every(([id]) => summary.poses[id].visibleDeltaPixels > 0),
-    singleArmLiftAngles: [30, 45, 60].every(degrees => {
+    ...(fullBody ? { ankleTargetsReached: Object.values(summary.poses).every(pose => pose.bones.every(bone => bone.raw.reached)),
+      airborneSupportsReleased: summary.poses.F8.bones.every(bone => !bone.supporting),
+      crossedNearLegChanges: summary.poses.F6.compositor.nearSide !== summary.poses.F0.compositor.nearSide,
+    } : { singleArmLiftAngles: [30, 45, 60].every(degrees => {
       const magnitudes = summary.poses[`raise${degrees}`].bones.map(bone => Math.abs(bone.upperArmDeltaDegrees)).sort((a, b) => a - b);
       return magnitudes[0] < .5 && Math.abs(magnitudes[1] - degrees) < .5;
-    }),
+    }) }),
   };
   summary.visualReview = 'Requires inspection at actual size and 200% zoom; technical checks only measure the captured pixels.';
   summary.sourceHashes = hashes;

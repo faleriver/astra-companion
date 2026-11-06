@@ -1,0 +1,3904 @@
+{
+  "width": 360,
+  "height": 520,
+  "deviceScale": 2,
+  "layout": {
+    "left": 34.48392554991537,
+    "top": 23.555555555555486,
+    "width": 291.03214890016926,
+    "height": 444.4444444444445
+  },
+  "glRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "webGLContexts": 1,
+  "backingWidth": 720,
+  "backingHeight": 1040,
+  "referenceVisiblePixels": 311441,
+  "comparison": {
+    "method": "Raw original and static pose drawn on the same WebGL2 renderer, then compared as RGBA.",
+    "visibleDeltaThreshold": 12,
+    "alphaThreshold": 16,
+    "regionsBackingPx": {
+      "faceCore": [
+        276,
+        128,
+        380,
+        203
+      ],
+      "upperArtwork": [
+        69,
+        48,
+        651,
+        393
+      ],
+      "legAndShoes": [
+        215,
+        439,
+        435,
+        936
+      ]
+    },
+    "clearIslands": "Pose regions with alpha ≤16 disconnected from the frame boundary, containing pixels with reference alpha ≥224.",
+    "heatmap": {
+      "cyan": "alpha added",
+      "magenta": "alpha removed",
+      "amber": "remaining color/alpha difference"
+    }
+  },
+  "crop": {
+    "x": 0,
+    "y": 393,
+    "width": 720,
+    "height": 561,
+    "zoomFromBacking": 2
+  },
+  "detailBackingPx": {
+    "x": 197,
+    "y": 420,
+    "width": 321,
+    "height": 516
+  },
+  "artifacts": {
+    "original-reference.png": "1ee4835998d7c6929e1da812e2daef1554f52c7bf05aa438cadd12ed13de2e24",
+    "F0-actual.png": "1ee4835998d7c6929e1da812e2daef1554f52c7bf05aa438cadd12ed13de2e24",
+    "F0-200pct.png": "d266e3127848d83592f7c8a1f3da046f9a454c6a4233bab27ec109d89d9f2391",
+    "F0-bones.png": "fb949c3909870ffa6826d01dcc2184fc0e5f5bca30ee697f8f199969704f604b",
+    "F0-mesh.png": "2612e4b2947778361d0c3a207ac95b2e8cdbe7f089ed08508f1cdfe9eff46061",
+    "F0-debug.png": "babc388308a7a8e9d8066672b165233b47f79e6ecf177cf7107918093148e397",
+    "F0-alpha.png": "80878f142ed3a7c2901b09d5d36705dda3a3a3d9dc2504ee4814801e28bd90e4",
+    "F0-order.png": "481eeffeb187c57cae510905d106246654307fde117a6d26e5ecc0a0d9382c2a",
+    "F0-difference.png": "b560d548349637d66f146c7fa565a8e3db8aac4cc4f8b1f2b4f95d40939ab7b4",
+    "F0-weights.png": "1cdd26850170ef5cfe80ff295cd74dc01eb41671cc83f8f7c5c3a0ecdf1e0c96",
+    "F0-leg-difference.png": "fbc55eef2af3e62b0dcef771c6a8fc3a6865b780dafd5ccf60f2338ded3409b2",
+    "F1-actual.png": "3ef3b803c65ca8251b17cd354b18720ec0c8a29e6a2c440b5c0556c62ecbc95d",
+    "F1-200pct.png": "358a1c3fbce7696cdec5ce4f5cfa0cdece32481c182aaf9c2ae3b8ca88f0eb97",
+    "F1-bones.png": "fdfa3aa5d0e1accb5c718cc487824f6e06e755d6fd221447670c36bc50ff858b",
+    "F1-mesh.png": "2f9a5fca448ad2fd14de96b6c862a92e5246111cecc4e38910a9ee8d809a4575",
+    "F1-debug.png": "3abe672c0e61f747431ac74e54b1c04afcd1bedff1aca50c57d2a7dfcc73646b",
+    "F1-alpha.png": "0edbecc2251e30218188f13fc2f1d663f087e15245a239c07c3869cd164e95cd",
+    "F1-order.png": "c0fea7fd1fa61d3d5c954c29996469c7f3d5e651938793e088bb0b8beb18d9ba",
+    "F1-difference.png": "1b00376eebb4a401b651f30ec5f129be8f602e6a021fd25d0087145fd08cc49f",
+    "F1-weights.png": "1b3518cd095ba5921df086a0f2a29cc86cd40ed9e8a14234d1c2964248160a0e",
+    "F1-leg-difference.png": "af5804c3f0e1a89238c577b660a9808a8fccc403b38958c71e86aff8d0d2484b",
+    "F2-actual.png": "b00514d2fa0b0c4be21755fd951fb1434184589b6c8722ecc48c040211f0d6bd",
+    "F2-200pct.png": "2548444dcaec56cc8471e4ac00f2cad9c406b9106529e7fd846734808894298d",
+    "F2-bones.png": "4b9920137c7a00996712664e6ae1647099d520e5bd5fcec7447340c1d7d978b1",
+    "F2-mesh.png": "584a7f5c25814b4b62b56cf57190a6738017fa38dfa67e67242e1827dce325a1",
+    "F2-debug.png": "dae5c354df36b83b68c38337c9d4204c472c4b6df995925da407021001a99ca9",
+    "F2-alpha.png": "2ce48e5a9f28dc9a351433f0da71b724d59231e4f2d3d03d0a6f8b25e4aa0da1",
+    "F2-order.png": "9d7a7abbca7f99c6fb5d1534d6d4f8d84bf0b204ba48a63704dd399cfda4c57f",
+    "F2-difference.png": "8c1761716d4970766ec549bdc7fcd9ae4e221df3754bd31af8acd6c80124940e",
+    "F2-weights.png": "c9cb40aad4578fbf4fc8bf2ecf672c854123fb91d9ee99967ac7f04840fe3270",
+    "F2-leg-difference.png": "1b8b84c9d41379beabd7de2c9ede3ca9447d7ca18729b0bf6ca2dd262105f3f5",
+    "F3-actual.png": "7e3bc44bd1e7459e0b2f8e81742bb9e3b5a096f0591b9708ae34624e5fe53e73",
+    "F3-200pct.png": "0558cec7f6a93a0affd5a90c1b5d101e7ae32783316d0fa423c538f2bfb5f7e5",
+    "F3-bones.png": "4ae0d450d72a690a7b5e08e6119f873d8306239ed2853f5bea4ced3941c98d7f",
+    "F3-mesh.png": "86b027b558ef183c776bed996700aa12d2fae063440630337e398390699ce390",
+    "F3-debug.png": "b98feafd489fdd75f02186100d1910d66d58ecec9df813a6650567a0c91b108b",
+    "F3-alpha.png": "c960402729397e887e629d497431404d206b41fe7799f1cad603db0c4a88f091",
+    "F3-order.png": "401ee6aad5db78015a63ee5b7696caaa1e4ed6860e5fcfc988853e6f5db12772",
+    "F3-difference.png": "bb0e5719c4830a2b36417081783dbc23375eb019adeac32ee559a57c69963581",
+    "F3-weights.png": "20ac055464166bc24cb7607225d8736a02e6f465128c0dccd9e27c600e25f9d4",
+    "F3-leg-difference.png": "7950a9ddc6d19c55bf4d5bd92ba4951b9403677f0d01aec464ef8e4aee89f883",
+    "F4-actual.png": "a8b68d8aa7d7112d45439f83ed12fc4568e6d2c23a50ef0ab5dbc025218040fa",
+    "F4-200pct.png": "a6a6935b379f9f995bc2388c1f25681c55037cecf4bec79891ff561f9cf34cba",
+    "F4-bones.png": "222cb4852f7c0b155743311ed450574ca29b564ee1590db4971c4b22c2c6a2ae",
+    "F4-mesh.png": "c23c8ca9062bc767b40ec74691874dbd8e63ec1f4b26a8e8175607470b2195bb",
+    "F4-debug.png": "34e1a8d5b9f12b35a8c2c95b173d062073d3abac6cc7c54120ca925b6d3442e1",
+    "F4-alpha.png": "6deb7fbace31075a25a9bea5021537654e41ae5664a4b901ddde1697e113b1a4",
+    "F4-order.png": "8e200fbe9cbb89c845b2d8d3fbb4d0128538f91104984d5c64554d8db1c32b22",
+    "F4-difference.png": "f4473004432e0c1f26e87d3d3dee5c87d289860e4a8ca42e4c0e5288fd9d5309",
+    "F4-weights.png": "c64e79894c5e3347dd065bcbe3777cf90fe2de9bd531736588014c65d7a996ef",
+    "F4-leg-difference.png": "46728a8eb394c3253fa6a2e275dd478d65ac72bf83625b5afc42c5b203134742",
+    "F5-actual.png": "a80aa2ecb7baa4d8245da9c185b81bf8b31061598d5051eb242a8bcefe5b8d24",
+    "F5-200pct.png": "67581e2db53b695b263298e0a7ae703a6170db5d4e7371c878920dd52b1d040c",
+    "F5-bones.png": "f9f968ca4c881a1c5e135fa7f628bb861a550232b6909e27bf9bc5979c8756a7",
+    "F5-mesh.png": "34439aa46fbd75adf2bb0e16e6cb05200157e2cb5b5c7b6ec0a717b55538eb3e",
+    "F5-debug.png": "516d121d6ad5300bb5f984c399600bc7d23977c90ab027e907865cd2db7b9b17",
+    "F5-alpha.png": "2e649b5c7c85eb8e65881014ee494d7b54b8eac968a5e75626e2e583e3f254f1",
+    "F5-order.png": "8d8cc94216412938fbb7f4fb991057afdbfdf843048b7df735f82b27766acdc6",
+    "F5-difference.png": "4058c7370a3c13b8d59646a923907499f8e0bebed30d01808ff1f49c3c17fcfe",
+    "F5-weights.png": "67bbaa4d97c9a2c00a727149dc5cd379a68427aa4ec72b8e1eadbe84725edab7",
+    "F5-leg-difference.png": "3697341a75ef984f7e61f46b4bf9fa62546c81d01ba214be745955f7f40811f3",
+    "F6-actual.png": "6f3fcd0608c5463ca06555861372a597a43997f2a891817f115df9962642336b",
+    "F6-200pct.png": "e4f7151002c6b0b6c3a012bf1e9c1f8b5cbaa3cc631ad66135543b543e42c20a",
+    "F6-bones.png": "4372e273eda3f58daea2ec8da22ec90361ee5a092db4ca5ec9ff68de547b54c0",
+    "F6-mesh.png": "e01e96b9d5156b5f480206ab7c6b0355ba3a3ccf12353dbc1a418fa1561a3b83",
+    "F6-debug.png": "97cf870bde5050eef3dc06bc63eb57653bf8e6734599845286b23b6481ac59bb",
+    "F6-alpha.png": "0116fb53da15c41462c3f0bf0ef8baa6fca95d3b0621c2709bc9cc244d76a33b",
+    "F6-order.png": "b99b2afbae81a49e006d5caed708943908b2dcea2c72edbf58e88520d82a36f6",
+    "F6-difference.png": "d9cd72d1595647c6e88fc34d500fd6e0dc919b8ea89f165c90af5005322dcf6f",
+    "F6-weights.png": "f2f2d943a25b33197cd0c68941ba0f8f23b8b22ffe6857388336d222a5bc6c02",
+    "F6-leg-difference.png": "2b324ba75518b438cb195e44475cfc2ac3249671e8f8c76ca6c193a36aca36c0",
+    "F7-actual.png": "6ac04c788a640f5e327389ceb3872e64f57a9f9f951f3ca6b92fd40676b1acda",
+    "F7-200pct.png": "50d6ae153e845be60df5f4c843e2b55a8c52925b5458acf14b69af3b8661c85a",
+    "F7-bones.png": "219320236dec6812bf1507e38b9493f9c8d455171d24ab715d674f654d59a3a2",
+    "F7-mesh.png": "3b056bab347722f1dc9d63d6dc709827f787f9594e5a712882757ea8d2495caa",
+    "F7-debug.png": "f5b287a0241b26ced0651d1ab5dde3804bde1f6ef9f685490b86472e62a19c3e",
+    "F7-alpha.png": "4d212c2b129fa8f856d6a50ff6507f95c1e923f2e1a25c2e7cd505fe28870c40",
+    "F7-order.png": "a9a1977b83cea9b111aac9f3621014b4c642032579169dd630de64cb1492c8ce",
+    "F7-difference.png": "caea64c9282fef3a1bc1f9eddcb962c06af22248119b2d01bdd29869b2d8cb3b",
+    "F7-weights.png": "83a2707c607985a6fe77c88b2d9884c21d6ff5331d42b60990b5c6fff464a82f",
+    "F7-leg-difference.png": "7cc7ae2bd759b9cec7384b7e027b8dcb68f54a3d3af5577f6bc93524c50f377f",
+    "F8-actual.png": "a87721c192445446c0b084fe74146b2cb5fbc8758d5de3b7dec00e45d151fbfd",
+    "F8-200pct.png": "150384693a47d23a77198d97fafabd0849741f0b7918ab925da8b76c03db9f95",
+    "F8-bones.png": "3ab08ccc69a7237c4355ad59ecf4f3c1a6060f06185f9e1becfbafe681a55765",
+    "F8-mesh.png": "9ad974b025eea40495c52eb47b0ad6823959ea99ec9724d3a63d0622dcd005ef",
+    "F8-debug.png": "748aef9473c01508e9d92b36245b848be492c32f957b977aa7b46e72b684d640",
+    "F8-alpha.png": "248a12c8871301b006931aee4146ed76c3d798a7cfe69099279b3fc63819836d",
+    "F8-order.png": "aa62cc6afe05d90d9a8e7e1c379d7350e0798b6dd4183fa947c0d069ed933a46",
+    "F8-difference.png": "75431262523217aca5c0e6c01cca09d0e8cd01c463f30fbad0acffa7f583723d",
+    "F8-weights.png": "f0cd6be71a74ce89006f6a137cc55db5758c6173a407c2af2d8304bbc25dbb5f",
+    "F8-leg-difference.png": "756475c58ef6c11705e40a0ab2ac35e460dd8733f7594803c643861f2853e6bc",
+    "F9-actual.png": "1663feee027b67848f240ef4dbc08bf04edbcc92fbfc174b73a2c8a9d5e3d776",
+    "F9-200pct.png": "48552f6c845999802afbb8813ceb15a5dba264192917ff2656e234f5901af4bd",
+    "F9-bones.png": "6a4e130e929ba89fa85dbb26655cd0ef43b993b58a57595519a8219a6e68d295",
+    "F9-mesh.png": "980e51fcc5bbc70e47b69f2d46c38783160d90ef631977c880553ecb8a2fa81e",
+    "F9-debug.png": "13b1c7690e7902ab5d5abd1a33237358f27bdb5e8a0b8ed5ca9f39f1c1963543",
+    "F9-alpha.png": "b3411a3e9ce2f620501697bf7a1943a86d071608791bb2624f1a01cf7722bf5e",
+    "F9-order.png": "9889014e4e5f90f39f5529bf9da27c8531aaf981c49678ddaa648f2932fcd2ee",
+    "F9-difference.png": "e0941e558538c5b3c294ef9beeefbac5cc44e61a3cd59ec5640ad8543a52e789",
+    "F9-weights.png": "d779cce96b2e8340960e54b2cd1a3487b0af0dccd31ae151faa8c29ee93157b2",
+    "F9-leg-difference.png": "a14531e6654daa0870ce8edbdd8edaf4a1b99ccbde4e5e8b8cce63a0ee815212",
+    "F10-actual.png": "1ee4835998d7c6929e1da812e2daef1554f52c7bf05aa438cadd12ed13de2e24",
+    "F10-200pct.png": "d266e3127848d83592f7c8a1f3da046f9a454c6a4233bab27ec109d89d9f2391",
+    "F10-bones.png": "fb949c3909870ffa6826d01dcc2184fc0e5f5bca30ee697f8f199969704f604b",
+    "F10-mesh.png": "2612e4b2947778361d0c3a207ac95b2e8cdbe7f089ed08508f1cdfe9eff46061",
+    "F10-debug.png": "babc388308a7a8e9d8066672b165233b47f79e6ecf177cf7107918093148e397",
+    "F10-alpha.png": "80878f142ed3a7c2901b09d5d36705dda3a3a3d9dc2504ee4814801e28bd90e4",
+    "F10-order.png": "e9764f7dca6a35802349df273f2d3e9f938761944b43d216e7f2b1a56693b241",
+    "F10-difference.png": "b560d548349637d66f146c7fa565a8e3db8aac4cc4f8b1f2b4f95d40939ab7b4",
+    "F10-weights.png": "1cdd26850170ef5cfe80ff295cd74dc01eb41671cc83f8f7c5c3a0ecdf1e0c96",
+    "F10-leg-difference.png": "fbc55eef2af3e62b0dcef771c6a8fc3a6865b780dafd5ccf60f2338ded3409b2",
+    "contact-sheet.png": "08d067305602a739f863af792f4c587edb6cb694186a111f347ef93d0f809a91",
+    "joint-detail-sheet.png": "980048774b97d90cd06996513e1e03c4e4ffdb99c44d8f4c123205952e9a4e1d",
+    "neutral-overlay.png": "db0c2930dcefff06863ce67e660ee23b068cd12c478c3df3a4ae7dbde8f38da9",
+    "upper-a3-comparison.png": "f89e91f8cd524a1a29d50f3d2d9b5c36327707f4cac531fa0f403407f30ae702",
+    "art-source/parts/base-source.png": "46408b0b5f619ea1eb38828de4571feab39a2d8ae13fc03f0260129d3078bb30",
+    "art-source/parts/skirt-back.png": "7c29e2190712f5742fda6da387c2542d23c6473f1b2d9ab77b064ecc65069768",
+    "art-source/parts/skirt-slit.png": "1444f2272d36e40e1546c9f379ec1f3accb662fd5a2bbe9302597bf2b7d40e52",
+    "art-source/parts/skirt-outer-left.png": "8ed21a53d34275a8abcac485238a42fa73f50d08ec1a70cbd285933d991d41dd",
+    "art-source/parts/skirt-outer-right.png": "569eb218fb0ce32a6a4c472b4a3a4f998b1d5c590c8a57dcc142e454bccded84",
+    "art-source/parts/left-skin.png": "f21666084e3822e3aa5f85c554755df802446d75271258c6d0a98b45b1474d05",
+    "art-source/parts/right-skin.png": "31b6767fad8fcdba253d41909909646ca36983d7fa02a476b4e95aff4a8ad5d6",
+    "art-source/parts/right-shoe.png": "105526a61aa8446404b9fa426d6c8c50c950b43a59ce941ec7f78854323ebedc",
+    "art-source/parts/left-shoe.png": "30ff2c0d2cf10aac3778eab75fe13b800fe171c1857226fa399f206c37d5a98d",
+    "art-source/parts/left-thigh-ornament.png": "c89db1684d02f38576ce406f4cb4d924ffc2b9d053bbdf3cb650193d6a3cbd6e",
+    "art-source/parts/left-anklet.png": "bf0644e71e8ec31d36c82b4bc2ed40286762345e534bfaf03265e79bb0937caf",
+    "art-source/parts/skirt-hidden-lining.png": "5cb6446ff14e59bdaf8c62add87e9115e565df1e6b974ee70740f4c1b3e999d9",
+    "art-source/parts/left-underlap.png": "e1e983b5e6e9821fb3915bad014b2e05f81e857b88030b0f66bd98c67a991c8f",
+    "art-source/parts/right-underlap.png": "2ede3596f10d65e472a75442b1924eb9c47011358da02352f5533ff29a7b653d",
+    "art-source/parts/reference.png": "022a1600a522b280925ee7bc0abe50eef4e4edaf57bdb1bf8aee7ee0635f5af2",
+    "art-source/manifest.json": "3eb0a2f0fd5ace55a8541ca6fbbd5a8ef92d6891e01351a8fdc0b68455dcfeb6",
+    "art-source/meshes.json": "2b75211362b2e17d6ffdf9cbf2805663993b0ceb6aba9139aeaf9db3283b88b9",
+    "layer-explosion.png": "85e71e73f65bc6239b34bb8bc90cd05467961b13d553f23e7dcd06995a521c68",
+    "rig-lab.html": "649067f8e8f29332462aad6794b2d216c9617ee2f338882565a5b8b12f2bfefd"
+  },
+  "poses": {
+    "F0": {
+      "label": "原始自然站立",
+      "changedPixels": 0,
+      "visibleDeltaPixels": 0,
+      "maxChannelDelta": 0,
+      "addedAlphaPixels": 0,
+      "removedAlphaPixels": 0,
+      "changedByRegion": {
+        "faceCore": 0,
+        "upperArtwork": 0,
+        "legAndShoes": 0
+      },
+      "visibleDeltaBoundsCss": null,
+      "clearIslands": {
+        "count": 0,
+        "largest": []
+      },
+      "compositor": {
+        "mode": "grounded",
+        "nearSide": "left",
+        "pelvis": [
+          0,
+          0
+        ],
+        "groundY": 1347
+      },
+      "bones": [
+        {
+          "side": "left",
+          "chain": [
+            [
+              156.3113367174281,
+              203.7183143985174
+            ],
+            [
+              155.0221577632745,
+              298.4729675288051
+            ],
+            [
+              162.11264201111916,
+              399.995810168399
+            ],
+            [
+              166.94706308919507,
+              457.6865683667714
+            ]
+          ],
+          "heel": [
+            160.50116831842718,
+            448.9846104262348
+          ],
+          "ball": [
+            165.9801788735799,
+            452.8521472886955
+          ],
+          "target": [
+            162.11264201111916,
+            399.995810168399
+          ],
+          "supporting": true,
+          "supportY": 1347,
+          "contact": "sole",
+          "raw": {
+            "root": [
+              378,
+              559
+            ],
+            "joint": [
+              374,
+              853
+            ],
+            "end": [
+              396,
+              1168
+            ],
+            "upperRotation": 0,
+            "lowerRotation": 0,
+            "reached": true,
+            "ankle": [
+              396,
+              1168
+            ],
+            "ankleTarget": [
+              396,
+              1168
+            ],
+            "heel": [
+              391,
+              1320
+            ],
+            "ball": [
+              408,
+              1332
+            ],
+            "toe": [
+              411,
+              1347
+            ],
+            "footRotation": 0,
+            "contact": "sole",
+            "contactPoint": [
+              408,
+              1332
+            ],
+            "contactTarget": [
+              408,
+              1332
+            ],
+            "supporting": true,
+            "supportY": 1347
+          }
+        },
+        {
+          "side": "right",
+          "chain": [
+            [
+              179.5165578921924,
+              204.6851986141326
+            ],
+            [
+              186.60704214003707,
+              302.9850938683426
+            ],
+            [
+              187.89622109419062,
+              416.1105470953186
+            ],
+            [
+              176.61590524534688,
+              440.2826524856982
+            ]
+          ],
+          "heel": [
+            198.2096527274192,
+            428.35774715977766
+          ],
+          "ball": [
+            180.80573684634598,
+            438.3488840544678
+          ],
+          "target": [
+            187.89622109419062,
+            416.1105470953186
+          ],
+          "supporting": true,
+          "supportY": 1293,
+          "contact": "sole",
+          "raw": {
+            "root": [
+              450,
+              562
+            ],
+            "joint": [
+              472,
+              867
+            ],
+            "end": [
+              476,
+              1218
+            ],
+            "upperRotation": 0,
+            "lowerRotation": 0,
+            "reached": true,
+            "ankle": [
+              476,
+              1218
+            ],
+            "ankleTarget": [
+              476,
+              1218
+            ],
+            "heel": [
+              508,
+              1256
+            ],
+            "ball": [
+              454,
+              1287
+            ],
+            "toe": [
+              441,
+              1293
+            ],
+            "footRotation": 0,
+            "contact": "sole",
+            "contactPoint": [
+              454,
+              1287
+            ],
+            "contactTarget": [
+              454,
+              1287
+            ],
+            "supporting": true,
+            "supportY": 1293
+          }
+        }
+      ],
+      "meshes": [
+        {
+          "id": "skirt-slit",
+          "triangles": 193,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-skin",
+          "triangles": 313,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "right-skin",
+          "triangles": 47,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "right-shoe",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-shoe",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-thigh-ornament",
+          "triangles": 29,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-anklet",
+          "triangles": 47,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-underlap",
+          "triangles": 532,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "right-underlap",
+          "triangles": 561,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        }
+      ],
+      "layers": [
+        {
+          "id": "reconstructed-neutral",
+          "kind": "plate"
+        }
+      ],
+      "contacts": [
+        {
+          "side": "left",
+          "from": [
+            165.9801788735799,
+            452.8521472886955
+          ],
+          "to": [
+            165.9801788735799,
+            452.8521472886955
+          ]
+        },
+        {
+          "side": "right",
+          "from": [
+            180.80573684634598,
+            438.3488840544678
+          ],
+          "to": [
+            180.80573684634598,
+            438.3488840544678
+          ]
+        }
+      ]
+    },
+    "F1": {
+      "label": "双腿自然微弯",
+      "changedPixels": 68936,
+      "visibleDeltaPixels": 15833,
+      "maxChannelDelta": 255,
+      "addedAlphaPixels": 27,
+      "removedAlphaPixels": 3114,
+      "changedByRegion": {
+        "faceCore": 0,
+        "upperArtwork": 0,
+        "legAndShoes": 44263
+      },
+      "visibleDeltaBoundsCss": [
+        64.5,
+        233,
+        323.5,
+        463
+      ],
+      "clearIslands": {
+        "count": 0,
+        "largest": []
+      },
+      "compositor": {
+        "mode": "grounded",
+        "nearSide": "left",
+        "pelvis": [
+          0,
+          5
+        ],
+        "groundY": 1347
+      },
+      "bones": [
+        {
+          "side": "left",
+          "chain": [
+            [
+              156.32410361054428,
+              205.38038625759003
+            ],
+            [
+              145.74151212397527,
+              299.551055946434
+            ],
+            [
+              162.11264201111916,
+              399.995810168399
+            ],
+            [
+              166.94706308919507,
+              457.6865683667714
+            ]
+          ],
+          "heel": [
+            160.50116831842718,
+            448.9846104262348
+          ],
+          "ball": [
+            165.9801788735799,
+            452.8521472886955
+          ],
+          "target": [
+            162.11264201111916,
+            399.995810168399
+          ],
+          "supporting": true,
+          "supportY": 1347,
+          "contact": "sole",
+          "raw": {
+            "root": [
+              378.03961247761623,
+              564.1569934607376
+            ],
+            "joint": [
+              345.20447674266427,
+              856.3450388377983
+            ],
+            "end": [
+              396,
+              1168
+            ],
+            "upperRotation": 0.09830262405762236,
+            "lowerRotation": -0.0918377204079377,
+            "reached": true,
+            "ankle": [
+              396,
+              1168
+            ],
+            "ankleTarget": [
+              396,
+              1168
+            ],
+            "heel": [
+              391,
+              1320
+            ],
+            "ball": [
+              408,
+              1332
+            ],
+            "toe": [
+              411,
+              1347
+            ],
+            "footRotation": 0,
+            "contact": "sole",
+            "contactPoint": [
+              408,
+              1332
+            ],
+            "contactTarget": [
+              408,
+              1332
+            ],
+            "supporting": true,
+            "supportY": 1347
+          }
+        },
+        {
+          "side": "right",
+          "chain": [
+            [
+              179.53332270320308,
+              206.24600971215784
+            ],
+            [
+              196.59718491329048,
+              303.31283710613803
+            ],
+            [
+              187.89622109419062,
+              416.1105470953186
+            ],
+            [
+              176.61590524534688,
+              440.2826524856982
+            ]
+          ],
+          "heel": [
+            198.2096527274192,
+            428.35774715977766
+          ],
+          "ball": [
+            180.80573684634598,
+            438.3488840544678
+          ],
+          "target": [
+            187.89622109419062,
+            416.1105470953186
+          ],
+          "supporting": true,
+          "supportY": 1293,
+          "contact": "sole",
+          "raw": {
+            "root": [
+              450.0520170173634,
+              566.8428066343979
+            ],
+            "joint": [
+              502.99691548971197,
+              868.0169053310699
+            ],
+            "end": [
+              476,
+              1218
+            ],
+            "upperRotation": -0.1020104921565328,
+            "lowerRotation": 0.08838083612674442,
+            "reached": true,
+            "ankle": [
+              476,
+              1218
+            ],
+            "ankleTarget": [
+              476,
+              1218
+            ],
+            "heel": [
+              508,
+              1256
+            ],
+            "ball": [
+              454,
+              1287
+            ],
+            "toe": [
+              441,
+              1293
+            ],
+            "footRotation": 0,
+            "contact": "sole",
+            "contactPoint": [
+              454,
+              1287
+            ],
+            "contactTarget": [
+              454,
+              1287
+            ],
+            "supporting": true,
+            "supportY": 1293
+          }
+        }
+      ],
+      "meshes": [
+        {
+          "id": "skirt-slit",
+          "triangles": 193,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-skin",
+          "triangles": 313,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9420534440589626
+        },
+        {
+          "id": "right-skin",
+          "triangles": 47,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9567678792101386
+        },
+        {
+          "id": "right-shoe",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-shoe",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-thigh-ornament",
+          "triangles": 29,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9991382902174637
+        },
+        {
+          "id": "left-anklet",
+          "triangles": 47,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9363736772918309
+        },
+        {
+          "id": "left-underlap",
+          "triangles": 532,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9428956955905169
+        },
+        {
+          "id": "right-underlap",
+          "triangles": 561,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9518736856544732
+        }
+      ],
+      "layers": [
+        {
+          "id": "skirt-back",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-hidden-lining",
+          "kind": "skirt"
+        },
+        {
+          "id": "right-underlap",
+          "kind": "underlap"
+        },
+        {
+          "id": "right-skin",
+          "kind": "skin"
+        },
+        {
+          "id": "right-shoe",
+          "kind": "shoe"
+        },
+        {
+          "id": "left-underlap",
+          "kind": "underlap"
+        },
+        {
+          "id": "left-skin",
+          "kind": "skin"
+        },
+        {
+          "id": "left-shoe",
+          "kind": "shoe"
+        },
+        {
+          "id": "left-thigh-ornament",
+          "kind": "ornament"
+        },
+        {
+          "id": "left-anklet",
+          "kind": "ornament"
+        },
+        {
+          "id": "base-posed",
+          "kind": "plate"
+        },
+        {
+          "id": "skirt-slit",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-outer-left",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-outer-right",
+          "kind": "skirt"
+        }
+      ],
+      "contacts": [
+        {
+          "side": "left",
+          "from": [
+            165.9801788735799,
+            452.8521472886955
+          ],
+          "to": [
+            165.9801788735799,
+            452.8521472886955
+          ]
+        },
+        {
+          "side": "right",
+          "from": [
+            180.80573684634598,
+            438.3488840544678
+          ],
+          "to": [
+            180.80573684634598,
+            438.3488840544678
+          ]
+        }
+      ]
+    },
+    "F2": {
+      "label": "左腿轻微前伸",
+      "changedPixels": 74816,
+      "visibleDeltaPixels": 29109,
+      "maxChannelDelta": 255,
+      "addedAlphaPixels": 816,
+      "removedAlphaPixels": 3442,
+      "changedByRegion": {
+        "faceCore": 0,
+        "upperArtwork": 0,
+        "legAndShoes": 50143
+      },
+      "visibleDeltaBoundsCss": [
+        64.5,
+        233,
+        323.5,
+        463
+      ],
+      "clearIslands": {
+        "count": 0,
+        "largest": []
+      },
+      "compositor": {
+        "mode": "walking",
+        "nearSide": "left",
+        "pelvis": [
+          -6,
+          9
+        ],
+        "groundY": 1347
+      },
+      "bones": [
+        {
+          "side": "left",
+          "chain": [
+            [
+              154.4218755191863,
+              206.79076973389633
+            ],
+            [
+              138.55203813822914,
+              300.2158976905598
+            ],
+            [
+              149.07586187926972,
+              401.4404583384589
+            ],
+            [
+              157.92281041012006,
+              458.6534525823866
+            ]
+          ],
+          "heel": [
+            150.8855996144427,
+            450.4223350633687
+          ],
+          "ball": [
+            156.62104930885783,
+            453.89825434447994
+          ],
+          "target": [
+            149.07586187926972,
+            401.4404583384589
+          ],
+          "supporting": true,
+          "supportY": 1350,
+          "contact": "toe",
+          "raw": {
+            "root": [
+              372.13747426715526,
+              568.533060791847
+            ],
+            "joint": [
+              322.8973363333904,
+              858.4078765593845
+            ],
+            "end": [
+              355.5501304459042,
+              1172.4823821096534
+            ],
+            "upperRotation": 0.15465619540711328,
+            "lowerRotation": -0.033864910812563494,
+            "reached": true,
+            "ankle": [
+              355.5501304459042,
+              1172.4823821096534
+            ],
+            "ankleTarget": [
+              355.5501304459042,
+              1172.4823821096534
+            ],
+            "heel": [
+              361.1652942037121,
+              1324.4609001178671
+            ],
+            "ball": [
+              378.96096074305865,
+              1335.245808667335
+            ],
+            "toe": [
+              383,
+              1350
+            ],
+            "footRotation": -0.06981317007977318,
+            "contact": "toe",
+            "contactPoint": [
+              383,
+              1350
+            ],
+            "contactTarget": [
+              383,
+              1350
+            ],
+            "supporting": true,
+            "supportY": 1350
+          }
+        },
+        {
+          "side": "right",
+          "chain": [
+            [
+              177.63888665757847,
+              207.413303793936
+            ],
+            [
+              199.31454128192348,
+              303.55544008424164
+            ],
+            [
+              187.89622109419062,
+              416.1105470953186
+            ],
+            [
+              176.61590524534688,
+              440.2826524856982
+            ]
+          ],
+          "heel": [
+            198.2096527274192,
+            428.35774715977766
+          ],
+          "ball": [
+            180.80573684634598,
+            438.3488840544678
+          ],
+          "target": [
+            187.89622109419062,
+            416.1105470953186
+          ],
+          "supporting": true,
+          "supportY": 1293,
+          "contact": "sole",
+          "raw": {
+            "root": [
+              444.1740555768016,
+              570.464628346635
+            ],
+            "joint": [
+              511.42819296248814,
+              868.7696417213807
+            ],
+            "end": [
+              476,
+              1218
+            ],
+            "upperRotation": -0.14974033623953398,
+            "lowerRotation": 0.11249612977370194,
+            "reached": true,
+            "ankle": [
+              476,
+              1218
+            ],
+            "ankleTarget": [
+              476,
+              1218
+            ],
+            "heel": [
+              508,
+              1256
+            ],
+            "ball": [
+              454,
+              1287
+            ],
+            "toe": [
+              441,
+              1293
+            ],
+            "footRotation": 0,
+            "contact": "sole",
+            "contactPoint": [
+              454,
+              1287
+            ],
+            "contactTarget": [
+              454,
+              1287
+            ],
+            "supporting": true,
+            "supportY": 1293
+          }
+        }
+      ],
+      "meshes": [
+        {
+          "id": "skirt-slit",
+          "triangles": 193,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-skin",
+          "triangles": 313,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.942544529580749
+        },
+        {
+          "id": "right-skin",
+          "triangles": 47,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.944651326269891
+        },
+        {
+          "id": "right-shoe",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-shoe",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.999999750506249
+        },
+        {
+          "id": "left-thigh-ornament",
+          "triangles": 29,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9991419312478808
+        },
+        {
+          "id": "left-anklet",
+          "triangles": 47,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9840000263753689
+        },
+        {
+          "id": "left-underlap",
+          "triangles": 532,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9433845450626323
+        },
+        {
+          "id": "right-underlap",
+          "triangles": 561,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9338921868185025
+        }
+      ],
+      "layers": [
+        {
+          "id": "skirt-back",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-hidden-lining",
+          "kind": "skirt"
+        },
+        {
+          "id": "right-underlap",
+          "kind": "underlap"
+        },
+        {
+          "id": "right-skin",
+          "kind": "skin"
+        },
+        {
+          "id": "right-shoe",
+          "kind": "shoe"
+        },
+        {
+          "id": "left-underlap",
+          "kind": "underlap"
+        },
+        {
+          "id": "left-skin",
+          "kind": "skin"
+        },
+        {
+          "id": "left-shoe",
+          "kind": "shoe"
+        },
+        {
+          "id": "left-thigh-ornament",
+          "kind": "ornament"
+        },
+        {
+          "id": "left-anklet",
+          "kind": "ornament"
+        },
+        {
+          "id": "base-posed",
+          "kind": "plate"
+        },
+        {
+          "id": "skirt-slit",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-outer-left",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-outer-right",
+          "kind": "skirt"
+        }
+      ],
+      "contacts": [
+        {
+          "side": "left",
+          "from": [
+            157.92281041012006,
+            458.6534525823866
+          ],
+          "to": [
+            157.92281041012006,
+            458.6534525823866
+          ]
+        },
+        {
+          "side": "right",
+          "from": [
+            180.80573684634598,
+            438.3488840544678
+          ],
+          "to": [
+            180.80573684634598,
+            438.3488840544678
+          ]
+        }
+      ]
+    },
+    "F3": {
+      "label": "右腿轻微前伸",
+      "changedPixels": 70500,
+      "visibleDeltaPixels": 19695,
+      "maxChannelDelta": 255,
+      "addedAlphaPixels": 27,
+      "removedAlphaPixels": 3190,
+      "changedByRegion": {
+        "faceCore": 0,
+        "upperArtwork": 0,
+        "legAndShoes": 45827
+      },
+      "visibleDeltaBoundsCss": [
+        64.5,
+        233,
+        323.5,
+        463
+      ],
+      "clearIslands": {
+        "count": 0,
+        "largest": []
+      },
+      "compositor": {
+        "mode": "walking",
+        "nearSide": "left",
+        "pelvis": [
+          7,
+          11
+        ],
+        "groundY": 1347
+      },
+      "bones": [
+        {
+          "side": "left",
+          "chain": [
+            [
+              158.52803142780203,
+              207.1012760370234
+            ],
+            [
+              141.5326737559847,
+              300.3282254123192
+            ],
+            [
+              162.11264201111916,
+              399.995810168399
+            ],
+            [
+              166.94706308919507,
+              457.6865683667714
+            ]
+          ],
+          "heel": [
+            160.50116831842718,
+            448.9846104262348
+          ],
+          "ball": [
+            165.9801788735799,
+            452.8521472886955
+          ],
+          "target": [
+            162.11264201111916,
+            399.995810168399
+          ],
+          "supporting": true,
+          "supportY": 1347,
+          "contact": "sole",
+          "raw": {
+            "root": [
+              384.8778495126128,
+              569.4964842238745
+            ],
+            "joint": [
+              332.14550349638154,
+              858.7564013980736
+            ],
+            "end": [
+              396,
+              1168
+            ],
+            "upperRotation": 0.16671613779191888,
+            "lowerRotation": -0.13389627557352224,
+            "reached": true,
+            "ankle": [
+              396,
+              1168
+            ],
+            "ankleTarget": [
+              396,
+              1168
+            ],
+            "heel": [
+              391,
+              1320
+            ],
+            "ball": [
+              408,
+              1332
+            ],
+            "toe": [
+              411,
+              1347
+            ],
+            "footRotation": 0,
+            "contact": "sole",
+            "contactPoint": [
+              408,
+              1332
+            ],
+            "contactTarget": [
+              408,
+              1332
+            ],
+            "supporting": true,
+            "supportY": 1347
+          }
+        },
+        {
+          "side": "right",
+          "chain": [
+            [
+              181.71749083885754,
+              208.3920614874936
+            ],
+            [
+              205.9851051907938,
+              303.91288260793465
+            ],
+            [
+              197.29026861731884,
+              416.71106507177194
+            ],
+            [
+              183.54507448857385,
+              439.5716390588005
+            ]
+          ],
+          "heel": [
+            206.26702119087906,
+            429.96922085246956
+          ],
+          "ball": [
+            187.9140875961054,
+            438.08642067197263
+          ],
+          "target": [
+            197.29026861731887,
+            416.71106507177194
+          ],
+          "supporting": true,
+          "supportY": 1298,
+          "contact": "heel",
+          "raw": {
+            "root": [
+              456.8289447002652,
+              573.5014687803209
+            ],
+            "joint": [
+              532.1252851307355,
+              869.8786965117692
+            ],
+            "end": [
+              505.1473809523861,
+              1219.8632571514406
+            ],
+            "upperRotation": -0.17678574729875618,
+            "lowerRotation": 0.08832651558432025,
+            "reached": true,
+            "ankle": [
+              505.1473809523861,
+              1219.8632571514406
+            ],
+            "ankleTarget": [
+              505.14738095238613,
+              1219.8632571514406
+            ],
+            "heel": [
+              533,
+              1261
+            ],
+            "ball": [
+              476.055435288816,
+              1286.185641739963
+            ],
+            "toe": [
+              462.4994798694225,
+              1290.7939030896932
+            ],
+            "footRotation": 0.10471975511965977,
+            "contact": "heel",
+            "contactPoint": [
+              533,
+              1261
+            ],
+            "contactTarget": [
+              533,
+              1261
+            ],
+            "supporting": true,
+            "supportY": 1298
+          }
+        }
+      ],
+      "meshes": [
+        {
+          "id": "skirt-slit",
+          "triangles": 193,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-skin",
+          "triangles": 313,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9082017370630701
+        },
+        {
+          "id": "right-skin",
+          "triangles": 47,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9973379931153523
+        },
+        {
+          "id": "right-shoe",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9999997456144678
+        },
+        {
+          "id": "left-shoe",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-thigh-ornament",
+          "triangles": 29,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9986247599441028
+        },
+        {
+          "id": "left-anklet",
+          "triangles": 47,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9076855676732534
+        },
+        {
+          "id": "left-underlap",
+          "triangles": 532,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9093403432183165
+        },
+        {
+          "id": "right-underlap",
+          "triangles": 561,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9331710304164138
+        }
+      ],
+      "layers": [
+        {
+          "id": "skirt-back",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-hidden-lining",
+          "kind": "skirt"
+        },
+        {
+          "id": "right-underlap",
+          "kind": "underlap"
+        },
+        {
+          "id": "right-skin",
+          "kind": "skin"
+        },
+        {
+          "id": "right-shoe",
+          "kind": "shoe"
+        },
+        {
+          "id": "left-underlap",
+          "kind": "underlap"
+        },
+        {
+          "id": "left-skin",
+          "kind": "skin"
+        },
+        {
+          "id": "left-shoe",
+          "kind": "shoe"
+        },
+        {
+          "id": "left-thigh-ornament",
+          "kind": "ornament"
+        },
+        {
+          "id": "left-anklet",
+          "kind": "ornament"
+        },
+        {
+          "id": "base-posed",
+          "kind": "plate"
+        },
+        {
+          "id": "skirt-slit",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-outer-left",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-outer-right",
+          "kind": "skirt"
+        }
+      ],
+      "contacts": [
+        {
+          "side": "left",
+          "from": [
+            165.9801788735799,
+            452.8521472886955
+          ],
+          "to": [
+            165.9801788735799,
+            452.8521472886955
+          ]
+        },
+        {
+          "side": "right",
+          "from": [
+            206.26702119087906,
+            429.96922085246956
+          ],
+          "to": [
+            206.26702119087906,
+            429.96922085246956
+          ]
+        }
+      ]
+    },
+    "F4": {
+      "label": "左膝弯曲",
+      "changedPixels": 72109,
+      "visibleDeltaPixels": 24576,
+      "maxChannelDelta": 255,
+      "addedAlphaPixels": 27,
+      "removedAlphaPixels": 3835,
+      "changedByRegion": {
+        "faceCore": 0,
+        "upperArtwork": 0,
+        "legAndShoes": 47436
+      },
+      "visibleDeltaBoundsCss": [
+        64.5,
+        233,
+        323.5,
+        463
+      ],
+      "clearIslands": {
+        "count": 0,
+        "largest": []
+      },
+      "compositor": {
+        "mode": "walking",
+        "nearSide": "left",
+        "pelvis": [
+          5,
+          5
+        ],
+        "groundY": 1347
+      },
+      "bones": [
+        {
+          "side": "left",
+          "chain": [
+            [
+              157.89307158030627,
+              205.20812901332837
+            ],
+            [
+              125.38640016120922,
+              294.22173800357115
+            ],
+            [
+              156.95592619450485,
+              390.97155748932397
+            ],
+            [
+              169.77230073417942,
+              447.4280518218807
+            ]
+          ],
+          "heel": [
+            162.1780584972112,
+            439.70787590154515
+          ],
+          "ball": [
+            168.14200479650293,
+            442.7752432719674
+          ],
+          "target": [
+            156.95592619450485,
+            390.97155748932397
+          ],
+          "supporting": false,
+          "supportY": 1347,
+          "contact": "none",
+          "raw": {
+            "root": [
+              382.9077278457953,
+              563.6225222961048
+            ],
+            "joint": [
+              282.04765310019195,
+              839.8094975905805
+            ],
+            "end": [
+              379.99999999999994,
+              1140
+            ],
+            "upperRotation": 0.3365358391756294,
+            "lowerRotation": -0.24567977109452244,
+            "reached": true,
+            "ankle": [
+              379.99999999999994,
+              1140
+            ],
+            "ankleTarget": [
+              380,
+              1140
+            ],
+            "heel": [
+              396.20297100222206,
+              1291.216611953519
+            ],
+            "ball": [
+              414.7076053823495,
+              1300.7338860620969
+            ],
+            "toe": [
+              419.7660061029752,
+              1315.17038779034
+            ],
+            "footRotation": -0.13962634015954636,
+            "contact": "none",
+            "contactPoint": null,
+            "contactTarget": null,
+            "supporting": false,
+            "supportY": 1347
+          }
+        },
+        {
+          "side": "right",
+          "chain": [
+            [
+              181.08689539529888,
+              206.41796028058042
+            ],
+            [
+              198.3048170116193,
+              303.4575787313546
+            ],
+            [
+              187.89622109419068,
+              416.1105470953186
+            ],
+            [
+              176.61590524534688,
+              440.2826524856982
+            ]
+          ],
+          "heel": [
+            198.20965272741924,
+            428.35774715977766
+          ],
+          "ball": [
+            180.805736846346,
+            438.3488840544678
+          ],
+          "target": [
+            187.89622109419062,
+            416.1105470953186
+          ],
+          "supporting": true,
+          "supportY": 1293,
+          "contact": "sole",
+          "raw": {
+            "root": [
+              454.87236468776354,
+              567.376326260571
+            ],
+            "joint": [
+              508.29527098280175,
+              868.4660024087104
+            ],
+            "end": [
+              476.00000000000006,
+              1218
+            ],
+            "upperRotation": -0.10359786215049072,
+            "lowerRotation": 0.10352915553973241,
+            "reached": true,
+            "ankle": [
+              476.00000000000006,
+              1218
+            ],
+            "ankleTarget": [
+              476,
+              1218
+            ],
+            "heel": [
+              508.00000000000006,
+              1256
+            ],
+            "ball": [
+              454.00000000000006,
+              1287
+            ],
+            "toe": [
+              441.00000000000006,
+              1293
+            ],
+            "footRotation": 0,
+            "contact": "sole",
+            "contactPoint": [
+              454.00000000000006,
+              1287
+            ],
+            "contactTarget": [
+              454,
+              1287
+            ],
+            "supporting": true,
+            "supportY": 1293
+          }
+        }
+      ],
+      "meshes": [
+        {
+          "id": "skirt-slit",
+          "triangles": 193,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-skin",
+          "triangles": 313,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.8213582822816564
+        },
+        {
+          "id": "right-skin",
+          "triangles": 47,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9491752830433215
+        },
+        {
+          "id": "right-shoe",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-shoe",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1.000000016310948
+        },
+        {
+          "id": "left-thigh-ornament",
+          "triangles": 29,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9972890369315853
+        },
+        {
+          "id": "left-anklet",
+          "triangles": 47,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9266452400703216
+        },
+        {
+          "id": "left-underlap",
+          "triangles": 532,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.822625036827195
+        },
+        {
+          "id": "right-underlap",
+          "triangles": 561,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.947674149185084
+        }
+      ],
+      "layers": [
+        {
+          "id": "skirt-back",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-hidden-lining",
+          "kind": "skirt"
+        },
+        {
+          "id": "right-underlap",
+          "kind": "underlap"
+        },
+        {
+          "id": "right-skin",
+          "kind": "skin"
+        },
+        {
+          "id": "right-shoe",
+          "kind": "shoe"
+        },
+        {
+          "id": "left-underlap",
+          "kind": "underlap"
+        },
+        {
+          "id": "left-skin",
+          "kind": "skin"
+        },
+        {
+          "id": "left-shoe",
+          "kind": "shoe"
+        },
+        {
+          "id": "left-thigh-ornament",
+          "kind": "ornament"
+        },
+        {
+          "id": "left-anklet",
+          "kind": "ornament"
+        },
+        {
+          "id": "base-posed",
+          "kind": "plate"
+        },
+        {
+          "id": "skirt-slit",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-outer-left",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-outer-right",
+          "kind": "skirt"
+        }
+      ],
+      "contacts": [
+        {
+          "side": "right",
+          "from": [
+            180.805736846346,
+            438.3488840544678
+          ],
+          "to": [
+            180.80573684634598,
+            438.3488840544678
+          ]
+        }
+      ]
+    },
+    "F5": {
+      "label": "右膝弯曲",
+      "changedPixels": 70037,
+      "visibleDeltaPixels": 18230,
+      "maxChannelDelta": 255,
+      "addedAlphaPixels": 27,
+      "removedAlphaPixels": 3296,
+      "changedByRegion": {
+        "faceCore": 0,
+        "upperArtwork": 0,
+        "legAndShoes": 45364
+      },
+      "visibleDeltaBoundsCss": [
+        64.5,
+        233,
+        323.5,
+        463
+      ],
+      "clearIslands": {
+        "count": 0,
+        "largest": []
+      },
+      "compositor": {
+        "mode": "walking",
+        "nearSide": "left",
+        "pelvis": [
+          -5,
+          6
+        ],
+        "groundY": 1347
+      },
+      "bones": [
+        {
+          "side": "left",
+          "chain": [
+            [
+              154.73087421155032,
+              205.77342381837863
+            ],
+            [
+              143.74166496343943,
+              299.89750974922947
+            ],
+            [
+              162.11264201111914,
+              399.995810168399
+            ],
+            [
+              166.94706308919504,
+              457.6865683667714
+            ]
+          ],
+          "heel": [
+            160.50116831842718,
+            448.9846104262348
+          ],
+          "ball": [
+            165.98017887357986,
+            452.8521472886955
+          ],
+          "target": [
+            162.11264201111916,
+            399.995810168399
+          ],
+          "supporting": true,
+          "supportY": 1347,
+          "contact": "sole",
+          "raw": {
+            "root": [
+              373.0962199598878,
+              565.3764907524744
+            ],
+            "joint": [
+              338.9994509653117,
+              857.4199983744219
+            ],
+            "end": [
+              395.99999999999994,
+              1168
+            ],
+            "upperRotation": 0.1026215667508592,
+            "lowerRotation": -0.11178137666838572,
+            "reached": true,
+            "ankle": [
+              395.99999999999994,
+              1168
+            ],
+            "ankleTarget": [
+              396,
+              1168
+            ],
+            "heel": [
+              390.99999999999994,
+              1320
+            ],
+            "ball": [
+              407.99999999999994,
+              1332
+            ],
+            "toe": [
+              410.99999999999994,
+              1347
+            ],
+            "footRotation": 0,
+            "contact": "sole",
+            "contactPoint": [
+              407.99999999999994,
+              1332
+            ],
+            "contactTarget": [
+              408,
+              1332
+            ],
+            "supporting": true,
+            "supportY": 1347
+          }
+        },
+        {
+          "side": "right",
+          "chain": [
+            [
+              177.94494803208553,
+              206.49725495260694
+            ],
+            [
+              217.9265073109264,
+              296.5784366249747
+            ],
+            [
+              193.69752638788174,
+              407.0862944162437
+            ],
+            [
+              178.7747395701081,
+              429.19617090265973
+            ]
+          ],
+          "heel": [
+            201.96809837322238,
+            420.79608728511886
+          ],
+          "ball": [
+            183.21549542152317,
+            427.9416444348335
+          ],
+          "target": [
+            193.69752638788174,
+            407.0862944162437
+          ],
+          "supporting": false,
+          "supportY": 1293,
+          "contact": "none",
+          "raw": {
+            "root": [
+              445.1236875065534,
+              567.6223578042013
+            ],
+            "joint": [
+              569.1764705589769,
+              847.1217442381403
+            ],
+            "end": [
+              494,
+              1190
+            ],
+            "upperRotation": -0.34571236319296017,
+            "lowerRotation": 0.22723148400291704,
+            "reached": true,
+            "ankle": [
+              494,
+              1190
+            ],
+            "ankleTarget": [
+              494,
+              1190
+            ],
+            "heel": [
+              519.6615172275157,
+              1232.5380598239026
+            ],
+            "ball": [
+              461.476878419131,
+              1254.7089372701796
+            ],
+            "toe": [
+              447.6983232011529,
+              1258.6014192682273
+            ],
+            "footRotation": 0.15707963267948966,
+            "contact": "none",
+            "contactPoint": null,
+            "contactTarget": null,
+            "supporting": false,
+            "supportY": 1293
+          }
+        }
+      ],
+      "meshes": [
+        {
+          "id": "skirt-slit",
+          "triangles": 193,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-skin",
+          "triangles": 313,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9346263418796514
+        },
+        {
+          "id": "right-skin",
+          "triangles": 47,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9658456490954603
+        },
+        {
+          "id": "right-shoe",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9999989837594002
+        },
+        {
+          "id": "left-shoe",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-thigh-ornament",
+          "triangles": 29,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.999023175546876
+        },
+        {
+          "id": "left-anklet",
+          "triangles": 47,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9227329166657999
+        },
+        {
+          "id": "left-underlap",
+          "triangles": 532,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9355467701042969
+        },
+        {
+          "id": "right-underlap",
+          "triangles": 561,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.8554705641876792
+        }
+      ],
+      "layers": [
+        {
+          "id": "skirt-back",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-hidden-lining",
+          "kind": "skirt"
+        },
+        {
+          "id": "right-underlap",
+          "kind": "underlap"
+        },
+        {
+          "id": "right-skin",
+          "kind": "skin"
+        },
+        {
+          "id": "right-shoe",
+          "kind": "shoe"
+        },
+        {
+          "id": "left-underlap",
+          "kind": "underlap"
+        },
+        {
+          "id": "left-skin",
+          "kind": "skin"
+        },
+        {
+          "id": "left-shoe",
+          "kind": "shoe"
+        },
+        {
+          "id": "left-thigh-ornament",
+          "kind": "ornament"
+        },
+        {
+          "id": "left-anklet",
+          "kind": "ornament"
+        },
+        {
+          "id": "base-posed",
+          "kind": "plate"
+        },
+        {
+          "id": "skirt-slit",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-outer-left",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-outer-right",
+          "kind": "skirt"
+        }
+      ],
+      "contacts": [
+        {
+          "side": "left",
+          "from": [
+            165.98017887357986,
+            452.8521472886955
+          ],
+          "to": [
+            165.9801788735799,
+            452.8521472886955
+          ]
+        }
+      ]
+    },
+    "F6": {
+      "label": "双腿前后交错",
+      "changedPixels": 72799,
+      "visibleDeltaPixels": 26295,
+      "maxChannelDelta": 255,
+      "addedAlphaPixels": 27,
+      "removedAlphaPixels": 3856,
+      "changedByRegion": {
+        "faceCore": 0,
+        "upperArtwork": 0,
+        "legAndShoes": 48126
+      },
+      "visibleDeltaBoundsCss": [
+        64.5,
+        233,
+        323.5,
+        463
+      ],
+      "clearIslands": {
+        "count": 0,
+        "largest": []
+      },
+      "compositor": {
+        "mode": "walking",
+        "nearSide": "right",
+        "pelvis": [
+          -2,
+          12
+        ],
+        "groundY": 1347
+      },
+      "bones": [
+        {
+          "side": "left",
+          "chain": [
+            [
+              155.6977584271655,
+              207.70719224960897
+            ],
+            [
+              125.60292128481849,
+              297.56489670277523
+            ],
+            [
+              179.5165578921924,
+              383.8810732414793
+            ],
+            [
+              187.36365456089135,
+              441.2397542107564
+            ]
+          ],
+          "heel": [
+            180.4711683748786,
+            432.887074067814
+          ],
+          "ball": [
+            186.14508137648787,
+            436.46256134875017
+          ],
+          "target": [
+            179.5165578921924,
+            383.8810732414793
+          ],
+          "supporting": false,
+          "supportY": 1347,
+          "contact": "none",
+          "raw": {
+            "root": [
+              376.0962199598878,
+              571.3764907524744
+            ],
+            "joint": [
+              282.7194640164706,
+              850.182483244536
+            ],
+            "end": [
+              450,
+              1118
+            ],
+            "upperRotation": 0.30957021699179976,
+            "lowerRotation": -0.48858818600321086,
+            "reached": true,
+            "ankle": [
+              450,
+              1118
+            ],
+            "ankleTarget": [
+              450,
+              1118
+            ],
+            "heel": [
+              452.9619176751546,
+              1270.05336906391
+            ],
+            "ball": [
+              470.56665124089767,
+              1281.1472122248347
+            ],
+            "toe": [
+              474.3475791888056,
+              1295.9696473774245
+            ],
+            "footRotation": -0.05235987755982988,
+            "contact": "none",
+            "contactPoint": null,
+            "contactTarget": null,
+            "supporting": false,
+            "supportY": 1347
+          }
+        },
+        {
+          "side": "right",
+          "chain": [
+            [
+              178.91183224770072,
+              208.43102338383733
+            ],
+            [
+              189.05645220399958,
+              306.46280935043006
+            ],
+            [
+              172.42607364434775,
+              418.3666102650874
+            ],
+            [
+              161.14575779550398,
+              442.53871565546694
+            ]
+          ],
+          "heel": [
+            182.73950527757634,
+            430.6138103295463
+          ],
+          "ball": [
+            165.33558939650308,
+            440.6049472242366
+          ],
+          "target": [
+            172.42607364434775,
+            418.3666102650874
+          ],
+          "supporting": true,
+          "supportY": 1300,
+          "contact": "sole",
+          "raw": {
+            "root": [
+              448.1236875065534,
+              573.6223578042013
+            ],
+            "joint": [
+              479.59990707595966,
+              877.790481712047
+            ],
+            "end": [
+              428,
+              1225
+            ],
+            "upperRotation": -0.031109491543379608,
+            "lowerRotation": 0.15892887733761654,
+            "reached": true,
+            "ankle": [
+              428,
+              1225
+            ],
+            "ankleTarget": [
+              428,
+              1225
+            ],
+            "heel": [
+              460,
+              1263
+            ],
+            "ball": [
+              406,
+              1294
+            ],
+            "toe": [
+              393,
+              1300
+            ],
+            "footRotation": 0,
+            "contact": "sole",
+            "contactPoint": [
+              406,
+              1294
+            ],
+            "contactTarget": [
+              406,
+              1294
+            ],
+            "supporting": true,
+            "supportY": 1300
+          }
+        }
+      ],
+      "meshes": [
+        {
+          "id": "skirt-slit",
+          "triangles": 193,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-skin",
+          "triangles": 313,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.754259932894912
+        },
+        {
+          "id": "right-skin",
+          "triangles": 47,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9209459076570494
+        },
+        {
+          "id": "right-shoe",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9999999999999972
+        },
+        {
+          "id": "left-shoe",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9999997108273623
+        },
+        {
+          "id": "left-thigh-ornament",
+          "triangles": 29,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9962235908129906
+        },
+        {
+          "id": "left-anklet",
+          "triangles": 47,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.7111010103804669
+        },
+        {
+          "id": "left-underlap",
+          "triangles": 532,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.7550648538794331
+        },
+        {
+          "id": "right-underlap",
+          "triangles": 561,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.932236861610756
+        }
+      ],
+      "layers": [
+        {
+          "id": "skirt-back",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-hidden-lining",
+          "kind": "skirt"
+        },
+        {
+          "id": "left-underlap",
+          "kind": "underlap"
+        },
+        {
+          "id": "left-skin",
+          "kind": "skin"
+        },
+        {
+          "id": "left-shoe",
+          "kind": "shoe"
+        },
+        {
+          "id": "left-thigh-ornament",
+          "kind": "ornament"
+        },
+        {
+          "id": "left-anklet",
+          "kind": "ornament"
+        },
+        {
+          "id": "right-underlap",
+          "kind": "underlap"
+        },
+        {
+          "id": "right-skin",
+          "kind": "skin"
+        },
+        {
+          "id": "right-shoe",
+          "kind": "shoe"
+        },
+        {
+          "id": "base-posed",
+          "kind": "plate"
+        },
+        {
+          "id": "skirt-slit",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-outer-left",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-outer-right",
+          "kind": "skirt"
+        }
+      ],
+      "contacts": [
+        {
+          "side": "right",
+          "from": [
+            165.33558939650308,
+            440.6049472242366
+          ],
+          "to": [
+            165.33558939650308,
+            440.6049472242366
+          ]
+        }
+      ]
+    },
+    "F7": {
+      "label": "双腿同时弯曲",
+      "changedPixels": 70390,
+      "visibleDeltaPixels": 20343,
+      "maxChannelDelta": 255,
+      "addedAlphaPixels": 27,
+      "removedAlphaPixels": 3075,
+      "changedByRegion": {
+        "faceCore": 0,
+        "upperArtwork": 0,
+        "legAndShoes": 45717
+      },
+      "visibleDeltaBoundsCss": [
+        64.5,
+        233,
+        323.5,
+        463
+      ],
+      "clearIslands": {
+        "count": 0,
+        "largest": []
+      },
+      "compositor": {
+        "mode": "grounded",
+        "nearSide": "left",
+        "pelvis": [
+          2,
+          22
+        ],
+        "groundY": 1347
+      },
+      "bones": [
+        {
+          "side": "left",
+          "chain": [
+            [
+              156.93105533807253,
+              210.70743760523274
+            ],
+            [
+              133.14191220597627,
+              302.43629315929275
+            ],
+            [
+              162.11264201111914,
+              399.995810168399
+            ],
+            [
+              166.94706308919504,
+              457.6865683667714
+            ]
+          ],
+          "heel": [
+            160.50116831842718,
+            448.9846104262348
+          ],
+          "ball": [
+            165.98017887357986,
+            452.8521472886955
+          ],
+          "target": [
+            162.11264201111916,
+            399.995810168399
+          ],
+          "supporting": true,
+          "supportY": 1347,
+          "contact": "sole",
+          "raw": {
+            "root": [
+              379.9228319502045,
+              580.685502029636
+            ],
+            "joint": [
+              306.1110680970929,
+              865.2972085999957
+            ],
+            "end": [
+              395.99999999999994,
+              1168
+            ],
+            "upperRotation": 0.2401470037450002,
+            "lowerRotation": -0.21893230403228459,
+            "reached": true,
+            "ankle": [
+              395.99999999999994,
+              1168
+            ],
+            "ankleTarget": [
+              396,
+              1168
+            ],
+            "heel": [
+              390.99999999999994,
+              1320
+            ],
+            "ball": [
+              407.99999999999994,
+              1332
+            ],
+            "toe": [
+              410.99999999999994,
+              1347
+            ],
+            "footRotation": 0,
+            "contact": "sole",
+            "contactPoint": [
+              407.99999999999994,
+              1332
+            ],
+            "contactTarget": [
+              408,
+              1332
+            ],
+            "supporting": true,
+            "supportY": 1347
+          }
+        },
+        {
+          "side": "right",
+          "chain": [
+            [
+              180.12695537968887,
+              211.8767861911889
+            ],
+            [
+              211.20286842197208,
+              305.40449332894593
+            ],
+            [
+              187.89622109419062,
+              416.1105470953186
+            ],
+            [
+              176.61590524534685,
+              440.2826524856982
+            ]
+          ],
+          "heel": [
+            198.2096527274192,
+            428.35774715977766
+          ],
+          "ball": [
+            180.80573684634598,
+            438.3488840544678
+          ],
+          "target": [
+            187.89622109419062,
+            416.1105470953186
+          ],
+          "supporting": true,
+          "supportY": 1293,
+          "contact": "sole",
+          "raw": {
+            "root": [
+              451.89391080432966,
+              584.3136983547115
+            ],
+            "joint": [
+              548.3146999962739,
+              874.506791676387
+            ],
+            "end": [
+              475.99999999999994,
+              1218
+            ],
+            "upperRotation": -0.2487816274096042,
+            "lowerRotation": 0.21889269333472905,
+            "reached": true,
+            "ankle": [
+              475.99999999999994,
+              1218
+            ],
+            "ankleTarget": [
+              476,
+              1218
+            ],
+            "heel": [
+              507.99999999999994,
+              1256
+            ],
+            "ball": [
+              453.99999999999994,
+              1287
+            ],
+            "toe": [
+              440.99999999999994,
+              1293
+            ],
+            "footRotation": 0,
+            "contact": "sole",
+            "contactPoint": [
+              453.99999999999994,
+              1287
+            ],
+            "contactTarget": [
+              454,
+              1287
+            ],
+            "supporting": true,
+            "supportY": 1293
+          }
+        }
+      ],
+      "meshes": [
+        {
+          "id": "skirt-slit",
+          "triangles": 193,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-skin",
+          "triangles": 313,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.8594315023766508
+        },
+        {
+          "id": "right-skin",
+          "triangles": 47,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.889588760813294
+        },
+        {
+          "id": "right-shoe",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-shoe",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-thigh-ornament",
+          "triangles": 29,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9978770379926031
+        },
+        {
+          "id": "left-anklet",
+          "triangles": 47,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.8506069227728986
+        },
+        {
+          "id": "left-underlap",
+          "triangles": 532,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.860745990009104
+        },
+        {
+          "id": "right-underlap",
+          "triangles": 561,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.8824606177741466
+        }
+      ],
+      "layers": [
+        {
+          "id": "skirt-back",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-hidden-lining",
+          "kind": "skirt"
+        },
+        {
+          "id": "right-underlap",
+          "kind": "underlap"
+        },
+        {
+          "id": "right-skin",
+          "kind": "skin"
+        },
+        {
+          "id": "right-shoe",
+          "kind": "shoe"
+        },
+        {
+          "id": "left-underlap",
+          "kind": "underlap"
+        },
+        {
+          "id": "left-skin",
+          "kind": "skin"
+        },
+        {
+          "id": "left-shoe",
+          "kind": "shoe"
+        },
+        {
+          "id": "left-thigh-ornament",
+          "kind": "ornament"
+        },
+        {
+          "id": "left-anklet",
+          "kind": "ornament"
+        },
+        {
+          "id": "base-posed",
+          "kind": "plate"
+        },
+        {
+          "id": "skirt-slit",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-outer-left",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-outer-right",
+          "kind": "skirt"
+        }
+      ],
+      "contacts": [
+        {
+          "side": "left",
+          "from": [
+            165.98017887357986,
+            452.8521472886955
+          ],
+          "to": [
+            165.9801788735799,
+            452.8521472886955
+          ]
+        },
+        {
+          "side": "right",
+          "from": [
+            180.80573684634598,
+            438.3488840544678
+          ],
+          "to": [
+            180.80573684634598,
+            438.3488840544678
+          ]
+        }
+      ]
+    },
+    "F8": {
+      "label": "空中收腿",
+      "changedPixels": 72472,
+      "visibleDeltaPixels": 25838,
+      "maxChannelDelta": 255,
+      "addedAlphaPixels": 27,
+      "removedAlphaPixels": 4166,
+      "changedByRegion": {
+        "faceCore": 0,
+        "upperArtwork": 0,
+        "legAndShoes": 47799
+      },
+      "visibleDeltaBoundsCss": [
+        64.5,
+        233,
+        323.5,
+        463
+      ],
+      "clearIslands": {
+        "count": 0,
+        "largest": []
+      },
+      "compositor": {
+        "mode": "airborne",
+        "nearSide": "left",
+        "pelvis": [
+          0,
+          -31
+        ],
+        "groundY": 1347
+      },
+      "bones": [
+        {
+          "side": "left",
+          "chain": [
+            [
+              156.37462804733087,
+              193.96952808543205
+            ],
+            [
+              121.498909314989,
+              282.0819024440858
+            ],
+            [
+              169.8477157360406,
+              371.63387317702035
+            ],
+            [
+              185.6012304968549,
+              427.3422386291141
+            ]
+          ],
+          "heel": [
+            177.61335311578327,
+            420.03009487097813
+          ],
+          "ball": [
+            183.7296596384257,
+            422.78112968846943
+          ],
+          "target": [
+            169.8477157360406,
+            371.63387317702035
+          ],
+          "supporting": false,
+          "supportY": 1347,
+          "contact": "none",
+          "raw": {
+            "root": [
+              378.1963771738558,
+              528.7519532670744
+            ],
+            "joint": [
+              269.98574087708215,
+              802.1426228083873
+            ],
+            "end": [
+              420,
+              1080
+            ],
+            "upperRotation": 0.36328410070505823,
+            "lowerRotation": -0.42532517696667815,
+            "reached": true,
+            "ankle": [
+              420,
+              1080
+            ],
+            "ankleTarget": [
+              420,
+              1080
+            ],
+            "heel": [
+              444.0948313799965,
+              1230.1613768609275
+            ],
+            "ball": [
+              463.0722014431253,
+              1238.6971501408984
+            ],
+            "toe": [
+              468.8792179241165,
+              1252.8491309064837
+            ],
+            "footRotation": -0.19198621771937624,
+            "contact": "none",
+            "contactPoint": null,
+            "contactTarget": null,
+            "supporting": false,
+            "supportY": 1347
+          }
+        },
+        {
+          "side": "right",
+          "chain": [
+            [
+              179.59500882884367,
+              194.45022676203277
+            ],
+            [
+              224.95068175138312,
+              281.9488399373352
+            ],
+            [
+              182.41721053903797,
+              386.7817258883249
+            ],
+            [
+              165.98846786132526,
+              407.7967828400153
+            ]
+          ],
+          "heel": [
+            189.7112890204047,
+            401.0350483283676
+          ],
+          "ball": [
+            170.50591759729213,
+            406.8550838045657
+          ],
+          "target": [
+            182.41721053903794,
+            386.7817258883249
+          ],
+          "supporting": false,
+          "supportY": 1293,
+          "contact": "none",
+          "raw": {
+            "root": [
+              450.24341364369474,
+              530.2434410858973
+            ],
+            "joint": [
+              590.970727804104,
+              801.7297631155669
+            ],
+            "end": [
+              459.00000000000006,
+              1127
+            ],
+            "upperRotation": -0.40622007932665904,
+            "lowerRotation": 0.39682869316374325,
+            "reached": true,
+            "ankle": [
+              459.00000000000006,
+              1127
+            ],
+            "ankleTarget": [
+              459,
+              1127
+            ],
+            "heel": [
+              481.6317020080607,
+              1171.2244962008426
+            ],
+            "ball": [
+              422.04223582499816,
+              1189.2826112746163
+            ],
+            "toe": [
+              408.02571865672695,
+              1192.2044679568573
+            ],
+            "footRotation": 0.22689280275926285,
+            "contact": "none",
+            "contactPoint": null,
+            "contactTarget": null,
+            "supporting": false,
+            "supportY": 1293
+          }
+        }
+      ],
+      "meshes": [
+        {
+          "id": "skirt-slit",
+          "triangles": 193,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-skin",
+          "triangles": 313,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.7572385122335062
+        },
+        {
+          "id": "right-skin",
+          "triangles": 47,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9152578129477253
+        },
+        {
+          "id": "right-shoe",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1.0000005730685098
+        },
+        {
+          "id": "left-shoe",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9999996238196225
+        },
+        {
+          "id": "left-thigh-ornament",
+          "triangles": 29,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9962723281783284
+        },
+        {
+          "id": "left-anklet",
+          "triangles": 47,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.8410653619261715
+        },
+        {
+          "id": "left-underlap",
+          "triangles": 532,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.7580757802775255
+        },
+        {
+          "id": "right-underlap",
+          "triangles": 561,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.7958457315947082
+        }
+      ],
+      "layers": [
+        {
+          "id": "skirt-back",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-hidden-lining",
+          "kind": "skirt"
+        },
+        {
+          "id": "right-underlap",
+          "kind": "underlap"
+        },
+        {
+          "id": "right-skin",
+          "kind": "skin"
+        },
+        {
+          "id": "right-shoe",
+          "kind": "shoe"
+        },
+        {
+          "id": "left-underlap",
+          "kind": "underlap"
+        },
+        {
+          "id": "left-skin",
+          "kind": "skin"
+        },
+        {
+          "id": "left-shoe",
+          "kind": "shoe"
+        },
+        {
+          "id": "left-thigh-ornament",
+          "kind": "ornament"
+        },
+        {
+          "id": "left-anklet",
+          "kind": "ornament"
+        },
+        {
+          "id": "base-posed",
+          "kind": "plate"
+        },
+        {
+          "id": "skirt-slit",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-outer-left",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-outer-right",
+          "kind": "skirt"
+        }
+      ],
+      "contacts": []
+    },
+    "F9": {
+      "label": "落地缓冲",
+      "changedPixels": 74063,
+      "visibleDeltaPixels": 27806,
+      "maxChannelDelta": 255,
+      "addedAlphaPixels": 284,
+      "removedAlphaPixels": 3276,
+      "changedByRegion": {
+        "faceCore": 0,
+        "upperArtwork": 0,
+        "legAndShoes": 49390
+      },
+      "visibleDeltaBoundsCss": [
+        64.5,
+        233,
+        323.5,
+        463
+      ],
+      "clearIslands": {
+        "count": 0,
+        "largest": []
+      },
+      "compositor": {
+        "mode": "landing",
+        "nearSide": "left",
+        "pelvis": [
+          -2,
+          25
+        ],
+        "groundY": 1347
+      },
+      "bones": [
+        {
+          "side": "left",
+          "chain": [
+            [
+              155.6321758713098,
+              211.63371728204822
+            ],
+            [
+              128.19558676910242,
+              302.33840211504673
+            ],
+            [
+              154.35277391980839,
+              400.68963039845784
+            ],
+            [
+              165.1910378326064,
+              457.55901798105594
+            ]
+          ],
+          "heel": [
+            157.87085205689388,
+            449.57850975139183
+          ],
+          "ball": [
+            163.72411570381112,
+            452.8521472886955
+          ],
+          "target": [
+            154.35277391980839,
+            400.68963039845784
+          ],
+          "supporting": true,
+          "supportY": 1347,
+          "contact": "ball",
+          "raw": {
+            "root": [
+              375.8927336847065,
+              583.5595162968752
+            ],
+            "joint": [
+              290.7638568478326,
+              864.9934771624614
+            ],
+            "end": [
+              371.92306927968554,
+              1170.152750718815
+            ],
+            "upperRotation": 0.2801282492904358,
+            "lowerRotation": -0.1902115797590489,
+            "reached": true,
+            "ankle": [
+              371.92306927968554,
+              1170.152750718815
+            ],
+            "ankleTarget": [
+              371.92306927968554,
+              1170.152750718815
+            ],
+            "heel": [
+              382.8387862195275,
+              1321.842721131131
+            ],
+            "ball": [
+              401,
+              1332
+            ],
+            "toe": [
+              405.5514926351196,
+              1346.6042430407213
+            ],
+            "footRotation": -0.10471975511965977,
+            "contact": "ball",
+            "contactPoint": [
+              401,
+              1332
+            ],
+            "contactTarget": [
+              401,
+              1332
+            ],
+            "supporting": true,
+            "supportY": 1347
+          }
+        },
+        {
+          "side": "right",
+          "chain": [
+            [
+              178.82385280726882,
+              212.88402754524026
+            ],
+            [
+              216.08248648695525,
+              304.1251289753552
+            ],
+            [
+              192.60172415977834,
+              414.79438374251805
+            ],
+            [
+              178.06708070543627,
+              437.1613313283744
+            ]
+          ],
+          "heel": [
+            201.11030537426475,
+            428.35774715977755
+          ],
+          "ball": [
+            182.48526570242305,
+            435.82949405499795
+          ],
+          "target": [
+            192.60172415977834,
+            414.79438374251816
+          ],
+          "supporting": true,
+          "supportY": 1293,
+          "contact": "heel",
+          "raw": {
+            "root": [
+              447.8507092977533,
+              587.4389164659943
+            ],
+            "joint": [
+              563.4549349474004,
+              870.5372439282835
+            ],
+            "end": [
+              490.5999996367522,
+              1213.916274157098
+            ],
+            "upperRotation": -0.3156805226894672,
+            "lowerRotation": 0.2204657229977569,
+            "reached": true,
+            "ankle": [
+              490.5999996367522,
+              1213.916274157098
+            ],
+            "ankleTarget": [
+              490.5999996367522,
+              1213.9162741570983
+            ],
+            "heel": [
+              517,
+              1255.9999999999998
+            ],
+            "ball": [
+              459.21115815819314,
+              1279.182962679145
+            ],
+            "toe": [
+              445.5026346587924,
+              1283.3153207791136
+            ],
+            "footRotation": 0.13962634015954636,
+            "contact": "heel",
+            "contactPoint": [
+              517,
+              1255.9999999999998
+            ],
+            "contactTarget": [
+              517,
+              1256
+            ],
+            "supporting": true,
+            "supportY": 1293
+          }
+        }
+      ],
+      "meshes": [
+        {
+          "id": "skirt-slit",
+          "triangles": 193,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-skin",
+          "triangles": 313,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.8559548187269901
+        },
+        {
+          "id": "right-skin",
+          "triangles": 47,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9605346542672399
+        },
+        {
+          "id": "right-shoe",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9999996542133739
+        },
+        {
+          "id": "left-shoe",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.999999423404873
+        },
+        {
+          "id": "left-thigh-ornament",
+          "triangles": 29,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9978196875133265
+        },
+        {
+          "id": "left-anklet",
+          "triangles": 47,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9407270365295293
+        },
+        {
+          "id": "left-underlap",
+          "triangles": 532,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.8572707747380129
+        },
+        {
+          "id": "right-underlap",
+          "triangles": 561,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.8649213453470352
+        }
+      ],
+      "layers": [
+        {
+          "id": "skirt-back",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-hidden-lining",
+          "kind": "skirt"
+        },
+        {
+          "id": "right-underlap",
+          "kind": "underlap"
+        },
+        {
+          "id": "right-skin",
+          "kind": "skin"
+        },
+        {
+          "id": "right-shoe",
+          "kind": "shoe"
+        },
+        {
+          "id": "left-underlap",
+          "kind": "underlap"
+        },
+        {
+          "id": "left-skin",
+          "kind": "skin"
+        },
+        {
+          "id": "left-shoe",
+          "kind": "shoe"
+        },
+        {
+          "id": "left-thigh-ornament",
+          "kind": "ornament"
+        },
+        {
+          "id": "left-anklet",
+          "kind": "ornament"
+        },
+        {
+          "id": "base-posed",
+          "kind": "plate"
+        },
+        {
+          "id": "skirt-slit",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-outer-left",
+          "kind": "skirt"
+        },
+        {
+          "id": "skirt-outer-right",
+          "kind": "skirt"
+        }
+      ],
+      "contacts": [
+        {
+          "side": "left",
+          "from": [
+            163.72411570381112,
+            452.8521472886955
+          ],
+          "to": [
+            163.72411570381112,
+            452.8521472886955
+          ]
+        },
+        {
+          "side": "right",
+          "from": [
+            201.11030537426475,
+            428.35774715977755
+          ],
+          "to": [
+            201.11030537426475,
+            428.35774715977766
+          ]
+        }
+      ]
+    },
+    "F10": {
+      "label": "原始姿态恢复",
+      "changedPixels": 0,
+      "visibleDeltaPixels": 0,
+      "maxChannelDelta": 0,
+      "addedAlphaPixels": 0,
+      "removedAlphaPixels": 0,
+      "changedByRegion": {
+        "faceCore": 0,
+        "upperArtwork": 0,
+        "legAndShoes": 0
+      },
+      "visibleDeltaBoundsCss": null,
+      "clearIslands": {
+        "count": 0,
+        "largest": []
+      },
+      "compositor": {
+        "mode": "grounded",
+        "nearSide": "left",
+        "pelvis": [
+          0,
+          0
+        ],
+        "groundY": 1347
+      },
+      "bones": [
+        {
+          "side": "left",
+          "chain": [
+            [
+              156.3113367174281,
+              203.7183143985174
+            ],
+            [
+              155.0221577632745,
+              298.4729675288051
+            ],
+            [
+              162.11264201111916,
+              399.995810168399
+            ],
+            [
+              166.94706308919507,
+              457.6865683667714
+            ]
+          ],
+          "heel": [
+            160.50116831842718,
+            448.9846104262348
+          ],
+          "ball": [
+            165.9801788735799,
+            452.8521472886955
+          ],
+          "target": [
+            162.11264201111916,
+            399.995810168399
+          ],
+          "supporting": true,
+          "supportY": 1347,
+          "contact": "sole",
+          "raw": {
+            "root": [
+              378,
+              559
+            ],
+            "joint": [
+              374,
+              853
+            ],
+            "end": [
+              396,
+              1168
+            ],
+            "upperRotation": 0,
+            "lowerRotation": 0,
+            "reached": true,
+            "ankle": [
+              396,
+              1168
+            ],
+            "ankleTarget": [
+              396,
+              1168
+            ],
+            "heel": [
+              391,
+              1320
+            ],
+            "ball": [
+              408,
+              1332
+            ],
+            "toe": [
+              411,
+              1347
+            ],
+            "footRotation": 0,
+            "contact": "sole",
+            "contactPoint": [
+              408,
+              1332
+            ],
+            "contactTarget": [
+              408,
+              1332
+            ],
+            "supporting": true,
+            "supportY": 1347
+          }
+        },
+        {
+          "side": "right",
+          "chain": [
+            [
+              179.5165578921924,
+              204.6851986141326
+            ],
+            [
+              186.60704214003707,
+              302.9850938683426
+            ],
+            [
+              187.89622109419062,
+              416.1105470953186
+            ],
+            [
+              176.61590524534688,
+              440.2826524856982
+            ]
+          ],
+          "heel": [
+            198.2096527274192,
+            428.35774715977766
+          ],
+          "ball": [
+            180.80573684634598,
+            438.3488840544678
+          ],
+          "target": [
+            187.89622109419062,
+            416.1105470953186
+          ],
+          "supporting": true,
+          "supportY": 1293,
+          "contact": "sole",
+          "raw": {
+            "root": [
+              450,
+              562
+            ],
+            "joint": [
+              472,
+              867
+            ],
+            "end": [
+              476,
+              1218
+            ],
+            "upperRotation": 0,
+            "lowerRotation": 0,
+            "reached": true,
+            "ankle": [
+              476,
+              1218
+            ],
+            "ankleTarget": [
+              476,
+              1218
+            ],
+            "heel": [
+              508,
+              1256
+            ],
+            "ball": [
+              454,
+              1287
+            ],
+            "toe": [
+              441,
+              1293
+            ],
+            "footRotation": 0,
+            "contact": "sole",
+            "contactPoint": [
+              454,
+              1287
+            ],
+            "contactTarget": [
+              454,
+              1287
+            ],
+            "supporting": true,
+            "supportY": 1293
+          }
+        }
+      ],
+      "meshes": [
+        {
+          "id": "skirt-slit",
+          "triangles": 193,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-skin",
+          "triangles": 313,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "right-skin",
+          "triangles": 47,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "right-shoe",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-shoe",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-thigh-ornament",
+          "triangles": 29,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-anklet",
+          "triangles": 47,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-underlap",
+          "triangles": 532,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "right-underlap",
+          "triangles": 561,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        }
+      ],
+      "layers": [
+        {
+          "id": "reconstructed-neutral",
+          "kind": "plate"
+        }
+      ],
+      "contacts": [
+        {
+          "side": "left",
+          "from": [
+            165.9801788735799,
+            452.8521472886955
+          ],
+          "to": [
+            165.9801788735799,
+            452.8521472886955
+          ]
+        },
+        {
+          "side": "right",
+          "from": [
+            180.80573684634598,
+            438.3488840544678
+          ],
+          "to": [
+            180.80573684634598,
+            438.3488840544678
+          ]
+        }
+      ]
+    }
+  },
+  "upperStudy": {
+    "changedPixels": 7271,
+    "visibleDeltaPixels": 3618,
+    "maxChannelDelta": 255,
+    "addedAlphaPixels": 154,
+    "removedAlphaPixels": 435,
+    "changedByRegion": {
+      "faceCore": 0,
+      "upperArtwork": 1409,
+      "legAndShoes": 0
+    },
+    "visibleDeltaBoundsCss": [
+      220,
+      179.5,
+      272.5,
+      241.5
+    ],
+    "degrees": 6,
+    "minAreaRatio": 0.33233002312945364
+  },
+  "technicalChecks": {
+    "restExact": true,
+    "returnExact": true,
+    "activePosesDistinct": true,
+    "ankleTargetsReached": true,
+    "airborneSupportsReleased": true,
+    "crossedNearLegChanges": true
+  },
+  "visualReview": "Requires inspection at actual size and 200% zoom; technical checks only measure the captured pixels.",
+  "sourceHashes": {
+    "tests/white_dragon_arm_torso_preview.mjs": "2029b95fd0b695540cdf232daa7719ce9858b576de401c1467f0ef640f9f6dc6",
+    "apps/desktop/src/main/index.ts": "7ec7e14a1deca47df384411fbd94e871eb479fd7de283efb1b51ac3ea0da8b10",
+    "apps/desktop/src/renderer/public/characters/white-dragon.png": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+    "apps/desktop/src/renderer/public/characters/white-dragon-v1a4/lower-underpaint.png": "53d32658d817a509dfe3d8defaa68651c0a7a6e8df9691bd530743b4d9198b5c",
+    "apps/desktop/src/renderer/src/utils/white-dragon-full-body-preview.ts": "dc7ce8a2ce6b2452c22a9c5abf95128a5018b36453034ed0b141cde14c25fd5f",
+    "apps/desktop/src/renderer/src/utils/white-dragon-arm-torso-assets.ts": "53c2a705d4a39cb9c402f4d9be9e65963c9964e78ff058e87355d3399aebb083",
+    "apps/desktop/src/renderer/src/utils/white-dragon-arm-torso-art.ts": "c7417482b0bb54f9efcef04d1b587f2021a50a5c004aed665bcb4a4a2b3fe2ff",
+    "apps/desktop/src/renderer/src/utils/white-dragon-rig.ts": "65471ba6fa55568e0fcdcb2b99fab0d4506817e66b87c0b3c2f35255e49f347d",
+    "apps/desktop/src/renderer/src/utils/white-dragon-renderer.ts": "1e20efffa886fe07bf5caba2aaa30ffa103e9ec11a56465fbc6c5d80ec320e90",
+    "apps/desktop/src/renderer/src/utils/white-dragon-full-body-assets.ts": "d69cf3f4dd0af8917f50ef303d8a57427e8472dc771fca982652deb5ff13f731",
+    "apps/desktop/src/renderer/src/utils/white-dragon-full-body-poses.ts": "5773b31d1490db95bba016507316341907c959bc30a54681950aff387d87d1db",
+    "apps/desktop/src/renderer/src/utils/white-dragon-articulation.ts": "6f1b2ceb70886962723c182be816201db2111aa8c18ac638887b2e226ec500bd",
+    "apps/desktop/src/renderer/src/utils/white-dragon-full-body-upper.ts": "12e171d4548bec1b0cd787b2feeb6557074b8946c1ceef1da2de49c024189c92",
+    "apps/desktop/src/renderer/src/utils/white-dragon-puppet-renderer.ts": "c24697532041f7fdaa9cb0d08d078e329fd932bcbce7c1661805ea9f12394dd5"
+  }
+}
