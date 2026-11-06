@@ -1,0 +1,327 @@
+{
+  "fixture": "/home/s/Projects/astra-companion/apps/desktop/tests/white-dragon-puppet-assets.test.mjs",
+  "sampleHz": 60,
+  "seconds": 6,
+  "framesPerCase": 361,
+  "alphaThreshold": 32,
+  "probes": [
+    [
+      0.3333333333333333,
+      0.3333333333333333,
+      0.3333333333333333
+    ],
+    [
+      0.6,
+      0.2,
+      0.2
+    ],
+    [
+      0.2,
+      0.6,
+      0.2
+    ],
+    [
+      0.2,
+      0.2,
+      0.6
+    ]
+  ],
+  "quality": {
+    "tail": {
+      "source": [
+        294,
+        313
+      ],
+      "sourceAlphaBox": [
+        1,
+        1,
+        293,
+        312
+      ],
+      "alphaPixels": 41911,
+      "vertices": 325,
+      "triangles": 576,
+      "sampledVisibleTriangles": 295,
+      "weightedVertices": {
+        "tail0": 91,
+        "tail1": 143,
+        "tail2": 156,
+        "tail3": 143,
+        "tail4": 78
+      }
+    },
+    "wing-left-root": {
+      "source": [
+        237,
+        188
+      ],
+      "sourceAlphaBox": [
+        5,
+        2,
+        236,
+        187
+      ],
+      "alphaPixels": 20010,
+      "vertices": 325,
+      "triangles": 576,
+      "sampledVisibleTriangles": 294,
+      "weightedVertices": {
+        "wingL0": 273,
+        "wingL1": 273,
+        "wingL2": 52
+      }
+    },
+    "wing-left-tip": {
+      "source": [
+        105,
+        81
+      ],
+      "sourceAlphaBox": [
+        1,
+        0,
+        25,
+        74
+      ],
+      "alphaPixels": 763,
+      "vertices": 325,
+      "triangles": 576,
+      "sampledVisibleTriangles": 76,
+      "weightedVertices": {
+        "wingL1": 325,
+        "wingL2": 325
+      }
+    },
+    "wing-right-root": {
+      "source": [
+        241,
+        188
+      ],
+      "sourceAlphaBox": [
+        0,
+        2,
+        233,
+        187
+      ],
+      "alphaPixels": 20159,
+      "vertices": 325,
+      "triangles": 576,
+      "sampledVisibleTriangles": 290,
+      "weightedVertices": {
+        "wingR0": 260,
+        "wingR1": 273,
+        "wingR2": 65
+      }
+    },
+    "wing-right-tip": {
+      "source": [
+        69,
+        81
+      ],
+      "sourceAlphaBox": [
+        42,
+        0,
+        65,
+        74
+      ],
+      "alphaPixels": 765,
+      "vertices": 325,
+      "triangles": 576,
+      "sampledVisibleTriangles": 101,
+      "weightedVertices": {
+        "wingR1": 325,
+        "wingR2": 325
+      }
+    }
+  },
+  "baseline": {
+    "idle": {
+      "tail": {
+        "maxVertexTravel": 4.04,
+        "minAreaRatio": 0.9983,
+        "flipped": 0
+      },
+      "wing-left-root": {
+        "maxVertexTravel": 3.69,
+        "minAreaRatio": 0.9991,
+        "flipped": 0
+      },
+      "wing-left-tip": {
+        "maxVertexTravel": 3.71,
+        "minAreaRatio": 0.9998,
+        "flipped": 0
+      },
+      "wing-right-root": {
+        "maxVertexTravel": 3.62,
+        "minAreaRatio": 0.9993,
+        "flipped": 0
+      },
+      "wing-right-tip": {
+        "maxVertexTravel": 3.56,
+        "minAreaRatio": 0.9997,
+        "flipped": 0
+      }
+    },
+    "flutter": {
+      "tail": {
+        "maxVertexTravel": 4.89,
+        "minAreaRatio": 0.9892,
+        "flipped": 0
+      },
+      "wing-left-root": {
+        "maxVertexTravel": 7.26,
+        "minAreaRatio": 0.9838,
+        "flipped": 0
+      },
+      "wing-left-tip": {
+        "maxVertexTravel": 8.9,
+        "minAreaRatio": 0.9999,
+        "flipped": 0
+      },
+      "wing-right-root": {
+        "maxVertexTravel": 6.81,
+        "minAreaRatio": 0.988,
+        "flipped": 0
+      },
+      "wing-right-tip": {
+        "maxVertexTravel": 7.61,
+        "minAreaRatio": 0.9997,
+        "flipped": 0
+      }
+    },
+    "bashful": {
+      "tail": {
+        "maxVertexTravel": 16.25,
+        "minAreaRatio": 0.9865,
+        "flipped": 0
+      },
+      "wing-left-root": {
+        "maxVertexTravel": 10.44,
+        "minAreaRatio": 0.9935,
+        "flipped": 0
+      },
+      "wing-left-tip": {
+        "maxVertexTravel": 13.51,
+        "minAreaRatio": 0.9964,
+        "flipped": 0
+      },
+      "wing-right-root": {
+        "maxVertexTravel": 9.54,
+        "minAreaRatio": 0.9837,
+        "flipped": 0
+      },
+      "wing-right-tip": {
+        "maxVertexTravel": 8.19,
+        "minAreaRatio": 0.993,
+        "flipped": 0
+      }
+    },
+    "stretch": {
+      "tail": {
+        "maxVertexTravel": 12.29,
+        "minAreaRatio": 0.9341,
+        "flipped": 0
+      },
+      "wing-left-root": {
+        "maxVertexTravel": 21.89,
+        "minAreaRatio": 0.9665,
+        "flipped": 0
+      },
+      "wing-left-tip": {
+        "maxVertexTravel": 27.67,
+        "minAreaRatio": 0.9987,
+        "flipped": 0
+      },
+      "wing-right-root": {
+        "maxVertexTravel": 7.85,
+        "minAreaRatio": 0.9599,
+        "flipped": 0
+      },
+      "wing-right-tip": {
+        "maxVertexTravel": 11.23,
+        "minAreaRatio": 0.9962,
+        "flipped": 0
+      }
+    },
+    "delight": {
+      "tail": {
+        "maxVertexTravel": 10.57,
+        "minAreaRatio": 0.9529,
+        "flipped": 0
+      },
+      "wing-left-root": {
+        "maxVertexTravel": 13.15,
+        "minAreaRatio": 0.973,
+        "flipped": 0
+      },
+      "wing-left-tip": {
+        "maxVertexTravel": 16.41,
+        "minAreaRatio": 1,
+        "flipped": 0
+      },
+      "wing-right-root": {
+        "maxVertexTravel": 11.58,
+        "minAreaRatio": 0.975,
+        "flipped": 0
+      },
+      "wing-right-tip": {
+        "maxVertexTravel": 13.68,
+        "minAreaRatio": 0.9997,
+        "flipped": 0
+      }
+    },
+    "fold": {
+      "tail": {
+        "maxVertexTravel": 4.04,
+        "minAreaRatio": 0.9983,
+        "flipped": 0
+      },
+      "wing-left-root": {
+        "maxVertexTravel": 3.69,
+        "minAreaRatio": 0.9991,
+        "flipped": 0
+      },
+      "wing-left-tip": {
+        "maxVertexTravel": 3.71,
+        "minAreaRatio": 0.9998,
+        "flipped": 0
+      },
+      "wing-right-root": {
+        "maxVertexTravel": 3.62,
+        "minAreaRatio": 0.9993,
+        "flipped": 0
+      },
+      "wing-right-tip": {
+        "maxVertexTravel": 3.56,
+        "minAreaRatio": 0.9997,
+        "flipped": 0
+      }
+    },
+    "walk": {
+      "tail": {
+        "maxVertexTravel": 12.38,
+        "minAreaRatio": 0.9922,
+        "flipped": 0
+      },
+      "wing-left-root": {
+        "maxVertexTravel": 12.64,
+        "minAreaRatio": 0.9961,
+        "flipped": 0
+      },
+      "wing-left-tip": {
+        "maxVertexTravel": 12.37,
+        "minAreaRatio": 0.9988,
+        "flipped": 0
+      },
+      "wing-right-root": {
+        "maxVertexTravel": 10.98,
+        "minAreaRatio": 0.9958,
+        "flipped": 0
+      },
+      "wing-right-tip": {
+        "maxVertexTravel": 10.95,
+        "minAreaRatio": 0.9989,
+        "flipped": 0
+      }
+    }
+  }
+}

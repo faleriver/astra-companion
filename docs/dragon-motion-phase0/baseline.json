@@ -1,0 +1,358 @@
+{
+  "timestamp": "2026-11-06T09:37:44.400Z",
+  "scope": "Pure Node/TypeScript DragonPuppetMotion.sample only. CPU wall time, no renderer, skinning, GPU, Electron, compositor, or model inference.",
+  "host": {
+    "platform": "linux",
+    "arch": "x64",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13700HX",
+    "node": "v24.22.0",
+    "typescript": "5.9.3"
+  },
+  "sources": {
+    "apps/desktop/src/renderer/src/utils/white-dragon-puppet-motion.ts": "86127257b8347ca0176cfc7f8266ec66653ee069b58b6a41fa4c63a1c68d987b",
+    "apps/desktop/src/renderer/src/utils/white-dragon-articulation.ts": "6f1b2ceb70886962723c182be816201db2111aa8c18ac638887b2e226ec500bd",
+    "apps/desktop/src/renderer/src/utils/white-dragon-gait.ts": "fba78943c775eefbb065a602d16fb46abfe39956f12ebb8df1fdd1a5b37fd41e",
+    "apps/desktop/src/renderer/src/utils/white-dragon-rig.ts": "65471ba6fa55568e0fcdcb2b99fab0d4506817e66b87c0b3c2f35255e49f347d"
+  },
+  "fixture": {
+    "seconds": 5,
+    "warmup": "2 passes over all cases at 60 Hz",
+    "viewportCss": {
+      "width": 360,
+      "height": 520
+    },
+    "characterCss": {
+      "left": 34.48392554991537,
+      "top": 23.555555555555486,
+      "width": 291.03214890016926,
+      "height": 444.4444444444445
+    },
+    "routeDistanceDip": 300,
+    "routeDurationSeconds": 4.7,
+    "routeInterruptSeconds": 2.5,
+    "groundY": 1360,
+    "positionUnits": "canonical source pixels unless suffixed Css"
+  },
+  "rows": [
+    {
+      "case": "idle",
+      "hz": 30,
+      "frames": 151,
+      "poseSampleMs": {
+        "p50": 0.2433,
+        "p95": 0.2803,
+        "max": 2.4497
+      },
+      "maxBoneLengthError": 0,
+      "maxSolePenetration": 0,
+      "dualAirborneFrames": 0,
+      "maxAdjacentPlantedHeelDelta": null,
+      "maxSettledAnkleError": 0,
+      "tips": {
+        "tail4": {
+          "maxFromRest": 3.733126,
+          "maxFromIdle": 0,
+          "maxFromIdleCss": 0
+        },
+        "wingL2": {
+          "maxFromRest": 3.712855,
+          "maxFromIdle": 0,
+          "maxFromIdleCss": 0
+        },
+        "wingR2": {
+          "maxFromRest": 3.544184,
+          "maxFromIdle": 0,
+          "maxFromIdleCss": 0
+        }
+      }
+    },
+    {
+      "case": "happy",
+      "hz": 30,
+      "frames": 151,
+      "poseSampleMs": {
+        "p50": 0.2185,
+        "p95": 0.2674,
+        "max": 0.37
+      },
+      "maxBoneLengthError": 0,
+      "maxSolePenetration": 0,
+      "dualAirborneFrames": 0,
+      "maxAdjacentPlantedHeelDelta": null,
+      "maxSettledAnkleError": 0,
+      "tips": {
+        "tail4": {
+          "maxFromRest": 3.733126,
+          "maxFromIdle": 0,
+          "maxFromIdleCss": 0
+        },
+        "wingL2": {
+          "maxFromRest": 6.018923,
+          "maxFromIdle": 3.645836,
+          "maxFromIdleCss": 1.175034
+        },
+        "wingR2": {
+          "maxFromRest": 4.644566,
+          "maxFromIdle": 3.900748,
+          "maxFromIdleCss": 1.25719
+        }
+      }
+    },
+    {
+      "case": "flutter",
+      "hz": 30,
+      "frames": 151,
+      "poseSampleMs": {
+        "p50": 0.4244,
+        "p95": 0.4806,
+        "max": 0.8164
+      },
+      "maxBoneLengthError": 0,
+      "maxSolePenetration": 0,
+      "dualAirborneFrames": 0,
+      "maxAdjacentPlantedHeelDelta": null,
+      "maxSettledAnkleError": 0,
+      "tips": {
+        "tail4": {
+          "maxFromRest": 4.467766,
+          "maxFromIdle": 2.472175,
+          "maxFromIdleCss": 0.796769
+        },
+        "wingL2": {
+          "maxFromRest": 5.775888,
+          "maxFromIdle": 5.190649,
+          "maxFromIdleCss": 1.672919
+        },
+        "wingR2": {
+          "maxFromRest": 4.675919,
+          "maxFromIdle": 4.874718,
+          "maxFromIdleCss": 1.571096
+        }
+      }
+    },
+    {
+      "case": "delight",
+      "hz": 30,
+      "frames": 151,
+      "poseSampleMs": {
+        "p50": 0.4265,
+        "p95": 0.4874,
+        "max": 0.6108
+      },
+      "maxBoneLengthError": 0,
+      "maxSolePenetration": 0,
+      "dualAirborneFrames": 0,
+      "maxAdjacentPlantedHeelDelta": null,
+      "maxSettledAnkleError": 0,
+      "tips": {
+        "tail4": {
+          "maxFromRest": 8.723515,
+          "maxFromIdle": 11.726005,
+          "maxFromIdleCss": 3.77923
+        },
+        "wingL2": {
+          "maxFromRest": 17.448098,
+          "maxFromIdle": 16.066451,
+          "maxFromIdleCss": 5.178133
+        },
+        "wingR2": {
+          "maxFromRest": 14.661624,
+          "maxFromIdle": 14.905234,
+          "maxFromIdleCss": 4.803878
+        }
+      }
+    },
+    {
+      "case": "native-route-interrupted",
+      "hz": 30,
+      "frames": 151,
+      "poseSampleMs": {
+        "p50": 0.4167,
+        "p95": 0.5175,
+        "max": 0.7325
+      },
+      "maxBoneLengthError": 0,
+      "maxSolePenetration": 0,
+      "dualAirborneFrames": 0,
+      "maxAdjacentPlantedHeelDelta": 0,
+      "maxSettledAnkleError": 0,
+      "tips": {
+        "tail4": {
+          "maxFromRest": 11.914256,
+          "maxFromIdle": 10.029575,
+          "maxFromIdleCss": 3.232479
+        },
+        "wingL2": {
+          "maxFromRest": 11.404235,
+          "maxFromIdle": 11.186421,
+          "maxFromIdleCss": 3.605325
+        },
+        "wingR2": {
+          "maxFromRest": 11.132603,
+          "maxFromIdle": 9.621778,
+          "maxFromIdleCss": 3.101048
+        }
+      }
+    },
+    {
+      "case": "idle",
+      "hz": 60,
+      "frames": 301,
+      "poseSampleMs": {
+        "p50": 0.4393,
+        "p95": 0.4856,
+        "max": 0.7653
+      },
+      "maxBoneLengthError": 0,
+      "maxSolePenetration": 0,
+      "dualAirborneFrames": 0,
+      "maxAdjacentPlantedHeelDelta": null,
+      "maxSettledAnkleError": 0,
+      "tips": {
+        "tail4": {
+          "maxFromRest": 3.743176,
+          "maxFromIdle": 0,
+          "maxFromIdleCss": 0
+        },
+        "wingL2": {
+          "maxFromRest": 3.70812,
+          "maxFromIdle": 0,
+          "maxFromIdleCss": 0
+        },
+        "wingR2": {
+          "maxFromRest": 3.539225,
+          "maxFromIdle": 0,
+          "maxFromIdleCss": 0
+        }
+      }
+    },
+    {
+      "case": "happy",
+      "hz": 60,
+      "frames": 301,
+      "poseSampleMs": {
+        "p50": 0.4098,
+        "p95": 0.4752,
+        "max": 0.6483
+      },
+      "maxBoneLengthError": 0,
+      "maxSolePenetration": 0,
+      "dualAirborneFrames": 0,
+      "maxAdjacentPlantedHeelDelta": null,
+      "maxSettledAnkleError": 0,
+      "tips": {
+        "tail4": {
+          "maxFromRest": 3.743176,
+          "maxFromIdle": 0,
+          "maxFromIdleCss": 0
+        },
+        "wingL2": {
+          "maxFromRest": 6.012589,
+          "maxFromIdle": 3.645837,
+          "maxFromIdleCss": 1.175034
+        },
+        "wingR2": {
+          "maxFromRest": 4.640358,
+          "maxFromIdle": 3.900705,
+          "maxFromIdleCss": 1.257177
+        }
+      }
+    },
+    {
+      "case": "flutter",
+      "hz": 60,
+      "frames": 301,
+      "poseSampleMs": {
+        "p50": 0.3322,
+        "p95": 0.4211,
+        "max": 0.6027
+      },
+      "maxBoneLengthError": 0,
+      "maxSolePenetration": 0,
+      "dualAirborneFrames": 0,
+      "maxAdjacentPlantedHeelDelta": null,
+      "maxSettledAnkleError": 0,
+      "tips": {
+        "tail4": {
+          "maxFromRest": 4.432047,
+          "maxFromIdle": 2.441138,
+          "maxFromIdleCss": 0.786766
+        },
+        "wingL2": {
+          "maxFromRest": 5.720481,
+          "maxFromIdle": 5.098404,
+          "maxFromIdleCss": 1.643189
+        },
+        "wingR2": {
+          "maxFromRest": 4.636072,
+          "maxFromIdle": 4.816764,
+          "maxFromIdleCss": 1.552418
+        }
+      }
+    },
+    {
+      "case": "delight",
+      "hz": 60,
+      "frames": 301,
+      "poseSampleMs": {
+        "p50": 0.3625,
+        "p95": 0.4883,
+        "max": 3.4214
+      },
+      "maxBoneLengthError": 0,
+      "maxSolePenetration": 0,
+      "dualAirborneFrames": 0,
+      "maxAdjacentPlantedHeelDelta": null,
+      "maxSettledAnkleError": 0,
+      "tips": {
+        "tail4": {
+          "maxFromRest": 8.653627,
+          "maxFromIdle": 11.652633,
+          "maxFromIdleCss": 3.755582
+        },
+        "wingL2": {
+          "maxFromRest": 17.400781,
+          "maxFromIdle": 16.009042,
+          "maxFromIdleCss": 5.15963
+        },
+        "wingR2": {
+          "maxFromRest": 14.588962,
+          "maxFromIdle": 14.827435,
+          "maxFromIdleCss": 4.778804
+        }
+      }
+    },
+    {
+      "case": "native-route-interrupted",
+      "hz": 60,
+      "frames": 301,
+      "poseSampleMs": {
+        "p50": 0.3824,
+        "p95": 0.4538,
+        "max": 5.7576
+      },
+      "maxBoneLengthError": 0,
+      "maxSolePenetration": 0,
+      "dualAirborneFrames": 0,
+      "maxAdjacentPlantedHeelDelta": 0,
+      "maxSettledAnkleError": 0,
+      "tips": {
+        "tail4": {
+          "maxFromRest": 12.093835,
+          "maxFromIdle": 10.058264,
+          "maxFromIdleCss": 3.241726
+        },
+        "wingL2": {
+          "maxFromRest": 11.469057,
+          "maxFromIdle": 11.192638,
+          "maxFromIdleCss": 3.607328
+        },
+        "wingR2": {
+          "maxFromRest": 11.108952,
+          "maxFromIdle": 9.764513,
+          "maxFromIdleCss": 3.147051
+        }
+      }
+    }
+  ]
+}

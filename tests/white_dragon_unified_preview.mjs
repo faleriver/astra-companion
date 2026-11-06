@@ -1,6 +1,7 @@
 /** Isolated artwork fixture. Never attaches to the production app or its data.
  * --prepare: compile/inspect sources only (no Electron, no GPU).
  * --render: explicitly run one bounded, serialized graphics preview.
+ * --dme-baseline: capture the existing Detailed appendage cues at pet size.
  */
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm, stat } from 'node:fs/promises';
@@ -15,18 +16,27 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const desktop = join(root, 'apps/desktop');
 const sourceRoot = join(desktop, 'src/renderer/src');
 const publicRoot = join(desktop, 'src/renderer/public');
-const output = join(root, 'docs/white-dragon-unified-20261106');
+const dragonBaseline = process.argv.includes('--dme-baseline');
+const output = join(root, dragonBaseline ? 'docs/dragon-motion-phase0' : 'docs/white-dragon-unified-20261106');
 const runtime = join(root, '.runtime');
 const lock = join(runtime, 'astra-visual-qa.lock');
 const staticMode = process.argv.includes('--static');
-const software = process.argv.includes('--software');
-const renderRequested = process.argv.includes('--render') || staticMode;
-if (process.argv.some(arg => arg.startsWith('--') && !['--render', '--prepare', '--static', '--software'].includes(arg))) throw Error('Use --prepare, --render or --static, optionally --software');
+const software = dragonBaseline || process.argv.includes('--software');
+const renderRequested = process.argv.includes('--render') || staticMode || dragonBaseline;
+if (process.argv.some(arg => arg.startsWith('--') && !['--render', '--prepare', '--static', '--software', '--dme-baseline'].includes(arg))) throw Error('Use --prepare, --render, --static or --dme-baseline, optionally --software');
 if (process.argv.includes('--prepare') && renderRequested) throw Error('Choose one mode');
-const width = 960, height = 720, fps = 30, duration = 24;
+if (dragonBaseline && (staticMode || process.argv.includes('--render'))) throw Error('Choose one render preset');
+const { width, height } = dragonBaseline ? { width: 360, height: 520 } : { width: 960, height: 720 };
+const fps = dragonBaseline ? 60 : 30, duration = dragonBaseline ? 3 : 24;
 const modules = new Map(), hashes = {};
 const digest = buffer => createHash('sha256').update(buffer).digest('hex');
 hashes['tests/white_dragon_unified_preview.mjs'] = digest(await readFile(fileURLToPath(import.meta.url)));
+if (dragonBaseline) {
+  const main = await readFile(join(desktop, 'src/main/index.ts'), 'utf8');
+  hashes['apps/desktop/src/main/index.ts'] = digest(main);
+  const petSize = main.match(/\bconst petWindowSize\s*=\s*\{\s*width:\s*(\d+),\s*height:\s*(\d+)\s*\}/);
+  if (!petSize || Number(petSize[1]) !== width || Number(petSize[2]) !== height) throw Error('Update baseline to match the pet window');
+}
 
 async function resolveModule(parent, id) {
   const base = id.startsWith('@/') ? join(sourceRoot, id.slice(2))
@@ -66,18 +76,27 @@ const sceneSource = `
 import {preloadWhiteDragonPuppetAssets,sampleWhiteDragonPuppetPlacements,whiteDragonPuppetRestPose} from ${JSON.stringify(puppetEntry)};
 import { createDragonPuppetMotion, whiteDragonPuppetRest } from ${JSON.stringify(motionEntry)};
 import { createWhiteDragonPuppetRenderer } from ${JSON.stringify(rendererEntry)};
-import { dragonBlink } from ${JSON.stringify(rigEntry)};
+import { dragonBlink, fitDragon } from ${JSON.stringify(rigEntry)};
 const width=${width},height=${height},fps=${fps},duration=${duration};
-const scene=document.createElement('canvas');scene.width=width;scene.height=height;document.body.append(scene);
+const dragonBaseline=${dragonBaseline},stageScale=dragonBaseline?2:1;
+const scene=document.createElement('canvas');scene.width=width*stageScale;scene.height=height*stageScale;
+scene.style.width=width+'px';scene.style.height=height+'px';document.body.append(scene);
 const ctx=scene.getContext('2d',{willReadFrequently:true});
+ctx.scale(stageScale,stageScale);
 const character=document.createElement('canvas');character.width=440;character.height=620;
 const staticMode=${JSON.stringify(staticMode)},software=${JSON.stringify(software)};
 const motion=staticMode?null:createDragonPuppetMotion();
 const sourceWidth=903,sourceHeight=1379;
-const frame={width:440,height:620,layout:{left:40,top:10,width:360,height:1379*360/903},deviceScale:1.5};
+const frame=dragonBaseline?{width,height,layout:fitDragon(width,height,sourceWidth,sourceHeight,true),deviceScale:2}
+  :{width:440,height:620,layout:{left:40,top:10,width:360,height:1379*360/903},deviceScale:1.5};
 const scale=frame.layout.width/sourceWidth;
 const routeStart=205,routeEnd=15,routeDistance=routeStart-routeEnd;
-const sequence=[
+const sequence=dragonBaseline?[
+ {action:'idle',start:0,end:.5},
+ {action:'flutter',start:.5,end:1.5,cue:{gesture:'flutter',emotion:'happy'}},
+ {action:'delight',start:1.5,end:2.25,cue:{gesture:'delight',emotion:'happy'}},
+ {action:'release',start:2.25,end:3},
+]:[
  {action:'idle',start:0,end:2},
  {action:'greet',start:2,end:5,cue:{gesture:'wave',emotion:'warm'}},
  {action:'walk',start:5,end:12},
@@ -86,7 +105,8 @@ const sequence=[
  {action:'fold',start:17.5,end:21.5,cue:{choreography:'armsfold'}},
  {action:'idle',start:21.5,end:24},
 ];
-const labels={idle:'安静陪伴',greet:'轻轻招呼',walk:'迈步向左',stop:'停步收势',shy:'害羞回应',fold:'抬臂 · 抱臂'};
+const labels={idle:'安静陪伴',greet:'轻轻招呼',walk:'迈步向左',stop:'停步收势',shy:'害羞回应',fold:'抬臂 · 抱臂',
+ flutter:'现有 flutter + happy',delight:'现有 delight + happy',release:'移除提示 · 弹簧收势'};
 const assets=await preloadWhiteDragonPuppetAssets();
 const renderer=createWhiteDragonPuppetRenderer(character,assets.parts,{onContextLost:()=>{window.qaFailure='WEBGL_CONTEXT_LOST'}});
 const gl=character.getContext('webgl2');
@@ -96,6 +116,11 @@ if(software&&!/SwiftShader/i.test(glRenderer))throw Error('Software-only preview
 let previousFrame=-1;
 function background(t,state){
  const bg=ctx.createLinearGradient(0,0,width,height);bg.addColorStop(0,'#172131');bg.addColorStop(1,'#302840');ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);
+ if(dragonBaseline){
+  ctx.fillStyle='#dcd6ee';ctx.font='13px sans-serif';ctx.fillText('DME Phase 0 · '+labels[state.action],16,20);
+  ctx.fillStyle='#9eaac3';ctx.font='12px sans-serif';ctx.fillText('Detailed 原有动作 · '+t.toFixed(2)+' s',16,height-17);
+  return;
+ }
  ctx.fillStyle='#f1edf9';ctx.font='500 25px sans-serif';ctx.fillText('Astra · 同一形象，连续动作',30,42);
  ctx.fillStyle='#adb6cd';ctx.font='13px sans-serif';ctx.fillText('统一分层骨骼 · 全身与上半身同步 · 隔离预览，不是桌面录像',31,69);
  ctx.fillStyle='#bba9de';ctx.font='500 16px sans-serif';ctx.fillText(labels[state.action],width-185,43);
@@ -120,14 +145,17 @@ window.qa={
     leftBlink:blink+(1-blink)*pose.face.leftLid,rightBlink:rightBlink+(1-rightBlink)*pose.face.rightLid,
     mouth:pose.face.mouth,blush:pose.face.blush}});
   if(renderer.lost)throw Error('Unified renderer reports lost graphics context');
-  const x=t<5?routeStart:t>=12?routeEnd:routeStart-pose.travel.distance*scale;
+  const x=dragonBaseline?frame.layout.left:t<5?routeStart:t>=12?routeEnd:routeStart-pose.travel.distance*scale;
   background(t,state);
+  if(dragonBaseline){ctx.drawImage(character,0,0,width,height);}
+  else{
   ctx.drawImage(character,x-frame.layout.left,100,440,620);
   // A crop of the same rendered buffer, not a second renderer or pose sample.
   ctx.save();ctx.beginPath();ctx.rect(644,109,292,552);ctx.clip();
   const backingX=character.width/frame.width,backingY=character.height/frame.height;
   ctx.drawImage(character,105*backingX,10*backingY,255*backingX,435*backingY,646,113,288,491);
   ctx.restore();ctx.fillStyle='#adb6cd';ctx.font='12px sans-serif';ctx.fillText('同帧近景：肩肘、头发与神态',647,645);
+  }
   previousFrame=index;
   return {image:scene.toDataURL('image/png'),state:{index,t,action:state.action,age,x,bones:Object.keys(pose.bones).length,placements:placements.length}};
  },
@@ -139,7 +167,9 @@ window.qa={
   c.drawImage(character,(frame.layout.left+235*scale)*backingX,frame.layout.top*backingY,400*scale*backingX,288*scale*backingY,500,40,440,317);
   return sheet.toDataURL('image/png');
  },
- metadata(){return {width,height,fps,duration,frameCount:staticMode?1:duration*fps,staticMode,software,glRenderer,deviceScale:frame.deviceScale,sequence,routeDistance,canonicalRouteDistance:routeDistance/scale,parts:assets.parts.length,source:'Production unified puppet on a synthetic stage; no desktop or user content captured.'};},
+ metadata(){return {width,height,fps,duration,frameCount:staticMode?1:duration*fps,staticMode,software,glRenderer,deviceScale:frame.deviceScale,sequence,
+  ...(dragonBaseline?{preset:'dme-baseline',backing:[scene.width,scene.height],video30:'Every other frame from the 60 Hz capture'}:{routeDistance,canonicalRouteDistance:routeDistance/scale}),
+  parts:assets.parts.length,source:'Production unified puppet on a synthetic stage; no desktop or user content captured.'};},
  dispose(){renderer.dispose();assets.dispose?.();}
 };window.ready=true;
 `;
@@ -222,7 +252,8 @@ try {
   }catch(e){fail(e)}});`);
   child = spawn('/usr/bin/nice', ['-n', '12', '/usr/bin/aa-exec', '-p', 'unconfined', '--',
     join(desktop, 'node_modules/electron/dist/electron'), '--no-sandbox', '--user-data-dir=' + profile, '--ozone-platform=x11',
-    ...(software ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-vulkan'] : []), runner],
+    ...(software ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-vulkan'] : []),
+    ...(dragonBaseline ? ['--disable-gpu-compositing', '--disable-background-networking'] : []), runner],
   { stdio: ['ignore', 'pipe', 'pipe'], detached: true });
   child.stdout.on('data', data => { stdout += data; process.stdout.write(data); });
   child.stderr.on('data', data => { stderr += data; });
@@ -239,14 +270,20 @@ try {
     let errors = '';encoder.stderr.on('data', data => errors += data);encoder.once('error', reject);
     encoder.once('close', code => code === 0 ? resolve() : reject(Error('CPU encoding failed: ' + errors)));
   });
-  if (!staticMode) {
+  if (dragonBaseline) {
+    const input = ['-framerate', '60', '-i', join(frameDir, 'frame-%04d.png')];
+    const video = ['-c:v', 'libx264', '-threads', '2', '-preset', 'fast', '-crf', '19', '-pix_fmt', 'yuv420p', '-movflags', '+faststart'];
+    await encode([...input, ...video, join(output, 'existing-motion-60fps.mp4')]);
+    await encode([...input, '-vf', 'fps=30', ...video, join(output, 'existing-motion-30fps.mp4')]);
+    await encode([...input, '-vf', "select='eq(n,15)+eq(n,56)+eq(n,108)+eq(n,166)',scale=360:520,tile=4x1", '-frames:v', '1', join(output, 'existing-motion-keyframes.png')]);
+  } else if (!staticMode) {
     await encode(['-framerate', String(fps), '-i', join(frameDir, 'frame-%04d.png'), '-c:v', 'libx264', '-threads', '2', '-preset', 'fast', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(output, 'white-dragon-unified-preview.mp4')]);
     const indices = [30, 105, 195, 285, 366, 450, 540, 600, 705];
     await encode(['-framerate', String(fps), '-i', join(frameDir, 'frame-%04d.png'), '-vf', `select='${indices.map(i => `eq(n,${i})`).join('+')}',scale=480:360,tile=3x3`, '-frames:v', '1', join(output, 'preview-contact-sheet.png')]);
   }
   await writeFile(join(output, 'preview-source-manifest.json'), JSON.stringify({ completedAt: new Date().toISOString(), hashes, rendered: true }, null, 2));
   completed = true;
-  console.log(JSON.stringify({ output, artifact: staticMode ? 'static-preview.png' : 'white-dragon-unified-preview.mp4', frames: staticMode ? 1 : duration * fps, software, rendererInstances: 1 }));
+  console.log(JSON.stringify({ output, artifact: dragonBaseline ? 'existing-motion-60fps.mp4' : staticMode ? 'static-preview.png' : 'white-dragon-unified-preview.mp4', frames: staticMode ? 1 : duration * fps, software, rendererInstances: 1 }));
 } finally {
   killChild();
   if (childClosed) {
