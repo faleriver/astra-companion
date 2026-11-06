@@ -292,6 +292,11 @@ export class DragonPuppetMotion {
     const foldTarget = frame.cue?.choreography === 'armsfold'
       ? ease(cueAge / 1.05) * ease((4.8 - cueAge) / 1.05) * amount : 0;
     const fold = channel('fold', foldTarget, 5);
+    const waveTarget = frame.cue?.gesture === 'wave'
+      ? ease(cueAge / 1.20) * ease((3.22 - cueAge) / 1.10) * amount : 0;
+    const waveReach = channel('waveReach', waveTarget,
+      waveTarget < (this.channels.get('waveReach')?.value ?? 0) ? 4 : 10);
+    const waveStyle = channel('waveStyle', frame.cue?.gesture === 'wave' ? 1 : 0, 14);
     const turnTarget = frame.cue?.choreography === 'turn'
       ? ease(cueAge / .8) * ease((3.2 - cueAge) / .9) * amount : 0;
     const turn = channel('turn', turnTarget, 9);
@@ -316,7 +321,16 @@ export class DragonPuppetMotion {
       const vertical = Math.sqrt(Math.max(1, reach * reach - x * x));
       drop = Math.max(drop, targets[side].point[1] - hip[1] - vertical);
     }
-    pelvis = [pelvis[0], pelvis[1] + drop];
+    // Never lag *below* the minimum reach correction: that would shorten a
+    // planted stride. Its release can lag safely, keeping the torso from popping
+    // upward when a settling foot leaves the floor and the constraint disappears.
+    const release = channel('reachDrop', drop, 7);
+    if (release < drop) {
+      const constraint = this.channels.get('reachDrop')!;
+      constraint.value = drop;
+      constraint.velocity = Math.max(0, constraint.velocity);
+    }
+    pelvis = [pelvis[0], pelvis[1] + Math.max(drop, release)];
     const bones = {} as Record<DragonPuppetBoneName, DragonPuppetBoneTransform>;
     const put = (name: DragonPuppetBoneName, point: DragonPuppetPoint, rotation: number) =>
       (bones[name] = boneTransform(name, point, rotation));
@@ -334,24 +348,41 @@ export class DragonPuppetMotion {
       const upper = rest[upperName], forearm = rest[forearmName];
       const foldPoint: DragonPuppetPoint = left ? [460, 450] : [385, 430];
       const armAccent = channel(`${side}ArmAccent`, cue(left ? 'leftArm' : 'rightArm') * amount, 13);
-      const wave = !left ? channel('waveAccent', frame.cue?.gesture === 'wave'
-        ? Math.sin(cueAge * 8.8) * cue('rightArm') * 13 * amount : 0, 16) : 0;
       const walkSwing = Math.sin(cycle + (left ? 0 : Math.PI)) * activity * 23 * amount;
       // A relaxed arm swings about its shoulder. Translating its wrist downward
       // by a sine wave would repeatedly demand an unreachable, rigid elbow.
       const relaxedVector = subtract(forearm.end, upper.start);
       const swingOffset = subtract(rotate(relaxedVector, walkSwing * .003), relaxedVector);
+      const accent = armAccent * (left ? 1 : 1 - waveStyle);
       const handPoint: DragonPuppetPoint = [mix(forearm.end[0], foldPoint[0], fold)
-        + sign * armAccent * 15 + swingOffset[0] * (1 - fold),
-      mix(forearm.end[1], foldPoint[1], fold) - armAccent * (left ? 100 : 180) + wave + swingOffset[1] * (1 - fold)];
+        + sign * accent * 15 + swingOffset[0] * (1 - fold),
+      mix(forearm.end[1], foldPoint[1], fold) - accent * (left ? 100 : 180) + swingOffset[1] * (1 - fold)];
       const target = transformDragonPuppetPoint(bones.chest.matrix, handPoint);
       const shoulder = bones[`${side}Clavicle`].end;
       const solved = solveDragonLimb({ root: upper.start, joint: upper.end, end: forearm.end },
         { root: shoulder, target, bend: left ? 1 : -1 })!;
-      put(upperName, solved.root, solved.upperRotation); put(forearmName, solved.joint, solved.lowerRotation);
-      const wrist = channel(`${side}Wrist`, solved.lowerRotation * .50 + sign * fold * .22
-        + (left ? 0 : cue('rightWrist') * .27) * amount, 10);
-      put(handName, solved.end, wrist);
+      let upperRotation = solved.upperRotation, lowerRotation = solved.lowerRotation;
+      if (!left && waveReach > 0) {
+        const greeting = solveDragonLimb({ root: upper.start, joint: upper.end, end: forearm.end }, {
+          root: shoulder, target: transformDragonPuppetPoint(bones.chest.matrix, [700, 300]), bend: 1,
+        })!;
+        // The raised greeting and resting fold occupy opposite projected elbow
+        // bend sides. Blend their actual joint angles through a straight arm,
+        // rather than switching the IK branch or dragging a bent elbow over the
+        // head. The hand travels outward first; all segment lengths stay fixed.
+        // These authored relative angles already share one anatomical branch.
+        // Rechoosing a shortest arc each frame flips by 2π when a wave is
+        // interrupted by a cross-body fold, producing a sudden wrist teleport.
+        const angular = (from: number, to: number) => mix(from, to, waveReach);
+        upperRotation = angular(upperRotation, greeting.upperRotation);
+        lowerRotation = angular(lowerRotation, greeting.lowerRotation);
+      }
+      const posedUpper = put(upperName, solved.root, upperRotation);
+      const posedForearm = put(forearmName, posedUpper.end, lowerRotation);
+      const wrist = channel(`${side}Wrist`, lowerRotation * (left ? .50 : mix(.50, .95, waveReach))
+        + sign * fold * .22 + (left ? 0 : cue('rightWrist') * mix(.27, .12, waveReach)) * amount,
+      !left && waveReach > .01 ? 6 : 10);
+      put(handName, posedForearm.end, wrist);
     }
 
     const feet = {} as Record<DragonPuppetSide, DragonPuppetFootState>;

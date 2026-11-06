@@ -196,6 +196,45 @@ test('folding keeps both elbows below the shoulder and returns to the same canon
   assert.ok(peak.bones.leftHand.start[1] < 475 && peak.bones.rightHand.start[1] < 460);
 });
 
+test('greeting presents an upright hand outside the front hair while its elbow stays below the shoulder', () => {
+  const motion = createDragonPuppetMotion();
+  let visible = 0;
+  for (let index = 0; index <= 210; index++) {
+    const elapsed = index / 60;
+    const pose = motion.sample(frame(elapsed, { cue: { gesture: 'wave', emotion: 'warm' }, cueAge: elapsed }));
+    const upper = pose.bones.rightUpperArm, hand = pose.bones.rightHand;
+    assert.ok(upper.end[1] > upper.start[1] + 25, 'elbow must not rise into a loop beside the face');
+    if (elapsed >= 1.5 && elapsed <= 1.95) {
+      assert.ok(hand.start[0] > 675, `wrist hidden in front-hair region: ${hand.start[0]}`);
+      assert.ok(hand.start[1] > 270 && hand.start[1] < 335, `wrist height: ${hand.start[1]}`);
+      assert.ok(hand.end[0] > 665 && hand.end[1] < hand.start[1] - 45, 'fingers should point naturally upward');
+      visible++;
+    }
+  }
+  assert.ok(visible >= 25);
+});
+
+test('second settling step releases reach correction gradually while the support foot stays exact', () => {
+  const motion = createDragonPuppetMotion();
+  let before, largestRise = 0, anchor;
+  for (let index = 0; index <= 14 * 30; index++) {
+    const elapsed = index / 30;
+    const pose = motion.sample({ elapsed, dt: 1 / 30,
+      cue: elapsed >= 2 && elapsed < 5 ? { gesture: 'wave', emotion: 'warm' } : undefined,
+      cueAge: elapsed - 2,
+      walk: elapsed >= 5 && elapsed < 12 ? { elapsed: elapsed - 5, duration: 7,
+        distance: 476.583333333, direction: -1 } : undefined });
+    if (elapsed >= 12.65 && elapsed <= 13.3) {
+      if (before) largestRise = Math.max(largestRise, before.bones.pelvis.start[1] - pose.bones.pelvis.start[1]);
+      if (anchor === undefined) anchor = pose.feet.right.heel[0];
+      near(pose.feet.right.heel[0], anchor, 1e-6);
+      near(pose.feet.right.heel[1], rest.groundY, 1e-6);
+    }
+    checkBones(pose); before = pose;
+  }
+  assert.ok(largestRise < 1.35, `torso popped upward by ${largestRise}px in one 30fps frame`);
+});
+
 test('cloth and hair remain attached, delayed, bounded and driven by body changes', () => {
   const motion = createDragonPuppetMotion();
   let headPeak = 0, hairPeak = 0, lagSeen = false;
