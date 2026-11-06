@@ -118,7 +118,17 @@ def sheets(folder, metadata):
         frame = decode_png((folder / f"leg-structure-{name}.png").read_bytes())
         place(detail, frame.crop(frame.getbbox()), (x, 81), (278, 469))
     detail.convert("RGB").save(folder / "leg-structure.png")
-    return ["dressed-poses.png", "leg-structure.png"]
+    shoe = Image.new("RGBA", (744, 361), BG)
+    draw = ImageDraw.Draw(shoe)
+    draw.text((16, 9), "脚踝与高跟鞋 · 同一动作的三个采样", fill=INK, font=headline)
+    for i, (index, name) in enumerate([(0, "原画站姿"), (peak // 2, "中途抬脚"), (peak, "抬脚峰值")]):
+        x = 8 + i * 246
+        draw.text((x + 10, 48), name, fill=INK, font=label)
+        draw.rounded_rectangle((x, 80, x + 236, 352), radius=9, fill=PANEL)
+        crop = crop_frame(open_frame(folder, "knee", index), metadata["crops"]["shoe"])
+        place(shoe, crop, (x, 80), (236, 272))
+    shoe.convert("RGB").save(folder / "ankle-and-shoe.png")
+    return ["dressed-poses.png", "leg-structure.png", "ankle-and-shoe.png"]
 
 
 def film(folder, action, filename, filter_graph, metadata):
@@ -155,6 +165,9 @@ def package(folder, output):
                                for frame in frames for part in ("skinMesh", "skirtMesh")),
             "legAnchorGap": max(frame["metrics"]["leg"]["gapPx"] for frame in frames),
             "shoeRigidError": max(frame["metrics"]["leg"]["shoeRigidErrorPx"] for frame in frames),
+            "shoeShinAngleGap": max(abs(frame["metrics"]["leg"]["shoeRotationDegrees"]
+                                       - frame["metrics"]["leg"]["shinRotationDegrees"]) for frame in frames),
+            "minimumSoleClearance": min(frame["metrics"]["leg"]["soleClearancePx"] for frame in frames),
             "firstActiveDelta": next(frame["pixels"]["adjacent"] for frame in frames if frame["arm"] or frame["leg"]),
             "peakAdjacentDelta": max(frame["pixels"]["adjacent"] for frame in frames),
         }
@@ -167,6 +180,8 @@ def package(folder, output):
     for action in ("arm", "knee"):
         rect = metadata["crops"][action]
         films.append((action, f"{action}-200pct-60fps.mp4", "crop={width}:{height}:{x}:{y}:exact=1".format(**rect)))
+    films.append(("knee", "ankle-and-shoe-200pct-60fps.mp4",
+                  "crop={width}:{height}:{x}:{y}:exact=1".format(**metadata["crops"]["shoe"])))
     capture["videos"] = {filename: film(folder, action, filename, graph, metadata) for action, filename, graph in films}
     files.extend(capture["videos"])
     capture["sourceHashes"] = read(folder / "source-hashes.json")
@@ -179,7 +194,9 @@ def package(folder, output):
     print(json.dumps({"output": str(output), "checks": checks, "art": capture["art"]}, ensure_ascii=False))
     require(all(check["exactRestAndReturn"] and check["exactMirroredFrames"] and check["reachesVisiblePeak"]
                 and check["upperNoFlip"] and check["lowerNoFlip"]
-                and check["legAnchorGap"] < 1e-5 and check["shoeRigidError"] < 1e-5 for check in checks.values()),
+                and check["legAnchorGap"] < 1e-5 and check["shoeRigidError"] < 1e-5
+                and check["shoeShinAngleGap"] < 1e-5 and check["minimumSoleClearance"] >= -1e-5
+                for check in checks.values()),
             "At least one geometric or source gate failed")
 
 

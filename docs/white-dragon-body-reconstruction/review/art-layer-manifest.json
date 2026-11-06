@@ -431,6 +431,28 @@
         "file": "lower-body-lower-lining.png"
       },
       {
+        "id": "right-skin",
+        "label": "画面右后腿原画露肤",
+        "rect": [
+          443,
+          1178,
+          59,
+          90
+        ],
+        "file": "lower-right-skin.png"
+      },
+      {
+        "id": "right-shoe",
+        "label": "画面右后鞋与鞋花",
+        "rect": [
+          433,
+          1235,
+          85,
+          66
+        ],
+        "file": "lower-right-shoe.png"
+      },
+      {
         "id": "body-lower-skin-hidden",
         "label": "前腿隐藏结构",
         "rect": [

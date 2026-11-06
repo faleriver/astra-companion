@@ -92,7 +92,8 @@ async function scene(create, view) {
     const y = n => Math.round(backing * (layout.top + layout.height * n / 1379) / 2) * 2;
     return { x: x(x0), y: y(y0), width: x(x1) - x(x0), height: y(y1) - y(y0) };
   };
-  const crops = { arm: toCrop([435, 230, 765, 680]), knee: toCrop([275, 645, 455, 1225]) };
+  const crops = { arm: toCrop([435, 230, 765, 680]), knee: toCrop([275, 645, 455, 1225]),
+    shoe: toCrop([316, 1020, 536, 1375]) };
   const duration = 144, hold = 6, fps = 60;
   const amount = index => {
     const t = Math.max(0, Math.min(1, (Math.min(index, duration - index) - hold) / (duration / 2 - hold)));
