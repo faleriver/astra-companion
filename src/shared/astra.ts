@@ -49,6 +49,7 @@ export interface AstraAPI {
   reportRendererReady(): Promise<Result>;
   reportLive2DFrame(p: { width: number; height: number; webgl: boolean;
     character?: 'white-dragon-retake' | 'white-dragon-coordinated' }): Promise<Result>;
+  reportOriginalDragonFrame(p: { width: number; height: number }): Promise<Result>;
   windowMinimize(): void; windowMaximize(): void; windowClose(): void;
   setMode(mode: Mode): Promise<Result>; onModeChanged(callback: (mode: Mode) => void): () => void;
   petState(): Promise<Result<PetState>>;

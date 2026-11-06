@@ -178,6 +178,16 @@ function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
     handleMicToggle,
     micOn,
   } = useFooter();
+  const modeBlocked = navigation.blocked || generationSession.isBusy() || micOn;
+  const deepUnavailable = !generation.features.enabled || !generation.features.thinking_enabled;
+  const selectMode = (mode: GenerationMode) => {
+    if (mode === generation.selection) return;
+    try {
+      generationSession.select(mode);
+    } catch {
+      toaster.create({ title: '此模式当前不可用', type: 'error' });
+    }
+  };
 
   return (
     <Box className="astra-composer" {...footerStyles.footer.container(isCollapsed)}>
@@ -186,7 +196,13 @@ function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
       <div ref={bodyRef} className="composer-body">
         <div className="composer-toolbar">
           <button className={`composer-voice ${voiceEnabled ? 'is-enabled' : ''}`} role="switch" aria-label="本地语音回复" aria-checked={voiceEnabled} disabled={voiceBusy||Boolean(window.astra&&!companion.connected)} title="点击切换本地语音回复" onClick={() => void toggleVoice()}>{voiceEnabled ? <FiVolume2 /> : <FiVolumeX />}<span>{voiceBusy ? '正在确认…' : window.astra&&!companion.connected?'语音设置待连接':voiceEnabled ? '语音已开启' : '语音已关闭'}</span><i aria-hidden="true" /></button>
-          <label className="composer-mode"><span>当前对话</span><select aria-label="当前对话的生成模式" value={generation.selection} disabled={navigation.blocked || generationSession.isBusy() || micOn} onChange={(e) => {try{generationSession.select(e.target.value as GenerationMode);}catch{toaster.create({title:'此模式当前不可用',type:'error'});}}}><option value="normal">普通</option><option value="deep" disabled={!generation.features.enabled || !generation.features.thinking_enabled}>深入</option></select></label>
+          <div className="composer-mode" role="group" aria-label="当前对话的生成模式">
+            <span aria-hidden="true">当前对话</span>
+            <div className="composer-mode-options">
+              <button type="button" aria-pressed={generation.selection === 'normal'} disabled={modeBlocked} onClick={() => selectMode('normal')}>普通</button>
+              <button type="button" aria-pressed={generation.selection === 'deep'} disabled={modeBlocked || deepUnavailable} onClick={() => selectMode('deep')}>深入</button>
+            </div>
+          </div>
           <button className="composer-memory" disabled={!window.astra} title={window.astra ? '打开可信记忆管理与摘要预览' : '完整记忆中心请使用Electron桌面版'} onClick={() => window.dispatchEvent(new Event('astra-open-memory'))}><FiBookOpen /><span>记忆</span></button>
           <span className="composer-references"><MemoryReferences /></span>
         </div>

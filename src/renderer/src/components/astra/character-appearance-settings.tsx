@@ -2,11 +2,10 @@ import { useSyncExternalStore } from 'react';
 import { useCharacterAppearance } from '@/hooks/utils/use-character-appearance';
 import { characterAppearancePreferences, type CharacterAppearanceStyle } from '@/utils/character-appearance';
 import { characterModelPreferences, type CharacterModel } from '@/utils/character-model';
-import { whiteDragonVariant } from '@/utils/white-dragon-variant';
 import './character-appearance-settings.css';
 
 const models: { value: CharacterModel; label: string; detail: string }[] = [
-  { value: 'white-dragon', label: '白龙', detail: '银发、白翼与浅紫礼服' },
+  { value: 'white-dragon', label: '白龙 · 原画', detail: '原始站姿、礼服与尾翼' },
   { value: 'mao', label: '魔女 Mao', detail: '保留原来的 Live2D 形象' },
 ];
 const styles: { value: CharacterAppearanceStyle; label: string; detail: string }[] = [
@@ -17,7 +16,6 @@ const styles: { value: CharacterAppearanceStyle; label: string; detail: string }
 export default function CharacterAppearanceSettings(): JSX.Element {
   const { style } = useCharacterAppearance();
   const { model } = useSyncExternalStore(characterModelPreferences.subscribe, characterModelPreferences.getSnapshot);
-  const variant = useSyncExternalStore(whiteDragonVariant.subscribe, whiteDragonVariant.getSnapshot);
   return <section className="character-appearance-settings" aria-labelledby="character-appearance-title">
     <div className="character-appearance-heading"><div><h3 id="character-appearance-title">角色外观</h3><p>选择普通窗口和透明桌宠显示的角色。</p></div><span className="character-appearance-local">本机外观</span></div>
     <div className="character-appearance-options character-model-options" role="group" aria-label="角色外观">
@@ -27,24 +25,7 @@ export default function CharacterAppearanceSettings(): JSX.Element {
         <strong>{label}</strong><span>{detail}</span>
       </button>)}
     </div>
-    {model === 'white-dragon' && <>
-      <h4>白龙动作</h4>
-      <div className="character-appearance-options character-variant-options" role="group" aria-label="白龙动作版本">
-        <button type="button" aria-pressed={variant === 'coordinated'} onClick={() => whiteDragonVariant.set('coordinated')}>
-          <strong>全身协同 · 试用</strong><span>完整致意，膝盖、衣袖、翼膜和腰饰一起验收</span>
-        </button>
-        <button type="button" aria-pressed={variant === 'detailed'} onClick={() => whiteDragonVariant.set('detailed')}>
-          <strong>精细动作 · 预览</strong><span>同一形象连续行走，肩腰与发裙分别跟随</span>
-        </button>
-        <button type="button" aria-pressed={variant === 'retake'} onClick={() => whiteDragonVariant.set('retake')}>
-          <strong>关节返修 · 验收</strong><span>保留原画站姿，试做换重屈膝和低位屈肘</span>
-        </button>
-        <button type="button" aria-pressed={variant === 'classic'} onClick={() => whiteDragonVariant.set('classic')}>
-          <strong>原有版本</strong><span>保留此前的立绘和动作</span>
-        </button>
-      </div>
-      <small>羽毛菜单可以播放协同致意，或切回关节返修。</small>
-    </>}
+    {model === 'white-dragon' && <small>站姿和服装沿用你选定的白龙原画。</small>}
     {model === 'mao' && <>
       <h4>表情风格</h4>
       <div className="character-appearance-options" role="group" aria-label="魔女表情风格">

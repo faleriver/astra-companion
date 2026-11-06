@@ -8,11 +8,6 @@ try {
   const saved = localStorage.getItem(key);
   if (valid(saved)) model = saved;
 } catch { /* The default is also usable without storage. */ }
-if (typeof location !== 'undefined') {
-  const query = new URLSearchParams(location.search);
-  if (query.get('astra_retake') === '1' || query.get('astra_coordinated') === '1') model = 'white-dragon';
-}
-
 let preference: ModelPreference = { model, revision: 0 };
 const listeners = new Set<() => void>();
 

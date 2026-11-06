@@ -1,9 +1,11 @@
 import { defineConfig, normalizePath } from 'vite';
 import path from 'path';
 import react from '@vitejs/plugin-react';
+import { productionRendererAssets } from './scripts/production-renderer-assets.mjs';
 
 const createConfig = async (outDir: string) => ({
   plugins: [
+    productionRendererAssets(),
     (await import('vite-plugin-static-copy')).viteStaticCopy({
       targets: [
         {

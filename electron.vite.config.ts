@@ -3,6 +3,7 @@ import { defineConfig, externalizeDepsPlugin } from 'electron-vite';
 import react from '@vitejs/plugin-react';
 import { viteStaticCopy } from 'vite-plugin-static-copy'
 import { normalizePath } from 'vite';
+import { productionRendererAssets } from './scripts/production-renderer-assets.mjs';
 
 export default defineConfig({
   main: {
@@ -25,6 +26,7 @@ export default defineConfig({
       },
     },
     plugins: [
+      productionRendererAssets(),
       viteStaticCopy({
         targets: [
           {

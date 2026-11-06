@@ -26,6 +26,7 @@ const astra: AstraAPI = {
   reportFrameStats: (p) => call('frame-stats', p),
   reportRendererReady: () => call('renderer-ready'),
   reportLive2DFrame: (p) => call('live2d-frame', p),
+  reportOriginalDragonFrame: (p) => call('original-dragon-frame', p),
   microphoneConsent: (enabled) => call('microphone', enabled), windowMinimize: () => ipcRenderer.send('astra:window-minimize'), windowMaximize: () => ipcRenderer.send('astra:window-maximize'), windowClose: () => ipcRenderer.send('astra:window-close'),
   setMode: (mode) => call('mode', mode), onModeChanged: (cb) => subscribe('mode-changed', cb),
   petState: () => call('pet-state'), setPetChatOpen: (open) => call('pet-chat', open),

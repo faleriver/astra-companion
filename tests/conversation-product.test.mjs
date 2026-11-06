@@ -22,6 +22,53 @@ const format=load('../src/renderer/src/utils/chat-format.ts');
 const history=load('../src/renderer/src/utils/conversation-history.ts',{'./chat-format':format});
 const plain=value=>JSON.parse(JSON.stringify(value));
 
+test('composer mode switches in place and respects history, recording and generation gates', () => {
+  const { GenerationSession } = load('../src/renderer/src/utils/generation-session.ts');
+  const generation = new GenerationSession();
+  generation.confirmHistory('mode-fixture');
+  let blocked = false, micOn = false;
+  const { default: Footer } = load('../src/renderer/src/components/footer/footer.tsx', {
+    react: { ...React, useEffect() {}, useRef: () => ({ current: null }), useState: value => [value, () => {}],
+      useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot() },
+    '@chakra-ui/react': { Box: 'div', Textarea: 'textarea' },
+    '@/components/ui/toaster': { toaster: { create() { assert.fail('Unexpected mode error'); } } },
+    '@/utils/voice-output': { voiceOutputEnabled: () => false },
+    'react-i18next': {}, './footer-styles': { footerStyles: { footer: { container: () => ({}) } } },
+    './ai-state-indicator': { default: () => null },
+    '@/hooks/footer/use-footer': { useFooter: () => ({ inputValue: '', micOn }) },
+    '@/hooks/utils/use-generation-session': { useGenerationSession: generation.getSnapshot },
+    '@/utils/generation-session': { generationSession: generation },
+    './memory-references': { default: () => null }, './session-controls': { default: () => null },
+    '@/hooks/utils/use-session-memory': { useSessionMemory: () => ({}), useCompanionStatus: () => ({}) },
+    '@/utils/history-navigation': { historyNavigation: { getSnapshot: () => ({ blocked }) } },
+    '@/context/websocket-context': { useWebSocket: () => ({ wsState: 'OPEN' }) }, './composer.css': {},
+  }, { window: {} });
+  const findModeGroup = node => {
+    if (!React.isValidElement(node)) return;
+    if (node.props['aria-label'] === '当前对话的生成模式') return node;
+    return React.Children.toArray(node.props.children).map(findModeGroup).find(Boolean);
+  };
+  const modes = () => Array.from(findModeGroup(Footer({})).props.children[1].props.children, button => button.props);
+  const selected = () => modes().find(button => button['aria-pressed']).children;
+  assert.doesNotMatch(renderToStaticMarkup(findModeGroup(Footer({}))), /<select\b/);
+  assert.equal(selected(), '普通');
+  assert.deepEqual(modes().map(button => button.disabled), [false, true]);
+  generation.setFeatures({ enabled: true, thinking_enabled: true });
+  modes()[1].onClick();
+  assert.equal(selected(), '深入');
+  assert.equal(generation.begin('mode-fixture-request').mode, 'deep');
+  assert.ok(modes().every(button => button.disabled));
+  generation.receiveState({ request_id: 'mode-fixture-request', mode: 'deep', state: 'completed' });
+  blocked = true;
+  assert.ok(modes().every(button => button.disabled));
+  blocked = false;
+  micOn = true;
+  assert.ok(modes().every(button => button.disabled));
+  micOn = false;
+  modes()[0].onClick();
+  assert.equal(selected(), '普通');
+});
+
 test('the caption is available only in a collapsed pet and preserves a polite live region while idle',()=>{
   const subtitle = { subtitleText: '正在准备回答…', showSubtitle: true };
   const {default:Subtitle}=load('../src/renderer/src/components/canvas/subtitle.tsx',{

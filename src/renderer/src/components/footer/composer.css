@@ -20,8 +20,10 @@
 .composer-voice.is-enabled i::after { transform:translateX(10px); background:#e4fff6; }
 .composer-mode { cursor:default; padding-right:0; }
 .composer-mode>span { color:#6f7a90; font-size:10px; }
-.composer-mode select { color:#ccc9e6; background:transparent; border:0; padding:3px 0 3px 2px; font:inherit; max-width:122px; cursor:pointer; }
-.composer-mode select option { background:#202433; color:#e8eaf3; }
+.composer-mode-options { display:inline-flex; gap:2px; padding:2px; border-radius:7px; background:#ffffff06; }
+.composer-mode-options button { min-height:23px; padding:2px 7px; border-radius:5px; }
+.composer-mode-options button[aria-pressed="true"] { color:#e3d9fd; background:#b6a6ec2b; }
+.composer-mode-options button:focus-visible { outline:2px solid #c5b7f0; outline-offset:1px; }
 .composer-references { margin-left:auto; min-width:0; }
 .composer-references>button { font-size:10px!important; padding:3px 5px!important; background:transparent!important; color:#8793a9!important; min-height:26px; }
 .composer-references>button:enabled:hover { color:#d2c7fd!important; }

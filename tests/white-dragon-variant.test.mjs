@@ -19,61 +19,24 @@ function store(saved) {
     setItem(name, value) { values.set(name, value); writes.push([name, value]); } };
 }
 
-test('new and invalid preferences use the detailed variant without overwriting any saved character choice', () => {
-  for (const storage of [undefined, store(), store('unknown'), store('true'),
-    { getItem() { throw new Error('denied'); } }]) assert.equal(load(storage).getSnapshot(), 'detailed');
+test('formal White Dragon ignores old launch flags and migrates only the legacy appearance key', () => {
+  for (const legacy of ['classic', 'detailed', 'retake', 'coordinated', 'unknown']) {
+    const storage = store(legacy);
+    storage.values.set('astra.active-history', 'keep');
+    storage.values.set('astra.character-model.v1', 'white-dragon');
+    assert.equal(load(storage, '?astra_coordinated=1&astra_retake=1'), 'original');
+    assert.equal(load(storage), 'original');
+    assert.deepEqual(storage.writes, [[key, 'original']]);
+    assert.equal(storage.values.get('astra.active-history'), 'keep');
+    assert.equal(storage.values.get('astra.character-model.v1'), 'white-dragon');
+  }
 });
 
-test('explicit variant choices persist across module remount without changing the character choice', () => {
-  const storage = store('classic');
-  const first = load(storage); first.set('detailed');
-  assert.equal(first.getSnapshot(), 'detailed');
-  const remounted = load(storage); assert.equal(remounted.getSnapshot(), 'detailed');
-  remounted.set('classic'); assert.equal(load(storage).getSnapshot(), 'classic');
-  remounted.set('retake'); assert.equal(load(storage).getSnapshot(), 'retake');
-  assert.deepEqual(storage.writes, [[key, 'detailed'], [key, 'classic'], [key, 'retake']]);
-  assert.deepEqual([...storage.values.keys()], [key]);
-});
-
-test('the native review launch activates retake without changing a stored preference', () => {
-  const storage = store('classic');
-  assert.equal(load(storage, '?astra_retake=1').getSnapshot(), 'retake');
-  assert.equal(load(storage, '?astra_retake=0').getSnapshot(), 'classic');
-  assert.equal(load(storage).getSnapshot(), 'classic');
-  assert.deepEqual(storage.writes, []);
-});
-
-test('coordinated desktop trial preserves saved original and can switch to the previous retake', () => {
-  const storage = store('classic');
-  const active = load(storage, '?astra_coordinated=1');
-  assert.equal(active.getSnapshot(), 'coordinated');
-  assert.equal(load(storage).getSnapshot(), 'classic');
-  assert.deepEqual(storage.writes, []);
-  active.set('retake');
-  assert.equal(active.getSnapshot(), 'retake');
-  active.set('coordinated');
-  assert.equal(load(storage).getSnapshot(), 'coordinated');
-});
-
-test('unchanged and invalid values neither publish nor overwrite the saved preference', () => {
-  const storage = store('detailed'), preference = load(storage);
-  let calls = 0; preference.subscribe(() => calls++);
-  for (const value of ['detailed', '', 'mao', null, undefined, {}, true]) preference.set(value);
-  assert.equal(preference.getSnapshot(), 'detailed'); assert.equal(calls, 0); assert.deepEqual(storage.writes, []);
-  preference.set('classic'); assert.equal(calls, 1); assert.equal(preference.getSnapshot(), 'classic');
-});
-
-test('subscriptions observe the new snapshot once and unsubscribed renderers remain detached', () => {
-  const preference = load(store('classic')), snapshots = [], detached = [];
-  preference.subscribe(() => snapshots.push(preference.getSnapshot()));
-  const stop = preference.subscribe(() => detached.push(preference.getSnapshot()));
-  preference.set('detailed'); stop(); stop(); preference.set('classic');
-  assert.deepEqual(snapshots, ['detailed', 'classic']); assert.deepEqual(detached, ['detailed']);
-});
-
-test('a storage write failure preserves the active explicit selection and subscriber notification', () => {
-  const preference = load({ getItem: () => 'classic', setItem() { throw new Error('full'); } });
-  const changes = []; preference.subscribe(() => changes.push(preference.getSnapshot()));
-  assert.doesNotThrow(() => preference.set('detailed'));
-  assert.equal(preference.getSnapshot(), 'detailed'); assert.deepEqual(changes, ['detailed']);
+test('missing, restored and inaccessible storage still choose the approved original', () => {
+  for (const storage of [store(), store('original')]) {
+    assert.equal(load(storage), 'original');
+    assert.deepEqual(storage.writes, []);
+  }
+  assert.equal(load(undefined), 'original');
+  assert.equal(load({ getItem: () => 'detailed', setItem() { throw new Error('read only'); } }), 'original');
 });
