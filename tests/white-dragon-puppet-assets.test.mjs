@@ -167,6 +167,29 @@ test('original face UVs preserve exact canonical anatomical positions and alone 
   }
 });
 
+test('head texture preserves original facial RGBA and RGB exactly while feathering only the neck alpha', () => {
+  const head = partMap.get('original-head');
+  const reference = modules['./white-dragon-renderer'].prepareDragonArtwork(head.source.sourceImage);
+  const expected = reference.getContext('2d').getImageData(0, 0, reference.width, reference.height).data;
+  const actual = head.source.getContext('2d').getImageData(0, 0, head.source.width, head.source.height).data;
+  let rgbChanges = 0, faceAlphaChanges = 0, alphaIncreases = 0, featheredPixels = 0, maskMismatch = 0;
+  // The original-head UV rectangle is x235..635, y0..288. Face and hair above
+  // y250 must stay byte-identical; only the neck overlap below it may fade.
+  for (let y = 0; y < 288; y++) for (let x = 235; x < 635; x++) {
+    const pixel = y * head.sourceWidth + x, offset = pixel * 4;
+    for (let channel = 0; channel < 3; channel++) if (actual[offset + channel] !== expected[offset + channel]) rgbChanges++;
+    if (y < 250 && actual[offset + 3] !== expected[offset + 3]) faceAlphaChanges++;
+    if (actual[offset + 3] > expected[offset + 3]) alphaIncreases++;
+    if (y >= 250 && actual[offset + 3] < expected[offset + 3]) featheredPixels++;
+    if (head.alphaMask.data[pixel] !== actual[offset + 3]) maskMismatch++;
+  }
+  assert.equal(rgbChanges, 0, 'The visible original face/hair/neck color channels must not be regenerated or recolored');
+  assert.equal(faceAlphaChanges, 0, 'Neck feathering must not erase any original face or head pixel');
+  assert.equal(alphaIncreases, 0, 'The seam treatment must not make the paper/background opaque');
+  assert.ok(featheredPixels > 1000, 'The neck overlap actually softens instead of retaining the hard rectangular edge');
+  assert.equal(maskMismatch, 0, 'Interaction opacity must use the same feathered head texture');
+});
+
 test('all cues preserve one asset set, draw order and position buffers without pose artwork swaps', () => {
   const parts = [...assets.parts], sources = parts.map(part => part.source), placements = assets.placements;
   const buffers = placements.map(p => p.positions), order = placements.map(p => p.part);
