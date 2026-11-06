@@ -1,0 +1,9 @@
+{
+  "memories": true,
+  "background_workers_unchanged": true,
+  "desktop_restarted": true,
+  "chat_history_exact_match": false,
+  "chat_history_prefix_preserved": true,
+  "prior_messages": 56,
+  "appended_messages": 1
+}

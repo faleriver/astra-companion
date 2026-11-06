@@ -1,0 +1,33 @@
+{
+  "started_at": "2026-11-06T00:27:07.835Z",
+  "ready": true,
+  "react_mounted": true,
+  "live2d_first_frame": true,
+  "load_failure": null,
+  "webgl_frame": {
+    "width": 720,
+    "height": 1040
+  },
+  "frame_stats": {
+    "measured_at": "2026-11-06T00:27:23.374Z",
+    "frames": 55,
+    "interval_ms": 2007,
+    "mode": "rest",
+    "fps": 27.4
+  },
+  "pet": {
+    "mode": "pet",
+    "chatOpen": true,
+    "transparent_window": true,
+    "actual_bounds": {
+      "x": 844,
+      "y": 464,
+      "width": 1060,
+      "height": 720
+    }
+  },
+  "build": {
+    "desktop_commit": "358062b",
+    "renderer_index_sha256": "898434a4c23fb25681c976526b01f0caf65b5c012b6cbfba98cb6b3cd9e9cb37"
+  }
+}

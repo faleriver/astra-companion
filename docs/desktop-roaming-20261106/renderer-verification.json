@@ -1,0 +1,205 @@
+{
+  "ok": true,
+  "renderer": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+  "dpr": 2,
+  "snapshots": {
+    "original": {
+      "action": null,
+      "originalOpacity": "1",
+      "width": 720,
+      "height": 1040,
+      "visibleMisses": 0,
+      "transparentHits": 0,
+      "mouthUniform": 0
+    },
+    "turn": {
+      "action": "turn",
+      "originalOpacity": "0",
+      "width": 720,
+      "height": 1040,
+      "visibleMisses": 0,
+      "transparentHits": 0,
+      "mouthUniform": 0
+    },
+    "walk": {
+      "action": "walk",
+      "originalOpacity": "0",
+      "width": 720,
+      "height": 1040,
+      "visibleMisses": 0,
+      "transparentHits": 0,
+      "mouthUniform": 0
+    },
+    "armsfold": {
+      "action": "armsfold",
+      "originalOpacity": "0",
+      "width": 720,
+      "height": 1040,
+      "visibleMisses": 0,
+      "transparentHits": 0,
+      "mouthUniform": 0
+    },
+    "sustained-left": {
+      "action": "walk",
+      "originalOpacity": "0",
+      "width": 720,
+      "height": 1040,
+      "visibleMisses": 0,
+      "transparentHits": 0,
+      "mouthUniform": 0
+    },
+    "stopped-left": {
+      "action": null,
+      "originalOpacity": "1",
+      "width": 720,
+      "height": 1040,
+      "visibleMisses": 0,
+      "transparentHits": 0,
+      "mouthUniform": 0
+    },
+    "sustained-right": {
+      "action": "walk",
+      "originalOpacity": "0",
+      "width": 720,
+      "height": 1040,
+      "visibleMisses": 0,
+      "transparentHits": 0,
+      "mouthUniform": 0
+    },
+    "stopped-right": {
+      "action": null,
+      "originalOpacity": "1",
+      "width": 720,
+      "height": 1040,
+      "visibleMisses": 0,
+      "transparentHits": 0,
+      "mouthUniform": 0
+    },
+    "drag-cancelled": {
+      "action": null,
+      "originalOpacity": "1",
+      "width": 720,
+      "height": 1040,
+      "visibleMisses": 0,
+      "transparentHits": 0,
+      "mouthUniform": 0
+    },
+    "hidden-cancelled": {
+      "action": null,
+      "originalOpacity": "1",
+      "width": 720,
+      "height": 1040,
+      "visibleMisses": 0,
+      "transparentHits": 0,
+      "mouthUniform": 0
+    },
+    "off-cancelled": {
+      "action": null,
+      "originalOpacity": "1",
+      "width": 720,
+      "height": 1040,
+      "visibleMisses": 0,
+      "transparentHits": 0,
+      "mouthUniform": 0
+    },
+    "off-play": {
+      "action": null,
+      "originalOpacity": "1",
+      "width": 720,
+      "height": 1040,
+      "visibleMisses": 0,
+      "transparentHits": 0,
+      "mouthUniform": 0
+    },
+    "reduced-cancelled": {
+      "action": null,
+      "originalOpacity": "1",
+      "width": 720,
+      "height": 1040,
+      "visibleMisses": 0,
+      "transparentHits": 0,
+      "mouthUniform": 0
+    },
+    "reduced-play": {
+      "action": null,
+      "originalOpacity": "1",
+      "width": 720,
+      "height": 1040,
+      "visibleMisses": 0,
+      "transparentHits": 0,
+      "mouthUniform": 0
+    },
+    "quiet-cancelled": {
+      "action": null,
+      "originalOpacity": "1",
+      "width": 720,
+      "height": 1040,
+      "visibleMisses": 0,
+      "transparentHits": 0,
+      "mouthUniform": 0
+    },
+    "quiet-play": {
+      "action": null,
+      "originalOpacity": "1",
+      "width": 720,
+      "height": 1040,
+      "visibleMisses": 0,
+      "transparentHits": 0,
+      "mouthUniform": 0
+    },
+    "speaking-cancelled": {
+      "action": null,
+      "originalOpacity": "1",
+      "width": 720,
+      "height": 1040,
+      "visibleMisses": 0,
+      "transparentHits": 0,
+      "mouthUniform": 0.9997598807780882
+    },
+    "speaking-fallback": {
+      "action": null,
+      "originalOpacity": "1",
+      "width": 720,
+      "height": 1040,
+      "visibleMisses": 0,
+      "transparentHits": 0,
+      "mouthUniform": 0.9999999421622986
+    },
+    "mouth-rest": {
+      "action": null,
+      "originalOpacity": "1",
+      "width": 720,
+      "height": 1040,
+      "visibleMisses": 0,
+      "transparentHits": 0,
+      "mouthUniform": 0
+    },
+    "mouth-speaking": {
+      "action": null,
+      "originalOpacity": "1",
+      "width": 720,
+      "height": 1040,
+      "visibleMisses": 0,
+      "transparentHits": 0,
+      "mouthUniform": 0.999970039328909
+    },
+    "mouth-restored": {
+      "action": null,
+      "originalOpacity": "1",
+      "width": 720,
+      "height": 1040,
+      "visibleMisses": 0,
+      "transparentHits": 0,
+      "mouthUniform": 0
+    },
+    "missing-atlas-fallback": {
+      "action": null,
+      "originalOpacity": "1",
+      "width": 720,
+      "height": 1040,
+      "visibleMisses": 0,
+      "transparentHits": 0,
+      "mouthUniform": 0
+    }
+  }
+}

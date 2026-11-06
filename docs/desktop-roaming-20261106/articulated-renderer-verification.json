@@ -1,0 +1,61 @@
+{
+  "kind": "Isolated actual React WhiteDragonCanvas fixture; no live app, user screen or conversations touched",
+  "source_sha256": {
+    "apps/desktop/src/renderer/src/components/canvas/white-dragon-canvas.tsx": "8b58a7dcd1a7cd612d8830da081ed64dd0bf0b00a30e3bbf93bf619f65b7edcf",
+    "apps/desktop/src/renderer/src/utils/white-dragon-choreography.ts": "b5ba7a44bee22c83d77f0b2b73409f606591f819e676ff4438990d350729d257",
+    "apps/desktop/src/renderer/src/utils/white-dragon-choreography-manifest.ts": "cb7dd3b7e12f02548930a8aca09810fdba40e18d64eb11488932d78ef85359f5",
+    "apps/desktop/src/renderer/src/utils/white-dragon-articulation.ts": "6f1b2ceb70886962723c182be816201db2111aa8c18ac638887b2e226ec500bd",
+    "apps/desktop/src/renderer/src/utils/white-dragon-arm-poses.ts": "cb609a58ae2eef49fad0ed38057fccbb212ca0d4c6e2ed3d06363a7bb10e7afb",
+    "apps/desktop/src/renderer/src/utils/white-dragon-turn-mesh.ts": "7ed7b6c511b53e1dd2d8efe4eaf868e20100173f4faf38cd5aac3bfe88852c39",
+    "apps/desktop/src/renderer/src/utils/white-dragon-gait.ts": "fba78943c775eefbb065a602d16fb46abfe39956f12ebb8df1fdd1a5b37fd41e"
+  },
+  "runs": {
+    "results-articulated": {
+      "ok": true,
+      "snapshots": 23,
+      "renderer": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+      "visibleMisses": 0,
+      "transparentHits": 0,
+      "timing": {}
+    },
+    "results-articulated-dpr2": {
+      "ok": true,
+      "snapshots": 23,
+      "renderer": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+      "visibleMisses": 0,
+      "transparentHits": 0,
+      "timing": {}
+    },
+    "results-articulated-dpr2-cadence": {
+      "ok": true,
+      "snapshots": 3,
+      "renderer": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+      "visibleMisses": 0,
+      "transparentHits": 0,
+      "timing": {
+        "cadence-left": {
+          "frames": 327,
+          "totalMs": 5650.600000000093,
+          "meanMs": 17.280122324159308,
+          "fps": 57.86996071213581,
+          "p50Ms": 16.600000000093132,
+          "p95Ms": 17.5,
+          "maxMs": 227.20000000018626,
+          "over33ms": 1,
+          "over50ms": 1
+        },
+        "cadence-right": {
+          "frames": 331,
+          "totalMs": 5516.299999999814,
+          "meanMs": 16.665558912386143,
+          "fps": 60.00398818048532,
+          "p50Ms": 16.699999999720603,
+          "p95Ms": 17.40000000037253,
+          "maxMs": 19.09999999962747,
+          "over33ms": 0,
+          "over50ms": 0
+        }
+      }
+    }
+  }
+}

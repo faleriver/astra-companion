@@ -1,0 +1,201 @@
+{
+  "isolated": true,
+  "realApplicationTouched": false,
+  "sourceHashes": {
+    "main/index": "7ec7e14a1deca47df384411fbd94e871eb479fd7de283efb1b51ac3ea0da8b10",
+    "preload/index": "448fa1bdb12a2b2f90acaa079be8e874d6b2290de2380dd4626bbf52651f6981",
+    "shared/web-search": "c55937a08379a893577eb50e0508df36f46472c43146dba01df22990a78d16eb"
+  },
+  "checks": {
+    "monotonicNativeGeometry": true,
+    "fullWidth": true,
+    "allNativeMoveEventsMonotonic": true,
+    "chatAtLeftEdgePreservesAnchor": true,
+    "chatAllNativeCornersPreserveAnchor": true,
+    "explicitStop": true,
+    "chatStopsSameRenderer": true,
+    "onlyStartStopEvents": true
+  },
+  "area": {
+    "x": 0,
+    "y": 32,
+    "width": 1920,
+    "height": 1168
+  },
+  "origin": {
+    "x": 1544,
+    "y": 664,
+    "width": 360,
+    "height": 520
+  },
+  "start": {
+    "runId": 1,
+    "moving": true,
+    "direction": "left",
+    "durationMs": 21073,
+    "elapsedMs": 0,
+    "distancePx": 1528,
+    "progress": 0
+  },
+  "end": {
+    "runId": 1,
+    "moving": false,
+    "direction": "left",
+    "durationMs": 21073,
+    "elapsedMs": 21073,
+    "distancePx": 1528,
+    "progress": 1,
+    "reason": "complete"
+  },
+  "nativeMoveCadence": {
+    "rawEventCount": 2494,
+    "distinctPositionCount": 1247,
+    "medianMs": 16,
+    "p95Ms": 17,
+    "maxMs": 66,
+    "note": "Native move callbacks can repeat the same position; cadence uses distinct positions."
+  },
+  "chatAnchors": [
+    {
+      "corner": "top-left",
+      "before": {
+        "x": 16,
+        "y": 48,
+        "width": 360,
+        "height": 520
+      },
+      "expanded": {
+        "x": 16,
+        "y": 32,
+        "width": 1060,
+        "height": 720
+      },
+      "chatSide": "right",
+      "characterOffset": {
+        "x": 0,
+        "y": 16
+      }
+    },
+    {
+      "corner": "top-right",
+      "before": {
+        "x": 1544,
+        "y": 48,
+        "width": 360,
+        "height": 520
+      },
+      "expanded": {
+        "x": 844,
+        "y": 32,
+        "width": 1060,
+        "height": 720
+      },
+      "chatSide": "left",
+      "characterOffset": {
+        "x": 700,
+        "y": 16
+      }
+    },
+    {
+      "corner": "bottom-left",
+      "before": {
+        "x": 16,
+        "y": 664,
+        "width": 360,
+        "height": 520
+      },
+      "expanded": {
+        "x": 16,
+        "y": 464,
+        "width": 1060,
+        "height": 720
+      },
+      "chatSide": "right",
+      "characterOffset": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "corner": "bottom-right",
+      "before": {
+        "x": 1544,
+        "y": 664,
+        "width": 360,
+        "height": 520
+      },
+      "expanded": {
+        "x": 844,
+        "y": 464,
+        "width": 1060,
+        "height": 720
+      },
+      "chatSide": "left",
+      "characterOffset": {
+        "x": 700,
+        "y": 200
+      }
+    }
+  ],
+  "rendererLoads": 1,
+  "events": [
+    {
+      "runId": 1,
+      "moving": true,
+      "direction": "left",
+      "durationMs": 21073,
+      "elapsedMs": 0,
+      "distancePx": 1528,
+      "progress": 0
+    },
+    {
+      "runId": 1,
+      "moving": false,
+      "direction": "left",
+      "durationMs": 21073,
+      "elapsedMs": 21073,
+      "distancePx": 1528,
+      "progress": 1,
+      "reason": "complete"
+    },
+    {
+      "runId": 2,
+      "moving": true,
+      "direction": "left",
+      "durationMs": 21073,
+      "elapsedMs": 0,
+      "distancePx": 1528,
+      "progress": 0
+    },
+    {
+      "runId": 2,
+      "moving": false,
+      "direction": "left",
+      "durationMs": 21073,
+      "elapsedMs": 998,
+      "distancePx": 1528,
+      "progress": 0.031806803121778825,
+      "reason": "stopped"
+    },
+    {
+      "runId": 3,
+      "moving": true,
+      "direction": "left",
+      "durationMs": 20420,
+      "elapsedMs": 0,
+      "distancePx": 1479,
+      "progress": 0
+    },
+    {
+      "runId": 3,
+      "moving": false,
+      "direction": "left",
+      "durationMs": 20420,
+      "elapsedMs": 993,
+      "distancePx": 1479,
+      "progress": 0.03260649087221095,
+      "reason": "interaction"
+    }
+  ],
+  "ok": true
+}
