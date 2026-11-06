@@ -1,0 +1,137 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import vm from 'node:vm';
+import ts from 'typescript';
+
+const modules = new Map();
+function load(name) {
+  if (modules.has(name)) return modules.get(name);
+  const file = new URL(`../src/renderer/src/utils/${name}.ts`, import.meta.url);
+  const { outputText } = ts.transpileModule(readFileSync(file, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  });
+  const exports = {};
+  vm.runInThisContext(`(function(exports, require) {${outputText}\n})`, { filename: file.pathname })(
+    exports, dependency => load(dependency.slice(2)));
+  modules.set(name, exports);
+  return exports;
+}
+
+const { bodyUpperRegion, createBodyUpperMesh, createWhiteDragonBodyUpper, sampleBodyUpperPose, transformBodyUpperPoint } =
+  load('white-dragon-body-upper');
+const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const near = (actual, target, tolerance = 1e-7) => assert.ok(Math.abs(actual - target) < tolerance, `${actual} ≠ ${target}`);
+const rest = sampleBodyUpperPose(0);
+const apex = sampleBodyUpperPose(1);
+
+test('dressed low forearm uses the original shoulder, elbow and wrist with a perceptible wrist lift', () => {
+  assert.deepEqual(rest.shoulder, [510, 300]);
+  assert.deepEqual(rest.elbow, [582, 495]);
+  assert.deepEqual(rest.wrist, [649, 573]);
+  assert.deepEqual(apex.shoulder, [511, 298]);
+  near(apex.elbow[0], 591.771663710136);
+  near(apex.elbow[1], 489.5331259638831);
+  near(apex.wrist[0], 675.1291867575409);
+  near(apex.wrist[1], 549.7371403765562);
+  assert.ok(rest.wrist[1] - apex.wrist[1] > 23);
+  assert.deepEqual(sampleBodyUpperPose(NaN), rest);
+  assert.deepEqual(sampleBodyUpperPose(-1), rest);
+  assert.deepEqual(sampleBodyUpperPose(2), apex);
+});
+
+test('all sampled motion keeps shoulder-to-elbow and elbow-to-wrist lengths and shared shoulder attachment', () => {
+  for (let frame = 0; frame <= 120; frame++) {
+    const pose = sampleBodyUpperPose(frame / 120);
+    assert.deepEqual(pose.clavicle, rest.clavicle);
+    near(distance(pose.shoulder, pose.elbow), distance(rest.shoulder, rest.elbow));
+    near(distance(pose.elbow, pose.wrist), distance(rest.elbow, rest.wrist));
+    near(distance(pose.wrist, pose.tip), distance(rest.wrist, rest.tip));
+    for (const anchor of ['clavicle', 'shoulder', 'elbow', 'wrist', 'tip']) {
+      near(distance(transformBodyUpperPoint(rest[anchor], pose), pose[anchor]), 0);
+    }
+  }
+});
+
+test('chest, face and skirt protectors stay still and region perimeter matches its original neighbors', () => {
+  const { pose, positions, vertices } = createBodyUpperMesh();
+  const [x, y, width, height] = bodyUpperRegion;
+  pose(1);
+  let boundaryVertices = 0;
+  for (let index = 0; index < positions.length; index += 2) {
+    const [sx, sy] = vertices.slice(index, index + 2);
+    if (sx !== x && sx !== x + width && sy !== y && sy !== y + height) continue;
+    assert.equal(positions[index], sx);
+    assert.equal(positions[index + 1], sy);
+    boundaryVertices++;
+  }
+  assert.ok(boundaryVertices > 200);
+  for (const point of [[433, 220], [439, 342], [456, 701], [482, 630], [503, 592], [667, 867]]) {
+    assert.deepEqual(transformBodyUpperPoint(point, apex), point);
+  }
+  for (const guide of [660, 790]) {
+    assert.ok(vertices.filter((value, index) => index % 2 && value === guide).length > 45);
+  }
+  pose(0);
+  assert.deepEqual(positions, vertices);
+});
+
+test('original outer wing edge and tip are stationary through the actual rendered mesh', () => {
+  const { pose, vertices, positions, indices } = createBodyUpperMesh();
+  pose(1);
+  const outline = [[679, 450], [712, 470], [742, 490], [776, 510], [786, 530], [799, 550], [811, 570],
+    [822, 590], [830, 610], [836, 630], [840, 650], [843, 670], [843, 690], [841, 710], [836, 730], [832, 740]];
+  function projected([x, y]) {
+    for (let i = 0; i < indices.length; i += 3) {
+      const [a, b, c] = [indices[i] * 2, indices[i + 1] * 2, indices[i + 2] * 2];
+      const ax = vertices[b] - vertices[a], ay = vertices[b + 1] - vertices[a + 1];
+      const bx = vertices[c] - vertices[a], by = vertices[c + 1] - vertices[a + 1];
+      const dx = x - vertices[a], dy = y - vertices[a + 1];
+      const area = ax * by - ay * bx;
+      const u = (dx * by - dy * bx) / area, v = (ax * dy - ay * dx) / area;
+      if (u < -1e-7 || v < -1e-7 || u + v > 1 + 1e-7) continue;
+      return [positions[a] + u * (positions[b] - positions[a]) + v * (positions[c] - positions[a]),
+        positions[a + 1] + u * (positions[b + 1] - positions[a + 1]) + v * (positions[c + 1] - positions[a + 1])];
+    }
+    assert.fail(`Wing outline point ${x},${y} was outside mesh`);
+  }
+  const movement = Math.max(...outline.map(point => distance(projected(point), point)));
+  assert.ok(movement < .05, `Maximum rendered outline movement ${movement} pixels`);
+  console.log({ wingOutlineMaximumMovement: movement });
+});
+
+test('continuous mesh has no folded triangle from neutral to apex and back', () => {
+  const mesh = createBodyUpperMesh();
+  let smallest = Infinity, largest = 0;
+  const poseHashes = [];
+  for (let index = 0; index <= 120; index++) {
+    const amount = Math.min(index, 120 - index) / 60;
+    const metrics = mesh.pose(amount);
+    assert.equal(metrics.flippedTriangles, 0);
+    smallest = Math.min(smallest, metrics.minAreaRatio);
+    largest = Math.max(largest, metrics.maxAreaRatio);
+    assert.ok(metrics.triangles > 4500);
+    const positions = Buffer.from(mesh.positions.buffer);
+    if (index <= 60) poseHashes.push(Buffer.from(positions));
+    else assert.deepEqual(positions, poseHashes[120 - index]);
+  }
+  // The global minimum is in the transparent wing opening next to the hand.
+  // The mesh still has enough area there to preserve continuous sampling.
+  assert.ok(smallest > .38 && largest < 1.65, `triangle area ratio ${smallest}–${largest}`);
+  console.log({ upperTriangleAreaMin: smallest, upperTriangleAreaMax: largest });
+});
+
+test('preview binds one unchanged texture and updates existing placements for consecutive samples', () => {
+  const reference = { width: 903, height: 1379 };
+  const upper = createWhiteDragonBodyUpper(reference);
+  assert.deepEqual(upper.region, bodyUpperRegion);
+  assert.equal(upper.parts.length, 1);
+  assert.equal(upper.parts[0].source, reference);
+  assert.throws(() => createWhiteDragonBodyUpper({ width: 900, height: 1379 }), /BODY_UPPER_REFERENCE_SIZE/);
+  const initial = upper.pose(0), before = initial.placements[0].positions.slice();
+  const active = upper.pose(1);
+  assert.equal(active.placements, initial.placements);
+  assert.equal(active.placements[0].part, upper.parts[0].id);
+  assert.notDeepEqual(active.placements[0].positions, before);
+  assert.deepEqual(upper.pose(0).placements[0].positions, before);
+});
