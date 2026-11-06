@@ -13,11 +13,13 @@ const root = resolve(dirname(script), '..');
 const desktop = join(root, 'apps/desktop');
 const sourceRoot = join(desktop, 'src/renderer/src');
 const publicRoot = join(desktop, 'src/renderer/public');
-const output = join(root, 'docs/white-dragon-arm-torso-v1a');
+const [mode = '--prepare', revision, ...extra] = process.argv.slice(2);
+if (!['--prepare', '--render'].includes(mode) || extra.length || (revision !== undefined && revision !== '--fringe-repair')) {
+  throw Error('Use --prepare or --render, optionally --fringe-repair');
+}
 const runtime = join(root, '.runtime');
+const output = revision ? join(runtime, 'agg-v1a2-fringe') : join(root, 'docs/white-dragon-arm-torso-v1a');
 const lock = join(runtime, 'astra-visual-qa.lock');
-const [mode = '--prepare', ...extra] = process.argv.slice(2);
-if (!['--prepare', '--render'].includes(mode) || extra.length) throw Error('Use --prepare or --render');
 
 const digest = value => createHash('sha256').update(value).digest('hex');
 const hashes = {};

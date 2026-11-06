@@ -1,0 +1,169 @@
+{
+  "originalSha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+  "backingSize": [
+    720,
+    1040
+  ],
+  "region": [
+    482,
+    429,
+    493,
+    454
+  ],
+  "alphaThresholds": [
+    16,
+    64,
+    128
+  ],
+  "checkedOutputHashes": 87,
+  "poses": {
+    "rest": {
+      "changedPixels": 0,
+      "bounds": null,
+      "alphaThresholdCountsBeforeAfter": [
+        [
+          275,
+          275,
+          275
+        ],
+        [
+          275,
+          275,
+          275
+        ]
+      ]
+    },
+    "raise30": {
+      "changedPixels": 0,
+      "bounds": null,
+      "alphaThresholdCountsBeforeAfter": [
+        [
+          275,
+          275,
+          275
+        ],
+        [
+          275,
+          275,
+          275
+        ]
+      ]
+    },
+    "raise45": {
+      "changedPixels": 45,
+      "bounds": [
+        483,
+        430,
+        489,
+        447
+      ],
+      "alphaThresholdCountsBeforeAfter": [
+        [
+          122,
+          108,
+          97
+        ],
+        [
+          89,
+          88,
+          83
+        ]
+      ]
+    },
+    "raise60": {
+      "changedPixels": 31,
+      "bounds": [
+        483,
+        430,
+        488,
+        441
+      ],
+      "alphaThresholdCountsBeforeAfter": [
+        [
+          211,
+          200,
+          194
+        ],
+        [
+          189,
+          185,
+          181
+        ]
+      ]
+    },
+    "bend": {
+      "changedPixels": 0,
+      "bounds": null,
+      "alphaThresholdCountsBeforeAfter": [
+        [
+          275,
+          275,
+          275
+        ],
+        [
+          275,
+          275,
+          275
+        ]
+      ]
+    },
+    "fold": {
+      "changedPixels": 59,
+      "bounds": [
+        483,
+        430,
+        493,
+        451
+      ],
+      "alphaThresholdCountsBeforeAfter": [
+        [
+          42,
+          24,
+          14
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "fold-hold": {
+      "changedPixels": 59,
+      "bounds": [
+        483,
+        430,
+        493,
+        451
+      ],
+      "alphaThresholdCountsBeforeAfter": [
+        [
+          42,
+          24,
+          14
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "return": {
+      "changedPixels": 0,
+      "bounds": null,
+      "alphaThresholdCountsBeforeAfter": [
+        [
+          275,
+          275,
+          275
+        ],
+        [
+          275,
+          275,
+          275
+        ]
+      ]
+    }
+  }
+}

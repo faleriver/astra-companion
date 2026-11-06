@@ -68,3 +68,14 @@
 - 重建 PSD 可使用本次隔离工具环境 .runtime/arm-torso-psd-venv/bin/python 运行打包脚本，添加 --psd。PSD 写入使用 psd-tools 1.26.0。
 - TypeScript 检查通过，桌面回归 417/417 通过，含新增 6 项姿态及绑定测试。
 - 桌面子仓库提交 7ece792 新增 4 个 white-dragon-arm-torso 模块、一份隐藏补绘图集与一份姿态测试。主仓库新增隔离渲染、美术打包脚本与评审目录。正式渲染入口、角色选择和原画文件无变更。
+
+## 后续局部复验 · 右腕原位残线
+
+在右臂与袖口都离开时，活动底板以独立六点遮罩清理原右手开口旁的窄残线。原画、静止分件、PSD 与转腕专用底板沿用原数据。没有变更正式渲染路径。
+
+再次用同尺寸、同 SwiftShader 采集全部八姿态，并以本目录归档帧做差。P0、P1、P4、P7 无变化，P2/P3 的 45/31 个变化像素也都局限在腕旁的 11 × 25 画布像素范围。P5/P6 各变化 59 个像素，区域内 Alpha ≥16 的像素从 42 降为 0。P0/P7 仍与原画逐像素一致。P1–P6 的结构验收继续未通过，肩腋缺口、袖片硬边、网格翻折和接触补绘需求仍有效。 [腕旁放大对比](fringe-comparison.png) · [差分验证结果](fringe-verification.json)
+
+    node tests/white_dragon_arm_torso_preview.mjs --render --fringe-repair
+    python3 tests/verify_white_dragon_arm_torso_fringe.py > docs/white-dragon-arm-torso-v1a/fringe-verification.json
+
+复拍完整证据保存在 .runtime/agg-v1a2-fringe/，程序核对了 87 个导出哈希和输入文件。保留首轮评审帧作为比较基准。
