@@ -16,9 +16,9 @@ import { useCharacterBehavior } from '@/hooks/canvas/use-character-behavior';
 import { useWhiteDragonBehavior } from '@/hooks/canvas/use-white-dragon-behavior';
 import { useDesktopRoaming } from '@/hooks/canvas/use-desktop-roaming';
 import { characterModelPreferences } from '@/utils/character-model';
-import { characterMotionPreferences } from '@/utils/character-motion';
 import { toaster } from '@/components/ui/toaster';
 import WhiteDragonCanvas, { type WhiteDragonMotionPort } from './white-dragon-canvas';
+import WhiteDragonFallback from './white-dragon-fallback';
 
 interface Live2DProps {
   showSidebar?: boolean;
@@ -35,6 +35,11 @@ export const Live2D = memo(
     const isPet = mode === 'pet';
     const preference = useSyncExternalStore(characterModelPreferences.subscribe, characterModelPreferences.getSnapshot);
     const [readyRevision, setReadyRevision] = useState<number | null>(null);
+    const [failedRevision, setFailedRevision] = useState<number | null>(null);
+    const [animationAttempt, setAnimationAttempt] = useState(0);
+    const attemptRef = useRef('');
+    const attemptKey = `${preference.revision}:${animationAttempt}`;
+    attemptRef.current = attemptKey;
     const dragonHitTest = useRef<((clientX: number, clientY: number) => boolean) | null>(null);
     const dragonMotion = useRef<WhiteDragonMotionPort | null>(null);
     const dragonInteraction = useRef({
@@ -42,23 +47,31 @@ export const Live2D = memo(
       point: (x: number, y: number) => dragonMotion.current?.point(x, y),
       leave: () => dragonMotion.current?.leave(),
       interact: (active: boolean) => dragonMotion.current?.interact(active),
-      tap: () => {
-        if (dragonMotion.current) dragonMotion.current.tap();
-        else characterMotionPreferences.preview('nod');
-      },
+      tap: () => dragonMotion.current?.tap(),
     });
     const wantsDragon = preference.model === 'white-dragon';
-    const showDragon = wantsDragon && readyRevision === preference.revision;
+    const staticDragon = wantsDragon && failedRevision === preference.revision;
+    const showDragon = wantsDragon && !staticDragon && readyRevision === preference.revision;
     const onDragonReady = useCallback((ready: boolean) => {
-      // An unmounted or superseded load cannot change the current selection.
-      if (characterModelPreferences.getSnapshot() !== preference) return;
+      // A failed graphics context is not a character choice. Keep the original
+      // silhouette usable without creating another WebGL context automatically.
+      if (characterModelPreferences.getSnapshot() !== preference || attemptRef.current !== attemptKey) return;
       if (ready) {
         setReadyRevision(preference.revision);
       } else {
-        characterModelPreferences.setModel('mao');
-        toaster.create({ title: '白龙外观加载失败，已切换至魔女 Mao', type: 'warning' });
+        setReadyRevision(null);
+        setFailedRevision(preference.revision);
+        toaster.create({ title: '角色动画暂时暂停，仍可点击白龙聊天', type: 'warning' });
       }
-    }, [preference]);
+    }, [preference, attemptKey]);
+    const retryDragonAnimation = () => {
+      // Only this explicit action remounts the visual renderer. The chat, audio
+      // hooks and backend remain mounted, including the current conversation.
+      attemptRef.current = `${preference.revision}:${animationAttempt + 1}`;
+      setReadyRevision(null);
+      setFailedRevision(null);
+      setAnimationAttempt(value => value + 1);
+    };
 
     // Get canvasRef from useLive2DResize
     const { canvasRef } = useLive2DResize({
@@ -71,7 +84,7 @@ export const Live2D = memo(
     const { isDragging, handlers } = useLive2DModel({
       modelInfo,
       canvasRef,
-      appearance: showDragon ? dragonInteraction.current : undefined,
+      appearance: wantsDragon ? dragonInteraction.current : undefined,
     });
 
     // Setup hooks
@@ -137,7 +150,8 @@ export const Live2D = memo(
       <div
         ref={internalContainerRef} // Ref for useLive2DResize if it observes this element
         id="live2d-internal-wrapper"
-        data-character-model={showDragon ? 'white-dragon' : 'mao'}
+        data-character-model={wantsDragon ? 'white-dragon' : 'mao'}
+        data-character-renderer={wantsDragon ? staticDragon ? 'static' : showDragon ? 'animated' : 'loading' : 'cubism'}
         style={{
           width: "100%",
           height: "100%",
@@ -153,21 +167,23 @@ export const Live2D = memo(
           id="canvas"
           data-astra-gesture-owner="react"
           ref={canvasRef}
-          aria-hidden={showDragon}
+          aria-hidden={wantsDragon}
           style={{
             width: "100%",
             height: "100%",
-            opacity: showDragon ? 0 : 1,
-            pointerEvents: showDragon || (isPet && forceIgnoreMouse) ? "none" : "auto",
+            opacity: wantsDragon ? 0 : 1,
+            pointerEvents: wantsDragon || (isPet && forceIgnoreMouse) ? "none" : "auto",
             display: "block",
             cursor: isDragging ? "grabbing" : "default",
           }}
         />
-        {wantsDragon && <div aria-hidden={!showDragon} style={{
-          position: 'absolute', inset: 0, opacity: showDragon ? 1 : 0,
-          pointerEvents: showDragon && !(isPet && forceIgnoreMouse) ? 'auto' : 'none',
+        {wantsDragon && <div aria-hidden={!(showDragon || staticDragon)} style={{
+          position: 'absolute', inset: 0, opacity: showDragon || staticDragon ? 1 : 0,
+          pointerEvents: (showDragon || staticDragon) && !(isPet && forceIgnoreMouse) ? 'auto' : 'none',
         }}>
-          <WhiteDragonCanvas key={preference.revision} onReady={onDragonReady} hitTestRef={dragonHitTest} motionRef={dragonMotion} />
+          {staticDragon
+            ? <WhiteDragonFallback hitTestRef={dragonHitTest} onRetry={retryDragonAnimation} />
+            : <WhiteDragonCanvas key={attemptKey} onReady={onDragonReady} hitTestRef={dragonHitTest} motionRef={dragonMotion} />}
         </div>}
       </div>
     );

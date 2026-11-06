@@ -1,0 +1,181 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+
+function load(file, dependencies = {}) {
+  const exports = {};
+  vm.runInNewContext(ts.transpileModule(readFileSync(new URL(file, import.meta.url), 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+  }).outputText, { exports, require: name => {
+    assert.ok(name in dependencies, `Unexpected dependency: ${name}`);
+    return dependencies[name];
+  } });
+  return exports;
+}
+
+const rig = load('../src/renderer/src/utils/white-dragon-rig.ts');
+const mask = { width: 2, height: 2, alpha: new Uint8Array([0, 255, 255, 0]) };
+const { hitStaticDragon, createStaticDragon } = load('../src/renderer/src/utils/white-dragon-fallback.ts', {
+  './white-dragon-rig': rig,
+  './white-dragon-renderer': {
+    prepareDragonArtwork: () => ({ width: 100, height: 200 }),
+    createDragonAlphaMask: () => mask,
+  },
+});
+
+test('static character hit testing matches alpha, bounds, offsets and neutral proportions', () => {
+  const layout = { left: 30, top: 40, width: 100, height: 200 };
+  assert.equal(hitStaticDragon(mask, layout, 105, 90), true);
+  assert.equal(hitStaticDragon(mask, layout, 55, 190), true);
+  assert.equal(hitStaticDragon(mask, layout, 55, 90), false);
+  assert.equal(hitStaticDragon(mask, layout, 105, 190), false);
+  for (const [x, y] of [[29, 90], [130, 90], [105, 39], [105, 240], [NaN, 90]]) {
+    assert.equal(hitStaticDragon(mask, layout, x, y), false);
+  }
+  assert.equal(hitStaticDragon(mask, null, 105, 90), false);
+});
+
+test('fallback raster uses only one CPU context, draws on resize and cannot hit after disposal', () => {
+  const requests = [], draws = [];
+  const context = { clearRect() {}, drawImage: (...args) => draws.push(args) };
+  const canvas = { clientWidth: 400, clientHeight: 600,
+    getContext: (...args) => { requests.push(args); return context; },
+    getBoundingClientRect: () => ({ left: 100, top: 50 }),
+  };
+  const fallback = createStaticDragon(canvas, {});
+  fallback.resize(true);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0][0], '2d');
+  assert.equal(requests[0][1].willReadFrequently, true);
+  assert.equal(draws.length, 1);
+  const [, left, top, width, height] = draws[0];
+  assert.ok(Math.abs(width / height - .5) < 1e-10);
+  assert.ok(600 - top - height >= 52);
+  const x = 100 + left + width * .75, y = 50 + top + height * .25;
+  assert.equal(fallback.hitTest(x, y), true);
+  fallback.resize(false);
+  assert.equal(requests.length, 1);
+  assert.equal(draws.length, 2);
+  fallback.dispose();
+  fallback.resize(true);
+  assert.equal(draws.length, 2);
+  assert.equal(fallback.hitTest(x, y), false);
+});
+
+function fixture() {
+  const cells = [];
+  let cursor = 0;
+  let preference = { model: 'white-dragon', revision: 0 };
+  const selections = [], notices = [], roaming = [], behaviors = [], appearances = [];
+  const react = {
+    memo: fn => fn,
+    useRef: initial => {
+      const i = cursor++;
+      if (!(i in cells)) cells[i] = { current: initial };
+      return cells[i];
+    },
+    useState: initial => {
+      const i = cursor++;
+      if (!(i in cells)) cells[i] = initial;
+      return [cells[i], value => { cells[i] = typeof value === 'function' ? value(cells[i]) : value; }];
+    },
+    useEffect() {}, useCallback: fn => fn,
+    useSyncExternalStore: (_subscribe, snapshot) => snapshot(),
+  };
+  const noop = () => {};
+  const dependencies = {
+    react,
+    'react/jsx-runtime': { jsx: (type, props, key) => ({ type, props, key }), jsxs: (type, props, key) => ({ type, props, key }) },
+    '@/context/live2d-config-context': { useLive2DConfig: () => ({ modelInfo: {} }) },
+    '@/context/mode-context': { useMode: () => ({ mode: 'pet' }) },
+    '@/context/ai-state-context': { useAiState: () => ({ aiState: 'idle' }), AiStateEnum: { IDLE: 'idle' } },
+    '@/hooks/utils/use-ipc-handlers': { useIpcHandlers: noop },
+    '@/hooks/utils/use-interrupt': { useInterrupt: noop },
+    '@/hooks/utils/use-audio-task': { useAudioTask: noop },
+    '@/hooks/utils/use-force-ignore-mouse': { useForceIgnoreMouse: () => ({ forceIgnoreMouse: false }) },
+    '@/hooks/canvas/use-live2d-model': { useLive2DModel: props => { appearances.push(props.appearance); return { isDragging: false, handlers: {} }; } },
+    '@/hooks/canvas/use-live2d-resize': { useLive2DResize: () => ({ canvasRef: { current: null } }) },
+    '@/hooks/canvas/use-live2d-expression': { useLive2DExpression: () => ({ resetExpression: noop }) },
+    '@/hooks/canvas/use-character-behavior': { useCharacterBehavior: noop },
+    '@/hooks/canvas/use-white-dragon-behavior': { useWhiteDragonBehavior: enabled => behaviors.push(enabled) },
+    '@/hooks/canvas/use-desktop-roaming': { useDesktopRoaming: enabled => roaming.push(enabled) },
+    '@/utils/character-model': { characterModelPreferences: {
+      getSnapshot: () => preference, subscribe: noop, setModel: value => selections.push(value),
+    } },
+    '@/components/ui/toaster': { toaster: { create: notice => notices.push(notice) } },
+    './white-dragon-canvas': { default: 'animated-dragon' },
+    './white-dragon-fallback': { default: 'static-dragon' },
+  };
+  const { Live2D } = load('../src/renderer/src/components/canvas/live2d.tsx', dependencies);
+  return { render: () => { cursor = 0; return Live2D({}); }, selections, notices, roaming, behaviors, appearances,
+    select: model => { preference = { model, revision: preference.revision + 1 }; } };
+}
+function find(node, type) {
+  if (!node || typeof node !== 'object') return null;
+  if (node.type === type) return node;
+  for (const child of [node.props?.children].flat(Infinity)) {
+    const result = find(child, type);
+    if (result) return result;
+  }
+  return null;
+}
+
+test('graphics failure keeps selected dragon, exposes clickable static fallback and suspends roaming', () => {
+  const h = fixture();
+  let tree = h.render();
+  const onReady = find(tree, 'animated-dragon').props.onReady;
+  onReady(true);
+  tree = h.render();
+  assert.equal(tree.props['data-character-renderer'], 'animated');
+  assert.equal(h.roaming.at(-1), true);
+  onReady(false);
+  tree = h.render();
+  assert.deepEqual(h.selections, []);
+  assert.equal(tree.props['data-character-model'], 'white-dragon');
+  assert.equal(tree.props['data-character-renderer'], 'static');
+  assert.equal(find(tree, 'animated-dragon'), null);
+  const fallback = find(tree, 'static-dragon');
+  assert.ok(fallback);
+  fallback.props.hitTestRef.current = (x, y) => x === 20 && y === 30;
+  assert.equal(h.appearances.at(-1).hitTest(20, 30), true);
+  assert.equal(h.appearances.at(-1).hitTest(0, 0), false);
+  assert.equal(find(tree, 'canvas').props.style.opacity, 0);
+  assert.equal(h.roaming.at(-1), false);
+  assert.equal(h.behaviors.at(-1), false);
+  assert.equal(h.notices.length, 1);
+  assert.equal(find(h.render(), 'animated-dragon'), null, 'Re-renders must not automatically retry GL');
+});
+
+test('only manual retry remounts dragon and stale attempt callbacks cannot cancel recovery', () => {
+  const h = fixture();
+  let tree = h.render();
+  const original = find(tree, 'animated-dragon');
+  original.props.onReady(false);
+  tree = h.render();
+  find(tree, 'static-dragon').props.onRetry();
+  tree = h.render();
+  const retry = find(tree, 'animated-dragon');
+  assert.notEqual(retry.key, original.key);
+  assert.equal(find(tree, 'static-dragon'), null);
+  assert.equal(tree.props['data-character-renderer'], 'loading');
+  original.props.onReady(false);
+  assert.equal(find(h.render(), 'static-dragon'), null);
+  retry.props.onReady(true);
+  assert.equal(h.render().props['data-character-renderer'], 'animated');
+  assert.deepEqual(h.selections, []);
+});
+
+test('late failure from an old selected character cannot override explicit user selection', () => {
+  const h = fixture();
+  const old = find(h.render(), 'animated-dragon');
+  h.select('mao');
+  h.render();
+  old.props.onReady(false);
+  const tree = h.render();
+  assert.equal(tree.props['data-character-model'], 'mao');
+  assert.equal(find(tree, 'static-dragon'), null);
+  assert.deepEqual(h.selections, []);
+  assert.equal(h.notices.length, 0);
+});
