@@ -315,7 +315,8 @@ def retake_sheets(folder, capture):
 
 def frame_checks(frames):
     return {
-        "exactRestAndReturn": all(f["pixels"]["original"] == 0 for f in frames if f["arm"] == 0 and f["leg"] == 0),
+        "exactRestAndReturn": all(f["pixels"]["original"] == 0 for f in frames if f["arm"] == 0 and f["leg"] == 0
+                                  and not any((f.get("waist", {}).get("sway", 0), *f.get("waist", {}).get("angles", ())))),
         "exactMirroredFrames": all(a["sha256"] == b["sha256"] for a, b in zip(frames, reversed(frames))),
         "reachesVisiblePeak": frames[len(frames) // 2]["pixels"]["original"] > 0,
         "upperNoFlip": all(frame["metrics"]["arm"]["flippedTriangles"] == 0 for frame in frames),
@@ -550,6 +551,12 @@ def package_coordinated(folder, output, capture):
         name = "greeting" if rate == 60 else "greeting-30hz"
         check["exactOriginalPngEndpoints"] = all(open_frame(folder, name, i).tobytes() == original.tobytes() for i in (0, end))
         check["minimumUpperAreaRatio"] = min(frame["metrics"]["arm"]["minAreaRatio"] for frame in frames)
+        waist_metrics = [f["metrics"]["waist"] for f in frames if "waist" in f["metrics"]]
+        check["maximumChainLengthErrorPx"] = max(abs(a - b) for frame in waist_metrics
+            for a, b in zip(frame["lengths"], frame["restLengths"]))
+        check["maximumTasselDegrees"] = max(abs(angle) * 180 / 3.141592653589793 for frame in frames for angle in frame["waist"]["angles"])
+        check["tasselsOutlastBody"] = any(not frame["leg"] and not frame["arm"]
+            and any(abs(angle) > .001 for angle in frame["waist"]["angles"]) for frame in frames)
         checks[str(rate)] = check
         view = metadata["view"]
         filename = f"greeting-{rate}hz.mp4"
@@ -563,13 +570,16 @@ def package_coordinated(folder, output, capture):
     dpr_one_rest = retake_image(folder, "K0-D1").tobytes() == retake_image(folder, "K5-D1").tobytes()
     upper_difference = ImageChops.difference(retake_image(folder, "K3-D"), retake_image(folder, "K3-D-off"))
     upper_changed = sum(any(pixel) for pixel in upper_difference.getdata())
+    waist_difference = ImageChops.difference(retake_image(folder, "K1-D"), retake_image(folder, "K1-D-no-waist"))
+    waist_changed = sum(any(pixel) for pixel in waist_difference.getdata())
     coordinated_sheet(folder, keys, [GREETING_CHANNELS[-1]], "key-poses.png")
     coordinated_sheet(folder, keys, GREETING_CHANNELS, "four-channels.png")
     coordinated_page(folder, keys)
     output.mkdir(parents=True, exist_ok=True)
     raw_output = output / "raw"
     raw_output.mkdir(exist_ok=True)
-    raw = sorted(name + ".png" for name in capture["keySamples"]) + ["reference-rendered.png"]
+    raw = sorted(name + ".png" for name in capture["keySamples"]) + ["reference-rendered.png",
+        "greeting-stop-start.png", "greeting-stop-finish.png"]
     for name in raw:
         shutil.copyfile(folder / name, raw_output / name)
     files = ["key-poses.png", "four-channels.png", "index.html", *films]
@@ -578,7 +588,7 @@ def package_coordinated(folder, output, capture):
     capture["checks"] = checks
     capture["comparison"] = {"matchingPngsAtSharedTimes": matching, "keyMatchesCapturedFrame": six_poses,
                              "dprOneKeyDimensionsMatch": dpr_one_size, "dprOneExactReturn": dpr_one_rest,
-                             "upperCandidateChangedPixels": upper_changed,
+                             "upperCandidateChangedPixels": upper_changed, "waistTrimChangedPixels": waist_changed,
                              "visualStatus": "candidate requires review", "nativeDesktopStatus": "not tested"}
     capture["videos"] = films
     capture["sourceHashes"] = read(folder / "source-hashes.json")
@@ -586,8 +596,11 @@ def package_coordinated(folder, output, capture):
                                  for name in files + [f"raw/{name}" for name in raw]}
     (output / "capture.json").write_text(json.dumps(capture, ensure_ascii=False, indent=2) + "\n")
     print(json.dumps({"output": str(output), "checks": checks, "comparison": capture["comparison"]}, ensure_ascii=False))
-    require(matching and dpr_one_size and dpr_one_rest and upper_changed > 0 and all(six_poses.values()) and all(
-        check["exactOriginalPngEndpoints"] and checked_frames(check, mirrored=False)
+    stop = capture["interruptions"]["greeting"]
+    require(matching and dpr_one_size and dpr_one_rest and upper_changed > 0 and waist_changed > 0
+        and stop["exactStopFrame"] and stop["settled"] and stop["exactReturn"] and all(six_poses.values()) and all(
+        check["exactOriginalPngEndpoints"] and check["tasselsOutlastBody"] and check["maximumChainLengthErrorPx"] < .001
+        and checked_frames(check, mirrored=False)
         for check in checks.values()), "At least one coordinated software check failed")
 
 

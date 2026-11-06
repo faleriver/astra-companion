@@ -93,6 +93,7 @@ async function module(file) {
 }
 const entry = await module(join(source, 'utils/white-dragon-body-reconstruction.ts'));
 const coordinatedEntry = coordinated ? await module(join(source, 'utils/white-dragon-coordinated-greeting.ts')) : null;
+const playbackEntry = coordinated ? await module(join(source, 'utils/white-dragon-greeting-playback.ts')) : null;
 if (coordinated) {
   for (let index = 0; index < 6; index++) {
     const id = `K${index}`;
@@ -140,7 +141,9 @@ async function scene(create, view, keys, coordinated) {
   };
   const crops = { arm: toCrop([435, 230, 765, 680]), knee: toCrop([275, 645, 455, 1225]),
     shoe: toCrop([316, 1020, 536, 1375]) };
-  const fps = 60, clipTime = coordinated?.whiteDragonCoordinatedGreetingDuration ?? 2.4;
+  const fps = 60, clipTime = coordinated?.whiteDragonGreetingPlaybackDuration ?? 2.4;
+  const coordinatedKeys = coordinated?.whiteDragonCoordinatedGreetingKeys.map(key =>
+    key.id === 'K5' ? { ...key, seconds: clipTime } : key);
   const duration = Math.round(clipTime * fps);
   const holdTime = .1;
   const clamp = (x, min = 0, max = 1) => Math.max(min, Math.min(max, x));
@@ -168,7 +171,8 @@ async function scene(create, view, keys, coordinated) {
   const neutralFace = { leftBlink: 0, rightBlink: 0, mouth: 0 };
   function drawCoordinated(pose, channel, coordinatedShapes) {
     const metrics = preview.draw(pose.arm, pose.leg,
-      { ...view, face: { ...neutralFace, ...pose.face } }, { channel: channel === 'C' ? 'C' : 'D', coordinatedShapes });
+      { ...view, face: { ...neutralFace, ...pose.face } },
+      { channel: channel === 'C' ? 'C' : 'D', coordinatedShapes, waist: pose.waist });
     const rgba = copy();
     if (channel === 'B') {
       // Render the outline from the exact same dressed geometry as channel D.
@@ -197,10 +201,11 @@ async function scene(create, view, keys, coordinated) {
     return png();
   }
   let previous = reference;
+  let performance;
   window.qa = {
     metadata: { view, layout, renderer, contexts: contexts.size, fps, duration, crops, width, height,
       retake: Boolean(keys), coordinated: Boolean(coordinated), clipTime,
-      keys: coordinated?.whiteDragonCoordinatedGreetingKeys ?? keys },
+      keys: coordinatedKeys ?? keys },
     original() {
       preview.drawReference(view);
       copy();
@@ -209,7 +214,8 @@ async function scene(create, view, keys, coordinated) {
     frame(path, index, rate = fps) {
       if (index === 0) previous = reference;
       if (coordinated) {
-        const { rgba, ...pose } = drawCoordinated(coordinated.sampleWhiteDragonCoordinatedGreetingFrame(index, rate), 'D');
+        if (index === 0) performance = coordinated.createWhiteDragonGreetingPlayback();
+        const { rgba, ...pose } = drawCoordinated(performance.sample(index / rate), 'D');
         const pixels = delta(rgba, previous);
         previous = rgba;
         return { png: png(), ...pose, pixels };
@@ -221,19 +227,20 @@ async function scene(create, view, keys, coordinated) {
     },
     async key(id, channel, corrective = true) {
       if (coordinated) {
-        const key = coordinated.whiteDragonCoordinatedGreetingKeys.find(record => record.id === id);
+        const key = coordinatedKeys.find(record => record.id === id);
         if (!key) throw Error('Unknown coordinated key ' + id);
         if (channel === 'A') return { png: await referenceImage('/coordinated-gray/' + id + '.png') };
+        const sampled = coordinated.createWhiteDragonGreetingPlayback().sample(key.seconds);
         if (channel === 'D1') {
-          const pose = coordinated.sampleWhiteDragonCoordinatedGreeting(key.seconds);
-          const metrics = preview.draw(pose.arm, pose.leg,
-            { ...view, deviceScale: 1, face: { ...neutralFace, ...pose.face } }, { channel: 'D' });
+          const metrics = preview.draw(sampled.arm, sampled.leg,
+            { ...view, deviceScale: 1, face: { ...neutralFace, ...sampled.face } }, { channel: 'D', waist: sampled.waist });
           const actual = document.createElement('canvas');
           actual.width = artwork.width; actual.height = artwork.height;
           actual.getContext('2d').drawImage(artwork, 0, 0);
-          return { ...pose, metrics, png: actual.toDataURL() };
+          return { ...sampled, metrics, png: actual.toDataURL() };
         }
-        const { rgba: _pixels, ...pose } = drawCoordinated(coordinated.sampleWhiteDragonCoordinatedGreeting(key.seconds), channel, corrective);
+        const poseInput = channel === 'D-no-waist' ? { ...sampled, waist: undefined } : sampled;
+        const { rgba: _pixels, ...pose } = drawCoordinated(poseInput, channel, corrective);
         return { png: png(), ...pose };
       }
       const key = keys.find(record => record.id === id);
@@ -273,6 +280,21 @@ async function scene(create, view, keys, coordinated) {
         last = rgba;
       }
       return { index, amount: t, transitionTime, samples, frozen, paused, start, finish };
+    },
+    coordinatedInterruption() {
+      const action = coordinated.createWhiteDragonGreetingPlayback();
+      const time = 92 / 60;
+      const before = action.sample(time);
+      drawCoordinated(before, 'D'); const start = png();
+      action.stop(time);
+      const stopped = action.sample(time);
+      drawCoordinated(stopped, 'D'); const atStop = png();
+      let after;
+      for (let i = 1; i <= 120; i++) {
+        after = action.sample(time + i / 60);
+        drawCoordinated(after, 'D');
+      }
+      return { time, exactStopFrame: start === atStop, start, finish: png(), before: before.waist, after: after.waist, settled: after.done };
     },
     art: () => preview.exportArt(),
     diagnostic(leg) {
@@ -337,6 +359,12 @@ async function electron(origin, scratch, profile) {
     }
     const { png, ...state } = await evaluate('qa.key("K3","D",false)');
     keySamples['K3-D-off'] = { ...state, sha256: await save('K3-D-off.png', png) };
+    const { png: waistOff, ...waistState } = await evaluate('qa.key("K1","D-no-waist")');
+    keySamples['K1-D-no-waist'] = { ...waistState, sha256: await save('K1-D-no-waist.png', waistOff) };
+    const { start, finish, ...stop } = await evaluate('qa.coordinatedInterruption()');
+    await save('greeting-stop-start.png', start);
+    await save('greeting-stop-finish.png', finish);
+    interruptions.greeting = { ...stop, exactReturn: finish === await evaluate('qa.original()') };
   } else if (metadata.retake) {
     await save('reference-rendered.png', await evaluate('qa.original()'));
     for (const key of metadata.keys) {
@@ -440,7 +468,9 @@ try {
   routes.set('/init', ['text/javascript', `window.addEventListener('error', e=>{window.qaFailure=String(e.error||e.message)});
     window.addEventListener('unhandledrejection', e=>{window.qaFailure=String(e.reason)});`]);
   routes.set('/scene', ['text/javascript', `import {createWhiteDragonBodyReconstruction} from ${JSON.stringify(entry)};
-    ${coordinated ? `import * as coordinated from ${JSON.stringify(coordinatedEntry)};` : 'const coordinated = null;'}
+    ${coordinated ? `import * as authored from ${JSON.stringify(coordinatedEntry)};
+      import * as playback from ${JSON.stringify(playbackEntry)};
+      const coordinated = {...authored,...playback};` : 'const coordinated = null;'}
     await (${scene.toString()})(createWhiteDragonBodyReconstruction,${JSON.stringify(view)},${JSON.stringify(keys)},coordinated);`]);
   server = createServer((request, response) => {
     const item = request.method === 'GET' && routes.get(request.url);
