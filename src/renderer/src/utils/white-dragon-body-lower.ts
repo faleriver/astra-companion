@@ -42,7 +42,7 @@ export function loadFrontLegPaintGuide() {
       resolve(source);
     };
     image.onerror = () => reject(new Error('FRONT_LEG_PAINT_GUIDE_UNAVAILABLE'));
-    image.src = '/characters/white-dragon-v1a4/front-leg-hidden-guide.png';
+    image.src = new URL('./characters/white-dragon-v1a4/front-leg-hidden-guide.png', document.baseURI).href;
   });
 }
 

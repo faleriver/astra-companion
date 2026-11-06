@@ -26,17 +26,20 @@ assert.deepEqual([...articulatedArms.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 
 assert.equal(articulatedArms[25], 6, 'Articulated arms must retain transparency');
 assert.equal(articulatedArms.readUInt32BE(16), 1254);
 assert.equal(articulatedArms.readUInt32BE(20), 1254);
-for (const [name, width, height] of [
-  ['costume-parts', 1086, 1448], ['hair-parts', 1009, 1559], ['shoulder-bodice', 1142, 1377],
+for (const [path, width, height] of [
+  ['characters/white-dragon-v4/costume-parts.png', 1086, 1448],
+  ['characters/white-dragon-v4/hair-parts.png', 1009, 1559],
+  ['characters/white-dragon-v4/shoulder-bodice.png', 1142, 1377],
+  ['characters/white-dragon-v1a4/front-leg-hidden-guide.png', 724, 2172],
+  ['characters/white-dragon-v1a4/lower-underpaint.png', 1254, 1254],
 ]) {
-  const path = `characters/white-dragon-v4/${name}.png`;
   files.push(path);
   const atlas = readFileSync(join(directory, path));
   assert.deepEqual([...atlas.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
-  assert.equal(atlas[24], 8, `${name} must retain 8-bit channels`);
-  assert.equal(atlas[25], 6, `${name} must retain RGBA transparency`);
-  assert.equal(atlas.readUInt32BE(16), width, `${name} source crop width changed`);
-  assert.equal(atlas.readUInt32BE(20), height, `${name} source crop height changed`);
+  assert.equal(atlas[24], 8, `${path} must retain 8-bit channels`);
+  assert.equal(atlas[25], 6, `${path} must retain RGBA transparency`);
+  assert.equal(atlas.readUInt32BE(16), width, `${path} source crop width changed`);
+  assert.equal(atlas.readUInt32BE(20), height, `${path} source crop height changed`);
 }
 for (const match of html.matchAll(/(?:src|href)="(\.\/assets\/[^"?#]+)"/g)) assert.ok(statSync(join(directory, match[1])).isFile(), `Missing bundled entry: ${match[1]}`);
 console.log(`Runtime asset verification passed: ${directory} (${files.length} required assets)`);

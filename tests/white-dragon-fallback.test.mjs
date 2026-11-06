@@ -111,6 +111,7 @@ function fixture(initialVariant = 'classic') {
     '@/components/ui/toaster': { toaster: { create: notice => notices.push(notice) } },
     './white-dragon-canvas': { default: 'animated-dragon' },
     './white-dragon-puppet-canvas': { default: 'layered-dragon' },
+    './white-dragon-retake-canvas': { default: 'retake-dragon' },
     './white-dragon-fallback': { default: 'static-dragon' },
   };
   const { Live2D } = load('../src/renderer/src/components/canvas/live2d.tsx', dependencies);
@@ -127,6 +128,21 @@ function find(node, type) {
   }
   return null;
 }
+
+test('retake runs its own clickable renderer without moving the desktop window', () => {
+  const h = fixture('retake');
+  const initial = h.render();
+  const retake = find(initial, 'retake-dragon');
+  assert.ok(retake);
+  assert.equal(find(initial, 'layered-dragon'), null);
+  retake.props.hitTestRef.current = (x, y) => x === 10 && y === 12;
+  retake.props.onReady(true);
+  assert.equal(h.render().props['data-character-renderer'], 'animated');
+  assert.equal(h.appearances.at(-1).hitTest(10, 12), true);
+  assert.equal(h.roaming.at(-1), false);
+  retake.props.onReady(false);
+  assert.ok(find(h.render(), 'static-dragon'));
+});
 
 test('graphics failure keeps selected dragon, exposes clickable static fallback and suspends roaming', () => {
   const h = fixture();

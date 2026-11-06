@@ -47,7 +47,7 @@ export interface AstraAPI {
   reportMicrophoneStatus(p: { stage: string; code: string; recording: boolean; sample_rate?: number; samples?: number }): Promise<Result>;
   reportFrameStats(p: { frames: number; interval_ms: number; mode: string }): Promise<Result>;
   reportRendererReady(): Promise<Result>;
-  reportLive2DFrame(p: { width: number; height: number; webgl: boolean }): Promise<Result>;
+  reportLive2DFrame(p: { width: number; height: number; webgl: boolean; character?: 'white-dragon-retake' }): Promise<Result>;
   windowMinimize(): void; windowMaximize(): void; windowClose(): void;
   setMode(mode: Mode): Promise<Result>; onModeChanged(callback: (mode: Mode) => void): () => void;
   petState(): Promise<Result<PetState>>;

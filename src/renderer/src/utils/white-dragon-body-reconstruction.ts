@@ -5,12 +5,14 @@ import { createWhiteDragonBodyUpper } from './white-dragon-body-upper';
 import { coordinatedPelvisPivot } from './white-dragon-coordinated-leg';
 import { loadFullBodyArt } from './white-dragon-full-body-assets';
 import { fullBodyLegs } from './white-dragon-full-body-poses';
-import { createWhiteDragonPuppetRenderer, type DragonPuppetPart, type DragonPuppetPlacement } from './white-dragon-puppet-renderer';
+import { createWhiteDragonPuppetRenderer, type DragonPuppetPart, type DragonPuppetPlacement,
+  type DragonPuppetViewport } from './white-dragon-puppet-renderer';
 import { fitDragon } from './white-dragon-rig';
 
 type Rect = readonly [number, number, number, number];
-type View = { width: number; height: number; deviceScale?: number };
+type View = Omit<DragonPuppetViewport, 'layout'> & { desktop?: boolean };
 type DrawOptions = { channel?: 'B' | 'C' | 'D'; corrective?: boolean };
+type ReconstructionOptions = { interactive?: boolean; onContextLost?: () => void; signal?: AbortSignal };
 type FullBodyArt = Awaited<ReturnType<typeof loadFullBodyArt>>;
 
 // The original artwork remains the coordinate system for the clothes. These
@@ -109,15 +111,28 @@ function makeEditableNeutral(art: FullBodyArt) {
   return { neutral, layers };
 }
 
-export async function createWhiteDragonBodyReconstruction(target: HTMLCanvasElement) {
+export async function createWhiteDragonBodyReconstruction(target: HTMLCanvasElement, options: ReconstructionOptions = {}) {
   const [art, guide] = await Promise.all([loadFullBodyArt(), loadFrontLegPaintGuide()]);
+  options.signal?.throwIfAborted();
   const neutralArt = makeEditableNeutral(art);
   const upper = createWhiteDragonBodyUpper(art.reference);
   const lower = createWhiteDragonBodyLower(art, guide, upper.region);
   const reference = fullQuad(art.reference, 'body-reference');
   const neutral = fullQuad(neutralArt.neutral, 'body-neutral');
-  const renderer = createWhiteDragonPuppetRenderer(target, [reference, neutral, ...lower.parts, ...upper.parts],
-    { canonicalWidth: art.width, canonicalHeight: art.height, stableEyeSampling: true });
+  const neutralPlacement = [{ part: neutral.id, positions: neutral.vertices }];
+  const parts = [reference, neutral, ...lower.parts, ...upper.parts];
+  const faceParts = new Set(['body-neutral', 'body-lower-neutral', 'body-lower-apron']);
+  if (options.interactive) for (const part of parts) {
+    if (!(part.source instanceof HTMLCanvasElement)) continue;
+    const { width, height } = part.source;
+    const pixels = context(part.source).getImageData(0, 0, width, height).data;
+    const data = new Uint8Array(width * height);
+    for (let i = 0; i < data.length; i++) data[i] = pixels[i * 4 + 3];
+    part.alphaMask = { width, height, data };
+    part.face = faceParts.has(part.id);
+  }
+  const renderer = createWhiteDragonPuppetRenderer(target, parts,
+    { canonicalWidth: art.width, canonicalHeight: art.height, stableEyeSampling: true, onContextLost: options.onContextLost });
   const torsoParts = new Set([...upper.parts.map(part => part.id),
     'body-lower-neutral', 'body-lower-apron', 'body-lower-rear-skirt', 'body-lower-rest-closure']);
   const shiftedParts = new Map<string, Float32Array>();
@@ -135,11 +150,16 @@ export async function createWhiteDragonBodyReconstruction(target: HTMLCanvasElem
     return { ...placement, positions };
   }
   function layoutFor(view: View) {
-    const layout = fitDragon(view.width, view.height, art.width, art.height, true);
+    const layout = fitDragon(view.width, view.height, art.width, art.height, view.desktop ?? true);
     if (!layout || renderer.lost) throw new Error('BODY_RECONSTRUCTION_RENDER_UNAVAILABLE');
     return layout;
   }
   return {
+    get lost() { return renderer.lost; },
+    hitTest: (x: number, y: number) => renderer.hitTest(x, y),
+    drawNeutral(view: View) {
+      renderer.draw(neutralPlacement, { ...view, layout: layoutFor(view) });
+    },
     drawReference(view: View) {
       const layout = layoutFor(view);
       renderer.draw([{ part: reference.id, positions: reference.vertices }], { ...view, layout });
@@ -151,7 +171,7 @@ export async function createWhiteDragonBodyReconstruction(target: HTMLCanvasElem
       const diagnostic = settings.channel === 'C' || settings.channel === 'B';
       const arm = upper.pose(armAmount), leg = lower.draw(legAmount, settings.corrective !== false);
       const placements = settings.channel === 'B' ? leg.silhouette : diagnostic ? leg.diagnostic : armAmount === 0 && legAmount === 0
-        ? [{ part: neutral.id, positions: neutral.vertices }]
+        ? neutralPlacement
         : [...leg.behind, ...leg.foreground, ...arm.placements].map(placement => followTorso(placement, leg.metrics));
       renderer.draw(placements, { ...view, layout });
       const move = (point: readonly [number, number]) => diagnostic ? point : followBodyPoint(point, leg.metrics);

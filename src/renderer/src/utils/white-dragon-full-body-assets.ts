@@ -147,7 +147,7 @@ function load(path: string): Promise<HTMLImageElement> {
     const image = new Image();
     image.onload = () => resolve(image);
     image.onerror = () => reject(new Error('FULL_BODY_ASSET_UNAVAILABLE: ' + path));
-    image.src = new URL(path, document.baseURI).href;
+    image.src = new URL(path.replace(/^\//, ''), document.baseURI).href;
   });
 }
 

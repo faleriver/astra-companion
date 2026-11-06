@@ -20,6 +20,7 @@ import { whiteDragonVariant } from '@/utils/white-dragon-variant';
 import { toaster } from '@/components/ui/toaster';
 import WhiteDragonCanvas, { type WhiteDragonMotionPort } from './white-dragon-canvas';
 import WhiteDragonPuppetCanvas from './white-dragon-puppet-canvas';
+import WhiteDragonRetakeCanvas from './white-dragon-retake-canvas';
 import WhiteDragonFallback from './white-dragon-fallback';
 
 interface Live2DProps {
@@ -108,7 +109,7 @@ export const Live2D = memo(
     useInterrupt();
     useAudioTask();
     useCharacterBehavior();
-    useDesktopRoaming(showDragon, dragonMotion);
+    useDesktopRoaming(showDragon && variant !== 'retake', dragonMotion);
     useWhiteDragonBehavior(showDragon, dragonMotion);
 
     // Let a sentence-final expression remain visible after silent replies.
@@ -162,6 +163,8 @@ export const Live2D = memo(
       window.api?.showContextMenu?.();
     };
 
+    const DragonCanvas = variant === 'retake' ? WhiteDragonRetakeCanvas
+      : variant === 'detailed' ? WhiteDragonPuppetCanvas : WhiteDragonCanvas;
     return (
       <div
         ref={internalContainerRef} // Ref for useLive2DResize if it observes this element
@@ -200,9 +203,7 @@ export const Live2D = memo(
         }}>
           {staticDragon
             ? <WhiteDragonFallback hitTestRef={dragonHitTest} onRetry={retryDragonAnimation} />
-            : variant === 'detailed'
-              ? <WhiteDragonPuppetCanvas key={attemptKey} onReady={onDragonReady} hitTestRef={dragonHitTest} motionRef={dragonMotion} />
-              : <WhiteDragonCanvas key={attemptKey} onReady={onDragonReady} hitTestRef={dragonHitTest} motionRef={dragonMotion} />}
+            : <DragonCanvas key={attemptKey} onReady={onDragonReady} hitTestRef={dragonHitTest} motionRef={dragonMotion} />}
         </div>}
       </div>
     );

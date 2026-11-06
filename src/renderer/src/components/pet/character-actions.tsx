@@ -5,11 +5,13 @@ import { characterModelPreferences } from '@/utils/character-model';
 import { whiteDragonVariant } from '@/utils/white-dragon-variant';
 import { characterMotionPreferences } from '@/utils/character-motion';
 import { whiteDragonAttention } from '@/utils/white-dragon-attention';
+import { whiteDragonRetakeActions, type WhiteDragonRetakeAction } from '@/utils/white-dragon-retake-actions';
 import type { DragonEffectCue } from '@/utils/white-dragon-rig';
 import './character-actions.css';
 
 type Gesture = 'greet' | 'nod' | 'curious' | 'look-around';
-type Action = { label: string; detail: string; icon: typeof FiSmile; group?: string } & ({ gesture: Gesture } | { effect: DragonEffectCue });
+type Action = { label: string; detail: string; icon: typeof FiSmile; group?: string } &
+  ({ gesture: Gesture } | { effect: DragonEffectCue } | { retake: WhiteDragonRetakeAction });
 const actions: Action[] = [
   { gesture: 'greet', label: '打招呼', detail: '轻轻转身，向你致意', icon: FiSmile },
   { gesture: 'nod', label: '点点头', detail: '一个轻快的认可', icon: FiCheck },
@@ -36,6 +38,10 @@ const dragonActions: Action[] = [
   { effect: { gesture: 'ponder', emotion: 'focused' }, label: '让我想想', detail: '稍稍歪头，视线游移后回到你身上', icon: FiCompass },
   { effect: { gesture: 'lookaround' }, label: '悠闲环顾', detail: '左右看看，发梢和尾巴慢慢跟上', icon: FiArrowLeft },
 ];
+const retakeActions: Action[] = [
+  { retake: 'knee', group: '关节返修', label: '换重屈膝', detail: '观察膝盖轮廓、脚踝和鞋的跟随', icon: FiActivity },
+  { retake: 'arm', label: '低位屈肘', detail: '观察肘部、手腕和衣袖的连接', icon: FiFeather },
+];
 
 export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): JSX.Element {
   const [open, setOpen] = useState(false);
@@ -45,7 +51,8 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
   const { mode, reducedMotion } = useCharacterMotion();
   const { model } = useSyncExternalStore(characterModelPreferences.subscribe, characterModelPreferences.getSnapshot);
   const dragonVariant = useSyncExternalStore(whiteDragonVariant.subscribe, whiteDragonVariant.getSnapshot);
-  const shownActions = model === 'white-dragon' ? dragonActions.map(action =>
+  const retake = model === 'white-dragon' && dragonVariant === 'retake';
+  const shownActions = retake ? retakeActions : model === 'white-dragon' ? dragonActions.map(action =>
     dragonVariant === 'detailed' && 'effect' in action && action.effect.choreography === 'turn'
       ? { ...action, label: '侧头回望', detail: '轻轻侧头、换重心，再看向你' } : action) : actions;
   const disabled = mode === 'off' || reducedMotion;
@@ -108,16 +115,22 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
       <button type="button" role="menuitem" disabled={disabled}
         onClick={() => {
           if (disabled) return;
-          if ('effect' in action) whiteDragonAttention.preview(action.effect);
+          if ('retake' in action) whiteDragonRetakeActions.play(action.retake);
+          else if ('effect' in action) whiteDragonAttention.preview(action.effect);
           else characterMotionPreferences.preview(action.gesture);
           close(true);
         }}>
         <action.icon aria-hidden="true" /><span><strong>{action.label}</strong><small>{action.detail}</small></span>
       </button></Fragment>)}
+      {model === 'white-dragon' && dragonVariant !== 'classic' && <button type="button" role="menuitem" onClick={() => {
+        whiteDragonVariant.set(retake ? 'detailed' : 'retake');
+        close(true);
+      }}><FiCompass aria-hidden="true" /><span><strong>{retake ? '切到精细动作' : '切到关节返修'}</strong>
+        <small>{retake ? '在精细版试走新版步态' : '单独检查膝盖和肘部'}</small></span></button>}
       <button className="pet-character-actions-settings" type="button" role="menuitem" onClick={() => {
         close(); window.dispatchEvent(new CustomEvent('astra-open-assistant', { detail: { tab: '角色' } }));
       }}>角色动作设置 <FiArrowLeft className="pet-actions-settings-arrow" aria-hidden="true" /></button>
-      <span className="pet-character-actions-footnote">随心预览 · 聊天时也会自然回应</span>
+      <span className="pet-character-actions-footnote">{retake ? '原画站姿 · 手动播放关节动作' : '随心预览 · 聊天时也会自然回应'}</span>
     </div>}
   </div>;
 }

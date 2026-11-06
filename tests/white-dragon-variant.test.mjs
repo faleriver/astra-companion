@@ -8,9 +8,9 @@ const code = ts.transpileModule(readFileSync(new URL('../src/renderer/src/utils/
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
 const key = 'astra.white-dragon-variant.v1';
-function load(localStorage) {
+function load(localStorage, search) {
   const exports = {};
-  vm.runInNewContext(code, { exports, localStorage });
+  vm.runInNewContext(code, { exports, localStorage, URLSearchParams, location: search === undefined ? undefined : { search } });
   return exports.whiteDragonVariant;
 }
 function store(saved) {
@@ -24,14 +24,23 @@ test('new and invalid preferences use the detailed variant without overwriting a
     { getItem() { throw new Error('denied'); } }]) assert.equal(load(storage).getSnapshot(), 'detailed');
 });
 
-test('both explicit variant choices persist across module remount without changing the character choice', () => {
+test('explicit variant choices persist across module remount without changing the character choice', () => {
   const storage = store('classic');
   const first = load(storage); first.set('detailed');
   assert.equal(first.getSnapshot(), 'detailed');
   const remounted = load(storage); assert.equal(remounted.getSnapshot(), 'detailed');
   remounted.set('classic'); assert.equal(load(storage).getSnapshot(), 'classic');
-  assert.deepEqual(storage.writes, [[key, 'detailed'], [key, 'classic']]);
+  remounted.set('retake'); assert.equal(load(storage).getSnapshot(), 'retake');
+  assert.deepEqual(storage.writes, [[key, 'detailed'], [key, 'classic'], [key, 'retake']]);
   assert.deepEqual([...storage.values.keys()], [key]);
+});
+
+test('the native review launch activates retake without changing a stored preference', () => {
+  const storage = store('classic');
+  assert.equal(load(storage, '?astra_retake=1').getSnapshot(), 'retake');
+  assert.equal(load(storage, '?astra_retake=0').getSnapshot(), 'classic');
+  assert.equal(load(storage).getSnapshot(), 'classic');
+  assert.deepEqual(storage.writes, []);
 });
 
 test('unchanged and invalid values neither publish nor overwrite the saved preference', () => {

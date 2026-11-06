@@ -33,11 +33,14 @@ export default function CharacterAppearanceSettings(): JSX.Element {
         <button type="button" aria-pressed={variant === 'detailed'} onClick={() => whiteDragonVariant.set('detailed')}>
           <strong>精细动作 · 预览</strong><span>同一形象连续行走，肩腰与发裙分别跟随</span>
         </button>
+        <button type="button" aria-pressed={variant === 'retake'} onClick={() => whiteDragonVariant.set('retake')}>
+          <strong>关节返修 · 验收</strong><span>保留原画站姿，试做换重屈膝和低位屈肘</span>
+        </button>
         <button type="button" aria-pressed={variant === 'classic'} onClick={() => whiteDragonVariant.set('classic')}>
           <strong>原有版本</strong><span>保留此前的立绘和动作</span>
         </button>
       </div>
-      <small>精细版保留原图面容并重新组装衣物；随时可切回，不影响当前聊天。</small>
+      <small>走路用精细动作，检查膝盖和肘部用关节返修。两种预览都可随时切换。</small>
     </>}
     {model === 'mao' && <>
       <h4>表情风格</h4>
