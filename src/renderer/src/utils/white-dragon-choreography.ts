@@ -1,5 +1,9 @@
 import { makeDragonTurnMesh, unwarpDragonTurn, drawDragonTurnMesh, disposeDragonTurnMeshes, type DragonTurnMesh } from './white-dragon-turn-mesh';
 import type { DragonLayout } from './white-dragon-rig';
+import { createDragonLimbMesh, poseDragonLimbMesh, normalizedDragonLimbMesh, solveDragonLimb, whiteDragonStraightLegRig,
+  whiteDragonLeftArmRig, whiteDragonRightArmRig, type DragonLimbMesh } from './white-dragon-articulation';
+import { sampleDragonWalkTravel, sampleDragonGroundedGait } from './white-dragon-gait';
+import { sampleDragonArmPose, dragonSleeveAttachment } from './white-dragon-arm-poses';
 
 export type DragonChoreographyAction = 'turn' | 'walk' | 'armsfold';
 type Point = readonly [number, number];
@@ -30,6 +34,8 @@ export interface DragonPoseLayer {
   clip?: readonly Point[];
   /** Phase-locked planted step, rather than a swinging rigid leg. */
   gait?: 'near' | 'far';
+  limb?: 'near-leg' | 'far-leg' | 'left-arm' | 'right-arm';
+  sleeve?: 'left' | 'right';
 }
 
 export interface DragonLayerKeyframe {
@@ -77,7 +83,7 @@ export interface DragonChoreographyDraw {
   viewHeight: number;
   layout: DragonLayout;
   /** Native window owns travel; the rendered feet stay local to that window. */
-  walk?: { elapsed: number; duration: number; direction: 'left' | 'right' };
+  walk?: { elapsed: number; duration: number; direction: 'left' | 'right'; distance?: number };
 }
 
 export interface DragonSpritePlacement {
@@ -106,6 +112,19 @@ const smooth = (value: number) => {
   return v * v * (3 - 2 * v);
 };
 const finite = (...values: number[]) => values.every(Number.isFinite);
+const articulatedMeshes = new WeakMap<DragonChoreographyAssets, Map<DragonPoseLayer, DragonLimbMesh>>();
+function limbMesh(assets: DragonChoreographyAssets, layer: DragonPoseLayer): DragonLimbMesh {
+  let cache = articulatedMeshes.get(assets);
+  if (!cache) { cache = new Map(); articulatedMeshes.set(assets, cache); }
+  let mesh = cache.get(layer);
+  if (!mesh) {
+    const sprite = assets.sprites.get(layer.frame)!;
+    const rig = layer.limb === 'left-arm' ? whiteDragonLeftArmRig : layer.limb === 'right-arm' ? whiteDragonRightArmRig : whiteDragonStraightLegRig;
+    mesh = createDragonLimbMesh(sprite.width, sprite.height, rig);
+    cache.set(layer, mesh);
+  }
+  return mesh;
+}
 
 function sampleLayer(layer: DragonPoseLayer, age: number): { offset: Point; rotation: number; alpha: number; scale: number } {
   const frames = layer.keyframes;
@@ -230,6 +249,9 @@ export function sampleDragonChoreography(assets: DragonChoreographyAssets, actio
   let layers: readonly DragonPoseLayer[] | undefined;
   let cycle = age * 1.7 * Math.PI * 2;
   let motionWeight = 1;
+  const strideLength = layout.height * .20;
+  const walking = action === 'walk' ? sampleDragonWalkTravel(age, end,
+    externalWalk?.distance ?? Math.max(.01, end - .7) * 75) : null;
   let turnMesh: DragonTurnMesh | undefined;
   if (action === 'turn') {
     const frames = assets.manifest.turn!.frames;
@@ -250,7 +272,7 @@ export function sampleDragonChoreography(assets: DragonChoreographyAssets, actio
   } else if (action === 'walk') {
     const walk = assets.manifest.walk!;
     const pace = Number.isFinite(walk.stepsPerSecond) ? clamp(walk.stepsPerSecond!, .5, 3) : 1.4;
-    cycle = age * pace * Math.PI * 2;
+    cycle = walking!.distance / strideLength * Math.PI * 2;
     const frames = walk.frames;
     const stridePosition = (age * pace * frames.length / 2) % frames.length;
     const cycleFrames = frames.length ? [...frames, frames[0]] : [];
@@ -262,8 +284,30 @@ export function sampleDragonChoreography(assets: DragonChoreographyAssets, actio
     // Roaming is translated by the native window. Do not superimpose another
     // short left/right excursion which would make her slide backwards.
     x = externalWalk ? 0 : -travel * Math.sin(phase * Math.PI);
-    y = -(1 - Math.cos(cycle * 2)) * layout.height * .0015 * motionWeight;
-    rotation = Math.sin(cycle + .3) * .004 * motionWeight;
+    // Slightly flex the supporting knee. A fully extended painted leg cannot
+    // reach a forward/back ankle target without lengthening or foot sliding.
+    y = layout.height * (.014 - .002 * Math.cos(cycle * 2)) * motionWeight;
+    // Braking can finish between steps. Keep only the knee bend needed by the
+    // remaining ankle offset, instead of forcing the pelvis up to full leg
+    // extension while a foot is still planted ahead/behind. This also handles
+    // short near-edge strolls whose acceleration and braking overlap.
+    const legRig = whiteDragonStraightLegRig;
+    const reach = Math.hypot(legRig.joint[0] - legRig.root[0], legRig.joint[1] - legRig.root[1])
+      + Math.hypot(legRig.end[0] - legRig.joint[0], legRig.end[1] - legRig.joint[1]) - .05;
+    for (const layer of layers ?? []) {
+      if (layer.limb !== 'near-leg' && layer.limb !== 'far-leg') continue;
+      const sprite = assets.sprites.get(layer.frame);
+      if (!sprite) continue;
+      const scale = layer.size[0] * layout.height / sprite.width;
+      const foot = sampleDragonGroundedGait({ distance: walking!.distance, strideLength,
+        phaseOffset: layer.limb === 'near-leg' ? .31 : .81,
+        liftHeight: layout.height * .028, liftScale: walking!.activity });
+      const dx = legRig.end[0] - legRig.root[0] - foot.x / scale;
+      const verticalReach = Math.sqrt(Math.max(0, reach * reach - dx * dx));
+      const neededDip = foot.y + scale * (legRig.end[1] - legRig.root[1] - verticalReach);
+      y = Math.max(y, neededDip);
+    }
+    rotation = 0;
   } else {
     const arms = assets.manifest.armsfold!;
     frameSequence = arms.frame ? [{ frame: arms.frame, alpha: 1 }] : [];
@@ -278,8 +322,19 @@ export function sampleDragonChoreography(assets: DragonChoreographyAssets, actio
       if (!assets.sprites.has(layer.frame)) continue;
       const layerPhase = cycle + (layer.phase ?? 0);
       const keyframe = sampleLayer(layer, age);
-      const gait = action === 'walk' && layer.gait ? dragonWalkGait(layerPhase) : null;
-      const swing = (gait?.stride ?? Math.sin(layerPhase)) * (layer.swing ?? 0) * motionWeight;
+      let sleeveRotation = 0;
+      if (action === 'armsfold' && layer.sleeve) {
+        const rig = layer.sleeve === 'left' ? whiteDragonLeftArmRig : whiteDragonRightArmRig;
+        const pose = sampleDragonArmPose(layer.sleeve, age, end);
+        const solved = solveDragonLimb(rig, pose)!;
+        const cloth = dragonSleeveAttachment(layer.sleeve, solved, age, pose.weight);
+        keyframe.offset = [(cloth.anchor[0] - rig.root[0]) * .42 / 752,
+          (cloth.anchor[1] - rig.root[1]) * .42 / 752];
+        sleeveRotation = cloth.rotation;
+      }
+      const articulatedLeg = action === 'walk' && (layer.limb === 'near-leg' || layer.limb === 'far-leg');
+      const gait = action === 'walk' && layer.gait && !articulatedLeg ? dragonWalkGait(layerPhase) : null;
+      const swing = articulatedLeg ? 0 : (gait?.stride ?? Math.sin(layerPhase)) * (layer.swing ?? 0) * motionWeight;
       const pivot = layer.pivot ?? [.5, .5];
       const baseWidth = layer.size[0] * layout.height;
       const baseHeight = layer.size[1] * layout.height;
@@ -298,11 +353,29 @@ export function sampleDragonChoreography(assets: DragonChoreographyAssets, actio
         layout.left + layout.width / 2 + x + layout.height * (px * Math.cos(rotation) - py * Math.sin(rotation)),
         layout.top + layout.height + y + layout.height * (px * Math.sin(rotation) + py * Math.cos(rotation)),
       ] as Point);
+      let jointMesh: DragonTurnMesh | undefined;
+      if (articulatedLeg && walking) {
+        const mesh = limbMesh(assets, layer);
+        const scale = width / mesh.width;
+        const foot = sampleDragonGroundedGait({ distance: walking.distance, strideLength,
+          phaseOffset: layer.limb === 'near-leg' ? .31 : .81,
+          liftHeight: layout.height * .028, liftScale: walking.activity });
+        // The left-authored character faces -X. Cancel pelvis bob in the ankle
+        // target, so the planted shoe remains at its world-space ground point.
+        poseDragonLimbMesh(mesh, { target: [mesh.rig.end[0] - foot.x / scale,
+          mesh.rig.end[1] + (foot.y - y) / scale], bend: 1,
+          endRotation: foot.supporting ? 0 : -.10 * Math.sin(Math.PI * (foot.phase - .62) / .38) ** 2 * walking.activity });
+        jointMesh = normalizedDragonLimbMesh(mesh);
+      } else if (action === 'armsfold' && (layer.limb === 'left-arm' || layer.limb === 'right-arm')) {
+        const mesh = limbMesh(assets, layer);
+        poseDragonLimbMesh(mesh, sampleDragonArmPose(layer.limb === 'left-arm' ? 'left' : 'right', age, end));
+        jointMesh = normalizedDragonLimbMesh(mesh);
+      }
       placements.push({ frame: layer.frame,
         x: layout.left + layout.width / 2 + x + globalX - pivot[0] * width,
         y: layout.top + layout.height + y + globalY - pivot[1] * height,
-        width, height, pivot, clip,
-        rotation: (layer.rotation ?? 0) + rotation + keyframe.rotation + swing, alpha: alpha * keyframe.alpha });
+        width, height, pivot, clip, mesh: jointMesh,
+        rotation: (layer.rotation ?? 0) + rotation + keyframe.rotation + swing + sleeveRotation, alpha: alpha * keyframe.alpha });
     }
   } else for (const entry of frameSequence) {
     const placed = placeSprite(assets, entry.frame, layout, x, y, rotation, alpha * entry.alpha);
