@@ -1,0 +1,6562 @@
+{
+  "width": 960,
+  "height": 720,
+  "fps": 30,
+  "duration": 24,
+  "frameCount": 720,
+  "staticMode": false,
+  "software": true,
+  "glRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "deviceScale": 1.5,
+  "sequence": [
+    {
+      "action": "idle",
+      "start": 0,
+      "end": 2
+    },
+    {
+      "action": "greet",
+      "start": 2,
+      "end": 5,
+      "cue": {
+        "gesture": "wave",
+        "emotion": "warm"
+      }
+    },
+    {
+      "action": "walk",
+      "start": 5,
+      "end": 12
+    },
+    {
+      "action": "stop",
+      "start": 12,
+      "end": 14
+    },
+    {
+      "action": "shy",
+      "start": 14,
+      "end": 17.5,
+      "cue": {
+        "gesture": "bashful",
+        "emotion": "shy"
+      }
+    },
+    {
+      "action": "fold",
+      "start": 17.5,
+      "end": 21.5,
+      "cue": {
+        "choreography": "armsfold"
+      }
+    },
+    {
+      "action": "idle",
+      "start": 21.5,
+      "end": 24
+    }
+  ],
+  "routeDistance": 190,
+  "canonicalRouteDistance": 476.5833333333333,
+  "parts": 21,
+  "source": "Production unified puppet on a synthetic stage; no desktop or user content captured.",
+  "sourceHashes": {
+    "tests/white_dragon_unified_preview.mjs": "84d033997039cd9ad597698abab5cd15f087188dbbc3f50c62e545386c7c94a0",
+    "apps/desktop/src/renderer/src/utils/white-dragon-puppet.ts": "972de481fe10b42d71778584c713e7cd1b85b879cf487458cbebc8bcc551deec",
+    "apps/desktop/src/renderer/src/utils/white-dragon-renderer.ts": "1e20efffa886fe07bf5caba2aaa30ffa103e9ec11a56465fbc6c5d80ec320e90",
+    "apps/desktop/src/renderer/src/utils/white-dragon-rig.ts": "65471ba6fa55568e0fcdcb2b99fab0d4506817e66b87c0b3c2f35255e49f347d",
+    "apps/desktop/src/renderer/src/utils/white-dragon-puppet-motion.ts": "86127257b8347ca0176cfc7f8266ec66653ee069b58b6a41fa4c63a1c68d987b",
+    "apps/desktop/src/renderer/src/utils/white-dragon-articulation.ts": "6f1b2ceb70886962723c182be816201db2111aa8c18ac638887b2e226ec500bd",
+    "apps/desktop/src/renderer/src/utils/white-dragon-gait.ts": "fba78943c775eefbb065a602d16fb46abfe39956f12ebb8df1fdd1a5b37fd41e",
+    "apps/desktop/src/renderer/src/utils/white-dragon-puppet-renderer.ts": "0fc239e0cee46cbe66720e2387ef297c48fb24d80722f1d1222237a728eeabe9",
+    "apps/desktop/src/renderer/public/characters/white-dragon.png": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+    "apps/desktop/src/renderer/public/characters/white-dragon-v3/articulated-arms.png": "c5dacd261a0524f43425d69cf7bc94a57bdcff7b137cd54552547d9753cd6bfa",
+    "apps/desktop/src/renderer/public/characters/white-dragon-v4/hair-parts.png": "c34c31a236f30bd8e41010e354657f351e1d30bceea5b85367b5394201f91303",
+    "apps/desktop/src/renderer/public/characters/white-dragon-v4/costume-parts.png": "21eccccdaa598009ec9aede9f5adb4f445999ce946e35fb57e1a309e95a2e3f7",
+    "apps/desktop/src/renderer/public/characters/white-dragon-v2/walk-layers.png": "72d418e0423155f72a4a7937439828b4ac3dca8b31dcce34e0f34e8efc4f0da7",
+    "apps/desktop/src/renderer/public/characters/white-dragon-v4/shoulder-bodice.png": "23fd334a011e2f9703994cce77780f9f9063d13962710059dd8e9c1a3422f93a"
+  },
+  "frames": [
+    {
+      "index": 0,
+      "t": 0,
+      "action": "idle",
+      "age": 0,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 1,
+      "t": 0.03333333333333333,
+      "action": "idle",
+      "age": 0.03333333333333333,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 2,
+      "t": 0.06666666666666667,
+      "action": "idle",
+      "age": 0.06666666666666667,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 3,
+      "t": 0.1,
+      "action": "idle",
+      "age": 0.1,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 4,
+      "t": 0.13333333333333333,
+      "action": "idle",
+      "age": 0.13333333333333333,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 5,
+      "t": 0.16666666666666666,
+      "action": "idle",
+      "age": 0.16666666666666666,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 6,
+      "t": 0.2,
+      "action": "idle",
+      "age": 0.2,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 7,
+      "t": 0.23333333333333334,
+      "action": "idle",
+      "age": 0.23333333333333334,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 8,
+      "t": 0.26666666666666666,
+      "action": "idle",
+      "age": 0.26666666666666666,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 9,
+      "t": 0.3,
+      "action": "idle",
+      "age": 0.3,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 10,
+      "t": 0.3333333333333333,
+      "action": "idle",
+      "age": 0.3333333333333333,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 11,
+      "t": 0.36666666666666664,
+      "action": "idle",
+      "age": 0.36666666666666664,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 12,
+      "t": 0.4,
+      "action": "idle",
+      "age": 0.4,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 13,
+      "t": 0.43333333333333335,
+      "action": "idle",
+      "age": 0.43333333333333335,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 14,
+      "t": 0.4666666666666667,
+      "action": "idle",
+      "age": 0.4666666666666667,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 15,
+      "t": 0.5,
+      "action": "idle",
+      "age": 0.5,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 16,
+      "t": 0.5333333333333333,
+      "action": "idle",
+      "age": 0.5333333333333333,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 17,
+      "t": 0.5666666666666667,
+      "action": "idle",
+      "age": 0.5666666666666667,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 18,
+      "t": 0.6,
+      "action": "idle",
+      "age": 0.6,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 19,
+      "t": 0.6333333333333333,
+      "action": "idle",
+      "age": 0.6333333333333333,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 20,
+      "t": 0.6666666666666666,
+      "action": "idle",
+      "age": 0.6666666666666666,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 21,
+      "t": 0.7,
+      "action": "idle",
+      "age": 0.7,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 22,
+      "t": 0.7333333333333333,
+      "action": "idle",
+      "age": 0.7333333333333333,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 23,
+      "t": 0.7666666666666667,
+      "action": "idle",
+      "age": 0.7666666666666667,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 24,
+      "t": 0.8,
+      "action": "idle",
+      "age": 0.8,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 25,
+      "t": 0.8333333333333334,
+      "action": "idle",
+      "age": 0.8333333333333334,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 26,
+      "t": 0.8666666666666667,
+      "action": "idle",
+      "age": 0.8666666666666667,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 27,
+      "t": 0.9,
+      "action": "idle",
+      "age": 0.9,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 28,
+      "t": 0.9333333333333333,
+      "action": "idle",
+      "age": 0.9333333333333333,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 29,
+      "t": 0.9666666666666667,
+      "action": "idle",
+      "age": 0.9666666666666667,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 30,
+      "t": 1,
+      "action": "idle",
+      "age": 1,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 31,
+      "t": 1.0333333333333334,
+      "action": "idle",
+      "age": 1.0333333333333334,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 32,
+      "t": 1.0666666666666667,
+      "action": "idle",
+      "age": 1.0666666666666667,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 33,
+      "t": 1.1,
+      "action": "idle",
+      "age": 1.1,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 34,
+      "t": 1.1333333333333333,
+      "action": "idle",
+      "age": 1.1333333333333333,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 35,
+      "t": 1.1666666666666667,
+      "action": "idle",
+      "age": 1.1666666666666667,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 36,
+      "t": 1.2,
+      "action": "idle",
+      "age": 1.2,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 37,
+      "t": 1.2333333333333334,
+      "action": "idle",
+      "age": 1.2333333333333334,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 38,
+      "t": 1.2666666666666666,
+      "action": "idle",
+      "age": 1.2666666666666666,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 39,
+      "t": 1.3,
+      "action": "idle",
+      "age": 1.3,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 40,
+      "t": 1.3333333333333333,
+      "action": "idle",
+      "age": 1.3333333333333333,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 41,
+      "t": 1.3666666666666667,
+      "action": "idle",
+      "age": 1.3666666666666667,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 42,
+      "t": 1.4,
+      "action": "idle",
+      "age": 1.4,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 43,
+      "t": 1.4333333333333333,
+      "action": "idle",
+      "age": 1.4333333333333333,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 44,
+      "t": 1.4666666666666666,
+      "action": "idle",
+      "age": 1.4666666666666666,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 45,
+      "t": 1.5,
+      "action": "idle",
+      "age": 1.5,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 46,
+      "t": 1.5333333333333334,
+      "action": "idle",
+      "age": 1.5333333333333334,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 47,
+      "t": 1.5666666666666667,
+      "action": "idle",
+      "age": 1.5666666666666667,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 48,
+      "t": 1.6,
+      "action": "idle",
+      "age": 1.6,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 49,
+      "t": 1.6333333333333333,
+      "action": "idle",
+      "age": 1.6333333333333333,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 50,
+      "t": 1.6666666666666667,
+      "action": "idle",
+      "age": 1.6666666666666667,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 51,
+      "t": 1.7,
+      "action": "idle",
+      "age": 1.7,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 52,
+      "t": 1.7333333333333334,
+      "action": "idle",
+      "age": 1.7333333333333334,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 53,
+      "t": 1.7666666666666666,
+      "action": "idle",
+      "age": 1.7666666666666666,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 54,
+      "t": 1.8,
+      "action": "idle",
+      "age": 1.8,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 55,
+      "t": 1.8333333333333333,
+      "action": "idle",
+      "age": 1.8333333333333333,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 56,
+      "t": 1.8666666666666667,
+      "action": "idle",
+      "age": 1.8666666666666667,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 57,
+      "t": 1.9,
+      "action": "idle",
+      "age": 1.9,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 58,
+      "t": 1.9333333333333333,
+      "action": "idle",
+      "age": 1.9333333333333333,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 59,
+      "t": 1.9666666666666666,
+      "action": "idle",
+      "age": 1.9666666666666666,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 60,
+      "t": 2,
+      "action": "greet",
+      "age": 0,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 61,
+      "t": 2.033333333333333,
+      "action": "greet",
+      "age": 0.033333333333333215,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 62,
+      "t": 2.066666666666667,
+      "action": "greet",
+      "age": 0.06666666666666687,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 63,
+      "t": 2.1,
+      "action": "greet",
+      "age": 0.10000000000000009,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 64,
+      "t": 2.1333333333333333,
+      "action": "greet",
+      "age": 0.1333333333333333,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 65,
+      "t": 2.1666666666666665,
+      "action": "greet",
+      "age": 0.16666666666666652,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 66,
+      "t": 2.2,
+      "action": "greet",
+      "age": 0.20000000000000018,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 67,
+      "t": 2.2333333333333334,
+      "action": "greet",
+      "age": 0.2333333333333334,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 68,
+      "t": 2.2666666666666666,
+      "action": "greet",
+      "age": 0.2666666666666666,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 69,
+      "t": 2.3,
+      "action": "greet",
+      "age": 0.2999999999999998,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 70,
+      "t": 2.3333333333333335,
+      "action": "greet",
+      "age": 0.3333333333333335,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 71,
+      "t": 2.3666666666666667,
+      "action": "greet",
+      "age": 0.3666666666666667,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 72,
+      "t": 2.4,
+      "action": "greet",
+      "age": 0.3999999999999999,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 73,
+      "t": 2.433333333333333,
+      "action": "greet",
+      "age": 0.4333333333333331,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 74,
+      "t": 2.466666666666667,
+      "action": "greet",
+      "age": 0.4666666666666668,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 75,
+      "t": 2.5,
+      "action": "greet",
+      "age": 0.5,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 76,
+      "t": 2.533333333333333,
+      "action": "greet",
+      "age": 0.5333333333333332,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 77,
+      "t": 2.566666666666667,
+      "action": "greet",
+      "age": 0.5666666666666669,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 78,
+      "t": 2.6,
+      "action": "greet",
+      "age": 0.6000000000000001,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 79,
+      "t": 2.6333333333333333,
+      "action": "greet",
+      "age": 0.6333333333333333,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 80,
+      "t": 2.6666666666666665,
+      "action": "greet",
+      "age": 0.6666666666666665,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 81,
+      "t": 2.7,
+      "action": "greet",
+      "age": 0.7000000000000002,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 82,
+      "t": 2.7333333333333334,
+      "action": "greet",
+      "age": 0.7333333333333334,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 83,
+      "t": 2.7666666666666666,
+      "action": "greet",
+      "age": 0.7666666666666666,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 84,
+      "t": 2.8,
+      "action": "greet",
+      "age": 0.7999999999999998,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 85,
+      "t": 2.8333333333333335,
+      "action": "greet",
+      "age": 0.8333333333333335,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 86,
+      "t": 2.8666666666666667,
+      "action": "greet",
+      "age": 0.8666666666666667,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 87,
+      "t": 2.9,
+      "action": "greet",
+      "age": 0.8999999999999999,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 88,
+      "t": 2.933333333333333,
+      "action": "greet",
+      "age": 0.9333333333333331,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 89,
+      "t": 2.966666666666667,
+      "action": "greet",
+      "age": 0.9666666666666668,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 90,
+      "t": 3,
+      "action": "greet",
+      "age": 1,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 91,
+      "t": 3.033333333333333,
+      "action": "greet",
+      "age": 1.0333333333333332,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 92,
+      "t": 3.066666666666667,
+      "action": "greet",
+      "age": 1.0666666666666669,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 93,
+      "t": 3.1,
+      "action": "greet",
+      "age": 1.1,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 94,
+      "t": 3.1333333333333333,
+      "action": "greet",
+      "age": 1.1333333333333333,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 95,
+      "t": 3.1666666666666665,
+      "action": "greet",
+      "age": 1.1666666666666665,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 96,
+      "t": 3.2,
+      "action": "greet",
+      "age": 1.2000000000000002,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 97,
+      "t": 3.2333333333333334,
+      "action": "greet",
+      "age": 1.2333333333333334,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 98,
+      "t": 3.2666666666666666,
+      "action": "greet",
+      "age": 1.2666666666666666,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 99,
+      "t": 3.3,
+      "action": "greet",
+      "age": 1.2999999999999998,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 100,
+      "t": 3.3333333333333335,
+      "action": "greet",
+      "age": 1.3333333333333335,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 101,
+      "t": 3.3666666666666667,
+      "action": "greet",
+      "age": 1.3666666666666667,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 102,
+      "t": 3.4,
+      "action": "greet",
+      "age": 1.4,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 103,
+      "t": 3.433333333333333,
+      "action": "greet",
+      "age": 1.4333333333333331,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 104,
+      "t": 3.466666666666667,
+      "action": "greet",
+      "age": 1.4666666666666668,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 105,
+      "t": 3.5,
+      "action": "greet",
+      "age": 1.5,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 106,
+      "t": 3.533333333333333,
+      "action": "greet",
+      "age": 1.5333333333333332,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 107,
+      "t": 3.566666666666667,
+      "action": "greet",
+      "age": 1.5666666666666669,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 108,
+      "t": 3.6,
+      "action": "greet",
+      "age": 1.6,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 109,
+      "t": 3.6333333333333333,
+      "action": "greet",
+      "age": 1.6333333333333333,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 110,
+      "t": 3.6666666666666665,
+      "action": "greet",
+      "age": 1.6666666666666665,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 111,
+      "t": 3.7,
+      "action": "greet",
+      "age": 1.7000000000000002,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 112,
+      "t": 3.7333333333333334,
+      "action": "greet",
+      "age": 1.7333333333333334,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 113,
+      "t": 3.7666666666666666,
+      "action": "greet",
+      "age": 1.7666666666666666,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 114,
+      "t": 3.8,
+      "action": "greet",
+      "age": 1.7999999999999998,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 115,
+      "t": 3.8333333333333335,
+      "action": "greet",
+      "age": 1.8333333333333335,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 116,
+      "t": 3.8666666666666667,
+      "action": "greet",
+      "age": 1.8666666666666667,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 117,
+      "t": 3.9,
+      "action": "greet",
+      "age": 1.9,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 118,
+      "t": 3.933333333333333,
+      "action": "greet",
+      "age": 1.9333333333333331,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 119,
+      "t": 3.966666666666667,
+      "action": "greet",
+      "age": 1.9666666666666668,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 120,
+      "t": 4,
+      "action": "greet",
+      "age": 2,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 121,
+      "t": 4.033333333333333,
+      "action": "greet",
+      "age": 2.033333333333333,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 122,
+      "t": 4.066666666666666,
+      "action": "greet",
+      "age": 2.0666666666666664,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 123,
+      "t": 4.1,
+      "action": "greet",
+      "age": 2.0999999999999996,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 124,
+      "t": 4.133333333333334,
+      "action": "greet",
+      "age": 2.1333333333333337,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 125,
+      "t": 4.166666666666667,
+      "action": "greet",
+      "age": 2.166666666666667,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 126,
+      "t": 4.2,
+      "action": "greet",
+      "age": 2.2,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 127,
+      "t": 4.233333333333333,
+      "action": "greet",
+      "age": 2.2333333333333334,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 128,
+      "t": 4.266666666666667,
+      "action": "greet",
+      "age": 2.2666666666666666,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 129,
+      "t": 4.3,
+      "action": "greet",
+      "age": 2.3,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 130,
+      "t": 4.333333333333333,
+      "action": "greet",
+      "age": 2.333333333333333,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 131,
+      "t": 4.366666666666666,
+      "action": "greet",
+      "age": 2.3666666666666663,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 132,
+      "t": 4.4,
+      "action": "greet",
+      "age": 2.4000000000000004,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 133,
+      "t": 4.433333333333334,
+      "action": "greet",
+      "age": 2.4333333333333336,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 134,
+      "t": 4.466666666666667,
+      "action": "greet",
+      "age": 2.466666666666667,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 135,
+      "t": 4.5,
+      "action": "greet",
+      "age": 2.5,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 136,
+      "t": 4.533333333333333,
+      "action": "greet",
+      "age": 2.533333333333333,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 137,
+      "t": 4.566666666666666,
+      "action": "greet",
+      "age": 2.5666666666666664,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 138,
+      "t": 4.6,
+      "action": "greet",
+      "age": 2.5999999999999996,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 139,
+      "t": 4.633333333333334,
+      "action": "greet",
+      "age": 2.6333333333333337,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 140,
+      "t": 4.666666666666667,
+      "action": "greet",
+      "age": 2.666666666666667,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 141,
+      "t": 4.7,
+      "action": "greet",
+      "age": 2.7,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 142,
+      "t": 4.733333333333333,
+      "action": "greet",
+      "age": 2.7333333333333334,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 143,
+      "t": 4.766666666666667,
+      "action": "greet",
+      "age": 2.7666666666666666,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 144,
+      "t": 4.8,
+      "action": "greet",
+      "age": 2.8,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 145,
+      "t": 4.833333333333333,
+      "action": "greet",
+      "age": 2.833333333333333,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 146,
+      "t": 4.866666666666666,
+      "action": "greet",
+      "age": 2.8666666666666663,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 147,
+      "t": 4.9,
+      "action": "greet",
+      "age": 2.9000000000000004,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 148,
+      "t": 4.933333333333334,
+      "action": "greet",
+      "age": 2.9333333333333336,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 149,
+      "t": 4.966666666666667,
+      "action": "greet",
+      "age": 2.966666666666667,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 150,
+      "t": 5,
+      "action": "walk",
+      "age": 0,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 151,
+      "t": 5.033333333333333,
+      "action": "walk",
+      "age": 0.033333333333333215,
+      "x": 204.9977747040699,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 152,
+      "t": 5.066666666666666,
+      "action": "walk",
+      "age": 0.06666666666666643,
+      "x": 204.9826318366433,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 153,
+      "t": 5.1,
+      "action": "walk",
+      "age": 0.09999999999999964,
+      "x": 204.9428478874543,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 154,
+      "t": 5.133333333333334,
+      "action": "walk",
+      "age": 0.13333333333333375,
+      "x": 204.86800195848895,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 155,
+      "t": 5.166666666666667,
+      "action": "walk",
+      "age": 0.16666666666666696,
+      "x": 204.74897576398493,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 156,
+      "t": 5.2,
+      "action": "walk",
+      "age": 0.20000000000000018,
+      "x": 204.57795363043175,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 157,
+      "t": 5.233333333333333,
+      "action": "walk",
+      "age": 0.2333333333333334,
+      "x": 204.34842249657063,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 158,
+      "t": 5.266666666666667,
+      "action": "walk",
+      "age": 0.2666666666666666,
+      "x": 204.05517191339456,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 159,
+      "t": 5.3,
+      "action": "walk",
+      "age": 0.2999999999999998,
+      "x": 203.69429404414828,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 160,
+      "t": 5.333333333333333,
+      "action": "walk",
+      "age": 0.33333333333333304,
+      "x": 203.26318366432827,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 161,
+      "t": 5.366666666666666,
+      "action": "walk",
+      "age": 0.36666666666666625,
+      "x": 202.76053816168275,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 162,
+      "t": 5.4,
+      "action": "walk",
+      "age": 0.40000000000000036,
+      "x": 202.18635753621174,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 163,
+      "t": 5.433333333333334,
+      "action": "walk",
+      "age": 0.43333333333333357,
+      "x": 201.54194440016704,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 164,
+      "t": 5.466666666666667,
+      "action": "walk",
+      "age": 0.4666666666666668,
+      "x": 200.82990397805213,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 165,
+      "t": 5.5,
+      "action": "walk",
+      "age": 0.5,
+      "x": 200.05414410662223,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 166,
+      "t": 5.533333333333333,
+      "action": "walk",
+      "age": 0.5333333333333332,
+      "x": 199.21987523488443,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 167,
+      "t": 5.566666666666666,
+      "action": "walk",
+      "age": 0.5666666666666664,
+      "x": 198.33361042409743,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 168,
+      "t": 5.6,
+      "action": "walk",
+      "age": 0.5999999999999996,
+      "x": 197.40316534777176,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 169,
+      "t": 5.633333333333334,
+      "action": "walk",
+      "age": 0.6333333333333337,
+      "x": 196.43765829166972,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 170,
+      "t": 5.666666666666667,
+      "action": "walk",
+      "age": 0.666666666666667,
+      "x": 195.44751015380535,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 171,
+      "t": 5.7,
+      "action": "walk",
+      "age": 0.7000000000000002,
+      "x": 194.44444444444443,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 172,
+      "t": 5.733333333333333,
+      "action": "walk",
+      "age": 0.7333333333333334,
+      "x": 193.43915343915344,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 173,
+      "t": 5.766666666666667,
+      "action": "walk",
+      "age": 0.7666666666666666,
+      "x": 192.43386243386243,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 174,
+      "t": 5.8,
+      "action": "walk",
+      "age": 0.7999999999999998,
+      "x": 191.42857142857144,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 175,
+      "t": 5.833333333333333,
+      "action": "walk",
+      "age": 0.833333333333333,
+      "x": 190.42328042328043,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 176,
+      "t": 5.866666666666666,
+      "action": "walk",
+      "age": 0.8666666666666663,
+      "x": 189.41798941798942,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 177,
+      "t": 5.9,
+      "action": "walk",
+      "age": 0.9000000000000004,
+      "x": 188.4126984126984,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 178,
+      "t": 5.933333333333334,
+      "action": "walk",
+      "age": 0.9333333333333336,
+      "x": 187.4074074074074,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 179,
+      "t": 5.966666666666667,
+      "action": "walk",
+      "age": 0.9666666666666668,
+      "x": 186.4021164021164,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 180,
+      "t": 6,
+      "action": "walk",
+      "age": 1,
+      "x": 185.3968253968254,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 181,
+      "t": 6.033333333333333,
+      "action": "walk",
+      "age": 1.0333333333333332,
+      "x": 184.39153439153438,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 182,
+      "t": 6.066666666666666,
+      "action": "walk",
+      "age": 1.0666666666666664,
+      "x": 183.3862433862434,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 183,
+      "t": 6.1,
+      "action": "walk",
+      "age": 1.0999999999999996,
+      "x": 182.38095238095238,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 184,
+      "t": 6.133333333333334,
+      "action": "walk",
+      "age": 1.1333333333333337,
+      "x": 181.37566137566137,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 185,
+      "t": 6.166666666666667,
+      "action": "walk",
+      "age": 1.166666666666667,
+      "x": 180.37037037037035,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 186,
+      "t": 6.2,
+      "action": "walk",
+      "age": 1.2000000000000002,
+      "x": 179.36507936507937,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 187,
+      "t": 6.233333333333333,
+      "action": "walk",
+      "age": 1.2333333333333334,
+      "x": 178.35978835978835,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 188,
+      "t": 6.266666666666667,
+      "action": "walk",
+      "age": 1.2666666666666666,
+      "x": 177.35449735449737,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 189,
+      "t": 6.3,
+      "action": "walk",
+      "age": 1.2999999999999998,
+      "x": 176.34920634920636,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 190,
+      "t": 6.333333333333333,
+      "action": "walk",
+      "age": 1.333333333333333,
+      "x": 175.34391534391534,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 191,
+      "t": 6.366666666666666,
+      "action": "walk",
+      "age": 1.3666666666666663,
+      "x": 174.33862433862436,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 192,
+      "t": 6.4,
+      "action": "walk",
+      "age": 1.4000000000000004,
+      "x": 173.33333333333331,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 193,
+      "t": 6.433333333333334,
+      "action": "walk",
+      "age": 1.4333333333333336,
+      "x": 172.32804232804233,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 194,
+      "t": 6.466666666666667,
+      "action": "walk",
+      "age": 1.4666666666666668,
+      "x": 171.32275132275132,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 195,
+      "t": 6.5,
+      "action": "walk",
+      "age": 1.5,
+      "x": 170.3174603174603,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 196,
+      "t": 6.533333333333333,
+      "action": "walk",
+      "age": 1.5333333333333332,
+      "x": 169.31216931216932,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 197,
+      "t": 6.566666666666666,
+      "action": "walk",
+      "age": 1.5666666666666664,
+      "x": 168.30687830687833,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 198,
+      "t": 6.6,
+      "action": "walk",
+      "age": 1.5999999999999996,
+      "x": 167.30158730158732,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 199,
+      "t": 6.633333333333334,
+      "action": "walk",
+      "age": 1.6333333333333337,
+      "x": 166.29629629629628,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 200,
+      "t": 6.666666666666667,
+      "action": "walk",
+      "age": 1.666666666666667,
+      "x": 165.2910052910053,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 201,
+      "t": 6.7,
+      "action": "walk",
+      "age": 1.7000000000000002,
+      "x": 164.28571428571428,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 202,
+      "t": 6.733333333333333,
+      "action": "walk",
+      "age": 1.7333333333333334,
+      "x": 163.2804232804233,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 203,
+      "t": 6.766666666666667,
+      "action": "walk",
+      "age": 1.7666666666666666,
+      "x": 162.27513227513228,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 204,
+      "t": 6.8,
+      "action": "walk",
+      "age": 1.7999999999999998,
+      "x": 161.26984126984127,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 205,
+      "t": 6.833333333333333,
+      "action": "walk",
+      "age": 1.833333333333333,
+      "x": 160.26455026455028,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 206,
+      "t": 6.866666666666666,
+      "action": "walk",
+      "age": 1.8666666666666663,
+      "x": 159.25925925925927,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 207,
+      "t": 6.9,
+      "action": "walk",
+      "age": 1.9000000000000004,
+      "x": 158.25396825396825,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 208,
+      "t": 6.933333333333334,
+      "action": "walk",
+      "age": 1.9333333333333336,
+      "x": 157.24867724867724,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 209,
+      "t": 6.966666666666667,
+      "action": "walk",
+      "age": 1.9666666666666668,
+      "x": 156.24338624338623,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 210,
+      "t": 7,
+      "action": "walk",
+      "age": 2,
+      "x": 155.23809523809524,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 211,
+      "t": 7.033333333333333,
+      "action": "walk",
+      "age": 2.033333333333333,
+      "x": 154.23280423280423,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 212,
+      "t": 7.066666666666666,
+      "action": "walk",
+      "age": 2.0666666666666664,
+      "x": 153.2275132275132,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 213,
+      "t": 7.1,
+      "action": "walk",
+      "age": 2.0999999999999996,
+      "x": 152.22222222222223,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 214,
+      "t": 7.133333333333334,
+      "action": "walk",
+      "age": 2.1333333333333337,
+      "x": 151.21693121693121,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 215,
+      "t": 7.166666666666667,
+      "action": "walk",
+      "age": 2.166666666666667,
+      "x": 150.2116402116402,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 216,
+      "t": 7.2,
+      "action": "walk",
+      "age": 2.2,
+      "x": 149.20634920634922,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 217,
+      "t": 7.233333333333333,
+      "action": "walk",
+      "age": 2.2333333333333334,
+      "x": 148.2010582010582,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 218,
+      "t": 7.266666666666667,
+      "action": "walk",
+      "age": 2.2666666666666666,
+      "x": 147.1957671957672,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 219,
+      "t": 7.3,
+      "action": "walk",
+      "age": 2.3,
+      "x": 146.1904761904762,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 220,
+      "t": 7.333333333333333,
+      "action": "walk",
+      "age": 2.333333333333333,
+      "x": 145.1851851851852,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 221,
+      "t": 7.366666666666666,
+      "action": "walk",
+      "age": 2.3666666666666663,
+      "x": 144.17989417989418,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 222,
+      "t": 7.4,
+      "action": "walk",
+      "age": 2.4000000000000004,
+      "x": 143.17460317460316,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 223,
+      "t": 7.433333333333334,
+      "action": "walk",
+      "age": 2.4333333333333336,
+      "x": 142.16931216931215,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 224,
+      "t": 7.466666666666667,
+      "action": "walk",
+      "age": 2.466666666666667,
+      "x": 141.16402116402116,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 225,
+      "t": 7.5,
+      "action": "walk",
+      "age": 2.5,
+      "x": 140.15873015873015,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 226,
+      "t": 7.533333333333333,
+      "action": "walk",
+      "age": 2.533333333333333,
+      "x": 139.15343915343914,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 227,
+      "t": 7.566666666666666,
+      "action": "walk",
+      "age": 2.5666666666666664,
+      "x": 138.14814814814815,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 228,
+      "t": 7.6,
+      "action": "walk",
+      "age": 2.5999999999999996,
+      "x": 137.14285714285717,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 229,
+      "t": 7.633333333333334,
+      "action": "walk",
+      "age": 2.6333333333333337,
+      "x": 136.13756613756613,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 230,
+      "t": 7.666666666666667,
+      "action": "walk",
+      "age": 2.666666666666667,
+      "x": 135.13227513227514,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 231,
+      "t": 7.7,
+      "action": "walk",
+      "age": 2.7,
+      "x": 134.12698412698413,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 232,
+      "t": 7.733333333333333,
+      "action": "walk",
+      "age": 2.7333333333333334,
+      "x": 133.1216931216931,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 233,
+      "t": 7.766666666666667,
+      "action": "walk",
+      "age": 2.7666666666666666,
+      "x": 132.11640211640213,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 234,
+      "t": 7.8,
+      "action": "walk",
+      "age": 2.8,
+      "x": 131.11111111111111,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 235,
+      "t": 7.833333333333333,
+      "action": "walk",
+      "age": 2.833333333333333,
+      "x": 130.1058201058201,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 236,
+      "t": 7.866666666666666,
+      "action": "walk",
+      "age": 2.8666666666666663,
+      "x": 129.10052910052912,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 237,
+      "t": 7.9,
+      "action": "walk",
+      "age": 2.9000000000000004,
+      "x": 128.09523809523807,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 238,
+      "t": 7.933333333333334,
+      "action": "walk",
+      "age": 2.9333333333333336,
+      "x": 127.08994708994709,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 239,
+      "t": 7.966666666666667,
+      "action": "walk",
+      "age": 2.966666666666667,
+      "x": 126.08465608465609,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 240,
+      "t": 8,
+      "action": "walk",
+      "age": 3,
+      "x": 125.07936507936508,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 241,
+      "t": 8.033333333333333,
+      "action": "walk",
+      "age": 3.033333333333333,
+      "x": 124.07407407407408,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 242,
+      "t": 8.066666666666666,
+      "action": "walk",
+      "age": 3.0666666666666664,
+      "x": 123.06878306878308,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 243,
+      "t": 8.1,
+      "action": "walk",
+      "age": 3.0999999999999996,
+      "x": 122.06349206349206,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 244,
+      "t": 8.133333333333333,
+      "action": "walk",
+      "age": 3.133333333333333,
+      "x": 121.05820105820106,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 245,
+      "t": 8.166666666666666,
+      "action": "walk",
+      "age": 3.166666666666666,
+      "x": 120.05291005291006,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 246,
+      "t": 8.2,
+      "action": "walk",
+      "age": 3.1999999999999993,
+      "x": 119.04761904761907,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 247,
+      "t": 8.233333333333333,
+      "action": "walk",
+      "age": 3.2333333333333325,
+      "x": 118.04232804232807,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 248,
+      "t": 8.266666666666667,
+      "action": "walk",
+      "age": 3.2666666666666675,
+      "x": 117.03703703703701,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 249,
+      "t": 8.3,
+      "action": "walk",
+      "age": 3.3000000000000007,
+      "x": 116.03174603174601,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 250,
+      "t": 8.333333333333334,
+      "action": "walk",
+      "age": 3.333333333333334,
+      "x": 115.02645502645501,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 251,
+      "t": 8.366666666666667,
+      "action": "walk",
+      "age": 3.366666666666667,
+      "x": 114.02116402116401,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 252,
+      "t": 8.4,
+      "action": "walk",
+      "age": 3.4000000000000004,
+      "x": 113.01587301587301,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 253,
+      "t": 8.433333333333334,
+      "action": "walk",
+      "age": 3.4333333333333336,
+      "x": 112.010582010582,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 254,
+      "t": 8.466666666666667,
+      "action": "walk",
+      "age": 3.466666666666667,
+      "x": 111.005291005291,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 255,
+      "t": 8.5,
+      "action": "walk",
+      "age": 3.5,
+      "x": 109.99999999999999,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 256,
+      "t": 8.533333333333333,
+      "action": "walk",
+      "age": 3.533333333333333,
+      "x": 108.99470899470899,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 257,
+      "t": 8.566666666666666,
+      "action": "walk",
+      "age": 3.5666666666666664,
+      "x": 107.98941798941799,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 258,
+      "t": 8.6,
+      "action": "walk",
+      "age": 3.5999999999999996,
+      "x": 106.98412698412699,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 259,
+      "t": 8.633333333333333,
+      "action": "walk",
+      "age": 3.633333333333333,
+      "x": 105.97883597883599,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 260,
+      "t": 8.666666666666666,
+      "action": "walk",
+      "age": 3.666666666666666,
+      "x": 104.97354497354499,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 261,
+      "t": 8.7,
+      "action": "walk",
+      "age": 3.6999999999999993,
+      "x": 103.96825396825399,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 262,
+      "t": 8.733333333333333,
+      "action": "walk",
+      "age": 3.7333333333333325,
+      "x": 102.96296296296299,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 263,
+      "t": 8.766666666666667,
+      "action": "walk",
+      "age": 3.7666666666666675,
+      "x": 101.95767195767193,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 264,
+      "t": 8.8,
+      "action": "walk",
+      "age": 3.8000000000000007,
+      "x": 100.95238095238092,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 265,
+      "t": 8.833333333333334,
+      "action": "walk",
+      "age": 3.833333333333334,
+      "x": 99.94708994708992,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 266,
+      "t": 8.866666666666667,
+      "action": "walk",
+      "age": 3.866666666666667,
+      "x": 98.94179894179892,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 267,
+      "t": 8.9,
+      "action": "walk",
+      "age": 3.9000000000000004,
+      "x": 97.93650793650791,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 268,
+      "t": 8.933333333333334,
+      "action": "walk",
+      "age": 3.9333333333333336,
+      "x": 96.93121693121691,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 269,
+      "t": 8.966666666666667,
+      "action": "walk",
+      "age": 3.966666666666667,
+      "x": 95.92592592592591,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 270,
+      "t": 9,
+      "action": "walk",
+      "age": 4,
+      "x": 94.92063492063491,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 271,
+      "t": 9.033333333333333,
+      "action": "walk",
+      "age": 4.033333333333333,
+      "x": 93.91534391534391,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 272,
+      "t": 9.066666666666666,
+      "action": "walk",
+      "age": 4.066666666666666,
+      "x": 92.91005291005291,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 273,
+      "t": 9.1,
+      "action": "walk",
+      "age": 4.1,
+      "x": 91.90476190476191,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 274,
+      "t": 9.133333333333333,
+      "action": "walk",
+      "age": 4.133333333333333,
+      "x": 90.89947089947091,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 275,
+      "t": 9.166666666666666,
+      "action": "walk",
+      "age": 4.166666666666666,
+      "x": 89.89417989417991,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 276,
+      "t": 9.2,
+      "action": "walk",
+      "age": 4.199999999999999,
+      "x": 88.8888888888889,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 277,
+      "t": 9.233333333333333,
+      "action": "walk",
+      "age": 4.2333333333333325,
+      "x": 87.8835978835979,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 278,
+      "t": 9.266666666666667,
+      "action": "walk",
+      "age": 4.2666666666666675,
+      "x": 86.87830687830686,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 279,
+      "t": 9.3,
+      "action": "walk",
+      "age": 4.300000000000001,
+      "x": 85.87301587301583,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 280,
+      "t": 9.333333333333334,
+      "action": "walk",
+      "age": 4.333333333333334,
+      "x": 84.86772486772483,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 281,
+      "t": 9.366666666666667,
+      "action": "walk",
+      "age": 4.366666666666667,
+      "x": 83.86243386243383,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 282,
+      "t": 9.4,
+      "action": "walk",
+      "age": 4.4,
+      "x": 82.85714285714283,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 283,
+      "t": 9.433333333333334,
+      "action": "walk",
+      "age": 4.433333333333334,
+      "x": 81.85185185185183,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 284,
+      "t": 9.466666666666667,
+      "action": "walk",
+      "age": 4.466666666666667,
+      "x": 80.84656084656083,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 285,
+      "t": 9.5,
+      "action": "walk",
+      "age": 4.5,
+      "x": 79.84126984126983,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 286,
+      "t": 9.533333333333333,
+      "action": "walk",
+      "age": 4.533333333333333,
+      "x": 78.83597883597884,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 287,
+      "t": 9.566666666666666,
+      "action": "walk",
+      "age": 4.566666666666666,
+      "x": 77.83068783068784,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 288,
+      "t": 9.6,
+      "action": "walk",
+      "age": 4.6,
+      "x": 76.82539682539681,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 289,
+      "t": 9.633333333333333,
+      "action": "walk",
+      "age": 4.633333333333333,
+      "x": 75.8201058201058,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 290,
+      "t": 9.666666666666666,
+      "action": "walk",
+      "age": 4.666666666666666,
+      "x": 74.81481481481481,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 291,
+      "t": 9.7,
+      "action": "walk",
+      "age": 4.699999999999999,
+      "x": 73.8095238095238,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 292,
+      "t": 9.733333333333333,
+      "action": "walk",
+      "age": 4.7333333333333325,
+      "x": 72.80423280423281,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 293,
+      "t": 9.766666666666667,
+      "action": "walk",
+      "age": 4.7666666666666675,
+      "x": 71.79894179894177,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 294,
+      "t": 9.8,
+      "action": "walk",
+      "age": 4.800000000000001,
+      "x": 70.79365079365076,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 295,
+      "t": 9.833333333333334,
+      "action": "walk",
+      "age": 4.833333333333334,
+      "x": 69.78835978835974,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 296,
+      "t": 9.866666666666667,
+      "action": "walk",
+      "age": 4.866666666666667,
+      "x": 68.78306878306876,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 297,
+      "t": 9.9,
+      "action": "walk",
+      "age": 4.9,
+      "x": 67.77777777777774,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 298,
+      "t": 9.933333333333334,
+      "action": "walk",
+      "age": 4.933333333333334,
+      "x": 66.77248677248676,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 299,
+      "t": 9.966666666666667,
+      "action": "walk",
+      "age": 4.966666666666667,
+      "x": 65.76719576719574,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 300,
+      "t": 10,
+      "action": "walk",
+      "age": 5,
+      "x": 64.76190476190476,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 301,
+      "t": 10.033333333333333,
+      "action": "walk",
+      "age": 5.033333333333333,
+      "x": 63.756613756613746,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 302,
+      "t": 10.066666666666666,
+      "action": "walk",
+      "age": 5.066666666666666,
+      "x": 62.75132275132276,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 303,
+      "t": 10.1,
+      "action": "walk",
+      "age": 5.1,
+      "x": 61.74603174603175,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 304,
+      "t": 10.133333333333333,
+      "action": "walk",
+      "age": 5.133333333333333,
+      "x": 60.74074074074073,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 305,
+      "t": 10.166666666666666,
+      "action": "walk",
+      "age": 5.166666666666666,
+      "x": 59.73544973544972,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 306,
+      "t": 10.2,
+      "action": "walk",
+      "age": 5.199999999999999,
+      "x": 58.730158730158735,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 307,
+      "t": 10.233333333333333,
+      "action": "walk",
+      "age": 5.2333333333333325,
+      "x": 57.72486772486772,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 308,
+      "t": 10.266666666666667,
+      "action": "walk",
+      "age": 5.2666666666666675,
+      "x": 56.71957671957668,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 309,
+      "t": 10.3,
+      "action": "walk",
+      "age": 5.300000000000001,
+      "x": 55.714285714285666,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 310,
+      "t": 10.333333333333334,
+      "action": "walk",
+      "age": 5.333333333333334,
+      "x": 54.70899470899468,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 311,
+      "t": 10.366666666666667,
+      "action": "walk",
+      "age": 5.366666666666667,
+      "x": 53.70370370370367,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 312,
+      "t": 10.4,
+      "action": "walk",
+      "age": 5.4,
+      "x": 52.69841269841268,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 313,
+      "t": 10.433333333333334,
+      "action": "walk",
+      "age": 5.433333333333334,
+      "x": 51.69312169312167,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 314,
+      "t": 10.466666666666667,
+      "action": "walk",
+      "age": 5.466666666666667,
+      "x": 50.68783068783068,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 315,
+      "t": 10.5,
+      "action": "walk",
+      "age": 5.5,
+      "x": 49.68253968253967,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 316,
+      "t": 10.533333333333333,
+      "action": "walk",
+      "age": 5.533333333333333,
+      "x": 48.677248677248656,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 317,
+      "t": 10.566666666666666,
+      "action": "walk",
+      "age": 5.566666666666666,
+      "x": 47.67195767195767,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 318,
+      "t": 10.6,
+      "action": "walk",
+      "age": 5.6,
+      "x": 46.66666666666666,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 319,
+      "t": 10.633333333333333,
+      "action": "walk",
+      "age": 5.633333333333333,
+      "x": 45.661375661375644,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 320,
+      "t": 10.666666666666666,
+      "action": "walk",
+      "age": 5.666666666666666,
+      "x": 44.65608465608463,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 321,
+      "t": 10.7,
+      "action": "walk",
+      "age": 5.699999999999999,
+      "x": 43.650793650793645,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 322,
+      "t": 10.733333333333333,
+      "action": "walk",
+      "age": 5.7333333333333325,
+      "x": 42.64550264550263,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 323,
+      "t": 10.766666666666667,
+      "action": "walk",
+      "age": 5.7666666666666675,
+      "x": 41.64021164021159,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 324,
+      "t": 10.8,
+      "action": "walk",
+      "age": 5.800000000000001,
+      "x": 40.634920634920604,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 325,
+      "t": 10.833333333333334,
+      "action": "walk",
+      "age": 5.833333333333334,
+      "x": 39.62962962962959,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 326,
+      "t": 10.866666666666667,
+      "action": "walk",
+      "age": 5.866666666666667,
+      "x": 38.624338624338606,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 327,
+      "t": 10.9,
+      "action": "walk",
+      "age": 5.9,
+      "x": 37.61904761904759,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 328,
+      "t": 10.933333333333334,
+      "action": "walk",
+      "age": 5.933333333333334,
+      "x": 36.61375661375658,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 329,
+      "t": 10.966666666666667,
+      "action": "walk",
+      "age": 5.966666666666667,
+      "x": 35.60846560846559,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 330,
+      "t": 11,
+      "action": "walk",
+      "age": 6,
+      "x": 34.60317460317458,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 331,
+      "t": 11.033333333333333,
+      "action": "walk",
+      "age": 6.033333333333333,
+      "x": 33.597883597883595,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 332,
+      "t": 11.066666666666666,
+      "action": "walk",
+      "age": 6.066666666666666,
+      "x": 32.59259259259258,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 333,
+      "t": 11.1,
+      "action": "walk",
+      "age": 6.1,
+      "x": 31.587301587301596,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 334,
+      "t": 11.133333333333333,
+      "action": "walk",
+      "age": 6.133333333333333,
+      "x": 30.582010582010554,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 335,
+      "t": 11.166666666666666,
+      "action": "walk",
+      "age": 6.166666666666666,
+      "x": 29.57671957671957,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 336,
+      "t": 11.2,
+      "action": "walk",
+      "age": 6.199999999999999,
+      "x": 28.571428571428555,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 337,
+      "t": 11.233333333333333,
+      "action": "walk",
+      "age": 6.2333333333333325,
+      "x": 27.56613756613757,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 338,
+      "t": 11.266666666666667,
+      "action": "walk",
+      "age": 6.2666666666666675,
+      "x": 26.560846560846528,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 339,
+      "t": 11.3,
+      "action": "walk",
+      "age": 6.300000000000001,
+      "x": 25.555555555555543,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 340,
+      "t": 11.333333333333334,
+      "action": "walk",
+      "age": 6.333333333333334,
+      "x": 24.552489846194618,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 341,
+      "t": 11.366666666666667,
+      "action": "walk",
+      "age": 6.366666666666667,
+      "x": 23.56234170833025,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 342,
+      "t": 11.4,
+      "action": "walk",
+      "age": 6.4,
+      "x": 22.59683465222821,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 343,
+      "t": 11.433333333333334,
+      "action": "walk",
+      "age": 6.433333333333334,
+      "x": 21.6663895759026,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 344,
+      "t": 11.466666666666667,
+      "action": "walk",
+      "age": 6.466666666666667,
+      "x": 20.780124765115602,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 345,
+      "t": 11.5,
+      "action": "walk",
+      "age": 6.5,
+      "x": 19.945855893377768,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 346,
+      "t": 11.533333333333333,
+      "action": "walk",
+      "age": 6.533333333333333,
+      "x": 19.17009602194787,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 347,
+      "t": 11.566666666666666,
+      "action": "walk",
+      "age": 6.566666666666666,
+      "x": 18.45805559983296,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 348,
+      "t": 11.6,
+      "action": "walk",
+      "age": 6.6,
+      "x": 17.813642463788256,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 349,
+      "t": 11.633333333333333,
+      "action": "walk",
+      "age": 6.633333333333333,
+      "x": 17.239461838317283,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 350,
+      "t": 11.666666666666666,
+      "action": "walk",
+      "age": 6.666666666666666,
+      "x": 16.73681633567176,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 351,
+      "t": 11.7,
+      "action": "walk",
+      "age": 6.699999999999999,
+      "x": 16.30570595585175,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 352,
+      "t": 11.733333333333333,
+      "action": "walk",
+      "age": 6.7333333333333325,
+      "x": 15.94482808660544,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 353,
+      "t": 11.766666666666667,
+      "action": "walk",
+      "age": 6.7666666666666675,
+      "x": 15.651577503429365,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 354,
+      "t": 11.8,
+      "action": "walk",
+      "age": 6.800000000000001,
+      "x": 15.422046369568221,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 355,
+      "t": 11.833333333333334,
+      "action": "walk",
+      "age": 6.833333333333334,
+      "x": 15.25102423601507,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 356,
+      "t": 11.866666666666667,
+      "action": "walk",
+      "age": 6.866666666666667,
+      "x": 15.131998041511054,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 357,
+      "t": 11.9,
+      "action": "walk",
+      "age": 6.9,
+      "x": 15.057152112545708,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 358,
+      "t": 11.933333333333334,
+      "action": "walk",
+      "age": 6.933333333333334,
+      "x": 15.017368163356707,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 359,
+      "t": 11.966666666666667,
+      "action": "walk",
+      "age": 6.966666666666667,
+      "x": 15.002225295930089,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 360,
+      "t": 12,
+      "action": "stop",
+      "age": 0,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 361,
+      "t": 12.033333333333333,
+      "action": "stop",
+      "age": 0.033333333333333215,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 362,
+      "t": 12.066666666666666,
+      "action": "stop",
+      "age": 0.06666666666666643,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 363,
+      "t": 12.1,
+      "action": "stop",
+      "age": 0.09999999999999964,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 364,
+      "t": 12.133333333333333,
+      "action": "stop",
+      "age": 0.13333333333333286,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 365,
+      "t": 12.166666666666666,
+      "action": "stop",
+      "age": 0.16666666666666607,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 366,
+      "t": 12.2,
+      "action": "stop",
+      "age": 0.1999999999999993,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 367,
+      "t": 12.233333333333333,
+      "action": "stop",
+      "age": 0.2333333333333325,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 368,
+      "t": 12.266666666666667,
+      "action": "stop",
+      "age": 0.2666666666666675,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 369,
+      "t": 12.3,
+      "action": "stop",
+      "age": 0.3000000000000007,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 370,
+      "t": 12.333333333333334,
+      "action": "stop",
+      "age": 0.3333333333333339,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 371,
+      "t": 12.366666666666667,
+      "action": "stop",
+      "age": 0.36666666666666714,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 372,
+      "t": 12.4,
+      "action": "stop",
+      "age": 0.40000000000000036,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 373,
+      "t": 12.433333333333334,
+      "action": "stop",
+      "age": 0.43333333333333357,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 374,
+      "t": 12.466666666666667,
+      "action": "stop",
+      "age": 0.4666666666666668,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 375,
+      "t": 12.5,
+      "action": "stop",
+      "age": 0.5,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 376,
+      "t": 12.533333333333333,
+      "action": "stop",
+      "age": 0.5333333333333332,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 377,
+      "t": 12.566666666666666,
+      "action": "stop",
+      "age": 0.5666666666666664,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 378,
+      "t": 12.6,
+      "action": "stop",
+      "age": 0.5999999999999996,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 379,
+      "t": 12.633333333333333,
+      "action": "stop",
+      "age": 0.6333333333333329,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 380,
+      "t": 12.666666666666666,
+      "action": "stop",
+      "age": 0.6666666666666661,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 381,
+      "t": 12.7,
+      "action": "stop",
+      "age": 0.6999999999999993,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 382,
+      "t": 12.733333333333333,
+      "action": "stop",
+      "age": 0.7333333333333325,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 383,
+      "t": 12.766666666666667,
+      "action": "stop",
+      "age": 0.7666666666666675,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 384,
+      "t": 12.8,
+      "action": "stop",
+      "age": 0.8000000000000007,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 385,
+      "t": 12.833333333333334,
+      "action": "stop",
+      "age": 0.8333333333333339,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 386,
+      "t": 12.866666666666667,
+      "action": "stop",
+      "age": 0.8666666666666671,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 387,
+      "t": 12.9,
+      "action": "stop",
+      "age": 0.9000000000000004,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 388,
+      "t": 12.933333333333334,
+      "action": "stop",
+      "age": 0.9333333333333336,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 389,
+      "t": 12.966666666666667,
+      "action": "stop",
+      "age": 0.9666666666666668,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 390,
+      "t": 13,
+      "action": "stop",
+      "age": 1,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 391,
+      "t": 13.033333333333333,
+      "action": "stop",
+      "age": 1.0333333333333332,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 392,
+      "t": 13.066666666666666,
+      "action": "stop",
+      "age": 1.0666666666666664,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 393,
+      "t": 13.1,
+      "action": "stop",
+      "age": 1.0999999999999996,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 394,
+      "t": 13.133333333333333,
+      "action": "stop",
+      "age": 1.1333333333333329,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 395,
+      "t": 13.166666666666666,
+      "action": "stop",
+      "age": 1.166666666666666,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 396,
+      "t": 13.2,
+      "action": "stop",
+      "age": 1.1999999999999993,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 397,
+      "t": 13.233333333333333,
+      "action": "stop",
+      "age": 1.2333333333333325,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 398,
+      "t": 13.266666666666667,
+      "action": "stop",
+      "age": 1.2666666666666675,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 399,
+      "t": 13.3,
+      "action": "stop",
+      "age": 1.3000000000000007,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 400,
+      "t": 13.333333333333334,
+      "action": "stop",
+      "age": 1.333333333333334,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 401,
+      "t": 13.366666666666667,
+      "action": "stop",
+      "age": 1.3666666666666671,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 402,
+      "t": 13.4,
+      "action": "stop",
+      "age": 1.4000000000000004,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 403,
+      "t": 13.433333333333334,
+      "action": "stop",
+      "age": 1.4333333333333336,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 404,
+      "t": 13.466666666666667,
+      "action": "stop",
+      "age": 1.4666666666666668,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 405,
+      "t": 13.5,
+      "action": "stop",
+      "age": 1.5,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 406,
+      "t": 13.533333333333333,
+      "action": "stop",
+      "age": 1.5333333333333332,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 407,
+      "t": 13.566666666666666,
+      "action": "stop",
+      "age": 1.5666666666666664,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 408,
+      "t": 13.6,
+      "action": "stop",
+      "age": 1.5999999999999996,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 409,
+      "t": 13.633333333333333,
+      "action": "stop",
+      "age": 1.6333333333333329,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 410,
+      "t": 13.666666666666666,
+      "action": "stop",
+      "age": 1.666666666666666,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 411,
+      "t": 13.7,
+      "action": "stop",
+      "age": 1.6999999999999993,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 412,
+      "t": 13.733333333333333,
+      "action": "stop",
+      "age": 1.7333333333333325,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 413,
+      "t": 13.766666666666667,
+      "action": "stop",
+      "age": 1.7666666666666675,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 414,
+      "t": 13.8,
+      "action": "stop",
+      "age": 1.8000000000000007,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 415,
+      "t": 13.833333333333334,
+      "action": "stop",
+      "age": 1.833333333333334,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 416,
+      "t": 13.866666666666667,
+      "action": "stop",
+      "age": 1.8666666666666671,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 417,
+      "t": 13.9,
+      "action": "stop",
+      "age": 1.9000000000000004,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 418,
+      "t": 13.933333333333334,
+      "action": "stop",
+      "age": 1.9333333333333336,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 419,
+      "t": 13.966666666666667,
+      "action": "stop",
+      "age": 1.9666666666666668,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 420,
+      "t": 14,
+      "action": "shy",
+      "age": 0,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 421,
+      "t": 14.033333333333333,
+      "action": "shy",
+      "age": 0.033333333333333215,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 422,
+      "t": 14.066666666666666,
+      "action": "shy",
+      "age": 0.06666666666666643,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 423,
+      "t": 14.1,
+      "action": "shy",
+      "age": 0.09999999999999964,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 424,
+      "t": 14.133333333333333,
+      "action": "shy",
+      "age": 0.13333333333333286,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 425,
+      "t": 14.166666666666666,
+      "action": "shy",
+      "age": 0.16666666666666607,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 426,
+      "t": 14.2,
+      "action": "shy",
+      "age": 0.1999999999999993,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 427,
+      "t": 14.233333333333333,
+      "action": "shy",
+      "age": 0.2333333333333325,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 428,
+      "t": 14.266666666666667,
+      "action": "shy",
+      "age": 0.2666666666666675,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 429,
+      "t": 14.3,
+      "action": "shy",
+      "age": 0.3000000000000007,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 430,
+      "t": 14.333333333333334,
+      "action": "shy",
+      "age": 0.3333333333333339,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 431,
+      "t": 14.366666666666667,
+      "action": "shy",
+      "age": 0.36666666666666714,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 432,
+      "t": 14.4,
+      "action": "shy",
+      "age": 0.40000000000000036,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 433,
+      "t": 14.433333333333334,
+      "action": "shy",
+      "age": 0.43333333333333357,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 434,
+      "t": 14.466666666666667,
+      "action": "shy",
+      "age": 0.4666666666666668,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 435,
+      "t": 14.5,
+      "action": "shy",
+      "age": 0.5,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 436,
+      "t": 14.533333333333333,
+      "action": "shy",
+      "age": 0.5333333333333332,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 437,
+      "t": 14.566666666666666,
+      "action": "shy",
+      "age": 0.5666666666666664,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 438,
+      "t": 14.6,
+      "action": "shy",
+      "age": 0.5999999999999996,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 439,
+      "t": 14.633333333333333,
+      "action": "shy",
+      "age": 0.6333333333333329,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 440,
+      "t": 14.666666666666666,
+      "action": "shy",
+      "age": 0.6666666666666661,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 441,
+      "t": 14.7,
+      "action": "shy",
+      "age": 0.6999999999999993,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 442,
+      "t": 14.733333333333333,
+      "action": "shy",
+      "age": 0.7333333333333325,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 443,
+      "t": 14.766666666666667,
+      "action": "shy",
+      "age": 0.7666666666666675,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 444,
+      "t": 14.8,
+      "action": "shy",
+      "age": 0.8000000000000007,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 445,
+      "t": 14.833333333333334,
+      "action": "shy",
+      "age": 0.8333333333333339,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 446,
+      "t": 14.866666666666667,
+      "action": "shy",
+      "age": 0.8666666666666671,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 447,
+      "t": 14.9,
+      "action": "shy",
+      "age": 0.9000000000000004,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 448,
+      "t": 14.933333333333334,
+      "action": "shy",
+      "age": 0.9333333333333336,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 449,
+      "t": 14.966666666666667,
+      "action": "shy",
+      "age": 0.9666666666666668,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 450,
+      "t": 15,
+      "action": "shy",
+      "age": 1,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 451,
+      "t": 15.033333333333333,
+      "action": "shy",
+      "age": 1.0333333333333332,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 452,
+      "t": 15.066666666666666,
+      "action": "shy",
+      "age": 1.0666666666666664,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 453,
+      "t": 15.1,
+      "action": "shy",
+      "age": 1.0999999999999996,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 454,
+      "t": 15.133333333333333,
+      "action": "shy",
+      "age": 1.1333333333333329,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 455,
+      "t": 15.166666666666666,
+      "action": "shy",
+      "age": 1.166666666666666,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 456,
+      "t": 15.2,
+      "action": "shy",
+      "age": 1.1999999999999993,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 457,
+      "t": 15.233333333333333,
+      "action": "shy",
+      "age": 1.2333333333333325,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 458,
+      "t": 15.266666666666667,
+      "action": "shy",
+      "age": 1.2666666666666675,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 459,
+      "t": 15.3,
+      "action": "shy",
+      "age": 1.3000000000000007,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 460,
+      "t": 15.333333333333334,
+      "action": "shy",
+      "age": 1.333333333333334,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 461,
+      "t": 15.366666666666667,
+      "action": "shy",
+      "age": 1.3666666666666671,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 462,
+      "t": 15.4,
+      "action": "shy",
+      "age": 1.4000000000000004,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 463,
+      "t": 15.433333333333334,
+      "action": "shy",
+      "age": 1.4333333333333336,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 464,
+      "t": 15.466666666666667,
+      "action": "shy",
+      "age": 1.4666666666666668,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 465,
+      "t": 15.5,
+      "action": "shy",
+      "age": 1.5,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 466,
+      "t": 15.533333333333333,
+      "action": "shy",
+      "age": 1.5333333333333332,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 467,
+      "t": 15.566666666666666,
+      "action": "shy",
+      "age": 1.5666666666666664,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 468,
+      "t": 15.6,
+      "action": "shy",
+      "age": 1.5999999999999996,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 469,
+      "t": 15.633333333333333,
+      "action": "shy",
+      "age": 1.6333333333333329,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 470,
+      "t": 15.666666666666666,
+      "action": "shy",
+      "age": 1.666666666666666,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 471,
+      "t": 15.7,
+      "action": "shy",
+      "age": 1.6999999999999993,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 472,
+      "t": 15.733333333333333,
+      "action": "shy",
+      "age": 1.7333333333333325,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 473,
+      "t": 15.766666666666667,
+      "action": "shy",
+      "age": 1.7666666666666675,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 474,
+      "t": 15.8,
+      "action": "shy",
+      "age": 1.8000000000000007,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 475,
+      "t": 15.833333333333334,
+      "action": "shy",
+      "age": 1.833333333333334,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 476,
+      "t": 15.866666666666667,
+      "action": "shy",
+      "age": 1.8666666666666671,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 477,
+      "t": 15.9,
+      "action": "shy",
+      "age": 1.9000000000000004,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 478,
+      "t": 15.933333333333334,
+      "action": "shy",
+      "age": 1.9333333333333336,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 479,
+      "t": 15.966666666666667,
+      "action": "shy",
+      "age": 1.9666666666666668,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 480,
+      "t": 16,
+      "action": "shy",
+      "age": 2,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 481,
+      "t": 16.033333333333335,
+      "action": "shy",
+      "age": 2.033333333333335,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 482,
+      "t": 16.066666666666666,
+      "action": "shy",
+      "age": 2.0666666666666664,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 483,
+      "t": 16.1,
+      "action": "shy",
+      "age": 2.1000000000000014,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 484,
+      "t": 16.133333333333333,
+      "action": "shy",
+      "age": 2.133333333333333,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 485,
+      "t": 16.166666666666668,
+      "action": "shy",
+      "age": 2.166666666666668,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 486,
+      "t": 16.2,
+      "action": "shy",
+      "age": 2.1999999999999993,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 487,
+      "t": 16.233333333333334,
+      "action": "shy",
+      "age": 2.2333333333333343,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 488,
+      "t": 16.266666666666666,
+      "action": "shy",
+      "age": 2.2666666666666657,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 489,
+      "t": 16.3,
+      "action": "shy",
+      "age": 2.3000000000000007,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 490,
+      "t": 16.333333333333332,
+      "action": "shy",
+      "age": 2.333333333333332,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 491,
+      "t": 16.366666666666667,
+      "action": "shy",
+      "age": 2.366666666666667,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 492,
+      "t": 16.4,
+      "action": "shy",
+      "age": 2.3999999999999986,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 493,
+      "t": 16.433333333333334,
+      "action": "shy",
+      "age": 2.4333333333333336,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 494,
+      "t": 16.466666666666665,
+      "action": "shy",
+      "age": 2.466666666666665,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 495,
+      "t": 16.5,
+      "action": "shy",
+      "age": 2.5,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 496,
+      "t": 16.533333333333335,
+      "action": "shy",
+      "age": 2.533333333333335,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 497,
+      "t": 16.566666666666666,
+      "action": "shy",
+      "age": 2.5666666666666664,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 498,
+      "t": 16.6,
+      "action": "shy",
+      "age": 2.6000000000000014,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 499,
+      "t": 16.633333333333333,
+      "action": "shy",
+      "age": 2.633333333333333,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 500,
+      "t": 16.666666666666668,
+      "action": "shy",
+      "age": 2.666666666666668,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 501,
+      "t": 16.7,
+      "action": "shy",
+      "age": 2.6999999999999993,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 502,
+      "t": 16.733333333333334,
+      "action": "shy",
+      "age": 2.7333333333333343,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 503,
+      "t": 16.766666666666666,
+      "action": "shy",
+      "age": 2.7666666666666657,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 504,
+      "t": 16.8,
+      "action": "shy",
+      "age": 2.8000000000000007,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 505,
+      "t": 16.833333333333332,
+      "action": "shy",
+      "age": 2.833333333333332,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 506,
+      "t": 16.866666666666667,
+      "action": "shy",
+      "age": 2.866666666666667,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 507,
+      "t": 16.9,
+      "action": "shy",
+      "age": 2.8999999999999986,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 508,
+      "t": 16.933333333333334,
+      "action": "shy",
+      "age": 2.9333333333333336,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 509,
+      "t": 16.966666666666665,
+      "action": "shy",
+      "age": 2.966666666666665,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 510,
+      "t": 17,
+      "action": "shy",
+      "age": 3,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 511,
+      "t": 17.033333333333335,
+      "action": "shy",
+      "age": 3.033333333333335,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 512,
+      "t": 17.066666666666666,
+      "action": "shy",
+      "age": 3.0666666666666664,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 513,
+      "t": 17.1,
+      "action": "shy",
+      "age": 3.1000000000000014,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 514,
+      "t": 17.133333333333333,
+      "action": "shy",
+      "age": 3.133333333333333,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 515,
+      "t": 17.166666666666668,
+      "action": "shy",
+      "age": 3.166666666666668,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 516,
+      "t": 17.2,
+      "action": "shy",
+      "age": 3.1999999999999993,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 517,
+      "t": 17.233333333333334,
+      "action": "shy",
+      "age": 3.2333333333333343,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 518,
+      "t": 17.266666666666666,
+      "action": "shy",
+      "age": 3.2666666666666657,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 519,
+      "t": 17.3,
+      "action": "shy",
+      "age": 3.3000000000000007,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 520,
+      "t": 17.333333333333332,
+      "action": "shy",
+      "age": 3.333333333333332,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 521,
+      "t": 17.366666666666667,
+      "action": "shy",
+      "age": 3.366666666666667,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 522,
+      "t": 17.4,
+      "action": "shy",
+      "age": 3.3999999999999986,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 523,
+      "t": 17.433333333333334,
+      "action": "shy",
+      "age": 3.4333333333333336,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 524,
+      "t": 17.466666666666665,
+      "action": "shy",
+      "age": 3.466666666666665,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 525,
+      "t": 17.5,
+      "action": "fold",
+      "age": 0,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 526,
+      "t": 17.533333333333335,
+      "action": "fold",
+      "age": 0.03333333333333499,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 527,
+      "t": 17.566666666666666,
+      "action": "fold",
+      "age": 0.06666666666666643,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 528,
+      "t": 17.6,
+      "action": "fold",
+      "age": 0.10000000000000142,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 529,
+      "t": 17.633333333333333,
+      "action": "fold",
+      "age": 0.13333333333333286,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 530,
+      "t": 17.666666666666668,
+      "action": "fold",
+      "age": 0.16666666666666785,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 531,
+      "t": 17.7,
+      "action": "fold",
+      "age": 0.1999999999999993,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 532,
+      "t": 17.733333333333334,
+      "action": "fold",
+      "age": 0.23333333333333428,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 533,
+      "t": 17.766666666666666,
+      "action": "fold",
+      "age": 0.2666666666666657,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 534,
+      "t": 17.8,
+      "action": "fold",
+      "age": 0.3000000000000007,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 535,
+      "t": 17.833333333333332,
+      "action": "fold",
+      "age": 0.33333333333333215,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 536,
+      "t": 17.866666666666667,
+      "action": "fold",
+      "age": 0.36666666666666714,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 537,
+      "t": 17.9,
+      "action": "fold",
+      "age": 0.3999999999999986,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 538,
+      "t": 17.933333333333334,
+      "action": "fold",
+      "age": 0.43333333333333357,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 539,
+      "t": 17.966666666666665,
+      "action": "fold",
+      "age": 0.466666666666665,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 540,
+      "t": 18,
+      "action": "fold",
+      "age": 0.5,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 541,
+      "t": 18.033333333333335,
+      "action": "fold",
+      "age": 0.533333333333335,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 542,
+      "t": 18.066666666666666,
+      "action": "fold",
+      "age": 0.5666666666666664,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 543,
+      "t": 18.1,
+      "action": "fold",
+      "age": 0.6000000000000014,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 544,
+      "t": 18.133333333333333,
+      "action": "fold",
+      "age": 0.6333333333333329,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 545,
+      "t": 18.166666666666668,
+      "action": "fold",
+      "age": 0.6666666666666679,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 546,
+      "t": 18.2,
+      "action": "fold",
+      "age": 0.6999999999999993,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 547,
+      "t": 18.233333333333334,
+      "action": "fold",
+      "age": 0.7333333333333343,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 548,
+      "t": 18.266666666666666,
+      "action": "fold",
+      "age": 0.7666666666666657,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 549,
+      "t": 18.3,
+      "action": "fold",
+      "age": 0.8000000000000007,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 550,
+      "t": 18.333333333333332,
+      "action": "fold",
+      "age": 0.8333333333333321,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 551,
+      "t": 18.366666666666667,
+      "action": "fold",
+      "age": 0.8666666666666671,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 552,
+      "t": 18.4,
+      "action": "fold",
+      "age": 0.8999999999999986,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 553,
+      "t": 18.433333333333334,
+      "action": "fold",
+      "age": 0.9333333333333336,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 554,
+      "t": 18.466666666666665,
+      "action": "fold",
+      "age": 0.966666666666665,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 555,
+      "t": 18.5,
+      "action": "fold",
+      "age": 1,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 556,
+      "t": 18.533333333333335,
+      "action": "fold",
+      "age": 1.033333333333335,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 557,
+      "t": 18.566666666666666,
+      "action": "fold",
+      "age": 1.0666666666666664,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 558,
+      "t": 18.6,
+      "action": "fold",
+      "age": 1.1000000000000014,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 559,
+      "t": 18.633333333333333,
+      "action": "fold",
+      "age": 1.1333333333333329,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 560,
+      "t": 18.666666666666668,
+      "action": "fold",
+      "age": 1.1666666666666679,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 561,
+      "t": 18.7,
+      "action": "fold",
+      "age": 1.1999999999999993,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 562,
+      "t": 18.733333333333334,
+      "action": "fold",
+      "age": 1.2333333333333343,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 563,
+      "t": 18.766666666666666,
+      "action": "fold",
+      "age": 1.2666666666666657,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 564,
+      "t": 18.8,
+      "action": "fold",
+      "age": 1.3000000000000007,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 565,
+      "t": 18.833333333333332,
+      "action": "fold",
+      "age": 1.3333333333333321,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 566,
+      "t": 18.866666666666667,
+      "action": "fold",
+      "age": 1.3666666666666671,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 567,
+      "t": 18.9,
+      "action": "fold",
+      "age": 1.3999999999999986,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 568,
+      "t": 18.933333333333334,
+      "action": "fold",
+      "age": 1.4333333333333336,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 569,
+      "t": 18.966666666666665,
+      "action": "fold",
+      "age": 1.466666666666665,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 570,
+      "t": 19,
+      "action": "fold",
+      "age": 1.5,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 571,
+      "t": 19.033333333333335,
+      "action": "fold",
+      "age": 1.533333333333335,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 572,
+      "t": 19.066666666666666,
+      "action": "fold",
+      "age": 1.5666666666666664,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 573,
+      "t": 19.1,
+      "action": "fold",
+      "age": 1.6000000000000014,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 574,
+      "t": 19.133333333333333,
+      "action": "fold",
+      "age": 1.6333333333333329,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 575,
+      "t": 19.166666666666668,
+      "action": "fold",
+      "age": 1.6666666666666679,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 576,
+      "t": 19.2,
+      "action": "fold",
+      "age": 1.6999999999999993,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 577,
+      "t": 19.233333333333334,
+      "action": "fold",
+      "age": 1.7333333333333343,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 578,
+      "t": 19.266666666666666,
+      "action": "fold",
+      "age": 1.7666666666666657,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 579,
+      "t": 19.3,
+      "action": "fold",
+      "age": 1.8000000000000007,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 580,
+      "t": 19.333333333333332,
+      "action": "fold",
+      "age": 1.8333333333333321,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 581,
+      "t": 19.366666666666667,
+      "action": "fold",
+      "age": 1.8666666666666671,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 582,
+      "t": 19.4,
+      "action": "fold",
+      "age": 1.8999999999999986,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 583,
+      "t": 19.433333333333334,
+      "action": "fold",
+      "age": 1.9333333333333336,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 584,
+      "t": 19.466666666666665,
+      "action": "fold",
+      "age": 1.966666666666665,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 585,
+      "t": 19.5,
+      "action": "fold",
+      "age": 2,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 586,
+      "t": 19.533333333333335,
+      "action": "fold",
+      "age": 2.033333333333335,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 587,
+      "t": 19.566666666666666,
+      "action": "fold",
+      "age": 2.0666666666666664,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 588,
+      "t": 19.6,
+      "action": "fold",
+      "age": 2.1000000000000014,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 589,
+      "t": 19.633333333333333,
+      "action": "fold",
+      "age": 2.133333333333333,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 590,
+      "t": 19.666666666666668,
+      "action": "fold",
+      "age": 2.166666666666668,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 591,
+      "t": 19.7,
+      "action": "fold",
+      "age": 2.1999999999999993,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 592,
+      "t": 19.733333333333334,
+      "action": "fold",
+      "age": 2.2333333333333343,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 593,
+      "t": 19.766666666666666,
+      "action": "fold",
+      "age": 2.2666666666666657,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 594,
+      "t": 19.8,
+      "action": "fold",
+      "age": 2.3000000000000007,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 595,
+      "t": 19.833333333333332,
+      "action": "fold",
+      "age": 2.333333333333332,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 596,
+      "t": 19.866666666666667,
+      "action": "fold",
+      "age": 2.366666666666667,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 597,
+      "t": 19.9,
+      "action": "fold",
+      "age": 2.3999999999999986,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 598,
+      "t": 19.933333333333334,
+      "action": "fold",
+      "age": 2.4333333333333336,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 599,
+      "t": 19.966666666666665,
+      "action": "fold",
+      "age": 2.466666666666665,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 600,
+      "t": 20,
+      "action": "fold",
+      "age": 2.5,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 601,
+      "t": 20.033333333333335,
+      "action": "fold",
+      "age": 2.533333333333335,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 602,
+      "t": 20.066666666666666,
+      "action": "fold",
+      "age": 2.5666666666666664,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 603,
+      "t": 20.1,
+      "action": "fold",
+      "age": 2.6000000000000014,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 604,
+      "t": 20.133333333333333,
+      "action": "fold",
+      "age": 2.633333333333333,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 605,
+      "t": 20.166666666666668,
+      "action": "fold",
+      "age": 2.666666666666668,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 606,
+      "t": 20.2,
+      "action": "fold",
+      "age": 2.6999999999999993,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 607,
+      "t": 20.233333333333334,
+      "action": "fold",
+      "age": 2.7333333333333343,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 608,
+      "t": 20.266666666666666,
+      "action": "fold",
+      "age": 2.7666666666666657,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 609,
+      "t": 20.3,
+      "action": "fold",
+      "age": 2.8000000000000007,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 610,
+      "t": 20.333333333333332,
+      "action": "fold",
+      "age": 2.833333333333332,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 611,
+      "t": 20.366666666666667,
+      "action": "fold",
+      "age": 2.866666666666667,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 612,
+      "t": 20.4,
+      "action": "fold",
+      "age": 2.8999999999999986,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 613,
+      "t": 20.433333333333334,
+      "action": "fold",
+      "age": 2.9333333333333336,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 614,
+      "t": 20.466666666666665,
+      "action": "fold",
+      "age": 2.966666666666665,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 615,
+      "t": 20.5,
+      "action": "fold",
+      "age": 3,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 616,
+      "t": 20.533333333333335,
+      "action": "fold",
+      "age": 3.033333333333335,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 617,
+      "t": 20.566666666666666,
+      "action": "fold",
+      "age": 3.0666666666666664,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 618,
+      "t": 20.6,
+      "action": "fold",
+      "age": 3.1000000000000014,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 619,
+      "t": 20.633333333333333,
+      "action": "fold",
+      "age": 3.133333333333333,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 620,
+      "t": 20.666666666666668,
+      "action": "fold",
+      "age": 3.166666666666668,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 621,
+      "t": 20.7,
+      "action": "fold",
+      "age": 3.1999999999999993,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 622,
+      "t": 20.733333333333334,
+      "action": "fold",
+      "age": 3.2333333333333343,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 623,
+      "t": 20.766666666666666,
+      "action": "fold",
+      "age": 3.2666666666666657,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 624,
+      "t": 20.8,
+      "action": "fold",
+      "age": 3.3000000000000007,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 625,
+      "t": 20.833333333333332,
+      "action": "fold",
+      "age": 3.333333333333332,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 626,
+      "t": 20.866666666666667,
+      "action": "fold",
+      "age": 3.366666666666667,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 627,
+      "t": 20.9,
+      "action": "fold",
+      "age": 3.3999999999999986,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 628,
+      "t": 20.933333333333334,
+      "action": "fold",
+      "age": 3.4333333333333336,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 629,
+      "t": 20.966666666666665,
+      "action": "fold",
+      "age": 3.466666666666665,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 630,
+      "t": 21,
+      "action": "fold",
+      "age": 3.5,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 631,
+      "t": 21.033333333333335,
+      "action": "fold",
+      "age": 3.533333333333335,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 632,
+      "t": 21.066666666666666,
+      "action": "fold",
+      "age": 3.5666666666666664,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 633,
+      "t": 21.1,
+      "action": "fold",
+      "age": 3.6000000000000014,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 634,
+      "t": 21.133333333333333,
+      "action": "fold",
+      "age": 3.633333333333333,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 635,
+      "t": 21.166666666666668,
+      "action": "fold",
+      "age": 3.666666666666668,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 636,
+      "t": 21.2,
+      "action": "fold",
+      "age": 3.6999999999999993,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 637,
+      "t": 21.233333333333334,
+      "action": "fold",
+      "age": 3.7333333333333343,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 638,
+      "t": 21.266666666666666,
+      "action": "fold",
+      "age": 3.7666666666666657,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 639,
+      "t": 21.3,
+      "action": "fold",
+      "age": 3.8000000000000007,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 640,
+      "t": 21.333333333333332,
+      "action": "fold",
+      "age": 3.833333333333332,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 641,
+      "t": 21.366666666666667,
+      "action": "fold",
+      "age": 3.866666666666667,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 642,
+      "t": 21.4,
+      "action": "fold",
+      "age": 3.8999999999999986,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 643,
+      "t": 21.433333333333334,
+      "action": "fold",
+      "age": 3.9333333333333336,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 644,
+      "t": 21.466666666666665,
+      "action": "fold",
+      "age": 3.966666666666665,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 645,
+      "t": 21.5,
+      "action": "idle",
+      "age": 0,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 646,
+      "t": 21.533333333333335,
+      "action": "idle",
+      "age": 0.03333333333333499,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 647,
+      "t": 21.566666666666666,
+      "action": "idle",
+      "age": 0.06666666666666643,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 648,
+      "t": 21.6,
+      "action": "idle",
+      "age": 0.10000000000000142,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 649,
+      "t": 21.633333333333333,
+      "action": "idle",
+      "age": 0.13333333333333286,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 650,
+      "t": 21.666666666666668,
+      "action": "idle",
+      "age": 0.16666666666666785,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 651,
+      "t": 21.7,
+      "action": "idle",
+      "age": 0.1999999999999993,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 652,
+      "t": 21.733333333333334,
+      "action": "idle",
+      "age": 0.23333333333333428,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 653,
+      "t": 21.766666666666666,
+      "action": "idle",
+      "age": 0.2666666666666657,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 654,
+      "t": 21.8,
+      "action": "idle",
+      "age": 0.3000000000000007,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 655,
+      "t": 21.833333333333332,
+      "action": "idle",
+      "age": 0.33333333333333215,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 656,
+      "t": 21.866666666666667,
+      "action": "idle",
+      "age": 0.36666666666666714,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 657,
+      "t": 21.9,
+      "action": "idle",
+      "age": 0.3999999999999986,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 658,
+      "t": 21.933333333333334,
+      "action": "idle",
+      "age": 0.43333333333333357,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 659,
+      "t": 21.966666666666665,
+      "action": "idle",
+      "age": 0.466666666666665,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 660,
+      "t": 22,
+      "action": "idle",
+      "age": 0.5,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 661,
+      "t": 22.033333333333335,
+      "action": "idle",
+      "age": 0.533333333333335,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 662,
+      "t": 22.066666666666666,
+      "action": "idle",
+      "age": 0.5666666666666664,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 663,
+      "t": 22.1,
+      "action": "idle",
+      "age": 0.6000000000000014,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 664,
+      "t": 22.133333333333333,
+      "action": "idle",
+      "age": 0.6333333333333329,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 665,
+      "t": 22.166666666666668,
+      "action": "idle",
+      "age": 0.6666666666666679,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 666,
+      "t": 22.2,
+      "action": "idle",
+      "age": 0.6999999999999993,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 667,
+      "t": 22.233333333333334,
+      "action": "idle",
+      "age": 0.7333333333333343,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 668,
+      "t": 22.266666666666666,
+      "action": "idle",
+      "age": 0.7666666666666657,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 669,
+      "t": 22.3,
+      "action": "idle",
+      "age": 0.8000000000000007,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 670,
+      "t": 22.333333333333332,
+      "action": "idle",
+      "age": 0.8333333333333321,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 671,
+      "t": 22.366666666666667,
+      "action": "idle",
+      "age": 0.8666666666666671,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 672,
+      "t": 22.4,
+      "action": "idle",
+      "age": 0.8999999999999986,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 673,
+      "t": 22.433333333333334,
+      "action": "idle",
+      "age": 0.9333333333333336,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 674,
+      "t": 22.466666666666665,
+      "action": "idle",
+      "age": 0.966666666666665,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 675,
+      "t": 22.5,
+      "action": "idle",
+      "age": 1,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 676,
+      "t": 22.533333333333335,
+      "action": "idle",
+      "age": 1.033333333333335,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 677,
+      "t": 22.566666666666666,
+      "action": "idle",
+      "age": 1.0666666666666664,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 678,
+      "t": 22.6,
+      "action": "idle",
+      "age": 1.1000000000000014,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 679,
+      "t": 22.633333333333333,
+      "action": "idle",
+      "age": 1.1333333333333329,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 680,
+      "t": 22.666666666666668,
+      "action": "idle",
+      "age": 1.1666666666666679,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 681,
+      "t": 22.7,
+      "action": "idle",
+      "age": 1.1999999999999993,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 682,
+      "t": 22.733333333333334,
+      "action": "idle",
+      "age": 1.2333333333333343,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 683,
+      "t": 22.766666666666666,
+      "action": "idle",
+      "age": 1.2666666666666657,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 684,
+      "t": 22.8,
+      "action": "idle",
+      "age": 1.3000000000000007,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 685,
+      "t": 22.833333333333332,
+      "action": "idle",
+      "age": 1.3333333333333321,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 686,
+      "t": 22.866666666666667,
+      "action": "idle",
+      "age": 1.3666666666666671,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 687,
+      "t": 22.9,
+      "action": "idle",
+      "age": 1.3999999999999986,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 688,
+      "t": 22.933333333333334,
+      "action": "idle",
+      "age": 1.4333333333333336,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 689,
+      "t": 22.966666666666665,
+      "action": "idle",
+      "age": 1.466666666666665,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 690,
+      "t": 23,
+      "action": "idle",
+      "age": 1.5,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 691,
+      "t": 23.033333333333335,
+      "action": "idle",
+      "age": 1.533333333333335,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 692,
+      "t": 23.066666666666666,
+      "action": "idle",
+      "age": 1.5666666666666664,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 693,
+      "t": 23.1,
+      "action": "idle",
+      "age": 1.6000000000000014,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 694,
+      "t": 23.133333333333333,
+      "action": "idle",
+      "age": 1.6333333333333329,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 695,
+      "t": 23.166666666666668,
+      "action": "idle",
+      "age": 1.6666666666666679,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 696,
+      "t": 23.2,
+      "action": "idle",
+      "age": 1.6999999999999993,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 697,
+      "t": 23.233333333333334,
+      "action": "idle",
+      "age": 1.7333333333333343,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 698,
+      "t": 23.266666666666666,
+      "action": "idle",
+      "age": 1.7666666666666657,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 699,
+      "t": 23.3,
+      "action": "idle",
+      "age": 1.8000000000000007,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 700,
+      "t": 23.333333333333332,
+      "action": "idle",
+      "age": 1.8333333333333321,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 701,
+      "t": 23.366666666666667,
+      "action": "idle",
+      "age": 1.8666666666666671,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 702,
+      "t": 23.4,
+      "action": "idle",
+      "age": 1.8999999999999986,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 703,
+      "t": 23.433333333333334,
+      "action": "idle",
+      "age": 1.9333333333333336,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 704,
+      "t": 23.466666666666665,
+      "action": "idle",
+      "age": 1.966666666666665,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 705,
+      "t": 23.5,
+      "action": "idle",
+      "age": 2,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 706,
+      "t": 23.533333333333335,
+      "action": "idle",
+      "age": 2.033333333333335,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 707,
+      "t": 23.566666666666666,
+      "action": "idle",
+      "age": 2.0666666666666664,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 708,
+      "t": 23.6,
+      "action": "idle",
+      "age": 2.1000000000000014,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 709,
+      "t": 23.633333333333333,
+      "action": "idle",
+      "age": 2.133333333333333,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 710,
+      "t": 23.666666666666668,
+      "action": "idle",
+      "age": 2.166666666666668,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 711,
+      "t": 23.7,
+      "action": "idle",
+      "age": 2.1999999999999993,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 712,
+      "t": 23.733333333333334,
+      "action": "idle",
+      "age": 2.2333333333333343,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 713,
+      "t": 23.766666666666666,
+      "action": "idle",
+      "age": 2.2666666666666657,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 714,
+      "t": 23.8,
+      "action": "idle",
+      "age": 2.3000000000000007,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 715,
+      "t": 23.833333333333332,
+      "action": "idle",
+      "age": 2.333333333333332,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 716,
+      "t": 23.866666666666667,
+      "action": "idle",
+      "age": 2.366666666666667,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 717,
+      "t": 23.9,
+      "action": "idle",
+      "age": 2.3999999999999986,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 718,
+      "t": 23.933333333333334,
+      "action": "idle",
+      "age": 2.4333333333333336,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    },
+    {
+      "index": 719,
+      "t": 23.966666666666665,
+      "action": "idle",
+      "age": 2.466666666666665,
+      "x": 15,
+      "bones": 64,
+      "placements": 21
+    }
+  ],
+  "completedAt": "2026-11-06T01:17:34.286Z"
+}

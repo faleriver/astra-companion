@@ -1,0 +1,91 @@
+{
+  "width": 960,
+  "height": 720,
+  "fps": 30,
+  "duration": 24,
+  "frameCount": 1,
+  "staticMode": true,
+  "software": true,
+  "glRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "deviceScale": 1.5,
+  "sequence": [
+    {
+      "action": "idle",
+      "start": 0,
+      "end": 2
+    },
+    {
+      "action": "greet",
+      "start": 2,
+      "end": 5,
+      "cue": {
+        "gesture": "wave",
+        "emotion": "warm"
+      }
+    },
+    {
+      "action": "walk",
+      "start": 5,
+      "end": 12
+    },
+    {
+      "action": "stop",
+      "start": 12,
+      "end": 14
+    },
+    {
+      "action": "shy",
+      "start": 14,
+      "end": 17.5,
+      "cue": {
+        "gesture": "bashful",
+        "emotion": "shy"
+      }
+    },
+    {
+      "action": "fold",
+      "start": 17.5,
+      "end": 21.5,
+      "cue": {
+        "choreography": "armsfold"
+      }
+    },
+    {
+      "action": "idle",
+      "start": 21.5,
+      "end": 24
+    }
+  ],
+  "routeDistance": 190,
+  "canonicalRouteDistance": 476.5833333333333,
+  "parts": 21,
+  "source": "Production unified puppet on a synthetic stage; no desktop or user content captured.",
+  "sourceHashes": {
+    "tests/white_dragon_unified_preview.mjs": "84d033997039cd9ad597698abab5cd15f087188dbbc3f50c62e545386c7c94a0",
+    "apps/desktop/src/renderer/src/utils/white-dragon-puppet.ts": "972de481fe10b42d71778584c713e7cd1b85b879cf487458cbebc8bcc551deec",
+    "apps/desktop/src/renderer/src/utils/white-dragon-renderer.ts": "1e20efffa886fe07bf5caba2aaa30ffa103e9ec11a56465fbc6c5d80ec320e90",
+    "apps/desktop/src/renderer/src/utils/white-dragon-rig.ts": "65471ba6fa55568e0fcdcb2b99fab0d4506817e66b87c0b3c2f35255e49f347d",
+    "apps/desktop/src/renderer/src/utils/white-dragon-puppet-motion.ts": "d4fe42b55c28af2e4652b35bed5636c1255dffaa73eba9caa265d2f1c0a1d86a",
+    "apps/desktop/src/renderer/src/utils/white-dragon-articulation.ts": "6f1b2ceb70886962723c182be816201db2111aa8c18ac638887b2e226ec500bd",
+    "apps/desktop/src/renderer/src/utils/white-dragon-gait.ts": "fba78943c775eefbb065a602d16fb46abfe39956f12ebb8df1fdd1a5b37fd41e",
+    "apps/desktop/src/renderer/src/utils/white-dragon-puppet-renderer.ts": "0fc239e0cee46cbe66720e2387ef297c48fb24d80722f1d1222237a728eeabe9",
+    "apps/desktop/src/renderer/public/characters/white-dragon.png": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+    "apps/desktop/src/renderer/public/characters/white-dragon-v3/articulated-arms.png": "c5dacd261a0524f43425d69cf7bc94a57bdcff7b137cd54552547d9753cd6bfa",
+    "apps/desktop/src/renderer/public/characters/white-dragon-v4/hair-parts.png": "c34c31a236f30bd8e41010e354657f351e1d30bceea5b85367b5394201f91303",
+    "apps/desktop/src/renderer/public/characters/white-dragon-v4/costume-parts.png": "21eccccdaa598009ec9aede9f5adb4f445999ce946e35fb57e1a309e95a2e3f7",
+    "apps/desktop/src/renderer/public/characters/white-dragon-v2/walk-layers.png": "72d418e0423155f72a4a7937439828b4ac3dca8b31dcce34e0f34e8efc4f0da7",
+    "apps/desktop/src/renderer/public/characters/white-dragon-v4/shoulder-bodice.png": "23fd334a011e2f9703994cce77780f9f9063d13962710059dd8e9c1a3422f93a"
+  },
+  "frames": [
+    {
+      "index": 0,
+      "t": 0,
+      "action": "idle",
+      "age": 0,
+      "x": 205,
+      "bones": 64,
+      "placements": 21
+    }
+  ],
+  "completedAt": "2026-11-06T01:07:34.727Z"
+}

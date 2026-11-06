@@ -1,0 +1,21 @@
+{
+  "desktop_commit": "3fb2925407bd69355e5e2561660fbfe57284742f",
+  "tests": {
+    "command": "node --test --test-concurrency=4 tests/*.test.mjs",
+    "passed": 402,
+    "failed": 0
+  },
+  "typecheck": {
+    "main": true,
+    "node": true,
+    "web": true
+  },
+  "builds": {
+    "electron": true,
+    "web": true,
+    "required_assets_per_build": 15
+  },
+  "visual_qa": "Final serialized software movie under review; hardware performance not measured.",
+  "voice_physical_test_this_round": false,
+  "changed_model": false
+}
