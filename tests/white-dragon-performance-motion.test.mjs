@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import vm from 'node:vm';
+import ts from 'typescript';
+
+const utility = name => new URL(`../src/renderer/src/utils/${name}.ts`, import.meta.url);
+function load(source) {
+  const { outputText } = ts.transpileModule(readFileSync(source, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  });
+  const exports = {};
+  vm.runInNewContext(outputText, { exports, require: path => load(new URL(`${path}.ts`, source)) }, { filename: source.pathname });
+  return exports;
+}
+
+const { whiteDragonOriginalActions } = load(utility('white-dragon-original-motion'));
+const { whiteDragonPerformanceActions: actions, sampleWhiteDragonPerformance: sample,
+  neutralWhiteDragonPerformancePose: neutral } = load(utility('white-dragon-performance-motion'));
+const { sampleWhiteDragonPerformanceSurface: surface } = load(utility('white-dragon-performance-renderer'));
+const { sampleWhiteDragonDialogue: dialogue } = load(new URL('../performance-lab/dialogue.ts', import.meta.url));
+
+test('all original actions expose bounded tracks and return exactly to the source pose', () => {
+  assert.deepEqual(Array.from(actions, action => action.id), Array.from(whiteDragonOriginalActions, action => action.id));
+  for (const { id, label, detail, duration } of actions) {
+    assert.match(label, /\p{Script=Han}/u);
+    assert.match(detail, /\p{Script=Han}/u);
+    for (const seconds of [-1, 0, duration, duration + .1, Infinity, NaN]) assert.equal(sample(id, seconds), neutral);
+    assert.notDeepEqual(sample(id, duration * .4), neutral);
+    for (let frame = 0; frame <= Math.ceil(duration * 120); frame++) {
+      const pose = sample(id, frame / 120);
+      assert.deepEqual(Object.keys(pose), Object.keys(neutral));
+      assert.ok(Object.values(pose).every(value => Number.isFinite(value) && Math.abs(value) <= 1), id);
+      assert.ok(pose.leftBlink >= 0 && pose.rightBlink >= 0 && pose.blush >= 0, id);
+      if (frame % 4 === 0) assert.deepEqual(pose, sample(id, frame / 4 / 30));
+    }
+  }
+  for (const id of ['unregistered', 'toString', '__proto__']) assert.equal(sample(id, 1), neutral);
+});
+
+test('the side bow anticipates with the eyes, holds its apex and recovers in stages', () => {
+  const anticipation = sample('greet', .23);
+  assert.ok(anticipation.gazeX > .4 && Math.abs(anticipation.bow) < .07 && Math.abs(anticipation.lean) < .07);
+  for (const seconds of [1.10, 1.24, 1.40]) {
+    const pose = sample('greet', seconds);
+    assert.equal(pose.bow, 1);
+    assert.ok(pose.turn > .45 && pose.lean > .5 && pose.gazeY < -.65);
+  }
+  const recovering = sample('greet', 2.08);
+  assert.ok(recovering.gazeY > .1 && recovering.bow < .3 && recovering.settle < -.2);
+  assert.ok(sample('greet', 2.38).settle > .1);
+});
+
+test('other reactions use distinct timing, asymmetry and attention beats', () => {
+  assert.ok(sample('nod', .33).bow > .5 && sample('nod', .67).bow < 0);
+  assert.ok(sample('curious', .23).gazeX > .7 && sample('curious', .92).headTilt > .65);
+  assert.ok(sample('look-around', .23).gazeX < -.9 && sample('look-around', 1.35).gazeX > .9);
+  assert.ok(sample('look-around', 1.35).headTurn < 0);
+  assert.ok(sample('wink', .36).rightBlink === 1 && sample('wink', .36).leftBlink < .08);
+  assert.ok(sample('shy', 1.5).gazeY < -.6 && sample('shy', 1.5).blush > .9 && sample('shy', 2.24).gazeX > 0);
+  assert.ok(sample('delight', .46).bow < -.3 && sample('delight', .67).bow > .15 && sample('delight', .94).bow < -.25);
+  assert.ok(sample('proud', 1.60).bow < -.4 && sample('proud', 1.60).breath > .5);
+  assert.ok(sample('listen', 1.4).leftBlink > .8 && sample('listen', 1.4).rightBlink > .8);
+  assert.ok(sample('ponder', 1.03).gazeY > .6 && sample('ponder', 2.57).gazeX > 0);
+  assert.ok(sample('warm', 1.03).leftBlink > .6 && sample('warm', 1.8).shrug < -.3);
+  assert.ok(sample('surprised', .29).shrug > .75 && sample('surprised', .74).rightBlink > .8);
+});
+
+test('visible knee, shoes and hem stay anchored and the sampled upper surface does not fold', () => {
+  const anchors = [[.41, .64], [.44, .97], [.52, .93], [.91, .94]];
+  for (const { id, duration } of actions) for (let index = 0; index <= Math.ceil(duration * 30); index++) {
+    const pose = sample(id, index / 30);
+    for (const [x, y] of anchors) assert.deepEqual(Array.from(surface(x, y, pose)), [x, y], id);
+    for (let y = .04; y <= .61; y += .05) for (let x = .07; x < 1; x += .07) {
+      const [u, v] = surface(x, y, pose);
+      const [a, b] = surface(x + .001, y, pose);
+      const [c, d] = surface(x, y + .001, pose);
+      assert.ok(((a - u) * (d - v) - (b - v) * (c - u)) * 1e6 > .40, `${id} at ${x},${y}`);
+    }
+  }
+});
+
+test('scripted and live interruptions preserve the current pose and suppress the next emphasis', () => {
+  for (const version of ['baseline', 'performance']) for (const interruption of [true, 1.8, 2.9]) {
+    const cut = interruption === true ? 2.48 : interruption;
+    const pose = entry => entry.original ?? entry.performance;
+    assert.deepEqual(dialogue(version, cut - .0001, interruption), dialogue(version, cut - .0001));
+    assert.deepEqual(pose(dialogue(version, cut, interruption)), pose(dialogue(version, cut)));
+    const interrupted = dialogue(version, 3.70, interruption);
+    assert.equal(interrupted.state, 'listening');
+    assert.equal(interrupted.secondAccent, false);
+    assert.equal(dialogue(version, 3.70).secondAccent, true);
+    assert.deepEqual(pose(dialogue(version, 5.2, interruption)), pose(dialogue(version, 0)));
+  }
+});

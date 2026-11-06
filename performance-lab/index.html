@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#141520">
+    <title>Astra 白龙动作实验室</title>
+    <link rel="stylesheet" href="./lab.css">
+  </head>
+  <body>
+    <main id="performance-lab" data-ready="false" data-phase="loading" data-view="frame" data-time="0.000" aria-busy="true">
+      <header class="page-heading">
+        <span class="eyebrow"><span aria-hidden="true">✦</span> ASTRA MOTION LAB</span>
+        <h1>白龙动作实验室</h1>
+        <p>选择一种反应，随时定格并切回原站姿比对。</p>
+      </header>
+      <div class="workspace">
+        <section class="card preview" aria-labelledby="preview-title">
+          <header class="section-heading">
+            <h2 id="preview-title">桌宠尺寸预览</h2>
+            <span class="view-label" id="view-label">动作帧</span>
+          </header>
+          <div class="stage">
+            <canvas id="character" data-ready="false" data-phase="loading" data-time="0.000" data-view="frame"
+              tabindex="0" aria-label="白龙动作预览画布" aria-describedby="preview-keyboard"></canvas>
+            <canvas id="original-character" aria-hidden="true"></canvas>
+          </div>
+          <p id="dialogue-caption" class="dialogue-caption" aria-live="polite" hidden></p>
+          <p class="preview-caption" id="preview-keyboard">画布获得焦点后，按空格播放或暂停，按左右方向键逐帧查看。</p>
+        </section>
+        <section class="card controls" aria-labelledby="selected-action">
+          <header class="section-heading selection">
+            <div>
+              <span class="eyebrow">当前动作</span>
+              <h2 id="selected-action">正在准备</h2>
+            </div>
+            <span id="clip-duration" class="view-label">—</span>
+          </header>
+          <p class="action-description" id="selected-detail">正在载入白龙原画。</p>
+          <fieldset id="transport" disabled aria-label="时间轴和播放控制">
+            <div class="timeline-label">
+              <label for="timeline">时间轴</label>
+              <output id="time" for="timeline" aria-live="off">0.00 秒</output>
+            </div>
+            <input id="timeline" type="range" min="0" max="0" step="any" value="0">
+            <div class="transport-buttons">
+              <button type="button" id="play" class="primary">播放</button>
+              <button type="button" id="pause" disabled>暂停</button>
+              <button type="button" id="replay">重播</button>
+              <button type="button" id="reset">回到起点</button>
+              <button type="button" id="compare" class="compare" aria-pressed="false">对照原画</button>
+            </div>
+          </fieldset>
+          <p id="status" class="status" role="status">正在载入预览…</p>
+          <fieldset id="dialogue-controls" class="dialogue-controls" disabled>
+            <legend>对话预演</legend>
+            <div class="dialogue-options">
+              <label for="dialogue-variant">动作版本</label>
+              <select id="dialogue-variant">
+                <option value="performance">实验室动作</option>
+                <option value="baseline">原版动作</option>
+              </select>
+              <label class="interrupt-option"><input id="dialogue-interrupt" type="checkbox">模拟中途打断</label>
+              <button type="button" id="dialogue-play" aria-pressed="false">播放对话</button>
+              <button type="button" id="dialogue-interrupt-now" disabled>现在打断</button>
+            </div>
+          </fieldset>
+          <div class="actions-heading">
+            <h3>动作列表</h3>
+            <span id="action-count"></span>
+          </div>
+          <div id="actions" class="actions" aria-label="白龙反应"></div>
+        </section>
+      </div>
+      <footer class="footnote">独立评审页面 · 使用当前白龙原画</footer>
+    </main>
+    <script type="module" src="./lab.ts"></script>
+  </body>
+</html>
