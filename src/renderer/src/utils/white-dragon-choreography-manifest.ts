@@ -18,6 +18,10 @@ const frames: Record<string, DragonSpriteSpec> = {
   'fold-right-arm': { atlas: 'fold', rect: [766, 157, 174, 518] },
   'fold-left-arm': { atlas: 'fold', rect: [106, 893, 145, 504] },
   'fold-crossed-arms': { atlas: 'fold', rect: [616, 916, 294, 496] },
+  'joint-left-arm': { atlas: 'articulatedArms', rect: [140, 0, 390, 540] },
+  'joint-right-arm': { atlas: 'articulatedArms', rect: [724, 0, 390, 540] },
+  'joint-left-sleeve': { atlas: 'articulatedArms', rect: [180, 544, 275, 710] },
+  'joint-right-sleeve': { atlas: 'articulatedArms', rect: [810, 544, 275, 710] },
   // Tight cells also exclude the faint painted cell-border pixels in this atlas.
   'walk-body': { atlas: 'walkLayers', rect: [88, 3, 362, 506], feet: [157, 502], bodyHeight: 500 },
   'walk-near-arm': { atlas: 'walkLayers', rect: [655, 29, 190, 472] },
@@ -70,26 +74,10 @@ function aligned(frame: string, space: BodySpace): DragonPoseLayer {
 
 const foldedLayers: DragonPoseLayer[] = [
   aligned('fold-body', foldedBody),
-  attach('fold-right-arm', foldedBody, [790, 177], [309, 174], 1, {
-    keyframes: [
-      { time: 0 }, { time: .26 }, { time: .68, rotation: .48 },
-      { time: .72, rotation: .48, alpha: 0, step: true }, { time: 2.86, rotation: .48, alpha: 0 },
-      { time: 2.90, rotation: .48, step: true }, { time: 3.42 }, { time: 3.80 },
-    ],
-  }),
-  attach('fold-left-arm', foldedBody, [215, 950], [209, 183], 1, {
-    keyframes: [
-      { time: 0 }, { time: .26 }, { time: .68, rotation: -.22 },
-      { time: .72, rotation: -.22, alpha: 0, step: true }, { time: 2.86, rotation: -.22, alpha: 0 },
-      { time: 2.90, rotation: -.22, step: true }, { time: 3.42 }, { time: 3.80 },
-    ],
-  }),
-  attach('fold-crossed-arms', foldedBody, [763, 930], [260.5, 174], 97 / 110, {
-    keyframes: [
-      { time: 0, alpha: 0 }, { time: .68, alpha: 0 }, { time: .72, step: true },
-      { time: 2.86 }, { time: 2.90, alpha: 0, step: true }, { time: 3.80, alpha: 0 },
-    ],
-  }),
+  attach('joint-left-sleeve', foldedBody, [335, 570], [209, 183], .58, { sleeve: 'left' }),
+  attach('joint-right-sleeve', foldedBody, [918, 570], [309, 174], .58, { sleeve: 'right' }),
+  attach('joint-right-arm', foldedBody, [1047, 60], [309, 174], .42, { limb: 'right-arm' }),
+  attach('joint-left-arm', foldedBody, [207, 60], [209, 183], .42, { limb: 'left-arm' }),
 ];
 
 // This fixed gown opening follows the diagonal fall of the dress. It is in
@@ -108,14 +96,14 @@ const walkingLayers: DragonPoseLayer[] = [
   attach('walk-right-wing-tip', walkingBody, [820, 1055], [282, 223], .42, { swing: -.025, phase: .65 }),
   attach('walk-far-arm', walkingBody, [232, 566], [232, 125], .50, { swing: .10, phase: Math.PI }),
   aligned('walk-body', walkingBody),
-  attach('walk-bent-leg', walkingBody, [775, 547], [234, 270], .52, { swing: .13, phase: Math.PI, clip: strideSlit, gait: 'far' }),
-  attach('walk-straight-leg', walkingBody, [249, 1060], [239, 263], .52, { swing: .13, phase: 0, clip: strideSlit, gait: 'near' }),
+  attach('walk-straight-leg', walkingBody, [249, 1060], [234, 263], .52, { phase: Math.PI, clip: strideSlit, gait: 'far', limb: 'far-leg' }),
+  attach('walk-straight-leg', walkingBody, [249, 1060], [239, 263], .52, { phase: 0, clip: strideSlit, gait: 'near', limb: 'near-leg' }),
   attach('walk-near-arm', walkingBody, [775, 51], [261, 120], .55, { swing: .11, phase: 0 }),
 ];
 
 export const whiteDragonChoreographyAnchors = {
   fold: { ...foldedBody, leftShoulder: [209, 183], rightShoulder: [309, 174], crossedShoulders: [[212, 174], [309, 174]] },
-  walk: { ...walkingBody, nearShoulder: [261, 120], farShoulder: [232, 125], nearHip: [239, 263], farHip: [234, 270] },
+  walk: { ...walkingBody, nearShoulder: [261, 120], farShoulder: [232, 125], nearHip: [239, 263], farHip: [234, 263] },
   turn: { orderedViews: 'front → near-three-quarter → three-quarter → near-profile → profile → rear-three-quarter → rear', wholeRotationDegrees: 180 },
 } as const;
 
@@ -126,6 +114,7 @@ export const whiteDragonChoreographyManifest: DragonChoreographyManifest = {
     fold: './characters/white-dragon-v2/fold-layers.png',
     walkLayers: './characters/white-dragon-v2/walk-layers.png',
     walkReference: './characters/white-dragon-v2/walk-left.png',
+    articulatedArms: './characters/white-dragon-v3/articulated-arms.png',
   },
   frames,
   turn: {
@@ -135,5 +124,5 @@ export const whiteDragonChoreographyManifest: DragonChoreographyManifest = {
     seconds: 3.6,
   },
   walk: { frames: [], layers: walkingLayers, stepsPerSecond: 1.15, travelPx: 24, seconds: 5.4 },
-  armsfold: { layers: foldedLayers, seconds: 3.8 },
+  armsfold: { layers: foldedLayers, seconds: 4.8 },
 };

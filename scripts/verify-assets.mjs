@@ -18,5 +18,10 @@ for (const name of ['turn-front', 'turn-back', 'fold-layers', 'walk-layers']) {
   assert.equal(atlas.readUInt32BE(20), 1536, `${name} atlas height changed`);
 }
 const html = readFileSync(join(directory, 'index.html'), 'utf8');
+const articulatedArms = readFileSync(join(directory, 'characters/white-dragon-v3/articulated-arms.png'));
+assert.deepEqual([...articulatedArms.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+assert.equal(articulatedArms[25], 6, 'Articulated arms must retain transparency');
+assert.equal(articulatedArms.readUInt32BE(16), 1254);
+assert.equal(articulatedArms.readUInt32BE(20), 1254);
 for (const match of html.matchAll(/(?:src|href)="(\.\/assets\/[^"?#]+)"/g)) assert.ok(statSync(join(directory, match[1])).isFile(), `Missing bundled entry: ${match[1]}`);
 console.log(`Runtime asset verification passed: ${directory} (${files.length} required assets)`);

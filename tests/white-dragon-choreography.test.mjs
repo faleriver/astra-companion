@@ -4,14 +4,19 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 
-const meshExports = {};
-vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../src/renderer/src/utils/white-dragon-turn-mesh.ts', import.meta.url), 'utf8'), {
+const helpers = {};
+for (const name of ['white-dragon-turn-mesh','white-dragon-articulation','white-dragon-gait','white-dragon-arm-poses']) {
+ const target = {};
+ vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../src/renderer/src/utils/' + name + '.ts', import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-}).outputText, { exports: meshExports });
+ }).outputText, { exports: target, require: id => helpers[id] });
+ helpers['./' + name] = target;
+}
+const meshExports = helpers['./white-dragon-turn-mesh'];
 const exports = {};
 vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../src/renderer/src/utils/white-dragon-choreography.ts', import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-}).outputText, { exports, require: id => { assert.equal(id, './white-dragon-turn-mesh'); return meshExports; } });
+}).outputText, { exports, require: id => { assert.ok(helpers[id], id); return helpers[id]; } });
 const { sampleDragonChoreography, hitDragonChoreography, createDragonChoreography, dragonWalkGait } = exports;
 
 const viewport = { viewWidth: 360, viewHeight: 520, layout: { left: 30, top: 18, width: 300, height: 450 } };
@@ -51,17 +56,22 @@ test('walking travel stays inside each viewport even when manifest requests exce
   }
 });
 
-test('layered walk alternates real leg transforms and does not draw whole-body fallback frames', () => {
+test('distance-driven layered walk preserves opposite limb phases without whole-body fallback frames', () => {
   const art = assets();
   art.manifest.walk = { frames: [], seconds: 4, stepsPerSecond: 1, layers: [
     { frame: 'walk0', at: [-.1, -.5], size: [.2, .5], pivot: [.5, 0], swing: .22, phase: 0 },
     { frame: 'walk1', at: [-.1, -.5], size: [.2, .5], pivot: [.5, 0], swing: .22, phase: Math.PI },
   ] };
-  const step = sampleDragonChoreography(art, 'walk', 1.25, viewport);
-  assert.equal(step.placements.length, 2);
-  assert.ok(step.placements[0].rotation > .20 && step.placements[1].rotation < -.20);
-  const other = sampleDragonChoreography(art, 'walk', 1.75, viewport);
-  assert.ok(other.placements[0].rotation < -.20 && other.placements[1].rotation > .20);
+  let forward = false, backward = false;
+  for (let age = .7; age < 3.3; age += 1 / 60) {
+    const step = sampleDragonChoreography(art, 'walk', age, viewport);
+    assert.equal(step.placements.length, 2);
+    const [a, b] = step.placements.map(placed => placed.rotation);
+    assert.ok(Math.abs(a + b) < 1e-8, 'Opposite limbs must remain half a stride apart');
+    forward ||= a > .20 && b < -.20;
+    backward ||= a < -.20 && b > .20;
+  }
+  assert.ok(forward && backward, 'Each limb must complete both directions of its stride');
 });
 
 test('global leaning and local scaling keep registered shoulder pivots attached to the same body point', () => {

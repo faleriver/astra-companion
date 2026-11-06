@@ -29,11 +29,12 @@ test('every registered sprite rectangle is contained in its real, authored PNG a
 });
 
 test('walking shoulders and hips coincide with their painted body anchors despite different source scales', () => {
-  for (const [frame, anchor] of [
+  for (const [id, anchor] of [
     ['walk-near-arm', anchors.walk.nearShoulder], ['walk-far-arm', anchors.walk.farShoulder],
-    ['walk-straight-leg', anchors.walk.nearHip], ['walk-bent-leg', anchors.walk.farHip],
+    ['near-leg', anchors.walk.nearHip], ['far-leg', anchors.walk.farHip],
   ]) {
-    const layer = manifest.walk.layers.find(item => item.frame === frame);
+    const layer = manifest.walk.layers.find(item => item.frame === id || item.limb === id);
+    const frame = layer.frame;
     for (let axis = 0; axis < 2; axis++) {
       const actual = (layer.at[axis] + layer.pivot[axis] * layer.size[axis]) * anchors.walk.height + anchors.walk.feet[axis];
       assert.ok(Math.abs(actual - anchor[axis]) < 1e-8, frame);
@@ -45,10 +46,12 @@ test('walking shoulders and hips coincide with their painted body anchors despit
 
 test('the walk uses independent opposite-phase legs behind a diagonal gown opening that conceals both hip attachments', () => {
   const layers = manifest.walk.layers;
-  const near = layers.find(item => item.frame === 'walk-straight-leg');
-  const far = layers.find(item => item.frame === 'walk-bent-leg');
+  const near = layers.find(item => item.limb === 'near-leg');
+  const far = layers.find(item => item.limb === 'far-leg');
   assert.ok(Math.abs(Math.abs(near.phase - far.phase) - Math.PI) < 1e-10);
-  assert.ok(near.swing > 0 && far.swing > 0);
+  assert.equal(near.frame, far.frame, 'Both legs must share the same painted proportions');
+  assert.equal(near.swing ?? 0, 0, 'Articulated legs must not receive a second rigid pendulum swing');
+  assert.equal(far.swing ?? 0, 0);
   assert.equal(manifest.walk.frames.length, 0);
   assert.ok(!layers.some(item => item.frame.startsWith('walk-reference')));
   assert.deepEqual(near.clip, far.clip);
@@ -88,12 +91,19 @@ test('split wings and tail share their parent root and cycle, so their crop seam
 });
 
 
-test('hand artwork swaps are discrete, preventing a four-arm crossfade frame', () => {
+test('folding retains exactly two articulated arms with independent sleeves and no pose-image swaps', () => {
   const layers = manifest.armsfold.layers;
-  for (const name of ['fold-right-arm', 'fold-left-arm', 'fold-crossed-arms']) {
-    const keys = layers.find(layer => layer.frame === name).keyframes;
-    for (let index = 1; index < keys.length; index++) {
-      if ((keys[index].alpha ?? 1) !== (keys[index - 1].alpha ?? 1)) assert.equal(keys[index].step, true, name);
-    }
+  assert.equal(layers.filter(layer => layer.limb).length, 2);
+  assert.equal(layers.filter(layer => layer.sleeve).length, 2);
+  assert.ok(!layers.some(layer => layer.frame === 'fold-crossed-arms'));
+  for (const side of ['left', 'right']) {
+    const arm = layers.find(layer => layer.limb === `${side}-arm`);
+    const sleeve = layers.find(layer => layer.sleeve === side);
+    assert.equal(manifest.frames[arm.frame].atlas, 'articulatedArms');
+    assert.ok(!arm.keyframes?.some(key => key.alpha !== undefined || key.step));
+    for (let axis = 0; axis < 2; axis++) assert.ok(Math.abs(
+      arm.at[axis] + arm.pivot[axis] * arm.size[axis]
+      - sleeve.at[axis] - sleeve.pivot[axis] * sleeve.size[axis]) < 1e-10,
+    `${side} sleeve and arm must share their shoulder attachment`);
   }
 });

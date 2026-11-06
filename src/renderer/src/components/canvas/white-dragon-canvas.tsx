@@ -259,7 +259,8 @@ export default function WhiteDragonCanvas({ onReady, hitTestRef, motionRef }: Pr
         try {
           choreography?.draw({ now: elapsed, layout, viewWidth, viewHeight,
             walk: travel ? { elapsed: (travel.state.elapsedMs + Math.max(0, now - travel.receivedAt)) / 1000,
-              duration: travel.state.durationMs / 1000, direction: travel.state.direction } : undefined });
+              duration: travel.state.durationMs / 1000, direction: travel.state.direction,
+              distance: travel.state.distancePx } : undefined });
         } catch {
           if (travel) desktopRoaming.stop();
           choreography?.dispose();
