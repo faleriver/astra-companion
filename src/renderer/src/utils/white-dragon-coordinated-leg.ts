@@ -1,4 +1,4 @@
-import { coordinatedLegPath } from './white-dragon-coordinated-leg-path';
+import { coordinatedFrontLiftOff as frontLiftOff, coordinatedLegPath } from './white-dragon-coordinated-leg-path';
 import { fullBodyLegs, fullBodyLegWeights, sampleFullBodyPose, type FullBodyLegPose,
   type FullBodyLegRegion, type FullBodyPose, type FullBodySide } from './white-dragon-full-body-poses';
 import type { DragonJointPoint as Point } from './white-dragon-articulation';
@@ -9,7 +9,6 @@ export type CoordinatedLegPose = FullBodyPose & { transfer: number; lift: number
 const neutral = sampleFullBodyPose('F0');
 const first = coordinatedLegPath[0];
 const deg = Math.PI / 180;
-const frontLiftOff = .16;
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 const angle = (a: Point, b: Point) => Math.atan2(b[1] - a[1], b[0] - a[0]);

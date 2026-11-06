@@ -21,15 +21,16 @@ function load(name) {
 const { buildLowerSkinSeam, lowerReveal, transformBodyPelvisPoint, transformLowerCostumePoint } =
   load('white-dragon-body-lower');
 const { sampleCoordinatedLegBend, createCoordinatedLegTransform } = load('white-dragon-coordinated-leg');
-const { coordinatedLegPath } = load('white-dragon-coordinated-leg-path');
+const { coordinatedFrontLiftOff, coordinatedLegPath } = load('white-dragon-coordinated-leg-path');
+const { correctRetakeKnee, retakeKneeWeight } = load('white-dragon-retake-paint');
 const { fullBodyLegs } = load('white-dragon-full-body-poses');
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const samples = Array.from({ length: 181 }, (_, frame) => sampleCoordinatedLegBend(Math.min(frame, 180 - frame) / 90));
 
 test('the heel takes weight before lift, and the rigid shoes preserve their planted contacts', () => {
   const { left, right } = fullBodyLegs;
-  const transfer = sampleCoordinatedLegBend(.15);
-  assert.ok(transfer.transfer > 0 && transfer.lift === 0);
+  const transfer = sampleCoordinatedLegBend(coordinatedFrontLiftOff);
+  assert.ok(transfer.transfer > .8 && transfer.lift === 0);
   assert.deepEqual(transfer.legs.left.ankle, left.ankle);
   for (const { legs, lift } of samples) {
     const shoe = legs.left;
@@ -61,6 +62,23 @@ test('the ankle and shoe opening stay coincident through perspective shortening'
     const transformRear = createCoordinatedLegTransform('right', legs.right);
     assert.ok(distance(transformRear(fullBodyLegs.right.ankle), legs.right.ankle) < 1e-7);
   }
+});
+
+test('the knee corrective follows real depth and preserves all mounting anchors', () => {
+  let peak = 0;
+  for (const pose of samples) {
+    const leg = pose.legs.left, weight = retakeKneeWeight(pose);
+    const transform = createCoordinatedLegTransform('left', leg);
+    const corrected = point => correctRetakeKnee(point, transform(point), leg.joint, leg.ankle, weight);
+    for (const point of [fullBodyLegs.left.hip, fullBodyLegs.left.knee, fullBodyLegs.left.ankle, [353, 768], [401, 1187]]) {
+      assert.deepEqual(corrected(point), transform(point));
+    }
+    const contour = [345, 843];
+    peak = Math.max(peak, distance(corrected(contour), transform(contour)));
+  }
+  assert.equal(retakeKneeWeight(samples[0]), 0);
+  assert.equal(retakeKneeWeight(samples[90]), 1);
+  assert.ok(peak >= 3.6 && peak < 4);
 });
 
 test('all 41 Blender samples preserve the projected knee and shorten it in depth rather than pulling sideways', () => {

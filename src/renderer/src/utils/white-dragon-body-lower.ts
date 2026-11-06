@@ -5,6 +5,7 @@ import { coordinatedPelvisPivot, createCoordinatedLegTransform, sampleCoordinate
 import { createFrontLegArt, frontLegRect, frontLegSections } from './white-dragon-front-leg-art';
 import { frontLegFlexionDegrees } from './white-dragon-front-leg-shape';
 import { fullBodyLegs } from './white-dragon-full-body-poses';
+import { correctRetakeKnee, paintRetakeKnee, paintRetakeLining, retakeKneeOutline, retakeKneeWeight } from './white-dragon-retake-paint';
 import type { loadFullBodyArt, FullBodyLayer } from './white-dragon-full-body-assets';
 import type { DragonJointPoint as Point } from './white-dragon-articulation';
 import type { DragonPuppetPart, DragonPuppetPlacement } from './white-dragon-puppet-renderer';
@@ -155,6 +156,15 @@ function material(id: string, label: string, rect: Rect, source: HTMLCanvasEleme
   return { id, label, rect, source };
 }
 
+function flatMaterial(layer: Material): Material {
+  const source = canvas(layer.source.width, layer.source.height), ctx = context(source);
+  ctx.drawImage(layer.source, 0, 0);
+  ctx.globalCompositeOperation = 'source-in';
+  ctx.fillStyle = '#c9c9db';
+  ctx.fillRect(0, 0, source.width, source.height);
+  return { ...layer, id: layer.id + '-flat', source };
+}
+
 function recoverCalfOutline(art: LowerArt, skin: HTMLCanvasElement, hidden: HTMLCanvasElement) {
   const [left, top, width, height] = frontLegRect;
   const skinCtx = context(skin), hiddenCtx = context(hidden);
@@ -212,9 +222,40 @@ function recoverCalfOutline(art: LowerArt, skin: HTMLCanvasElement, hidden: HTML
       for (let c = 0; c < 3; c++) skinPlate.data[i + c] = mix(skinPlate.data[i + c], skinPlate.data[inward + c], .46 * strength);
     }
   }
+  // Re-author the short medial silhouette where the painted skirt once cut
+  // across the knee. A smooth opacity edge is needed before deformation;
+  // dragging the old stair-step with a corrective preserves the defect.
+  const medialContour: readonly Point[] = [[849, 404.2], [874, 402.3], [895, 401.6],
+    [914, 402.1], [936, 403.3], [964, 404.7], [991, 405.7], [1021, 406.4], [1062, 407.2]];
+  let retakeEdgePixels = 0;
+  for (let y = 850; y < 1062; y++) {
+    const row = (y - top) * width, edge = followRow(y + .5, medialContour);
+    const blend = band(y, 850, 875, 1038, 1062);
+    const index = (x: number) => (row + x - left) * 4;
+    const sample = index(Math.floor(edge) - 7);
+    const donor = skinPlate.data[sample + 3] > hiddenPlate.data[sample + 3] ? skinPlate.data : hiddenPlate.data;
+    if (donor[sample + 3] < 205) continue;
+    const outer = Math.min(left + width, Math.ceil(edge) + 5);
+    for (let x = Math.floor(edge) - 4; x < outer; x++) {
+      const i = index(x);
+      const source = skinPlate.data[i + 3] >= hiddenPlate.data[i + 3] ? skinPlate.data : hiddenPlate.data;
+      const oldAlpha = source[i + 3], target = 255 * unit(edge - x);
+      const alpha = mix(oldAlpha, target, blend);
+      if (!alpha && !oldAlpha) continue;
+      const ink = unit((x + .5 - (edge - 4)) / 4);
+      const tint = [.83, .77, .80];
+      const textureBlend = oldAlpha > 128 ? blend * ink * .84 : 1;
+      for (let c = 0; c < 3; c++) {
+        skinPlate.data[i + c] = mix(source[i + c], donor[sample + c] * mix(1, tint[c], ink), textureBlend);
+      }
+      skinPlate.data[i + 3] = alpha;
+      hiddenPlate.data.fill(0, i, i + 4);
+      retakeEdgePixels++;
+    }
+  }
   skinCtx.putImageData(skinPlate, 0, 0);
   hiddenCtx.putImageData(hiddenPlate, 0, 0);
-  return { moved, pixels, softened };
+  return { moved, pixels, softened, retakeEdgePixels };
 }
 
 function splitGarment(art: LowerArt, ink: HTMLCanvasElement, calfOutline: Uint8Array, upperRegion?: Rect) {
@@ -433,15 +474,24 @@ export function createWhiteDragonBodyLower(art: LowerArt, guide?: HTMLCanvasElem
   const thigh = get('left-thigh-ornament'), anklet = get('left-anklet'), shoe = get('left-shoe');
   const rearAnkle = get('right-skin'), rearShoe = get('right-shoe');
   const skinColumns = [318, 328, 338, 346, 356, 365, 375, 383, 392, 400, 411, 420];
-  const skinRows = [...frontLegSections.map(row => row[0]), 794, 825, 846, 853, 867, 894, 967, 1152, 1168, 1200];
+  const skinRows = [...frontLegSections.map(row => row[0]), ...retakeKneeOutline.map(row => row[0]),
+    794, 825, 846, 853, 867, 894, 967, 1152, 1168, 1200];
+  const skinMask = canvas(frontLegRect[2], frontLegRect[3]), skinMaskContext = context(skinMask);
+  skinMaskContext.drawImage(hidden.source, 0, 0);
+  skinMaskContext.drawImage(skin.source, 0, 0);
+  const kneePaint = material('body-retake-knee-paint', '屈膝姿态独立皮肤修色', frontLegRect, paintRetakeKnee(frontLegRect, skinMask));
+  const liningPaint = material('body-retake-lining-paint', '膝侧接触阴影和裙里纵褶', lining.rect, paintRetakeLining(lining.rect, lining.source));
   const thighSource = canvas(frontLegRect[2], frontLegRect[3]);
   context(thighSource).drawImage(thigh.source, thigh.rect[0] - frontLegRect[0], thigh.rect[1] - frontLegRect[1]);
   const thighOnSkin = material(thigh.id, thigh.label, frontLegRect, thighSource);
-  const [boundSkin, boundHidden, boundCorrection, boundThigh] =
-    [skin, hidden, correction, thighOnSkin].map(item => bind(item, skinColumns, skinRows));
-  const [boundLining, boundFringe, boundShoe, boundRearShoe] = [lining, garments.fringe, shoe, rearShoe].map(item => bind(item));
+  const [boundSkin, boundHidden, boundCorrection, boundThigh, boundKneePaint, flatSkin] =
+    [skin, hidden, correction, thighOnSkin, kneePaint, flatMaterial(material('body-leg-silhouette', '前腿纯色轮廓', frontLegRect, skinMask))]
+      .map(item => bind(item, skinColumns, skinRows));
+  const [boundFringe, boundShoe, boundRearShoe, flatShoe, flatRearShoe] =
+    [garments.fringe, shoe, rearShoe, flatMaterial(shoe), flatMaterial(rearShoe)].map(item => bind(item));
   const boundAnklet = bind(anklet, bodyAnkletMesh.columns, bodyAnkletMesh.rows);
-  const boundRearAnkle = bind(rearAnkle, [454, 469, 484, 493], [1186, 1198, 1218, 1235, 1251]);
+  const [boundRearAnkle, flatRearAnkle] = [rearAnkle, flatMaterial(rearAnkle)]
+    .map(item => bind(item, [454, 469, 484, 493], [1186, 1198, 1218, 1235, 1251]));
   const boundNeutral = bind(garments.neutral, [], [660, 790], upperRegion);
   const boundClosure = bind(closure, [], [660, 790], upperRegion);
   const clothColumns = [238, 265, 285, 302, 318, 335, 351, 366, 381, 398, 416, 428, 440];
@@ -451,30 +501,38 @@ export function createWhiteDragonBodyLower(art: LowerArt, guide?: HTMLCanvasElem
   // their shared painted edge use exactly the same fabric mesh.
   const [boundBack, boundFront] = [garments.back, garments.front]
     .map(plate => bind(plate, clothColumns, clothRows, upperRegion));
+  const [boundLining, boundLiningPaint] = [lining, liningPaint].map(plate => bind(plate, clothColumns, clothRows));
   const skinTriangles = visibleTriangles(boundSkin, [skin.source, hidden.source]);
   const frontTriangles = visibleTriangles(boundFront, [garments.front.source]);
   const parts = [boundNeutral, boundBack, boundLining, boundFringe, boundFront, boundClosure, boundSkin, boundHidden, boundCorrection,
-    boundThigh, boundAnklet, boundShoe, boundRearAnkle, boundRearShoe].map(layer => layer.part);
+    boundThigh, boundAnklet, boundShoe, boundRearAnkle, boundRearShoe, boundKneePaint, boundLiningPaint,
+    flatSkin, flatShoe, flatRearShoe, flatRearAnkle].map(layer => layer.part);
 
-  function draw(amount: number) {
+  function draw(amount: number, corrective = true) {
     const pose = sampleCoordinatedLegBend(amount), leg = pose.legs.left, rear = pose.legs.right, reveal = lowerReveal(pose);
     const active = reveal.closure < 1;
-    const transform = createCoordinatedLegTransform('left', leg);
+    const skinning = createCoordinatedLegTransform('left', leg);
+    const weight = corrective ? retakeKneeWeight(pose) : 0;
+    const transform = (point: Point) => correctRetakeKnee(point, skinning(point), leg.joint, leg.ankle, weight);
     const mountShoe = createCoordinatedLegTransform('left', leg, 'shoe');
     const rearTransform = createCoordinatedLegTransform('right', rear);
     const drape = (point: Point) => transformLowerCostumePoint(point, pose);
     const placed = [
       place(boundSkin, transform),
       place(boundCorrection, transform, reveal.correction),
+      place(boundKneePaint, transform, weight),
       place(boundThigh, transform),
       place(boundAnklet, mountBodyAnklet(transform)),
       place(boundShoe, mountShoe),
     ];
-    const diagnostic = [place(boundHidden, transform), placed[0], { ...placed[1], opacity: 1 }, ...placed.slice(2)];
+    const exposed = place(boundHidden, transform);
+    const rearFoot = [place(boundRearAnkle, rearTransform), place(boundRearShoe)];
+    const diagnostic = [...rearFoot, exposed, placed[0], { ...placed[1], opacity: 1 }, ...placed.slice(2)];
+    const silhouette = [place(flatRearAnkle, rearTransform), place(flatRearShoe), place(flatSkin, transform), place(flatShoe, mountShoe)];
     const behind = active ? [
-      place(boundBack, drape), place(boundLining, undefined, reveal.lining),
-      place(boundRearAnkle, rearTransform), place(boundRearShoe), place(boundFringe, undefined, 1 - reveal.lining),
-      { ...diagnostic[0], opacity: reveal.underpaint }, ...placed,
+      place(boundBack, drape), place(boundLining, drape, reveal.lining), place(boundLiningPaint, drape, weight),
+      ...rearFoot, place(boundFringe, undefined, 1 - reveal.lining),
+      { ...exposed, opacity: reveal.underpaint }, ...placed,
     ] : [];
     const foreground = [active
       ? place(boundFront, drape) : place(boundNeutral)];
@@ -483,9 +541,9 @@ export function createWhiteDragonBodyLower(art: LowerArt, guide?: HTMLCanvasElem
     const shoeOpening = [[371, 1204], [401, 1187], [425, 1199]] as const;
     const gapPx = Math.max(...shoeOpening.map(point => distance(transform(point), mountShoe(point))));
     const shoeRigidErrorPx = Math.abs(distance(leg.ankle, leg.toe) - distance(near.ankle, shoeTip));
-    return { behind, foreground, diagnostic, metrics: { hip: leg.root, knee: leg.joint, ankle: leg.ankle, pelvis: pose.pelvis,
+    return { behind, foreground, diagnostic, silhouette, metrics: { hip: leg.root, knee: leg.joint, ankle: leg.ankle, pelvis: pose.pelvis,
       pelvisRotation: pose.pelvisRotation, rearHip: rear.root, rearKnee: rear.joint, rearAnkle: rear.ankle,
-      transfer: pose.transfer, lift: pose.lift, kneeForwardPx: pose.kneeForwardPx, frontSupporting: leg.supporting,
+      transfer: pose.transfer, lift: pose.lift, kneeForwardPx: pose.kneeForwardPx, frontSupporting: leg.supporting, correctiveWeight: weight,
       rearContactDriftPx: distance(rear.ball, fullBodyLegs.right.ball), flexion: frontLegFlexionDegrees(leg), reveal, gapPx, shoeRigidErrorPx,
       shoeRotationDegrees: leg.footRotation * 180 / Math.PI, shinRotationDegrees: leg.lowerRotation * 180 / Math.PI,
       shoeTip: leg.toe, soleClearancePx: leg.supportY - Math.max(leg.heel[1], leg.ball[1], leg.toe[1]),
@@ -493,9 +551,12 @@ export function createWhiteDragonBodyLower(art: LowerArt, guide?: HTMLCanvasElem
   }
 
   function exportArt() {
-    const layers = [garments.back, lining, rearAnkle, rearShoe, hidden, skin, correction, thigh, anklet, shoe, garments.front].map(
+    const layers = [garments.back, lining, liningPaint, rearAnkle, rearShoe, hidden, skin, correction, kneePaint, thigh, anklet, shoe, garments.front].map(
       ({ id, label, rect, source }) => ({ id, label, rect, png: source.toDataURL('image/png') }));
-    return { layers, metrics: { seamPixels, recoveredCalfOutlinePixels: recovered.pixels,
+    return { layers, corrective: { geometry: 'Bind Y stations; offset along posed calf normal after skinning',
+      paint: 'Bind-local RGBA skin and lining layers; same mesh as the attached material',
+      driver: 'Knee forward depth, 1.5–19.5 canonical 3D pixels', outline: retakeKneeOutline },
+    metrics: { seamPixels, recoveredCalfOutlinePixels: recovered.pixels, retakeMedialEdgePixels: recovered.retakeEdgePixels,
       softenedCalfContourPixels: recovered.softened, ...completed.stats } };
   }
   return { parts, draw, exportArt };

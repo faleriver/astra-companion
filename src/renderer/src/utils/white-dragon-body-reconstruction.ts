@@ -10,6 +10,7 @@ import { fitDragon } from './white-dragon-rig';
 
 type Rect = readonly [number, number, number, number];
 type View = { width: number; height: number; deviceScale?: number };
+type DrawOptions = { channel?: 'B' | 'C' | 'D'; corrective?: boolean };
 type FullBodyArt = Awaited<ReturnType<typeof loadFullBodyArt>>;
 
 // The original artwork remains the coordinate system for the clothes. These
@@ -144,10 +145,12 @@ export async function createWhiteDragonBodyReconstruction(target: HTMLCanvasElem
       renderer.draw([{ part: reference.id, positions: reference.vertices }], { ...view, layout });
       return layout;
     },
-    draw(armAmount: number, legAmount: number, view: View, diagnostic = false) {
+    draw(armAmount: number, legAmount: number, view: View, options: DrawOptions | boolean = {}) {
       const layout = layoutFor(view);
-      const arm = upper.pose(armAmount), leg = lower.draw(legAmount);
-      const placements = diagnostic ? leg.diagnostic : armAmount === 0 && legAmount === 0
+      const settings: DrawOptions = typeof options === 'boolean' ? { channel: options ? 'C' : 'D' } : options;
+      const diagnostic = settings.channel === 'C' || settings.channel === 'B';
+      const arm = upper.pose(armAmount), leg = lower.draw(legAmount, settings.corrective !== false);
+      const placements = settings.channel === 'B' ? leg.silhouette : diagnostic ? leg.diagnostic : armAmount === 0 && legAmount === 0
         ? [{ part: neutral.id, positions: neutral.vertices }]
         : [...leg.behind, ...leg.foreground, ...arm.placements].map(placement => followTorso(placement, leg.metrics));
       renderer.draw(placements, { ...view, layout });
