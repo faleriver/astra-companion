@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="300" viewBox="321 754 120 300">
+  <title>Astra peak knee and lining paint study in canonical pose space</title>
+  <defs>
+    <linearGradient id="lining">
+      <stop stop-color="#8c7fa6"/>
+      <stop offset=".24" stop-color="#ada0c4"/>
+      <stop offset=".48" stop-color="#c7bdd8"/>
+      <stop offset=".75" stop-color="#8a7ba0"/>
+      <stop offset="1" stop-color="#bab0d2"/>
+    </linearGradient>
+    <linearGradient id="leg">
+      <stop stop-color="#e4bdc7"/>
+      <stop offset=".27" stop-color="#fae3e3"/>
+      <stop offset=".49" stop-color="#fff1eb"/>
+      <stop offset=".70" stop-color="#f6d8d9"/>
+      <stop offset=".88" stop-color="#e2b5c0"/>
+      <stop offset="1" stop-color="#d3a7b6"/>
+    </linearGradient>
+    <radialGradient id="patella" cx=".44" cy=".41" rx=".44" ry=".50">
+      <stop stop-color="#fff1eb" stop-opacity=".82"/>
+      <stop offset="1" stop-color="#ffe9e7" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="crease">
+      <stop stop-color="#bb86a0" stop-opacity="0"/>
+      <stop offset="1" stop-color="#a7718a" stop-opacity=".43"/>
+    </linearGradient>
+    <linearGradient id="outer" x2=".85" y2="1">
+      <stop stop-color="#fefcff"/>
+      <stop offset=".56" stop-color="#e2dcec"/>
+      <stop offset="1" stop-color="#fcf9fd"/>
+    </linearGradient>
+    <path id="knee" d="M351 749 C355 776 352 802 347 824 C343 842 343 852 346 867
+      C349 880 344 898 344 916 C343 944 349 967 356 990 C362 1011 367 1036 370 1063
+      L404 1063 C403 1037 403 1013 404 991 C406 965 408 946 409 921
+      C410 899 406 881 404 870 C402 862 405 853 407 845 C409 830 406 809 402 790
+      C399 775 398 758 397 748 Z"/>
+    <clipPath id="inside"><use href="#knee"/></clipPath>
+  </defs>
+  <path fill="url(#lining)" d="M320 752h121v304H320z"/>
+  <path fill="#d9cee7" opacity=".47" d="M324 754 C332 808 326 853 334 891 C344 957 329 998 345 1054
+    C350 1003 352 959 346 904 C338 838 342 798 337 754Z"/>
+  <path fill="#705c8c" opacity=".24" d="M350 794 C356 818 355 844 349 868
+    C343 888 340 914 346 942 C344 914 357 893 362 870 C366 839 360 810 350 794Z"/>
+  <use href="#knee" fill="url(#leg)" stroke="#ad8296" stroke-opacity=".71" stroke-width="1.15"/>
+  <g clip-path="url(#inside)">
+    <ellipse cx="371" cy="844" rx="28" ry="37" fill="url(#patella)"/>
+    <path fill="url(#crease)" d="M405 846 C399 857 392 865 388 885 C394 878 402 875 408 877
+      C405 865 406 858 409 850 Z"/>
+    <path fill="#fff7ef" opacity=".31" d="M365 888 C356 910 356 940 363 961 C371 990 371 1016 377 1036
+      C380 1011 375 983 370 962 C363 934 363 916 370 893Z"/>
+  </g>
+  <path fill="url(#outer)" stroke="#97879f" stroke-width="1.25" d="M396 753 C399 782 408 807 414 826
+    C419 842 426 850 429 868 C434 890 426 909 430 925 C432 941 442 959 440 979
+    C437 998 433 1012 440 1025 L441 1056 H448 V751Z"/>
+</svg>

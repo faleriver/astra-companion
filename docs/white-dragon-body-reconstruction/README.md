@@ -1,5 +1,7 @@
 # Astra 白龙全身结构重构
 
+当前屈膝返修及独立采样见 [返修评审](RETAKE_REPORT.md)。本页记录的是返修前的协调版样片。
+
 ## 同视角人体
 
 白龙的 903×1379 原画裁切作为统一画幅。MakeHuman HM08 人体网格和 MPFB 权重在 Blender 中对齐原画可见的肩、腕、膝与踝。锁骨和上臂、胸廓和腰、骨盆和双腿由同一套 53 骨骼控制。原画遮住的深度、髋与远侧膝是推定点。技术人台用于校准关节与体积，穿戴形象以白龙原画为依据。 [原画叠合与两种姿态](same-view-body-overlay.png) · [Blender 工程](reference/white-dragon-anatomy.blend) · [来源和相机说明](reference/README.md)

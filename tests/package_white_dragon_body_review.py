@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify sampled poses and package the editable dressed source and review."""
 import hashlib
+import html
 import json
 import shutil
 import subprocess
@@ -131,11 +132,11 @@ def sheets(folder, metadata):
     return ["dressed-poses.png", "leg-structure.png", "ankle-and-shoe.png"]
 
 
-def film(folder, action, filename, filter_graph, metadata):
+def film(folder, action, filename, filter_graph, metadata, matte="273247"):
     path = folder / filename
     # The samples have alpha. A constant matte makes semi-transparent edges
     # reviewable without relying on a video player's black alpha conversion.
-    background = f"color=c=0x273247:s={metadata['width']}x{metadata['height']}:r={metadata['fps']}"
+    background = f"color=c=0x{matte}:s={metadata['width']}x{metadata['height']}:r={metadata['fps']}"
     subprocess.run(["nice", "-n", "12", "ffmpeg", "-v", "error", "-y",
                     "-framerate", str(metadata["fps"]), "-i", str(folder / f"{action}-%03d.png"),
                     "-f", "lavfi", "-i", background, "-filter_complex_threads", "1",
@@ -149,31 +150,340 @@ def film(folder, action, filename, filter_graph, metadata):
     return stream
 
 
+KEY_LABELS = {"K0": "原画站姿", "K1": "换重中段", "B1": "抬脚过渡", "K2": "允许范围内的最大屈膝"}
+CHANNEL_LABELS = {"A": "A · 同投影灰模", "B": "B · 二维纯色肢体轮廓",
+                  "C": "C · 皮肤与饰件", "D": "D · 完整角色", "T": "T · 独立绘制目标"}
+
+
+def retake_image(folder, name):
+    return decode_png((folder / f"{name}.png").read_bytes())
+
+
+def canonical_pixel(point, metadata):
+    layout, dpr = metadata["layout"], metadata["view"]["deviceScale"]
+    return ((layout["left"] + point[0] * layout["width"] / 903) * dpr,
+            (layout["top"] + point[1] * layout["height"] / 1379) * dpr)
+
+
+def support_overlay(image, state, metadata):
+    pose = state["metrics"]
+    leg, torso = pose["leg"], pose["torso"]
+    support = state.get("support", {})
+    mark = ImageDraw.Draw(image)
+    front = [support.get("near" + key.title(), leg[key]) for key in ("hip", "knee", "ankle")]
+    rear = [support.get("far" + key.title(), leg["rear" + key.title()]) for key in ("hip", "knee", "ankle")]
+    for points, color in ((front, "#ffc279"), (rear, "#6aebd6")):
+        coordinates = [canonical_pixel(point, metadata) for point in points]
+        mark.line(coordinates, fill="#191c2a", width=8)
+        mark.line(coordinates, fill=color, width=4)
+        for x, y in coordinates:
+            mark.ellipse((x - 5, y - 5, x + 5, y + 5), fill=color, outline="#191c2a", width=2)
+    chest, pelvis = (canonical_pixel(support.get(name, torso[name]), metadata) for name in ("chest", "pelvis"))
+    mark.line((chest, pelvis), fill="#b57bff", width=4)
+    for x, y in (chest, pelvis):
+        mark.ellipse((x - 6, y - 6, x + 6, y + 6), fill="#b57bff", outline="#191c2a", width=2)
+    for field in ("farHeel", "farBall", "nearHeel", "nearBall"):
+        point = support.get(field)
+        if isinstance(point, list) and len(point) >= 2 and all(isinstance(n, (int, float)) for n in point[:2]):
+            x, y = canonical_pixel(point, metadata)
+            mark.line((x - 9, y, x + 9, y), fill="#6aebd6" if field.startswith("far") else "#ffc279", width=4)
+    return image
+
+
+def contact_text(state):
+    leg = state["metrics"]["leg"]
+    if leg["transfer"] == 0:
+        return "原画双鞋支点"
+    if leg["frontSupporting"]:
+        return "后脚接重 · 前鞋仍接触"
+    return f"后鞋支撑 · 前鞋离地 {leg['soleClearancePx']:.1f}px"
+
+
+def retake_sheets(folder, capture):
+    metadata, key_samples = capture["metadata"], capture["keySamples"]
+    headline, label, tiny = (ImageFont.truetype(FONT, n) for n in (25, 18, 14))
+    ids = [key["id"] for key in metadata["keys"]]
+    channels = ["A", "B", "C", "D"]
+    if any(key.get("target") for key in metadata["keys"]):
+        channels.append("T")
+    pose_grid = Image.new("RGBA", (1256, 135 + len(channels) * 386), BG)
+    draw = ImageDraw.Draw(pose_grid)
+    draw.text((17, 12), "Astra 白龙 · 四个动作定格", fill=INK, font=headline)
+    draw.text((17, 49), "前腿橙色 · 后支撑腿青色 · 胸廓／骨盆紫色 · 前裙盖住近腿边缘，裙里处于近腿后侧",
+              fill=INK, font=tiny)
+    for col, key in enumerate(metadata["keys"]):
+        pose_id = key["id"]
+        x = 12 + col * 310
+        state = key_samples[f"{pose_id}-D"]
+        draw.text((x + 5, 78), f"{pose_id} · {KEY_LABELS[pose_id]}", fill=INK, font=label)
+        draw.text((x + 5, 103), contact_text(state), fill=INK, font=tiny)
+        forward = state["metrics"]["leg"]["kneeForwardPx"]
+        draw.text((x + 5, 123), f"参考前膝向镜头 {forward:.1f}px", fill=INK, font=tiny)
+        for row, channel in enumerate(channels):
+            y = 152 + row * 386
+            draw.rounded_rectangle((x, y, x + 301, y + 367), 9, fill=PANEL)
+            draw.text((x + 11, y + 7), CHANNEL_LABELS[channel], fill=INK, font=label)
+            name = f"{pose_id}-{channel}"
+            if name not in key_samples:
+                draw.text((x + 20, y + 125), "本姿态暂无独立绘制稿", fill=INK, font=tiny)
+                continue
+            image = retake_image(folder, name)
+            if channel == "A":
+                support_overlay(image, {**state, "support": key.get("support", {})}, metadata)
+            place(pose_grid, image, (x + 4, y + 35), (293, 322))
+    pose_grid.convert("RGB").save(folder / "key-poses.png")
+
+    peak = Image.new("RGBA", (1080, 830), BG)
+    draw = ImageDraw.Draw(peak)
+    draw.text((16, 13), "K2 · 同一最大姿态四通道", fill=INK, font=headline)
+    for i, channel in enumerate("ABCD"):
+        x, y = 11 + (i % 2) * 535, 54 + (i // 2) * 383
+        draw.rounded_rectangle((x, y, x + 522, y + 370), 9, fill=PANEL)
+        draw.text((x + 13, y + 7), CHANNEL_LABELS[channel], fill=INK, font=label)
+        image = retake_image(folder, f"K2-{channel}")
+        if channel == "A":
+            support_overlay(image, {**key_samples["K2-D"], "support": metadata["keys"][-1].get("support", {})}, metadata)
+        place(peak, image, (x + 20, y + 35), (482, 325))
+    peak.convert("RGB").save(folder / "peak-four-channels.png")
+
+    rect = metadata["crops"]["knee"]
+    shoe_rect = metadata["crops"]["shoe"]
+    correction = Image.new("RGBA", (1080, 495), BG)
+    draw = ImageDraw.Draw(correction)
+    draw.text((16, 12), "K2 · 关节局部修形开关 · 同姿态同采样", fill=INK, font=headline)
+    for i, name in enumerate(("K2-C-off", "K2-C", "K2-D-off", "K2-D")):
+        x = 12 + i * 267
+        channel = name[3]
+        draw.rounded_rectangle((x, 58, x + 252, 481), 9, fill=PANEL)
+        draw.text((x + 9, 69), f"{channel} · {'修形关' if name.endswith('-off') else '修形开'}", fill=INK, font=label)
+        place(correction, crop_frame(retake_image(folder, name), rect), (x + 6, 106), (240, 361))
+    correction.convert("RGB").save(folder / "corrective-comparison.png")
+
+    matte = Image.new("RGBA", (1230, 910), BG)
+    draw = ImageDraw.Draw(matte)
+    draw.text((16, 12), "K2 · 深浅底检查 · 正常桌宠与关节 200%", fill=INK, font=headline)
+    image = retake_image(folder, "K2-D")
+    arm = open_frame(folder, "arm", metadata["duration"] // 2)
+    normal_size = (metadata["view"]["width"], metadata["view"]["height"])
+    groups = (
+        (image.resize(normal_size, Image.Resampling.LANCZOS), "完整屈膝 · 100%"),
+        (crop_frame(image, rect), "前膝 · 200%"),
+        (crop_frame(image, shoe_rect), "鞋与裙底 · 200%"),
+        (crop_frame(arm, metadata["crops"]["arm"]), "独立屈肘 · 200%"),
+    )
+    for row, background in enumerate((PANEL, "#f0edf2")):
+        y = 66 + row * 418
+        for i, (part, name) in enumerate(groups):
+            # The whole frame is displayed at 70% on this evidence sheet so
+            # the four views fit together. Local crops retain raw DPR2 pixels.
+            x, panel_width = ((10, 370), (387, 213), (607, 254), (868, 349))[i]
+            draw.rounded_rectangle((x, y, x + panel_width, y + 405), 9, fill=background)
+            draw.text((x + 10, y + 8), name if i else "完整屈膝 · 等比例预览", fill=INK if row == 0 else BG, font=label)
+            place(matte, part.copy(), (x + 4, y + 42), (panel_width - 8, 349))
+    matte.convert("RGB").save(folder / "two-backgrounds.png")
+    files = ["key-poses.png", "peak-four-channels.png", "corrective-comparison.png", "two-backgrounds.png"]
+    for name, background in (("dark", PANEL), ("light", "#f0edf2")):
+        detail = crop_frame(image, rect)
+        plate = Image.new("RGBA", detail.size, background)
+        plate.alpha_composite(detail)
+        filename = f"peak-knee-200pct-{name}.png"
+        plate.convert("RGB").save(folder / filename)
+        files.append(filename)
+    if "K2-T" in key_samples:
+        key = next(key for key in metadata["keys"] if key["id"] == "K2")
+        cx, cy, cw, ch = key.get("targetRect", [0, 0, 903, 1379])
+        top_left = canonical_pixel((cx, cy), metadata)
+        bottom_right = canonical_pixel((cx + cw, cy + ch), metadata)
+        box = tuple(round(n) for n in (*top_left, *bottom_right))
+        width, height = box[2] - box[0], box[3] - box[1]
+        scale = min(2, 310 / width, 420 / height)
+        size = (round(width * scale), round(height * scale))
+        target = Image.new("RGBA", (722, 546), BG)
+        draw = ImageDraw.Draw(target)
+        draw.text((15, 10), "K2 · 独立局部彩稿与运行成衣", fill=INK, font=headline)
+        draw.text((16, 46), f"原画裁切坐标 [{cx}, {cy}, {cw}, {ch}] · 两张图同一区域、等比例放大", fill=INK, font=tiny)
+        for i, (name, description) in enumerate((("K2-T", "独立局部彩稿"), ("K2-D", "运行成衣同一区域"))):
+            x = 12 + 354 * i
+            draw.rounded_rectangle((x, 76, x + 344, 534), 9, fill=PANEL)
+            draw.text((x + 10, 85), description, fill=INK, font=label)
+            detail = retake_image(folder, name).crop(box).resize(size, Image.Resampling.LANCZOS)
+            target.alpha_composite(detail, (x + (344 - size[0]) // 2, 111 + (420 - size[1]) // 2))
+        target.convert("RGB").save(folder / "target-runtime-comparison.png")
+        files.append("target-runtime-comparison.png")
+    return files
+
+
+def frame_checks(frames):
+    return {
+        "exactRestAndReturn": all(f["pixels"]["original"] == 0 for f in frames if f["arm"] == 0 and f["leg"] == 0),
+        "exactMirroredFrames": all(a["sha256"] == b["sha256"] for a, b in zip(frames, reversed(frames))),
+        "reachesVisiblePeak": frames[len(frames) // 2]["pixels"]["original"] > 0,
+        "upperNoFlip": all(frame["metrics"]["arm"]["flippedTriangles"] == 0 for frame in frames),
+        "lowerNoFlip": all(frame["metrics"]["leg"][part]["flipped"] == 0
+                           for frame in frames for part in ("skinMesh", "skirtMesh")),
+        "legAnchorGap": max(f["metrics"]["leg"]["gapPx"] for f in frames),
+        "shoeRigidError": max(f["metrics"]["leg"]["shoeRigidErrorPx"] for f in frames),
+        "shoeShinAngleGap": max(abs(f["metrics"]["leg"]["shoeRotationDegrees"] - f["metrics"]["leg"]["shinRotationDegrees"])
+                                for f in frames),
+        "minimumSoleClearance": min(f["metrics"]["leg"]["soleClearancePx"] for f in frames),
+        "rearContactDrift": max(f["metrics"]["leg"]["rearContactDriftPx"] for f in frames),
+        "maximumKneeSideTravel": max(abs(f["metrics"]["leg"]["knee"][0] - frames[0]["metrics"]["leg"]["knee"][0])
+                                     for f in frames),
+        "firstActiveDelta": next(f["pixels"]["adjacent"] for f in frames if f["arm"] or f["leg"]),
+        "peakAdjacentDelta": max(f["pixels"]["adjacent"] for f in frames),
+    }
+
+
+def checked_frames(check):
+    return all(check[key] for key in ("exactRestAndReturn", "exactMirroredFrames", "reachesVisiblePeak",
+                                      "upperNoFlip", "lowerNoFlip")) and (
+        check["legAnchorGap"] < 1e-5 and check["shoeRigidError"] < 1e-5
+        and check["shoeShinAngleGap"] < 5 and check["minimumSoleClearance"] >= -1e-5
+        and check["rearContactDrift"] < 1e-5 and check["maximumKneeSideTravel"] < 12)
+
+
+def review_page(folder, keys):
+    options = "".join(f'<option value="{key["id"]}">{key["id"]} · {KEY_LABELS[key["id"]]}</option>' for key in keys)
+    channel_options = "".join(f'<option value="{code}">{html.escape(name)}</option>'
+                              for code, name in CHANNEL_LABELS.items())
+    targets = json.dumps([key["id"] for key in keys if key.get("target")])
+    (folder / "index.html").write_text(f"""<!doctype html><html lang="zh"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width"><title>Astra 白龙 · 姿态返修 Lab</title>
+<style>
+body{{font:16px system-ui,sans-serif;max-width:960px;margin:auto;padding:20px;color:#eee;background:#181e2d}}
+label,select,button{{margin:4px;padding:6px}} a{{color:#a3e4f1}} figure{{margin:10px 0}}
+img{{display:block;max-width:100%;width:360px;background:#273247;border-radius:12px}} [hidden]{{display:none!important}}
+video{{display:block;max-width:100%;width:360px}} .views{{display:flex;gap:20px;flex-wrap:wrap}}
+</style>
+<h1>白龙姿态返修 Lab</h1>
+<p>A–D 为同姿态通道。T 是单独绘制的候选稿，评审状态见交付记录。</p>
+<label>姿态 <select id="pose">{options}</select></label>
+<label>通道 <select id="channel">{channel_options}</select></label>
+<label>背景 <select id="matte"><option value="#273247">深底</option><option value="#f0edf2">浅底</option></select></label>
+<label><input type="checkbox" id="corrective" checked>局部修形</label>
+<label><input type="checkbox" id="zoom">200%</label>
+<figure><img id="art" alt="当前姿态"><figcaption id="status" aria-live="polite"></figcaption></figure>
+<div class="views"><section><h2>独立屈膝</h2><video controls src="knee-60hz.mp4"></video>
+<p><a href="knee-30hz.mp4">30 Hz</a> · <a href="knee-200pct-60hz.mp4">膝部放大</a></p></section>
+<section><h2>独立屈肘</h2><video controls src="arm-60hz.mp4"></video>
+<p><a href="arm-30hz.mp4">30 Hz</a> · <a href="arm-200pct-60hz.mp4">手臂放大</a></p></section></div>
+<script>
+const select = id => document.getElementById(id), targets = new Set({targets});
+function update() {{
+  const pose = select('pose').value, channel = select('channel').value;
+  const available = channel !== 'T' || targets.has(pose);
+  const allowToggle = pose === 'K2' && 'BCD'.includes(channel);
+  select('corrective').disabled = !allowToggle;
+  const suffix = allowToggle && !select('corrective').checked ? '-off' : '';
+  const art = select('art');
+  art.hidden = !available;
+  if (available) art.src = 'raw/' + pose + '-' + channel + suffix + '.png';
+  art.style.background = select('matte').value;
+  art.style.width = select('zoom').checked ? '720px' : '360px';
+  select('status').textContent = available ? pose + ' / ' + channel : '本姿态暂无独立绘制稿';
+}}
+document.querySelectorAll('select,input').forEach(node => node.addEventListener('change', update));
+select('channel').value = 'D';
+update();
+</script></html>
+""", encoding="utf-8")
+    return "index.html"
+
+
+def package_retake(folder, output, capture):
+    metadata = capture["metadata"]
+    rate_sets = {60: capture["samples"], 30: capture["alternateSamples"]}
+    original = retake_image(folder, "reference-rendered")
+    reference_hash = hashlib.sha256((folder / "reference-rendered.png").read_bytes()).hexdigest()
+    require(original.size == (metadata["width"], metadata["height"]), "Wrong original reference size")
+    checks, raw, films = {}, {"reference-rendered.png"}, {}
+    for rate, motions in rate_sets.items():
+        end = round(metadata["clipTime"] * rate)
+        for action, frames in motions.items():
+            name = action if rate == 60 else action + "-30hz"
+            require(len(frames) == end + 1, f"Incomplete {action} {rate} Hz capture")
+            checks[f"{action}-{rate}hz"] = check = frame_checks(frames)
+            check["exactOriginalPngEndpoints"] = all(
+                open_frame(folder, name, i).tobytes() == original.tobytes() and frames[i]["sha256"] == reference_hash
+                for i in (0, end))
+            raw.update(f"{name}-{i:03}.png" for i in (0, end // 2, end))
+            info = {**metadata, "fps": rate, "duration": end}
+            view = metadata["view"]
+            filename = f"{action}-{rate}hz.mp4"
+            films[filename] = film(folder, name, filename, f"scale={view['width']}:{view['height']}:flags=lanczos", info)
+            if rate == 60:
+                filename = f"{action}-200pct-60hz.mp4"
+                crop = "crop={width}:{height}:{x}:{y}:exact=1".format(**metadata["crops"][action])
+                films[filename] = film(folder, name, filename, crop, info)
+    timing = {}
+    for action in ("arm", "knee"):
+        fast = rate_sets[60][action]
+        slow = rate_sets[30][action]
+        timing[action] = all(fast[2 * i]["sha256"] == frame["sha256"] for i, frame in enumerate(slow))
+    interruption = capture["interruptions"]
+    for name, state in interruption.items():
+        raw.update(name + suffix for suffix in ("-paused.png", "-start.png", "-return.png"))
+        state["sampleCount"] = len(state["samples"])
+        state["maximumAdjacentDelta"] = max(f["pixels"]["adjacent"] for f in state["samples"])
+    raw.update(name + ".png" for name in capture["keySamples"])
+    corrective = {}
+    for channel in "BCD":
+        pair = (retake_image(folder, "K2-" + channel), retake_image(folder, "K2-" + channel + "-off"))
+        difference = ImageChops.difference(*pair)
+        corrective[channel] = sum(any(pixel) for pixel in difference.getdata())
+    key_contacts, registration = {}, {}
+    for key in metadata["keys"]:
+        state = capture["keySamples"][key["id"] + "-D"]["metrics"]
+        leg = state["leg"]
+        key_contacts[key["id"]] = {"frontSupporting": leg["frontSupporting"], "rearDrift": leg["rearContactDriftPx"],
+                                   "frontSoleClearance": leg["soleClearancePx"]}
+        support = key.get("support", {})
+        measured = {field: leg[metric] for field, metric in (("nearHip", "hip"), ("nearKnee", "knee"),
+                    ("nearAnkle", "ankle"), ("farHip", "rearHip"), ("farKnee", "rearKnee"), ("farAnkle", "rearAnkle"))}
+        registration[key["id"]] = {field: sum((a - b) ** 2 for a, b in zip(point, support[field])) ** .5
+                                    for field, point in measured.items() if field in support}
+    capture["checks"] = checks
+    capture["art"] = package_art(folder)
+    capture["comparison"] = {
+        "referencePngSha256": reference_hash, "matchingPngsAtSharedTimes": timing,
+        "peakCorrectiveChangedPixels": corrective, "matteSamples": [PANEL, "#f0edf2"],
+        "keyContacts": key_contacts, "grayToDressedRegistrationPx": registration,
+        "visualStatus": "requires visual review", "nativeDesktopStatus": "not tested",
+        "combinedActionStatus": "historical clip only",
+    }
+    files = retake_sheets(folder, capture) + ["white-dragon-body.ora", review_page(folder, metadata["keys"])]
+    capture["videos"] = films
+    files.extend(films)
+    capture["sourceHashes"] = read(folder / "source-hashes.json")
+    raw_output = output / "raw"
+    raw_output.mkdir(parents=True, exist_ok=True)
+    for filename in sorted(raw):
+        shutil.copyfile(folder / filename, raw_output / filename)
+    for filename in files:
+        shutil.copyfile(folder / filename, output / filename)
+    shutil.copyfile(folder / "art-source/manifest.json", output / "art-layer-manifest.json")
+    artifact_paths = files + ["raw/" + filename for filename in sorted(raw)] + ["art-layer-manifest.json"]
+    capture["artifactHashes"] = {name: hashlib.sha256((output / name).read_bytes()).hexdigest() for name in artifact_paths}
+    (output / "capture.json").write_text(json.dumps(capture, ensure_ascii=False, indent=2) + "\n")
+    print(json.dumps({"output": str(output), "checks": checks, "comparison": capture["comparison"]}, ensure_ascii=False))
+    require(all(checked_frames(check) and check["exactOriginalPngEndpoints"] for check in checks.values())
+            and all(timing.values()) and corrective["C"] > 0
+            and key_contacts["K0"]["frontSupporting"] and key_contacts["K1"]["frontSupporting"]
+            and not key_contacts["K2"]["frontSupporting"]
+            and all(state[key] for state in interruption.values()
+                    for key in ("pauseExact", "noJumpAtCancel", "exactReturn")),
+            "At least one renderer or retake gate failed")
+
+
 def package(folder, output):
     capture = read(folder / "capture.json")
     metadata, samples = capture["metadata"], capture["samples"]
+    if metadata.get("retake"):
+        return package_retake(folder, output, capture)
     checks = {}
     for action, frames in samples.items():
         require(len(frames) == metadata["duration"] + 1, "Incomplete timeline " + action)
-        checks[action] = {
-            "exactRestAndReturn": all(frame["pixels"]["original"] == 0 for frame in frames
-                                      if frame["arm"] == 0 and frame["leg"] == 0),
-            "exactMirroredFrames": all(a["sha256"] == b["sha256"] for a, b in zip(frames, reversed(frames))),
-            "reachesVisiblePeak": frames[len(frames) // 2]["pixels"]["original"] > 0,
-            "upperNoFlip": all(frame["metrics"]["arm"]["flippedTriangles"] == 0 for frame in frames),
-            "lowerNoFlip": all(frame["metrics"]["leg"][part]["flipped"] == 0
-                               for frame in frames for part in ("skinMesh", "skirtMesh")),
-            "legAnchorGap": max(frame["metrics"]["leg"]["gapPx"] for frame in frames),
-            "shoeRigidError": max(frame["metrics"]["leg"]["shoeRigidErrorPx"] for frame in frames),
-            "shoeShinAngleGap": max(abs(frame["metrics"]["leg"]["shoeRotationDegrees"]
-                                       - frame["metrics"]["leg"]["shinRotationDegrees"]) for frame in frames),
-            "rearContactDrift": max(frame["metrics"]["leg"]["rearContactDriftPx"] for frame in frames),
-            "maximumKneeSideTravel": max(abs(frame["metrics"]["leg"]["knee"][0] - frames[0]["metrics"]["leg"]["knee"][0])
-                                         for frame in frames),
-            "minimumSoleClearance": min(frame["metrics"]["leg"]["soleClearancePx"] for frame in frames),
-            "firstActiveDelta": next(frame["pixels"]["adjacent"] for frame in frames if frame["arm"] or frame["leg"]),
-            "peakAdjacentDelta": max(frame["pixels"]["adjacent"] for frame in frames),
-        }
+        checks[action] = frame_checks(frames)
     capture["checks"] = checks
     capture["art"] = package_art(folder)
     files = sheets(folder, metadata) + ["white-dragon-body.ora"]
@@ -195,12 +505,7 @@ def package(folder, output):
     shutil.copyfile(folder / "art-source/manifest.json", output / "art-layer-manifest.json")
     (output / "capture.json").write_text(json.dumps(capture, ensure_ascii=False, indent=2) + "\n")
     print(json.dumps({"output": str(output), "checks": checks, "art": capture["art"]}, ensure_ascii=False))
-    require(all(check["exactRestAndReturn"] and check["exactMirroredFrames"] and check["reachesVisiblePeak"]
-                and check["upperNoFlip"] and check["lowerNoFlip"]
-                and check["legAnchorGap"] < 1e-5 and check["shoeRigidError"] < 1e-5
-                and check["shoeShinAngleGap"] < 5 and check["minimumSoleClearance"] >= -1e-5
-                and check["rearContactDrift"] < 1e-5 and check["maximumKneeSideTravel"] < 12
-                for check in checks.values()),
+    require(all(checked_frames(check) for check in checks.values()),
             "At least one geometric or source gate failed")
 
 

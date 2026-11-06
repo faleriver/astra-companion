@@ -1,0 +1,39 @@
+<!doctype html><html lang="zh"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width"><title>Astra 白龙 · 姿态返修 Lab</title>
+<style>
+body{font:16px system-ui,sans-serif;max-width:960px;margin:auto;padding:20px;color:#eee;background:#181e2d}
+label,select,button{margin:4px;padding:6px} a{color:#a3e4f1} figure{margin:10px 0}
+img{display:block;max-width:100%;width:360px;background:#273247;border-radius:12px} [hidden]{display:none!important}
+video{display:block;max-width:100%;width:360px} .views{display:flex;gap:20px;flex-wrap:wrap}
+</style>
+<h1>白龙姿态返修 Lab</h1>
+<p>A–D 为同姿态通道。T 是单独绘制的候选稿，评审状态见交付记录。</p>
+<label>姿态 <select id="pose"><option value="K0">K0 · 原画站姿</option><option value="K1">K1 · 换重中段</option><option value="B1">B1 · 抬脚过渡</option><option value="K2">K2 · 允许范围内的最大屈膝</option></select></label>
+<label>通道 <select id="channel"><option value="A">A · 同投影灰模</option><option value="B">B · 二维纯色肢体轮廓</option><option value="C">C · 皮肤与饰件</option><option value="D">D · 完整角色</option><option value="T">T · 独立绘制目标</option></select></label>
+<label>背景 <select id="matte"><option value="#273247">深底</option><option value="#f0edf2">浅底</option></select></label>
+<label><input type="checkbox" id="corrective" checked>局部修形</label>
+<label><input type="checkbox" id="zoom">200%</label>
+<figure><img id="art" alt="当前姿态"><figcaption id="status" aria-live="polite"></figcaption></figure>
+<div class="views"><section><h2>独立屈膝</h2><video controls src="knee-60hz.mp4"></video>
+<p><a href="knee-30hz.mp4">30 Hz</a> · <a href="knee-200pct-60hz.mp4">膝部放大</a></p></section>
+<section><h2>独立屈肘</h2><video controls src="arm-60hz.mp4"></video>
+<p><a href="arm-30hz.mp4">30 Hz</a> · <a href="arm-200pct-60hz.mp4">手臂放大</a></p></section></div>
+<script>
+const select = id => document.getElementById(id), targets = new Set(["K2"]);
+function update() {
+  const pose = select('pose').value, channel = select('channel').value;
+  const available = channel !== 'T' || targets.has(pose);
+  const allowToggle = pose === 'K2' && 'BCD'.includes(channel);
+  select('corrective').disabled = !allowToggle;
+  const suffix = allowToggle && !select('corrective').checked ? '-off' : '';
+  const art = select('art');
+  art.hidden = !available;
+  if (available) art.src = 'raw/' + pose + '-' + channel + suffix + '.png';
+  art.style.background = select('matte').value;
+  art.style.width = select('zoom').checked ? '720px' : '360px';
+  select('status').textContent = available ? pose + ' / ' + channel : '本姿态暂无独立绘制稿';
+}
+document.querySelectorAll('select,input').forEach(node => node.addEventListener('change', update));
+select('channel').value = 'D';
+update();
+</script></html>

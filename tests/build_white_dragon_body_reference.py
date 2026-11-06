@@ -58,18 +58,26 @@ SIDES = {
         "ankle_depth_sign": 1, "knee_depth_sign": -1,
         "shoulder": (510, 300, -32), "elbow": (582, 495), "wrist": (649, 573),
         "elbow_depth_sign": 1, "wrist_depth_sign": -1, "knuckle": (665, 586, -85),
-        "ball": (454, 1284, -6), "toe": (441, 1291, -43),
+        "mtp_guide_xy": (454, 1284), "toe_joint_guide_xy": (441, 1291),
     },
     "r": {
         "hip": (378, 559, -36), "knee": (374, 853), "ankle": (396, 1168),
         "ankle_depth_sign": 1, "knee_depth_sign": -1,
         "shoulder": (365, 291, 29), "elbow": (307, 445), "wrist": (295, 358),
         "elbow_depth_sign": -1, "wrist_depth_sign": -1, "knuckle": (308, 342, -220),
-        "ball": (408, 1328, -40), "toe": (411, 1344, -63),
+        "mtp_guide_xy": (408, 1328), "toe_joint_guide_xy": (411, 1344),
     },
 }
 LENGTH = {"upper_arm": 214, "forearm": 147, "femur": 328, "tibia": 342}
 ARM_LOW = ((511, 298), (591.771663710136, 489.5331259638831), (675.1291867575409, 549.7371403765562))
+TRANSFER_COMPLETE = .46
+LIFT_OFF = .35
+RETAKE_KEYS = (
+    ("K0", 0, 1, "neutral"),
+    ("K1", LIFT_OFF, 139, "retake-transfer"),
+    ("B1", .65, 147, "retake-breakdown"),
+    ("K2", 1, 165, "front-knee"),
+)
 # Shoe contacts are from the illustrated sole. Only their depth is inferred.
 SOLE = {
     "nearHeel": (391, 1320, 6), "nearBall": (408, 1332, -40), "nearToe": (411, 1347, -63),
@@ -134,19 +142,37 @@ def from_bone(start, end_xy, length, depth_sign):
     return (*end_xy, start[2] + depth_sign * math.sqrt(delta))
 
 
-def calibrate():
+def anatomical_foot_lengths(rig):
+    """Use the pinned rig's bilateral segment proportions at the fitted tibia scale."""
+    def span(name):
+        return math.dist(rig[name]["head"]["default_position"], rig[name]["tail"]["default_position"])
+
+    def fitted(segment):
+        return LENGTH["tibia"] * sum(span(f"{segment}_{side}") / span(f"calf_{side}") for side in "lr") / 2
+
+    return {"ankleToMtpPx": fitted("foot"), "mtpToToeJointPx": fitted("ball")}
+
+
+def calibrate(foot_lengths):
     anchors = {"joint-" + name: world(point) for name, point in TORSO.items()}
     for side, plan in SIDES.items():
         start = plan["hip"]
         knee = from_bone(start, plan["knee"], LENGTH["femur"], plan["knee_depth_sign"])
         ankle = from_bone(knee, plan["ankle"], LENGTH["tibia"], plan["ankle_depth_sign"])
+        # The outline guides indicate direction only. Anatomy beneath the high
+        # heels has shorter projections and bilateral lengths from the body rig.
+        # SOLE keeps the painted contact and toe coordinates independently.
+        foot_length, toe_length = (foot_lengths[key] for key in ("ankleToMtpPx", "mtpToToeJointPx"))
+        guide_mtp, guide_toe = plan["mtp_guide_xy"], plan["toe_joint_guide_xy"]
+        mtp = from_bone(ankle, (guide_mtp[0], min(guide_mtp[1], ankle[1] + .91 * foot_length)), foot_length, -1)
+        toe = from_bone(mtp, (guide_toe[0], min(guide_toe[1], mtp[1] + .60 * toe_length)), toe_length, -1)
         shoulder = plan["shoulder"]
         elbow = from_bone(shoulder, plan["elbow"], LENGTH["upper_arm"], plan["elbow_depth_sign"])
         wrist = from_bone(elbow, plan["wrist"], LENGTH["forearm"], plan["wrist_depth_sign"])
         anchors.update({
             f"joint-{side}-{name}": world(point) for name, point in {
                 "upper-leg": start, "knee": knee, "ankle": ankle,
-                "foot-1": plan["ball"], "toe-2-4": plan["toe"],
+                "foot-1": mtp, "toe-2-4": toe,
                 "shoulder": shoulder, "elbow": elbow, "hand": wrist, "hand-3": plan["knuckle"],
             }.items()
         })
@@ -394,8 +420,8 @@ def solve_knee(hip, ankle, pole, femur, tibia):
 
 def stance_matrices(rest, amount):
     """Shift the pelvis over the planted shoe, then lift the other leg in depth."""
-    transfer = smoothstep(amount / .78)
-    lift = smoothstep((amount - .16) / .84)
+    transfer = smoothstep(amount / TRANSFER_COMPLETE)
+    lift = smoothstep((amount - LIFT_OFF) / (1 - LIFT_OFF))
     pivot = rest["pelvis"].translation
     pelvis_turn = Matrix.Rotation(math.radians(.8) * transfer, 4, "Y")
     pelvis_shift = Vector((29, 10, -3)) * (transfer / SCALE)
@@ -416,6 +442,10 @@ def stance_matrices(rest, amount):
             knee_pole = hip + thigh_turn @ femur
             ankle = old_ankle.lerp(knee_pole + shin_turn @ tibia, lift)
             ankle.z += 8 / SCALE * math.sin(math.pi * lift)
+        if side == "r":
+            # While the shoe is planted, point the pole forward with only a
+            # modest lateral allowance as weight moves toward the other foot.
+            knee_pole.x += (old_knee.x - knee_pole.x) * .70 * (1 - lift)
         knee = solve_knee(hip, ankle, knee_pole, femur.length, tibia.length)
         animated[thigh], animated[calf] = (hip, knee), (knee, ankle)
         foot_basis = rest[foot].copy()
@@ -585,18 +615,31 @@ def stance_sample(armature, amount):
         return {"hip": coords(thigh.head), "knee": coords(calf.head), "ankle": ankle, **contacts,
                 "shoeRollDegrees": round(screen_angle, 5), "flexionDegrees3d": round(flexion, 5)}
 
-    return {"amount": amount, "transfer": round(smoothstep(amount / .78), 6),
-            "lift": round(smoothstep((amount - .16) / .84), 6),
-            "pelvis": coords(armature.pose.bones["pelvis"].head),
-            "pelvisRollDegrees": round(.8 * smoothstep(amount / .78), 5),
+    pelvis = armature.pose.bones["pelvis"]
+    pelvis_motion = pelvis.matrix @ pelvis.bone.matrix_local.inverted()
+    # Image y points down, so the projected local +X axis uses -Blender Z.
+    roll = math.degrees(math.atan2(-pelvis_motion[2][0], pelvis_motion[0][0]))
+    return {"amount": amount, "transfer": round(smoothstep(amount / TRANSFER_COMPLETE), 6),
+            "lift": round(smoothstep((amount - LIFT_OFF) / (1 - LIFT_OFF)), 6),
+            "pelvis": coords(pelvis.head),
+            "pelvisRollDegrees": round(roll, 5),
             "near": leg("r", "near"), "far": leg("l", "far")}
 
 
 def verify_stance_path(samples):
     rest, apex = samples[0], samples[-1]
     for sample in samples:
+        if abs(sample["pelvisRollDegrees"] - .8 * sample["transfer"]) > .0001:
+            raise ValueError("The projected pelvis roll differs from its weight transfer")
         for side in ("near", "far"):
             leg = sample[side]
+            x, y = (coord - root for coord, root in zip(rest[side]["hip"][:2], rest["pelvis"][:2]))
+            theta = math.radians(sample["pelvisRollDegrees"])
+            cx, cy = sample["pelvis"][:2]
+            hip_xy = (cx + x * math.cos(theta) - y * math.sin(theta),
+                      cy + x * math.sin(theta) + y * math.cos(theta))
+            if math.dist(hip_xy, leg["hip"][:2]) > .003:
+                raise ValueError("The projected hip disconnects from the pelvis")
             if abs(math.dist(leg["hip"], leg["knee"]) - LENGTH["femur"]) > .003:
                 raise ValueError("Femur length changed in the stance path")
             if abs(math.dist(leg["knee"], leg["ankle"]) - LENGTH["tibia"]) > .003:
@@ -623,10 +666,11 @@ def verify_stance_path(samples):
         raise ValueError("The active knee should show actual 3D flexion")
 
 
-def verify_pose_targets(poses):
+def verify_pose_targets(poses, foot_lengths):
     neutral = poses["neutral"]["landmarks"]
     for name, length in (("upperarm", LENGTH["upper_arm"]), ("lowerarm", LENGTH["forearm"]),
-                         ("thigh", LENGTH["femur"]), ("calf", LENGTH["tibia"])):
+                         ("thigh", LENGTH["femur"]), ("calf", LENGTH["tibia"]),
+                         ("foot", foot_lengths["ankleToMtpPx"]), ("ball", foot_lengths["mtpToToeJointPx"])):
         for side in SIDES:
             name_side = f"{name}_{side}"
             for pose in poses.values():
@@ -664,10 +708,11 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.world = bpy.data.worlds.new("Reference ambient")
     rig = json.loads((assets / "rig.game_engine.json").read_text())
+    foot_lengths = anatomical_foot_lengths(rig)
     weights = json.loads((assets / "weights.game_engine.json").read_text())["weights"]
     vertices, faces, joints = read_mesh(assets / "base.obj",
                                         [assets / name for name in SOURCES if name.endswith(".target.gz")])
-    anchors = calibrate()
+    anchors = calibrate(foot_lengths)
     names, matrices, origin = alignment_matrices(rig, joints, anchors)
     armature = create_armature(rig, names, matrices)
     body = build_skin(vertices, faces, weights, matrices, origin, armature)
@@ -692,17 +737,24 @@ def main():
                 "frame": frame,
                 "landmarks": check_projection(scene, canonical, armature, anchors_of_interest),
             }
+    retake_timeline = {frame: (amount, variant) for _, amount, frame, variant in RETAKE_KEYS}
+    retake_samples = {"neutral": stance_sample(armature, 0)}
     for frame in range(122, 226):
         scene.frame_set(frame)
         amount = smoothstep(min((frame - 121) / 44, (225 - frame) / 48))
+        key = retake_timeline.get(frame)
+        if key:
+            amount, variant = key
         alter_pose(armature, names, "front-knee", amount)
         insert_pose_keyframe(armature, frame)
-        if frame == 165:
-            scene.timeline_markers.new("前腿屈膝", frame=frame)
-            records["front-knee"] = {
+        if key:
+            scene.timeline_markers.new({"retake-transfer": "换重定格", "retake-breakdown": "抬脚过渡",
+                                        "front-knee": "前腿屈膝"}[variant], frame=frame)
+            records[variant] = {
                 "frame": frame,
                 "landmarks": check_projection(scene, canonical, armature, anchors_of_interest),
             }
+            retake_samples[variant] = stance_sample(armature, amount)
         if frame == 225:
             scene.timeline_markers.new("原姿恢复", frame=frame)
     samples = []
@@ -711,7 +763,28 @@ def main():
         alter_pose(armature, names, "front-knee", amount)
         samples.append(stance_sample(armature, amount))
     verify_stance_path(samples)
-    verify_pose_targets(records)
+    verify_pose_targets(records, foot_lengths)
+    key_file = output / "retake-keys.json"
+    # Art registration is authored outside the Blender generator. Carry it
+    # forward only while the pose ID and its amount still identify the same key.
+    existing_keys = json.loads(key_file.read_text()) if key_file.exists() else []
+    art_targets = {(key["id"], key["amount"]): {field: key[field] for field in ("target", "targetRect") if field in key}
+                   for key in existing_keys if "target" in key}
+    retake_keys = []
+    for pose_id, amount, _, variant in RETAKE_KEYS:
+        sample = retake_samples[variant]
+        near, far = sample["near"], sample["far"]
+        landmarks = records[variant]["landmarks"]
+        retake_keys.append({"id": pose_id, "amount": amount, "gray": variant + ".png",
+                            **art_targets.get((pose_id, amount), {}), "support": {
+            "nearHeel": near["heel"][:2], "nearBall": near["ball"][:2],
+            "farHeel": far["heel"][:2], "farBall": far["ball"][:2],
+            "nearContact": "原位贴地" if amount <= LIFT_OFF else "离地",
+            "farContact": "双足静止" if amount == 0 else "后侧承重",
+            "pelvis": sample["pelvis"][:2], "chest": landmarks["spine_03"]["tail"][:2],
+            "nearKnee": near["knee"][:2], "nearAnkle": near["ankle"][:2], "nearHip": near["hip"][:2],
+            "farKnee": far["knee"][:2], "farAnkle": far["ankle"][:2], "farHip": far["hip"][:2],
+        }})
     data = {
         "source": {"name": "MakeHuman HM08 / MPFB game-engine rig", "commit": COMMIT,
                    "license": "CC0 1.0 Universal",
@@ -722,10 +795,14 @@ def main():
                          "depthIsInferred": True, "sideMapping": {"image-left": "MPFB r", "image-right": "MPFB l"}},
         "mesh": {"vertices": len(body.data.vertices), "faces": len(body.data.polygons), "bones": len(armature.data.bones)},
         "renderer": f"Blender {bpy.app.version_string} Cycles CPU",
+        "stancePhases": {"transferComplete": TRANSFER_COMPLETE, "nearLiftOff": LIFT_OFF},
+        "anatomicalFoot": {"ankleToMtp": "foot_l and foot_r", "mtpToToeJoint": "ball_l and ball_r",
+                           "soleMarkers": "Separate painted heel, ball contact and shoe tip", **foot_lengths},
         "poses": records,
         "frontKneePath": samples,
     }
     (output / "projection.json").write_text(json.dumps(data, indent=2) + "\n")
+    key_file.write_text(json.dumps(retake_keys, ensure_ascii=False, indent=2) + "\n")
     if flags:
         return
     scene.frame_set(1)

@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from '../apps/desktop/node_modules/typescript/lib/typescript.js';
@@ -10,9 +10,13 @@ import ts from '../apps/desktop/node_modules/typescript/lib/typescript.js';
 const script = fileURLToPath(import.meta.url), root = resolve(dirname(script), '..');
 const desktop = join(root, 'apps/desktop'), source = join(desktop, 'src/renderer/src');
 const runtime = join(root, '.runtime'), lock = join(runtime, 'astra-visual-qa.lock');
-const output = join(root, 'docs/white-dragon-body-reconstruction', 'review');
-const [mode = '--prepare', ...extra] = process.argv.slice(2);
-if (extra.length || !['--prepare', '--render'].includes(mode)) throw Error('Use --prepare or --render');
+const project = join(root, 'docs/white-dragon-body-reconstruction');
+const [mode = '--prepare', variant, ...extra] = process.argv.slice(2);
+if (extra.length || !['--prepare', '--render'].includes(mode) || variant && variant !== '--retake') {
+  throw Error('Use --prepare or --render with optional --retake');
+}
+const retake = variant === '--retake';
+const output = join(project, 'review', retake ? 'retake' : '');
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const sourceHashes = {};
@@ -30,6 +34,37 @@ const view = { width: Number(pet[1]), height: Number(pet[2]), deviceScale: 2 };
 for (const route of ['/characters/white-dragon.png', '/characters/white-dragon-v1a4/lower-underpaint.png',
   '/characters/white-dragon-v1a4/front-leg-hidden-guide.png']) {
   routes.set(route, ['image/png', await readSource(join(desktop, 'src/renderer/public', route))]);
+}
+let keys = null;
+if (retake) {
+  const reference = join(project, 'reference');
+  keys = JSON.parse((await readSource(join(reference, 'retake-keys.json'))).toString());
+  if (Array.isArray(keys?.keys)) keys = keys.keys;
+  if (!Array.isArray(keys) || keys.length !== 4
+    || keys.map(key => key.id).join() !== 'K0,K1,B1,K2'
+    || keys[0].amount !== 0 || keys.at(-1).amount !== 1
+    || keys.some((key, i) => !Number.isFinite(key.amount) || key.amount < 0 || key.amount > 1
+      || i > 0 && key.amount <= keys[i - 1].amount || !/^[a-z0-9-]+\.png$/.test(key.gray))) {
+    throw Error('Invalid retake key pose manifest');
+  }
+  for (const key of keys) {
+    routes.set('/retake-gray/' + key.id + '.png', ['image/png', await readSource(join(reference, key.gray))]);
+    if (key.target) {
+      const sourcePath = resolve(project, key.target);
+      if (!sourcePath.startsWith(project + '/') || !sourcePath.endsWith('.png')) throw Error('Invalid retake target');
+      routes.set('/retake-target/' + key.id + '.png', ['image/png', await readSource(sourcePath)]);
+    }
+  }
+  const retakeArt = join(desktop, 'src/renderer/public/characters/white-dragon-retake');
+  const names = await readdir(retakeArt).catch(error => {
+    if (error.code !== 'ENOENT') throw error;
+    return [];
+  });
+  for (const name of names.sort()) {
+    if (/^[a-z0-9-]+\.png$/.test(name)) {
+      routes.set('/characters/white-dragon-retake/' + name, ['image/png', await readSource(join(retakeArt, name))]);
+    }
+  }
 }
 if (sha(routes.get('/characters/white-dragon.png')[1]) !== '3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28') {
   throw Error('Original image has changed');
@@ -57,11 +92,11 @@ async function module(file) {
 }
 const entry = await module(join(source, 'utils/white-dragon-body-reconstruction.ts'));
 if (mode === '--prepare') {
-  console.log(JSON.stringify({ view, sourceHashes, gpuStarted: false }, null, 2));
+  console.log(JSON.stringify({ view, sourceHashes, gpuStarted: false, retake, keys }, null, 2));
   process.exit(0);
 }
 
-async function scene(create, view) {
+async function scene(create, view, keys) {
   const artwork = document.createElement('canvas');
   artwork.addEventListener('webglcontextlost', () => { window.qaFailure = 'WEBGL_CONTEXT_LOST'; });
   document.body.append(artwork);
@@ -94,9 +129,14 @@ async function scene(create, view) {
   };
   const crops = { arm: toCrop([435, 230, 765, 680]), knee: toCrop([275, 645, 455, 1225]),
     shoe: toCrop([316, 1020, 536, 1375]) };
-  const duration = 144, hold = 6, fps = 60;
-  const amount = index => {
-    const t = Math.max(0, Math.min(1, (Math.min(index, duration - index) - hold) / (duration / 2 - hold)));
+  const fps = 60, duration = 144;
+  const holdTime = .1, clipTime = 2.4;
+  const clamp = (x, min = 0, max = 1) => Math.max(min, Math.min(max, x));
+  const amount = (index, rate) => {
+    // Solve each cadence at its own sample time. Mirroring the sample index
+    // keeps the outward and return timestamps numerically identical.
+    const end = Math.round(clipTime * rate), hold = Math.round(holdTime * rate);
+    const t = clamp((Math.min(index, end - index) - hold) / (end / 2 - hold));
     return t * t * t * (10 + t * (-15 + t * 6));
   };
   function delta(frame, previous) {
@@ -112,22 +152,84 @@ async function scene(create, view) {
     }
     return { original, adjacent, maximum };
   }
+  const png = () => snapshot.toDataURL();
+  function draw(path, t, channel, corrective) {
+    const arm = path === 'knee' ? 0 : t, leg = path === 'arm' ? 0 : t;
+    return { arm, leg, metrics: preview.draw(arm, leg, view, keys ? { channel, corrective } : false) };
+  }
+  async function referenceImage(url, rect = [0, 0, 903, 1379]) {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const [x, y, w, h] = rect;
+    if (image.naturalWidth !== w || image.naturalHeight !== h || x < 0 || y < 0 || x + w > 903 || y + h > 1379) {
+      throw Error('Expected registered retake image ' + url);
+    }
+    context.clearRect(0, 0, width, height);
+    context.drawImage(image, (layout.left + x / 903 * layout.width) * backing, (layout.top + y / 1379 * layout.height) * backing,
+      w / 903 * layout.width * backing, h / 1379 * layout.height * backing);
+    return png();
+  }
   let previous = reference;
   window.qa = {
-    metadata: { view, layout, renderer, contexts: contexts.size, fps, duration, crops, width, height },
-    frame(path, index) {
+    metadata: { view, layout, renderer, contexts: contexts.size, fps, duration, crops, width, height,
+      retake: Boolean(keys), clipTime, keys },
+    original() {
+      preview.drawReference(view);
+      copy();
+      return png();
+    },
+    frame(path, index, rate = fps) {
       if (index === 0) previous = reference;
-      const t = amount(index), arm = path === 'knee' ? 0 : t, leg = path === 'arm' ? 0 : t;
-      const metrics = preview.draw(arm, leg, view);
+      const pose = draw(path, amount(index, rate), 'D', true);
       const rgba = copy(), pixels = delta(rgba, previous);
       previous = rgba;
-      return { png: snapshot.toDataURL(), arm, leg, pixels, metrics };
+      return { png: png(), ...pose, pixels };
+    },
+    async key(id, channel, corrective = true) {
+      const key = keys.find(record => record.id === id);
+      if (!key) throw Error('Unknown key pose ' + id);
+      if (channel === 'A' || channel === 'T') {
+        const folder = channel === 'A' ? 'retake-gray' : 'retake-target';
+        return { png: await referenceImage('/' + folder + '/' + id + '.png', channel === 'T' ? key.targetRect : undefined) };
+      }
+      const pose = draw('knee', key.amount, channel, corrective);
+      copy();
+      return { png: png(), ...pose };
+    },
+    interruption(path, trigger) {
+      const index = trigger === 'rise' ? 47 : 97;
+      const t = amount(index, fps);
+      const velocity = (amount(index + 1, fps) - amount(index - 1, fps)) * fps / 2;
+      const transitionTime = .65, total = Math.round(transitionTime * fps);
+      const transition = index => {
+        const u = index / total, u2 = u * u, u3 = u2 * u;
+        return clamp((2 * u3 - 3 * u2 + 1) * t + (u3 - 2 * u2 + u) * transitionTime * velocity);
+      };
+      draw(path, t, 'D', true);
+      const baseline = copy(), frozen = png();
+      // A stationary timeline sample after rerender tests the actual renderer.
+      // This is a lab pause/cancel trajectory, independent of the native app.
+      draw(path, t, 'D', true);
+      copy();
+      const paused = png();
+      let last = baseline;
+      const samples = [];
+      let start, finish;
+      for (let j = 0; j <= total; j++) {
+        const next = transition(j), pose = draw(path, next, 'D', true), rgba = copy();
+        samples.push({ amount: next, pixels: delta(rgba, last), metrics: pose.metrics });
+        if (j === 0) start = png();
+        if (j === total) finish = png();
+        last = rgba;
+      }
+      return { index, amount: t, transitionTime, samples, frozen, paused, start, finish };
     },
     art: () => preview.exportArt(),
     diagnostic(leg) {
       preview.draw(0, leg, view, true);
       copy();
-      return snapshot.toDataURL();
+      return png();
     },
     dispose: () => preview.dispose(),
   };
@@ -162,18 +264,53 @@ async function electron(origin, scratch, profile) {
     await write(name, data);
     return crypto.createHash('sha256').update(data).digest('hex');
   };
-  const metadata = await evaluate('qa.metadata'), samples = {};
-  for (const action of ['arm', 'knee', 'both']) {
-    samples[action] = [];
-    for (let i = 0; i <= metadata.duration; i++) {
-      const { png, ...frame } = await evaluate(`qa.frame(${JSON.stringify(action)},${i})`);
-      frame.sha256 = await save(`${action}-${String(i).padStart(3, '0')}.png`, png);
-      samples[action].push(frame);
+  const metadata = await evaluate('qa.metadata'), samples = {}, alternateSamples = {};
+  for (const rate of metadata.retake ? [60, 30] : [60]) {
+    for (const action of metadata.retake ? ['arm', 'knee'] : ['arm', 'knee', 'both']) {
+      const results = rate === 60 ? samples : alternateSamples;
+      const name = rate === 60 ? action : action + '-30hz';
+      results[action] = [];
+      for (let i = 0; i <= Math.round(metadata.clipTime * rate); i++) {
+        const { png, ...frame } = await evaluate(`qa.frame(${JSON.stringify(action)},${i},${rate})`);
+        frame.sha256 = await save(`${name}-${String(i).padStart(3, '0')}.png`, png);
+        results[action].push(frame);
+      }
+      console.log('Captured ' + action + ' at ' + rate + ' Hz, ' + results[action].length + ' frames');
     }
-    console.log('Captured ' + action + ' ' + samples[action].length + ' frames');
   }
-  for (const [name, amount] of [['neutral', 0], ['half', .5], ['peak', 1]]) {
-    await save('leg-structure-' + name + '.png', await evaluate('qa.diagnostic(' + amount + ')'));
+  const keySamples = {}, interruptions = {};
+  if (metadata.retake) {
+    await save('reference-rendered.png', await evaluate('qa.original()'));
+    for (const key of metadata.keys) {
+      for (const channel of ['A', 'B', 'C', 'D', ...(key.target ? ['T'] : [])]) {
+        const { png, ...state } = await evaluate(`qa.key(${JSON.stringify(key.id)},${JSON.stringify(channel)})`);
+        const name = `${key.id}-${channel}`;
+        keySamples[name] = { ...state, sha256: await save(name + '.png', png) };
+      }
+    }
+    for (const channel of ['B', 'C', 'D']) {
+      const { png, ...state } = await evaluate(`qa.key("K2",${JSON.stringify(channel)},false)`);
+      const name = `K2-${channel}-off`;
+      keySamples[name] = { ...state, sha256: await save(name + '.png', png) };
+    }
+    for (const action of ['arm', 'knee']) for (const trigger of ['rise', 'return']) {
+      const { frozen, paused, start, finish, ...state } = await evaluate(
+        `qa.interruption(${JSON.stringify(action)},${JSON.stringify(trigger)})`);
+      const name = action + '-cancel-' + trigger;
+      const frozenHash = await save(name + '-paused.png', paused);
+      const startHash = await save(name + '-start.png', start);
+      await save(name + '-return.png', finish);
+      interruptions[name] = {
+        ...state,
+        pauseExact: frozen === paused,
+        noJumpAtCancel: frozen === start && frozenHash === startHash,
+        exactReturn: finish === await evaluate('qa.original()'),
+      };
+    }
+  } else {
+    for (const [name, amount] of [['neutral', 0], ['half', .5], ['peak', 1]]) {
+      await save('leg-structure-' + name + '.png', await evaluate('qa.diagnostic(' + amount + ')'));
+    }
   }
   const { layers, reference, ...art } = await evaluate('qa.art()');
   await fs.mkdir(path.join(scratch, 'art-source'));
@@ -196,8 +333,10 @@ async function electron(origin, scratch, profile) {
     }
   }
   await write('art-source/manifest.json', JSON.stringify({ canvas: [903, 1379], coordinates: 'Puppet crop pixels',
-    anchors: art.anchors, order: 'bottom first', originals, supplemental }, null, 2) + '\n');
-  await write('capture.json', JSON.stringify({ metadata, samples }, null, 2));
+    anchors: art.anchors, order: 'bottom first', originals, supplemental,
+    ...(metadata.retake ? { corrective: art.lower?.corrective ?? null } : {}) }, null, 2) + '\n');
+  await write('capture.json', JSON.stringify({ metadata, samples,
+    ...(metadata.retake ? { alternateSamples, keySamples, interruptions } : {}) }, null, 2));
   await evaluate('qa.dispose()');
   win.destroy();
   app.quit();
@@ -243,7 +382,7 @@ try {
   routes.set('/init', ['text/javascript', `window.addEventListener('error', e=>{window.qaFailure=String(e.error||e.message)});
     window.addEventListener('unhandledrejection', e=>{window.qaFailure=String(e.reason)});`]);
   routes.set('/scene', ['text/javascript', `import {createWhiteDragonBodyReconstruction} from ${JSON.stringify(entry)};
-    await (${scene.toString()})(createWhiteDragonBodyReconstruction,${JSON.stringify(view)});`]);
+    await (${scene.toString()})(createWhiteDragonBodyReconstruction,${JSON.stringify(view)},${JSON.stringify(keys)});`]);
   server = createServer((request, response) => {
     const item = request.method === 'GET' && routes.get(request.url);
     if (!item) return response.writeHead(404).end();

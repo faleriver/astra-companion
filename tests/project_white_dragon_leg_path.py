@@ -13,7 +13,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--verify", action="store_true")
     args = parser.parse_args()
-    samples = json.loads(SOURCE.read_text())["frontKneePath"]
+    record = json.loads(SOURCE.read_text())
+    samples = record["frontKneePath"]
+    lift_off = record["stancePhases"]["nearLiftOff"]
     if len(samples) != 41 or any(abs(sample["amount"] - i / 40) > 1e-8 for i, sample in enumerate(samples)):
         raise ValueError("Expected 41 equally spaced Blender path samples")
     rows = []
@@ -26,6 +28,7 @@ def main():
     code = ("// Generated from the Blender reference by tests/project_white_dragon_leg_path.py.\n"
             "// Rows: transfer, lift, pelvis xyz, pelvis roll degrees, near hip/knee/ankle xyz,\n"
             "// near shoe roll degrees, far hip/knee xyz. The far shoe stays on the original sole.\n"
+            f"export const coordinatedFrontLiftOff = {lift_off};\n"
             "export const coordinatedLegPath = [\n" + "\n".join(rows) + "\n] as const;\n")
     if args.verify:
         if OUTPUT.read_text() != code:
