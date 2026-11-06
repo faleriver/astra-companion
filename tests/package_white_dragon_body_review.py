@@ -334,9 +334,9 @@ def frame_checks(frames):
     }
 
 
-def checked_frames(check):
-    return all(check[key] for key in ("exactRestAndReturn", "exactMirroredFrames", "reachesVisiblePeak",
-                                      "upperNoFlip", "lowerNoFlip")) and (
+def checked_frames(check, *, mirrored=True):
+    return (not mirrored or check["exactMirroredFrames"]) and all(
+        check[key] for key in ("exactRestAndReturn", "reachesVisiblePeak", "upperNoFlip", "lowerNoFlip")) and (
         check["legAnchorGap"] < 1e-5 and check["shoeRigidError"] < 1e-5
         and check["shoeShinAngleGap"] < 5 and check["minimumSoleClearance"] >= -1e-5
         and check["rearContactDrift"] < 1e-5 and check["maximumKneeSideTravel"] < 12)
@@ -475,11 +475,129 @@ def package_retake(folder, output, capture):
             "At least one renderer or retake gate failed")
 
 
+GREETING_LABELS = ("原画站姿", "注意与换重", "小幅屈膝", "低位致意", "主体回收", "稳定原姿")
+GREETING_CHANNELS = (("A", "三维人台与衣物代理"), ("B", "二维整身纯色轮廓"),
+                     ("C", "露出的皮肤、饰物与鞋"), ("D", "完整角色"))
+
+
+def coordinated_sheet(folder, keys, channels, filename):
+    width, row_height = 204, 308
+    sheet = Image.new("RGBA", (6 * width + 16, 100 + row_height * len(channels)), BG)
+    draw = ImageDraw.Draw(sheet)
+    title, label = ImageFont.truetype(FONT, 23), ImageFont.truetype(FONT, 15)
+    draw.text((18, 12), "Astra 白龙 · 全身协同返修评审", font=title, fill=INK)
+    for index, key in enumerate(keys):
+        x = 8 + index * width
+        draw.text((x + 8, 53), f"{key['id']}  {GREETING_LABELS[index]}  {key['seconds']:g}s", font=label, fill=INK)
+        for row, (code, name) in enumerate(channels):
+            y = 86 + row * row_height
+            draw.rounded_rectangle((x, y, x + width - 8, y + row_height - 8), 8, fill=PANEL)
+            draw.text((x + 8, y + 4), f"{code} · {name}", font=label, fill=INK)
+            place(sheet, retake_image(folder, f"{key['id']}-{code}"), (x, y + 26), (width - 8, row_height - 42))
+    sheet.convert("RGB").save(folder / filename)
+
+
+def coordinated_page(folder, keys):
+    key_options = "".join(f'<option value="{key["id"]}">{GREETING_LABELS[i]} · {key["seconds"]:g}s</option>'
+                          for i, key in enumerate(keys))
+    channel_options = "".join(f'<option value="{code}"{" selected" if code == "D" else ""}>{label}</option>'
+                              for code, label in GREETING_CHANNELS)
+    (folder / "index.html").write_text(f"""<!doctype html><html lang="zh"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width"><title>Astra 全身协同评审</title>
+<style>
+body{{font:16px system-ui,sans-serif;max-width:1000px;margin:auto;padding:24px;background:#181e2d;color:#eee}}
+select{{padding:7px;margin:4px}} a{{color:#a3e4f1}} main{{display:flex;gap:28px;flex-wrap:wrap}}
+img,video{{display:block;width:360px;max-width:100%;border-radius:10px;background:#273247}}
+</style><h1>白龙全身协同评审</h1>
+<p>同一镜头的六个关键姿态。当前为离线美术候选。</p><main><section>
+<h2>关键姿态</h2><label>时间 <select id="pose">{key_options}</select></label>
+<label>通道 <select id="channel">{channel_options}</select></label>
+<label>背景 <select id="matte"><option value="#273247">深色</option><option value="#f0edf2">浅色</option></select></label>
+<label><input type="checkbox" id="magnify">200%</label>
+<label><input type="checkbox" id="baseline" disabled>K3 对照旧权重</label>
+<img id="art" alt="当前评审姿态" src="raw/K0-D.png"></section>
+<section><h2>完整镜头</h2><video controls preload="metadata" src="greeting-60hz.mp4"></video>
+<p><a href="greeting-30hz.mp4">30 Hz 独立采样</a> · <a href="four-channels.png">四通道总览</a> ·
+<a href="capture.json">采样记录</a></p></section></main>
+<script>
+const pose = document.querySelector('#pose'), channel = document.querySelector('#channel');
+const art = document.querySelector('#art'), matte = document.querySelector('#matte');
+const baseline = document.querySelector('#baseline'), magnify = document.querySelector('#magnify');
+function update() {{
+  baseline.disabled = pose.value !== 'K3' || channel.value !== 'D';
+  const compare = !baseline.disabled && baseline.checked;
+  art.src = 'raw/' + pose.value + '-' + channel.value + (compare ? '-off' : '') + '.png';
+  art.style.background = matte.value;
+  art.style.width = magnify.checked ? '720px' : '360px';
+}}
+for (const input of [pose, channel, matte, baseline, magnify]) input.addEventListener('change', update);
+</script></html>
+""", encoding="utf-8")
+
+
+def package_coordinated(folder, output, capture):
+    metadata = capture["metadata"]
+    keys = metadata["keys"]
+    require([key["id"] for key in keys] == [f"K{i}" for i in range(6)], "Wrong coordinated key identifiers")
+    original = retake_image(folder, "reference-rendered")
+    rate_sets = {60: capture["samples"]["greeting"], 30: capture["alternateSamples"]["greeting"]}
+    checks, films = {}, {}
+    for rate, frames in rate_sets.items():
+        end = round(metadata["clipTime"] * rate)
+        require(len(frames) == end + 1, f"Missing coordinated {rate} Hz frames")
+        check = frame_checks(frames)
+        del check["exactMirroredFrames"]  # The two sides of the performance are intentionally different.
+        name = "greeting" if rate == 60 else "greeting-30hz"
+        check["exactOriginalPngEndpoints"] = all(open_frame(folder, name, i).tobytes() == original.tobytes() for i in (0, end))
+        check["minimumUpperAreaRatio"] = min(frame["metrics"]["arm"]["minAreaRatio"] for frame in frames)
+        checks[str(rate)] = check
+        view = metadata["view"]
+        filename = f"greeting-{rate}hz.mp4"
+        films[filename] = film(folder, name, filename, f"scale={view['width']}:{view['height']}:flags=lanczos",
+                               {**metadata, "fps": rate, "duration": end})
+    matching = all(rate_sets[60][2 * i]["sha256"] == frame["sha256"] for i, frame in enumerate(rate_sets[30]))
+    six_poses = {key["id"]: rate_sets[60][round(key["seconds"] * 60)]["sha256"]
+                 == capture["keySamples"][key["id"] + "-D"]["sha256"] for key in keys}
+    viewport = (metadata["view"]["width"], metadata["view"]["height"])
+    dpr_one_size = all(retake_image(folder, f"{key['id']}-D1").size == viewport for key in keys)
+    dpr_one_rest = retake_image(folder, "K0-D1").tobytes() == retake_image(folder, "K5-D1").tobytes()
+    upper_difference = ImageChops.difference(retake_image(folder, "K3-D"), retake_image(folder, "K3-D-off"))
+    upper_changed = sum(any(pixel) for pixel in upper_difference.getdata())
+    coordinated_sheet(folder, keys, [GREETING_CHANNELS[-1]], "key-poses.png")
+    coordinated_sheet(folder, keys, GREETING_CHANNELS, "four-channels.png")
+    coordinated_page(folder, keys)
+    output.mkdir(parents=True, exist_ok=True)
+    raw_output = output / "raw"
+    raw_output.mkdir(exist_ok=True)
+    raw = sorted(name + ".png" for name in capture["keySamples"]) + ["reference-rendered.png"]
+    for name in raw:
+        shutil.copyfile(folder / name, raw_output / name)
+    files = ["key-poses.png", "four-channels.png", "index.html", *films]
+    for name in files:
+        shutil.copyfile(folder / name, output / name)
+    capture["checks"] = checks
+    capture["comparison"] = {"matchingPngsAtSharedTimes": matching, "keyMatchesCapturedFrame": six_poses,
+                             "dprOneKeyDimensionsMatch": dpr_one_size, "dprOneExactReturn": dpr_one_rest,
+                             "upperCandidateChangedPixels": upper_changed,
+                             "visualStatus": "candidate requires review", "nativeDesktopStatus": "not tested"}
+    capture["videos"] = films
+    capture["sourceHashes"] = read(folder / "source-hashes.json")
+    capture["artifactHashes"] = {name: hashlib.sha256((output / name).read_bytes()).hexdigest()
+                                 for name in files + [f"raw/{name}" for name in raw]}
+    (output / "capture.json").write_text(json.dumps(capture, ensure_ascii=False, indent=2) + "\n")
+    print(json.dumps({"output": str(output), "checks": checks, "comparison": capture["comparison"]}, ensure_ascii=False))
+    require(matching and dpr_one_size and dpr_one_rest and upper_changed > 0 and all(six_poses.values()) and all(
+        check["exactOriginalPngEndpoints"] and checked_frames(check, mirrored=False)
+        for check in checks.values()), "At least one coordinated software check failed")
+
+
 def package(folder, output):
     capture = read(folder / "capture.json")
     metadata, samples = capture["metadata"], capture["samples"]
     if metadata.get("retake"):
         return package_retake(folder, output, capture)
+    if metadata.get("coordinated"):
+        return package_coordinated(folder, output, capture)
     checks = {}
     for action, frames in samples.items():
         require(len(frames) == metadata["duration"] + 1, "Incomplete timeline " + action)

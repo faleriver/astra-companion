@@ -1,0 +1,1123 @@
+{
+  "clipId": "coordinated-greeting",
+  "renderer": "Blender 4.5.3 LTS Cycles CPU",
+  "source": {
+    "anatomySha256": "3ce98856c9588a02435d77957cbf1377da97ac88e510a3905445415b90050c43",
+    "originalSha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28"
+  },
+  "camera": {
+    "name": "A \u00b7 Original projection \u00b7 903\u00d71379",
+    "crop": [
+      0,
+      21,
+      903,
+      1379
+    ],
+    "resolution": [
+      903,
+      1379
+    ],
+    "pixelsPerMetre": 660,
+    "depth": "inferred, positive away from source camera"
+  },
+  "objects": [
+    {
+      "name": "Matte study suit \u00b7 continuous body",
+      "objectIndex": 1,
+      "binding": "existing continuous anatomy"
+    },
+    {
+      "name": "Bodice \u00b7 shared torso shell",
+      "objectIndex": 2,
+      "driver": "spine_03",
+      "binding": "fitted region / shared waist seam",
+      "anchorSourcePx": [
+        428,
+        356,
+        -8
+      ],
+      "evidence": "visible design traced as coarse screen-space sections; depth and hidden contours inferred",
+      "renderVisible": true
+    },
+    {
+      "name": "Collar \u00b7 shared neckline",
+      "objectIndex": 3,
+      "driver": "spine_03",
+      "binding": "shared boundary",
+      "anchorSourcePx": [
+        425,
+        285,
+        7
+      ],
+      "evidence": "visible design traced as coarse screen-space sections; depth and hidden contours inferred",
+      "renderVisible": true
+    },
+    {
+      "name": "Sleeve \u00b7 near",
+      "objectIndex": 4,
+      "driver": "upperarm_r",
+      "binding": "hanging-root",
+      "anchorSourcePx": [
+        325,
+        382,
+        -84
+      ],
+      "evidence": "visible design traced as coarse screen-space sections; depth and hidden contours inferred",
+      "renderVisible": true
+    },
+    {
+      "name": "Sleeve \u00b7 far",
+      "objectIndex": 5,
+      "driver": "upperarm_l",
+      "binding": "hanging-root",
+      "anchorSourcePx": [
+        542,
+        357,
+        -19
+      ],
+      "evidence": "visible design traced as coarse screen-space sections; depth and hidden contours inferred",
+      "renderVisible": true
+    },
+    {
+      "name": "Cuff \u00b7 near",
+      "objectIndex": 6,
+      "driver": "hand_r",
+      "binding": "rigid wrist",
+      "anchorSourcePx": [
+        295,
+        358,
+        -206
+      ],
+      "evidence": "visible design traced as coarse screen-space sections; depth and hidden contours inferred",
+      "renderVisible": true
+    },
+    {
+      "name": "Cuff \u00b7 far",
+      "objectIndex": 7,
+      "driver": "hand_l",
+      "binding": "rigid wrist",
+      "anchorSourcePx": [
+        649,
+        573,
+        -89
+      ],
+      "evidence": "visible design traced as coarse screen-space sections; depth and hidden contours inferred",
+      "renderVisible": true
+    },
+    {
+      "name": "Skirt \u00b7 rear train",
+      "objectIndex": 8,
+      "driver": "pelvis",
+      "binding": "fitted waist / fixed stage hem",
+      "anchorSourcePx": [
+        414,
+        549,
+        67
+      ],
+      "evidence": "visible design traced as coarse screen-space sections; depth and hidden contours inferred",
+      "renderVisible": true
+    },
+    {
+      "name": "Skirt \u00b7 inner panel",
+      "objectIndex": 9,
+      "driver": "pelvis",
+      "binding": "fitted waist / inner panel",
+      "anchorSourcePx": [
+        414,
+        550,
+        2
+      ],
+      "evidence": "visible design traced as coarse screen-space sections; depth and hidden contours inferred",
+      "renderVisible": true
+    },
+    {
+      "name": "Skirt \u00b7 near opening",
+      "objectIndex": 10,
+      "driver": "pelvis",
+      "binding": "pose-driven slit",
+      "anchorSourcePx": [
+        372,
+        550,
+        -46
+      ],
+      "evidence": "visible design traced as coarse screen-space sections; depth and hidden contours inferred",
+      "renderVisible": true
+    },
+    {
+      "name": "Skirt \u00b7 far front",
+      "objectIndex": 11,
+      "driver": "pelvis",
+      "binding": "fitted waist / front panel",
+      "anchorSourcePx": [
+        455,
+        551,
+        -55
+      ],
+      "evidence": "visible design traced as coarse screen-space sections; depth and hidden contours inferred",
+      "renderVisible": true
+    },
+    {
+      "name": "Shoe \u00b7 near shell",
+      "objectIndex": 12,
+      "driver": "foot_r",
+      "binding": "rigid shoe shell",
+      "anchorSourcePx": [
+        408,
+        1332,
+        -40
+      ],
+      "evidence": "rigid shell and heel inferred around the anatomical foot and painted sole landmarks",
+      "renderVisible": true
+    },
+    {
+      "name": "Shoe \u00b7 near heel",
+      "objectIndex": 13,
+      "driver": "foot_r",
+      "binding": "rigid heel contact proxy",
+      "anchorSourcePx": [
+        391,
+        1320,
+        6
+      ],
+      "evidence": "rigid shell and heel inferred around the anatomical foot and painted sole landmarks",
+      "renderVisible": true
+    },
+    {
+      "name": "Shoe \u00b7 near heel landmark",
+      "objectIndex": 14,
+      "driver": "foot_r",
+      "binding": "rigid sole landmark",
+      "anchorSourcePx": [
+        391,
+        1320,
+        6
+      ],
+      "evidence": "painted contact projection; depth inferred",
+      "renderVisible": false
+    },
+    {
+      "name": "Shoe \u00b7 near ball landmark",
+      "objectIndex": 15,
+      "driver": "foot_r",
+      "binding": "rigid sole landmark",
+      "anchorSourcePx": [
+        408,
+        1332,
+        -40
+      ],
+      "evidence": "painted contact projection; depth inferred",
+      "renderVisible": false
+    },
+    {
+      "name": "Shoe \u00b7 near toe landmark",
+      "objectIndex": 16,
+      "driver": "foot_r",
+      "binding": "rigid sole landmark",
+      "anchorSourcePx": [
+        411,
+        1347,
+        -63
+      ],
+      "evidence": "painted contact projection; depth inferred",
+      "renderVisible": false
+    },
+    {
+      "name": "Shoe \u00b7 far shell",
+      "objectIndex": 17,
+      "driver": "foot_l",
+      "binding": "rigid shoe shell",
+      "anchorSourcePx": [
+        454,
+        1287,
+        -6
+      ],
+      "evidence": "rigid shell and heel inferred around the anatomical foot and painted sole landmarks",
+      "renderVisible": true
+    },
+    {
+      "name": "Shoe \u00b7 far heel",
+      "objectIndex": 18,
+      "driver": "foot_l",
+      "binding": "rigid heel contact proxy",
+      "anchorSourcePx": [
+        508,
+        1256,
+        53
+      ],
+      "evidence": "rigid shell and heel inferred around the anatomical foot and painted sole landmarks",
+      "renderVisible": true
+    },
+    {
+      "name": "Shoe \u00b7 far heel landmark",
+      "objectIndex": 19,
+      "driver": "foot_l",
+      "binding": "rigid sole landmark",
+      "anchorSourcePx": [
+        508,
+        1256,
+        53
+      ],
+      "evidence": "painted contact projection; depth inferred",
+      "renderVisible": false
+    },
+    {
+      "name": "Shoe \u00b7 far ball landmark",
+      "objectIndex": 20,
+      "driver": "foot_l",
+      "binding": "rigid sole landmark",
+      "anchorSourcePx": [
+        454,
+        1287,
+        -6
+      ],
+      "evidence": "painted contact projection; depth inferred",
+      "renderVisible": false
+    },
+    {
+      "name": "Shoe \u00b7 far toe landmark",
+      "objectIndex": 21,
+      "driver": "foot_l",
+      "binding": "rigid sole landmark",
+      "anchorSourcePx": [
+        441,
+        1293,
+        -43
+      ],
+      "evidence": "painted contact projection; depth inferred",
+      "renderVisible": false
+    },
+    {
+      "name": "Tail \u00b7 volume",
+      "objectIndex": 22,
+      "driver": "pelvis",
+      "binding": "inferred root / limited curl",
+      "anchorSourcePx": [
+        440,
+        563,
+        139
+      ],
+      "evidence": "visible outline observed; attachment center and back volume inferred",
+      "renderVisible": true
+    },
+    {
+      "name": "Wing \u00b7 near",
+      "objectIndex": 23,
+      "driver": "spine_03",
+      "binding": "inferred root / membrane",
+      "anchorSourcePx": [
+        366,
+        411,
+        85
+      ],
+      "evidence": "visible outline observed; attachment center and back volume inferred",
+      "renderVisible": true
+    },
+    {
+      "name": "Wing \u00b7 far",
+      "objectIndex": 24,
+      "driver": "spine_03",
+      "binding": "inferred root / membrane",
+      "anchorSourcePx": [
+        480,
+        411,
+        83
+      ],
+      "evidence": "visible outline observed; attachment center and back volume inferred",
+      "renderVisible": true
+    }
+  ],
+  "keys": [
+    {
+      "id": "K0",
+      "seconds": 0.0,
+      "frame": 1,
+      "leg": 0.0,
+      "arm": 0.0,
+      "support": {
+        "amount": 0.0,
+        "transfer": 0,
+        "lift": 0,
+        "pelvis": [
+          413.99999,
+          555.00008,
+          -2e-05
+        ],
+        "pelvisRollDegrees": 0.0,
+        "near": {
+          "hip": [
+            377.99999,
+            559.00015,
+            -36.00001
+          ],
+          "knee": [
+            373.99999,
+            853.00027,
+            -181.36855
+          ],
+          "ankle": [
+            395.99998,
+            1168.00028,
+            -50.01031
+          ],
+          "heel": [
+            390.99999,
+            1320.00011,
+            5.99995
+          ],
+          "ball": [
+            407.99999,
+            1332.0001,
+            -40.00003
+          ],
+          "toe": [
+            410.99998,
+            1347.00011,
+            -63.00002
+          ],
+          "shoeRollDegrees": -0.0,
+          "flexionDegrees3d": 49.11321
+        },
+        "far": {
+          "hip": [
+            450.0,
+            562.00007,
+            8.01957
+          ],
+          "knee": [
+            466.0,
+            884.00008,
+            -52.34597
+          ],
+          "ankle": [
+            476.0,
+            1218.00007,
+            20.51004
+          ],
+          "heel": [
+            508.0,
+            1256.00005,
+            52.99996
+          ],
+          "ball": [
+            454.0,
+            1287.00004,
+            -6.00004
+          ],
+          "toe": [
+            441.0,
+            1293.00005,
+            -43.00003
+          ],
+          "shoeRollDegrees": 1e-05,
+          "flexionDegrees3d": 22.93264
+        }
+      },
+      "activeArm": {
+        "clavicle_l": [
+          450.99998,
+          295.00025,
+          -13.0
+        ],
+        "upperarm_l": [
+          509.99997,
+          300.00024,
+          -32.0
+        ],
+        "lowerarm_l": [
+          581.99995,
+          495.00021,
+          18.86255
+        ],
+        "hand_l": [
+          648.99993,
+          573.00014,
+          -86.18975
+        ],
+        "neck_01": [
+          423.99999,
+          272.00043,
+          6.00003
+        ],
+        "head": [
+          420.99999,
+          210.00041,
+          -11.99996
+        ]
+      },
+      "sleeveRoots": {
+        "Sleeve \u00b7 near": [
+          325.00004,
+          382.00024,
+          -83.99991
+        ],
+        "Sleeve \u00b7 far": [
+          541.99984,
+          357.00011,
+          -19.00003
+        ]
+      },
+      "gray": "K0-gray.png"
+    },
+    {
+      "id": "K1",
+      "seconds": 0.6,
+      "frame": 37,
+      "leg": 0.3,
+      "arm": 0.0,
+      "support": {
+        "amount": 0.3,
+        "transfer": 0.721213,
+        "lift": 0,
+        "pelvis": [
+          434.91518,
+          557.16373,
+          7.21212
+        ],
+        "pelvisRollDegrees": 0.57697,
+        "near": {
+          "hip": [
+            398.87672,
+            560.80094,
+            -28.78788
+          ],
+          "knee": [
+            378.73193,
+            851.71026,
+            -178.95424
+          ],
+          "ankle": [
+            396.00014,
+            1167.99924,
+            -50.01051
+          ],
+          "heel": [
+            391.00011,
+            1319.99905,
+            5.99971
+          ],
+          "ball": [
+            408.00013,
+            1331.99907,
+            -40.00028
+          ],
+          "toe": [
+            411.00014,
+            1346.99907,
+            -63.00027
+          ],
+          "shoeRollDegrees": -0.0,
+          "flexionDegrees3d": 49.8696
+        },
+        "far": {
+          "hip": [
+            470.84287,
+            564.52595,
+            15.23171
+          ],
+          "knee": [
+            485.19232,
+            884.5821,
+            -55.06828
+          ],
+          "ankle": [
+            476.00023,
+            1217.99972,
+            20.50999
+          ],
+          "heel": [
+            508.0001,
+            1255.99973,
+            52.99973
+          ],
+          "ball": [
+            454.00052,
+            1286.99962,
+            -6.0
+          ],
+          "toe": [
+            441.00075,
+            1292.9996,
+            -42.99995
+          ],
+          "shoeRollDegrees": -0.00029,
+          "flexionDegrees3d": 25.47746
+        }
+      },
+      "activeArm": {
+        "clavicle_l": [
+          474.53147,
+          297.54973,
+          -5.78786
+        ],
+        "upperarm_l": [
+          533.47812,
+          303.14359,
+          -24.78785
+        ],
+        "lowerarm_l": [
+          603.51083,
+          498.85867,
+          26.07469
+        ],
+        "hand_l": [
+          669.72196,
+          577.52932,
+          -78.9776
+        ],
+        "neck_01": [
+          447.76445,
+          274.27879,
+          13.21211
+        ],
+        "head": [
+          445.38894,
+          212.2517,
+          -4.78789
+        ]
+      },
+      "sleeveRoots": {
+        "Sleeve \u00b7 near": [
+          347.66184,
+          383.27632,
+          -76.78777
+        ],
+        "Sleeve \u00b7 far": [
+          564.90243,
+          360.46281,
+          -11.78788
+        ]
+      },
+      "gray": "K1-gray.png"
+    },
+    {
+      "id": "K2",
+      "seconds": 1.2,
+      "frame": 73,
+      "leg": 1.0,
+      "arm": 0.12,
+      "support": {
+        "amount": 1.0,
+        "transfer": 1,
+        "lift": 1,
+        "pelvis": [
+          443.0,
+          558.00007,
+          9.99999
+        ],
+        "pelvisRollDegrees": 0.80001,
+        "near": {
+          "hip": [
+            406.94766,
+            561.497,
+            -25.99998
+          ],
+          "knee": [
+            378.80384,
+            837.28781,
+            -201.30345
+          ],
+          "ankle": [
+            385.40526,
+            1131.68881,
+            -27.38469
+          ],
+          "heel": [
+            373.15825,
+            1274.20892,
+            48.79986
+          ],
+          "ball": [
+            390.71256,
+            1293.05408,
+            5.37512
+          ],
+          "toe": [
+            393.64125,
+            1311.18727,
+            -15.25522
+          ],
+          "shoeRollDegrees": 2.16305,
+          "flexionDegrees3d": 63.2336
+        },
+        "far": {
+          "hip": [
+            478.89875,
+            565.50196,
+            18.01961
+          ],
+          "knee": [
+            493.10424,
+            884.91668,
+            -55.16748
+          ],
+          "ankle": [
+            476.00028,
+            1217.9996,
+            20.5101
+          ],
+          "heel": [
+            508.00015,
+            1255.99962,
+            52.99985
+          ],
+          "ball": [
+            454.00057,
+            1286.9995,
+            -5.99988
+          ],
+          "toe": [
+            441.0008,
+            1292.99949,
+            -42.99983
+          ],
+          "shoeRollDegrees": -0.00029,
+          "flexionDegrees3d": 26.24712
+        }
+      },
+      "activeArm": {
+        "clavicle_l": [
+          483.74992,
+          298.30386,
+          -2.99999
+        ],
+        "upperarm_l": [
+          542.67435,
+          304.12715,
+          -21.99999
+        ],
+        "lowerarm_l": [
+          613.01043,
+          499.73207,
+          28.86777
+        ],
+        "hand_l": [
+          681.03554,
+          576.67952,
+          -76.30185
+        ],
+        "neck_01": [
+          456.95035,
+          275.16722,
+          16.00002
+        ],
+        "head": [
+          454.81631,
+          213.13132,
+          -1.99997
+        ]
+      },
+      "sleeveRoots": {
+        "Sleeve \u00b7 near": [
+          356.42417,
+          383.77428,
+          -73.9999
+        ],
+        "Sleeve \u00b7 far": [
+          574.18526,
+          361.40144,
+          -9.0113
+        ]
+      },
+      "gray": "K2-gray.png"
+    },
+    {
+      "id": "K3",
+      "seconds": 1.8,
+      "frame": 109,
+      "leg": 0.64,
+      "arm": 1.0,
+      "support": {
+        "amount": 0.64,
+        "transfer": 1,
+        "lift": 0.419543,
+        "pelvis": [
+          443.0,
+          558.00007,
+          9.99999
+        ],
+        "pelvisRollDegrees": 0.80001,
+        "near": {
+          "hip": [
+            406.94766,
+            561.497,
+            -25.99998
+          ],
+          "knee": [
+            384.43517,
+            845.65566,
+            -188.26827
+          ],
+          "ankle": [
+            400.9043,
+            1155.07954,
+            -43.531
+          ],
+          "heel": [
+            393.29966,
+            1304.48805,
+            18.80132
+          ],
+          "ball": [
+            410.51704,
+            1318.65675,
+            -26.4956
+          ],
+          "toe": [
+            413.50018,
+            1334.65703,
+            -48.81357
+          ],
+          "shoeRollDegrees": 0.77788,
+          "flexionDegrees3d": 55.16995
+        },
+        "far": {
+          "hip": [
+            478.89875,
+            565.50196,
+            18.01961
+          ],
+          "knee": [
+            493.10424,
+            884.91668,
+            -55.16748
+          ],
+          "ankle": [
+            476.00028,
+            1217.9996,
+            20.5101
+          ],
+          "heel": [
+            508.00015,
+            1255.99962,
+            52.99985
+          ],
+          "ball": [
+            454.00057,
+            1286.9995,
+            -5.99988
+          ],
+          "toe": [
+            441.0008,
+            1292.99949,
+            -42.99983
+          ],
+          "shoeRollDegrees": -0.00029,
+          "flexionDegrees3d": 26.24712
+        }
+      },
+      "activeArm": {
+        "clavicle_l": [
+          484.6544,
+          296.55619,
+          -3.0
+        ],
+        "upperarm_l": [
+          543.57885,
+          302.37947,
+          -21.99999
+        ],
+        "lowerarm_l": [
+          621.66837,
+          495.02169,
+          28.86253
+        ],
+        "hand_l": [
+          704.17718,
+          556.38371,
+          -76.18977
+        ],
+        "neck_01": [
+          456.95035,
+          275.16722,
+          16.00002
+        ],
+        "head": [
+          454.81631,
+          213.13132,
+          -1.99997
+        ]
+      },
+      "sleeveRoots": {
+        "Sleeve \u00b7 near": [
+          356.42417,
+          383.77428,
+          -73.9999
+        ],
+        "Sleeve \u00b7 far": [
+          577.33554,
+          358.38178,
+          -9.10755
+        ]
+      },
+      "gray": "K3-gray.png"
+    },
+    {
+      "id": "K4",
+      "seconds": 2.8,
+      "frame": 169,
+      "leg": 0.08,
+      "arm": 0.15,
+      "support": {
+        "amount": 0.08,
+        "transfer": 0.080217,
+        "lift": 0,
+        "pelvis": [
+          416.32629,
+          555.24068,
+          0.80217
+        ],
+        "pelvisRollDegrees": 0.06418,
+        "near": {
+          "hip": [
+            380.32183,
+            559.20039,
+            -35.19794
+          ],
+          "knee": [
+            374.53173,
+            852.87643,
+            -181.15966
+          ],
+          "ankle": [
+            396.00011,
+            1167.99924,
+            -50.01055
+          ],
+          "heel": [
+            391.00007,
+            1319.99903,
+            5.99966
+          ],
+          "ball": [
+            408.00009,
+            1331.99905,
+            -40.00032
+          ],
+          "toe": [
+            411.0001,
+            1346.99905,
+            -63.00031
+          ],
+          "shoeRollDegrees": -0.0,
+          "flexionDegrees3d": 49.21412
+        },
+        "far": {
+          "hip": [
+            452.31843,
+            562.28087,
+            8.82177
+          ],
+          "knee": [
+            468.02701,
+            884.05122,
+            -52.83058
+          ],
+          "ankle": [
+            476.00015,
+            1217.99956,
+            20.50998
+          ],
+          "heel": [
+            508.00001,
+            1255.99958,
+            52.99974
+          ],
+          "ball": [
+            454.00044,
+            1286.99947,
+            -5.99999
+          ],
+          "toe": [
+            441.00067,
+            1292.99945,
+            -42.99994
+          ],
+          "shoeRollDegrees": -0.00029,
+          "flexionDegrees3d": 23.26028
+        }
+      },
+      "activeArm": {
+        "clavicle_l": [
+          453.76782,
+          294.9827,
+          -12.19782
+        ],
+        "upperarm_l": [
+          512.76218,
+          300.04879,
+          -31.19782
+        ],
+        "lowerarm_l": [
+          585.86934,
+          494.63468,
+          19.67102
+        ],
+        "hand_l": [
+          655.39556,
+          570.19463,
+          -85.52295
+        ],
+        "neck_01": [
+          426.64325,
+          272.25212,
+          6.80213
+        ],
+        "head": [
+          423.7127,
+          210.24879,
+          -11.19786
+        ]
+      },
+      "sleeveRoots": {
+        "Sleeve \u00b7 near": [
+          327.52017,
+          382.14123,
+          -83.19774
+        ],
+        "Sleeve \u00b7 far": [
+          545.08285,
+          356.87068,
+          -18.21204
+        ]
+      },
+      "gray": "K4-gray.png"
+    },
+    {
+      "id": "K5",
+      "seconds": 3.8,
+      "frame": 229,
+      "leg": 0.0,
+      "arm": 0.0,
+      "support": {
+        "amount": 0.0,
+        "transfer": 0,
+        "lift": 0,
+        "pelvis": [
+          413.99999,
+          555.00008,
+          -2e-05
+        ],
+        "pelvisRollDegrees": 0.0,
+        "near": {
+          "hip": [
+            377.99999,
+            559.00015,
+            -36.00001
+          ],
+          "knee": [
+            373.99999,
+            853.00027,
+            -181.36855
+          ],
+          "ankle": [
+            395.99998,
+            1168.00028,
+            -50.01031
+          ],
+          "heel": [
+            390.99999,
+            1320.00011,
+            5.99995
+          ],
+          "ball": [
+            407.99999,
+            1332.0001,
+            -40.00003
+          ],
+          "toe": [
+            410.99998,
+            1347.00011,
+            -63.00002
+          ],
+          "shoeRollDegrees": -0.0,
+          "flexionDegrees3d": 49.11321
+        },
+        "far": {
+          "hip": [
+            450.0,
+            562.00007,
+            8.01957
+          ],
+          "knee": [
+            466.0,
+            884.00008,
+            -52.34597
+          ],
+          "ankle": [
+            476.0,
+            1218.00007,
+            20.51004
+          ],
+          "heel": [
+            508.0,
+            1256.00005,
+            52.99996
+          ],
+          "ball": [
+            454.0,
+            1287.00004,
+            -6.00004
+          ],
+          "toe": [
+            441.0,
+            1293.00005,
+            -43.00003
+          ],
+          "shoeRollDegrees": 1e-05,
+          "flexionDegrees3d": 22.93264
+        }
+      },
+      "activeArm": {
+        "clavicle_l": [
+          450.99998,
+          295.00025,
+          -13.0
+        ],
+        "upperarm_l": [
+          509.99997,
+          300.00024,
+          -32.0
+        ],
+        "lowerarm_l": [
+          581.99995,
+          495.00021,
+          18.86255
+        ],
+        "hand_l": [
+          648.99993,
+          573.00014,
+          -86.18975
+        ],
+        "neck_01": [
+          423.99999,
+          272.00043,
+          6.00003
+        ],
+        "head": [
+          420.99999,
+          210.00041,
+          -11.99996
+        ]
+      },
+      "sleeveRoots": {
+        "Sleeve \u00b7 near": [
+          325.00004,
+          382.00024,
+          -83.99991
+        ],
+        "Sleeve \u00b7 far": [
+          541.99984,
+          357.00011,
+          -19.00003
+        ]
+      },
+      "gray": "K5-gray.png"
+    }
+  ],
+  "viewLayerPasses": [
+    "Depth.Z",
+    "Normal.XYZ",
+    "IndexOB.X"
+  ],
+  "diagnosticExr": "K3-diagnostic.exr"
+}

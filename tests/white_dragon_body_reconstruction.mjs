@@ -12,11 +12,12 @@ const desktop = join(root, 'apps/desktop'), source = join(desktop, 'src/renderer
 const runtime = join(root, '.runtime'), lock = join(runtime, 'astra-visual-qa.lock');
 const project = join(root, 'docs/white-dragon-body-reconstruction');
 const [mode = '--prepare', variant, ...extra] = process.argv.slice(2);
-if (extra.length || !['--prepare', '--render'].includes(mode) || variant && variant !== '--retake') {
-  throw Error('Use --prepare or --render with optional --retake');
+if (extra.length || !['--prepare', '--render'].includes(mode) || variant && !['--retake', '--coordinated'].includes(variant)) {
+  throw Error('Use --prepare or --render with optional --retake or --coordinated');
 }
 const retake = variant === '--retake';
-const output = join(project, 'review', retake ? 'retake' : '');
+const coordinated = variant === '--coordinated';
+const output = join(project, 'review', coordinated ? 'coordinated' : retake ? 'retake' : '');
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const sourceHashes = {};
@@ -91,12 +92,22 @@ async function module(file) {
   return route;
 }
 const entry = await module(join(source, 'utils/white-dragon-body-reconstruction.ts'));
+const coordinatedEntry = coordinated ? await module(join(source, 'utils/white-dragon-coordinated-greeting.ts')) : null;
+if (coordinated) {
+  for (let index = 0; index < 6; index++) {
+    const id = `K${index}`;
+    const file = join(project, 'reference/coordinated', `${id}-gray.png`);
+    const bytes = await readSource(file).catch(error => { if (error.code !== 'ENOENT') throw error; });
+    if (!bytes && mode === '--render') throw Error('Missing same-pose Blender reference: ' + file);
+    if (bytes) routes.set(`/coordinated-gray/${id}.png`, ['image/png', bytes]);
+  }
+}
 if (mode === '--prepare') {
-  console.log(JSON.stringify({ view, sourceHashes, gpuStarted: false, retake, keys }, null, 2));
+  console.log(JSON.stringify({ view, sourceHashes, gpuStarted: false, retake, keys, coordinated }, null, 2));
   process.exit(0);
 }
 
-async function scene(create, view, keys) {
+async function scene(create, view, keys, coordinated) {
   const artwork = document.createElement('canvas');
   artwork.addEventListener('webglcontextlost', () => { window.qaFailure = 'WEBGL_CONTEXT_LOST'; });
   document.body.append(artwork);
@@ -106,7 +117,7 @@ async function scene(create, view, keys) {
     if (context && ['webgl', 'webgl2', 'experimental-webgl'].includes(type)) contexts.add(context);
     return context;
   };
-  const preview = await create(artwork);
+  const preview = await create(artwork, { coordinatedReview: Boolean(coordinated) });
   const gl = artwork.getContext('webgl2'), info = gl.getExtension('WEBGL_debug_renderer_info');
   const renderer = info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL);
   if (!/SwiftShader/i.test(renderer || '') || contexts.size !== 1) throw Error('Expected one software WebGL2 context');
@@ -129,8 +140,9 @@ async function scene(create, view, keys) {
   };
   const crops = { arm: toCrop([435, 230, 765, 680]), knee: toCrop([275, 645, 455, 1225]),
     shoe: toCrop([316, 1020, 536, 1375]) };
-  const fps = 60, duration = 144;
-  const holdTime = .1, clipTime = 2.4;
+  const fps = 60, clipTime = coordinated?.whiteDragonCoordinatedGreetingDuration ?? 2.4;
+  const duration = Math.round(clipTime * fps);
+  const holdTime = .1;
   const clamp = (x, min = 0, max = 1) => Math.max(min, Math.min(max, x));
   const amount = (index, rate) => {
     // Solve each cadence at its own sample time. Mirroring the sample index
@@ -153,6 +165,20 @@ async function scene(create, view, keys) {
     return { original, adjacent, maximum };
   }
   const png = () => snapshot.toDataURL();
+  const neutralFace = { leftBlink: 0, rightBlink: 0, mouth: 0 };
+  function drawCoordinated(pose, channel, coordinatedShapes) {
+    const metrics = preview.draw(pose.arm, pose.leg,
+      { ...view, face: { ...neutralFace, ...pose.face } }, { channel: channel === 'C' ? 'C' : 'D', coordinatedShapes });
+    const rgba = copy();
+    if (channel === 'B') {
+      // Render the outline from the exact same dressed geometry as channel D.
+      context.globalCompositeOperation = 'source-in';
+      context.fillStyle = '#ecebf2';
+      context.fillRect(0, 0, width, height);
+      context.globalCompositeOperation = 'source-over';
+    }
+    return { ...pose, metrics, rgba };
+  }
   function draw(path, t, channel, corrective) {
     const arm = path === 'knee' ? 0 : t, leg = path === 'arm' ? 0 : t;
     return { arm, leg, metrics: preview.draw(arm, leg, view, keys ? { channel, corrective } : false) };
@@ -173,7 +199,8 @@ async function scene(create, view, keys) {
   let previous = reference;
   window.qa = {
     metadata: { view, layout, renderer, contexts: contexts.size, fps, duration, crops, width, height,
-      retake: Boolean(keys), clipTime, keys },
+      retake: Boolean(keys), coordinated: Boolean(coordinated), clipTime,
+      keys: coordinated?.whiteDragonCoordinatedGreetingKeys ?? keys },
     original() {
       preview.drawReference(view);
       copy();
@@ -181,12 +208,34 @@ async function scene(create, view, keys) {
     },
     frame(path, index, rate = fps) {
       if (index === 0) previous = reference;
+      if (coordinated) {
+        const { rgba, ...pose } = drawCoordinated(coordinated.sampleWhiteDragonCoordinatedGreetingFrame(index, rate), 'D');
+        const pixels = delta(rgba, previous);
+        previous = rgba;
+        return { png: png(), ...pose, pixels };
+      }
       const pose = draw(path, amount(index, rate), 'D', true);
       const rgba = copy(), pixels = delta(rgba, previous);
       previous = rgba;
       return { png: png(), ...pose, pixels };
     },
     async key(id, channel, corrective = true) {
+      if (coordinated) {
+        const key = coordinated.whiteDragonCoordinatedGreetingKeys.find(record => record.id === id);
+        if (!key) throw Error('Unknown coordinated key ' + id);
+        if (channel === 'A') return { png: await referenceImage('/coordinated-gray/' + id + '.png') };
+        if (channel === 'D1') {
+          const pose = coordinated.sampleWhiteDragonCoordinatedGreeting(key.seconds);
+          const metrics = preview.draw(pose.arm, pose.leg,
+            { ...view, deviceScale: 1, face: { ...neutralFace, ...pose.face } }, { channel: 'D' });
+          const actual = document.createElement('canvas');
+          actual.width = artwork.width; actual.height = artwork.height;
+          actual.getContext('2d').drawImage(artwork, 0, 0);
+          return { ...pose, metrics, png: actual.toDataURL() };
+        }
+        const { rgba: _pixels, ...pose } = drawCoordinated(coordinated.sampleWhiteDragonCoordinatedGreeting(key.seconds), channel, corrective);
+        return { png: png(), ...pose };
+      }
       const key = keys.find(record => record.id === id);
       if (!key) throw Error('Unknown key pose ' + id);
       if (channel === 'A' || channel === 'T') {
@@ -265,8 +314,8 @@ async function electron(origin, scratch, profile) {
     return crypto.createHash('sha256').update(data).digest('hex');
   };
   const metadata = await evaluate('qa.metadata'), samples = {}, alternateSamples = {};
-  for (const rate of metadata.retake ? [60, 30] : [60]) {
-    for (const action of metadata.retake ? ['arm', 'knee'] : ['arm', 'knee', 'both']) {
+  for (const rate of metadata.retake || metadata.coordinated ? [60, 30] : [60]) {
+    for (const action of metadata.coordinated ? ['greeting'] : metadata.retake ? ['arm', 'knee'] : ['arm', 'knee', 'both']) {
       const results = rate === 60 ? samples : alternateSamples;
       const name = rate === 60 ? action : action + '-30hz';
       results[action] = [];
@@ -279,7 +328,16 @@ async function electron(origin, scratch, profile) {
     }
   }
   const keySamples = {}, interruptions = {};
-  if (metadata.retake) {
+  if (metadata.coordinated) {
+    await save('reference-rendered.png', await evaluate('qa.original()'));
+    for (const key of metadata.keys) for (const channel of ['A', 'B', 'C', 'D', 'D1']) {
+      const name = `${key.id}-${channel}`;
+      const { png, ...state } = await evaluate(`qa.key(${JSON.stringify(key.id)},${JSON.stringify(channel)})`);
+      keySamples[name] = { ...state, sha256: await save(name + '.png', png) };
+    }
+    const { png, ...state } = await evaluate('qa.key("K3","D",false)');
+    keySamples['K3-D-off'] = { ...state, sha256: await save('K3-D-off.png', png) };
+  } else if (metadata.retake) {
     await save('reference-rendered.png', await evaluate('qa.original()'));
     for (const key of metadata.keys) {
       for (const channel of ['A', 'B', 'C', 'D', ...(key.target ? ['T'] : [])]) {
@@ -334,9 +392,9 @@ async function electron(origin, scratch, profile) {
   }
   await write('art-source/manifest.json', JSON.stringify({ canvas: [903, 1379], coordinates: 'Puppet crop pixels',
     anchors: art.anchors, order: 'bottom first', originals, supplemental,
-    ...(metadata.retake ? { corrective: art.lower?.corrective ?? null } : {}) }, null, 2) + '\n');
+    ...(metadata.retake || metadata.coordinated ? { corrective: art.lower?.corrective ?? null } : {}) }, null, 2) + '\n');
   await write('capture.json', JSON.stringify({ metadata, samples,
-    ...(metadata.retake ? { alternateSamples, keySamples, interruptions } : {}) }, null, 2));
+    ...(metadata.retake || metadata.coordinated ? { alternateSamples, keySamples, interruptions } : {}) }, null, 2));
   await evaluate('qa.dispose()');
   win.destroy();
   app.quit();
@@ -382,7 +440,8 @@ try {
   routes.set('/init', ['text/javascript', `window.addEventListener('error', e=>{window.qaFailure=String(e.error||e.message)});
     window.addEventListener('unhandledrejection', e=>{window.qaFailure=String(e.reason)});`]);
   routes.set('/scene', ['text/javascript', `import {createWhiteDragonBodyReconstruction} from ${JSON.stringify(entry)};
-    await (${scene.toString()})(createWhiteDragonBodyReconstruction,${JSON.stringify(view)},${JSON.stringify(keys)});`]);
+    ${coordinated ? `import * as coordinated from ${JSON.stringify(coordinatedEntry)};` : 'const coordinated = null;'}
+    await (${scene.toString()})(createWhiteDragonBodyReconstruction,${JSON.stringify(view)},${JSON.stringify(keys)},coordinated);`]);
   server = createServer((request, response) => {
     const item = request.method === 'GET' && routes.get(request.url);
     if (!item) return response.writeHead(404).end();
