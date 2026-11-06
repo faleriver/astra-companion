@@ -1,5 +1,5 @@
 import { solveDragonLimb, type DragonJointPoint } from './white-dragon-articulation';
-import { sampleDragonGroundedGait, sampleDragonWalkTravel } from './white-dragon-gait';
+import { dragonWalkSupportFraction, sampleDragonGroundedGait, sampleDragonWalkTravel } from './white-dragon-gait';
 import { sampleDragonEffect, type DragonEffectCue } from './white-dragon-rig';
 
 export type DragonPuppetPoint = DragonJointPoint;
@@ -145,7 +145,7 @@ function boneTransform(name: DragonPuppetBoneName, start: DragonPuppetPoint, rot
       start[1] - s * source.start[0] - c * source.start[1]] };
 }
 interface Spring { value: number; velocity: number }
-interface FootTarget { point: DragonPuppetPoint; rotation: number; supporting: boolean; phase: number }
+interface FootTarget { point: DragonPuppetPoint; rotation: number; supporting: boolean; phase: number; shinFollow?: number }
 interface FootTransition { target: FootTarget; velocity: DragonPuppetPoint; delay: number }
 interface StopTransition { age: number; feet: Record<DragonPuppetSide, FootTransition> }
 interface WalkEntry { distance: number; phase: number; offset: DragonPuppetPoint; rotation: number }
@@ -154,6 +154,26 @@ const footName = (side: DragonPuppetSide) => `${side}Foot` as const;
 const neutralFoot = (side: DragonPuppetSide): FootTarget =>
   ({ point: rest[footName(side)].start, rotation: 0, supporting: true, phase: side === 'left' ? .31 : .81 });
 const footCopy = (target: FootTarget): FootTarget => ({ ...target, point: [...target.point] });
+function shoeAnkleCeiling(side: DragonPuppetSide, rotation: number): number {
+  const { start, end } = rest[footName(side)];
+  const heelY = rotate(subtract(whiteDragonPuppetRest.heels[side], start), rotation)[1];
+  const toeY = rotate(subtract(end, start), rotation)[1];
+  return whiteDragonPuppetRest.groundY - Math.max(heelY, toeY);
+}
+
+function limitSwingShoeRotation(side: DragonPuppetSide, ankleY: number, base: number, desired: number): number {
+  if (ankleY <= shoeAnkleCeiling(side, desired)) return desired;
+  // The baseline angle already cleared the floor. Keep the longest safe part
+  // of the swing rotation without lifting the solved ankle or moving a stance.
+  let safe = 0, blocked = 1;
+  for (let step = 0; step < 20; step++) {
+    const next = (safe + blocked) / 2;
+    if (ankleY <= shoeAnkleCeiling(side, mix(base, desired, next))) safe = next;
+    else blocked = next;
+  }
+  return mix(base, desired, safe);
+}
+
 const validWalk = (walk: DragonPuppetWalk | null | undefined): walk is DragonPuppetWalk =>
   !!walk && [walk.elapsed, walk.duration, walk.distance].every(Number.isFinite)
   && walk.elapsed >= 0 && walk.duration > 0 && walk.distance > 0 && (walk.direction === 1 || walk.direction === -1);
@@ -195,35 +215,33 @@ export class DragonPuppetMotion {
       || walk.elapsed < this.lastWalk.elapsed;
     const feet = {} as Record<DragonPuppetSide, FootTarget>;
     const entry = {} as Record<DragonPuppetSide, WalkEntry>;
+    const support = dragonWalkSupportFraction;
     for (const side of sides) {
       const gait = sampleDragonGroundedGait({ distance: travel.distance, strideLength: stride,
         phaseOffset: side === 'left' ? .31 : .81, liftHeight: 37, liftScale: travel.activity });
-      const recovery = clamp((gait.phase - .62) / .38);
-      // The shoe returns to its level authored angle before contact. Rolling it
-      // during stance without a separate toe rig would move the planted sole.
-      let rotation = gait.supporting ? 0 : walk.direction * .055 * Math.sin(recovery * Math.PI) ** 2 * travel.activity;
+      const recovery = clamp((gait.phase - support) / (1 - support));
+      let shinFollow = ease(recovery / .18) * ease((1 - recovery) / .18) * travel.activity;
+      let rotation = 0;
       const origin = rest[footName(side)].start;
-      const heel = rotate(subtract(whiteDragonPuppetRest.heels[side], origin), rotation);
-      const toe = rotate(subtract(rest[footName(side)].end, origin), rotation);
-      const floorCorrection = Math.max(0, Math.max(heel[1], toe[1]) - (whiteDragonPuppetRest.groundY - origin[1]));
-      let point: DragonPuppetPoint = [origin[0] + walk.direction * gait.x, origin[1] + gait.y - floorCorrection];
+      let point: DragonPuppetPoint = [origin[0] + walk.direction * gait.x, origin[1] + gait.y];
       let supporting = gait.supporting;
       if (newRoute) {
         entry[side] = { distance: travel.distance, phase: gait.phase,
-          offset: subtract(this.lastFeet[side].point, point), rotation: this.lastFeet[side].rotation - rotation };
+          offset: subtract(this.lastFeet[side].point, point), rotation: this.lastFeet[side].rotation };
       }
       const transition = newRoute ? entry[side] : this.entry?.[side];
       if (transition) {
         // A foot which is already planted keeps its entry offset through that
         // stance; only its next airborne recovery is allowed to recenter it.
-        const hold = transition.phase <= .62 ? (.62 - transition.phase) * stride : 0;
-        const recoveryDistance = (transition.phase <= .62 ? .38 : 1 - transition.phase) * stride;
+        const hold = transition.phase <= support ? (support - transition.phase) * stride : 0;
+        const recoveryDistance = (transition.phase <= support ? 1 - support : 1 - transition.phase) * stride;
         const weight = 1 - ease((travel.distance - transition.distance - hold) / Math.max(1, recoveryDistance));
         point = add(point, [transition.offset[0] * weight, transition.offset[1] * weight]);
-        rotation += transition.rotation * weight;
+        rotation = transition.rotation * weight;
+        shinFollow *= 1 - weight;
         if (Math.abs(transition.offset[1] * weight) > .01 || Math.abs(transition.rotation * weight) > .0001) supporting = false;
       }
-      feet[side] = { point, rotation, supporting, phase: gait.phase };
+      feet[side] = { point, rotation, supporting, phase: gait.phase, shinFollow };
     }
     if (newRoute) this.entry = entry;
     this.lastWalk = { ...walk }; this.stop = null;
@@ -280,11 +298,8 @@ export class DragonPuppetMotion {
     for (const side of sides) {
       // Interruption may change shoe rotation before its settling step finishes.
       // Constrain the complete sole, not only the ankle, against the same floor.
-      const target = targets[side], origin = rest[footName(side)].start;
-      const heel = rotate(subtract(whiteDragonPuppetRest.heels[side], origin), target.rotation);
-      const toe = rotate(subtract(rest[footName(side)].end, origin), target.rotation);
-      const ceiling = whiteDragonPuppetRest.groundY - Math.max(heel[1], toe[1]);
-      target.point = [target.point[0], Math.min(target.point[1], ceiling)];
+      const target = targets[side];
+      target.point = [target.point[0], Math.min(target.point[1], shoeAnkleCeiling(side, target.rotation))];
     }
     const activity = channel('walkActivity', this.travel.activity, 10);
     const cycle = this.travel.distance / (whiteDragonPuppetRest.height * .20) * Math.PI * 2;
@@ -390,17 +405,32 @@ export class DragonPuppetMotion {
       const thighName = `${side}Thigh` as const, calfName = `${side}Calf` as const, name = footName(side);
       const thigh = rest[thighName], calf = rest[calfName], target = targets[side];
       const hip = transformDragonPuppetPoint(bones.pelvis.matrix, thigh.start);
-      const solved = solveDragonLimb({ root: thigh.start, joint: thigh.end, end: calf.end },
-        { root: hip, target: target.point, bend: side === 'left' ? 1 : -1 })!;
+      const solve = (point: DragonPuppetPoint) => solveDragonLimb({ root: thigh.start, joint: thigh.end, end: calf.end },
+        { root: hip, target: point, bend: side === 'left' ? 1 : -1 })!;
+      const follow = walking && !target.supporting ? target.shinFollow ?? 0 : 0;
+      let solved = solve(target.point), rotation = target.rotation;
+      if (follow) {
+        const baseline = shoeAnkleCeiling(side, target.rotation);
+        const desired = mix(target.rotation, solved.lowerRotation, follow);
+        const toeDip = Math.max(0, baseline - shoeAnkleCeiling(side, desired));
+        // A downward-pointing shoe occupies more space under the ankle. Raise
+        // only the swinging joint to retain the intended sole clearance, then
+        // solve the knee again before deriving the final shoe angle.
+        if (toeDip) solved = solve([target.point[0], target.point[1] - toeDip]);
+        // Keep at least half the scheduled lift while the toe is still moving.
+        const clearance = (baseline - target.point[1]) * .5;
+        rotation = limitSwingShoeRotation(side, solved.end[1] + clearance, target.rotation,
+          mix(target.rotation, solved.lowerRotation, follow));
+      }
       put(thighName, solved.root, solved.upperRotation); put(calfName, solved.joint, solved.lowerRotation);
-      put(name, solved.end, target.rotation);
+      put(name, solved.end, rotation);
       const heel = transformDragonPuppetPoint(bones[name].matrix, whiteDragonPuppetRest.heels[side]);
       const toe = bones[name].end;
       feet[side] = { ankle: solved.end, heel, toe, supporting: target.supporting, phase: target.phase,
         worldHeel: [heel[0] + this.travel.distance * this.travel.direction, heel[1]] };
       this.footVelocity[side] = dt > 0 ? [(solved.end[0] - this.lastFeet[side].point[0]) / dt,
         (solved.end[1] - this.lastFeet[side].point[1]) / dt] : [0, 0];
-      this.lastFeet[side] = { ...target, point: solved.end };
+      this.lastFeet[side] = { ...target, point: solved.end, rotation };
     }
 
     const hipVelocity = this.channels.get('pelvisX')?.velocity ?? 0;

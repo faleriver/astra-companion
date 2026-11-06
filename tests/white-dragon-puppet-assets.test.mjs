@@ -290,7 +290,7 @@ test('clipping is confined to authored appendage/garment cuts rather than a movi
   for (const binding of assets.bindings.filter(item => item.limb)) assert.ok(!clips.some(clip => clip.canvas === binding.part.source));
 });
 
-test('opaque limb triangles keep their orientation during wave and folding', context => {
+test('opaque limb triangles keep their orientation during wave, folding and walking', context => {
   const limbs = assets.bindings.filter(binding => binding.limb);
   const triangleSets = new Map(limbs.map(binding => {
     const part = binding.part, triangles = [], mask = part.alphaMask;
@@ -304,9 +304,11 @@ test('opaque limb triangles keep their orientation during wave and folding', con
   }));
   const motion = createDragonPuppetMotion(), inverted = {}, minimumArea = {}, worstCases = [];
   let elapsed = 0;
-  for (const cue of [{ gesture: 'wave' }, { choreography: 'armsfold' }]) {
-    for (let n = 0; n < 300; n++) {
-      const pose = motion.sample({ elapsed, dt: 1 / 60, cue, cueAge: n / 60 });
+  const scenes = [{ cue: { gesture: 'wave' } }, { cue: { choreography: 'armsfold' } }, { direction: -1 }, { direction: 1 }];
+  for (const { cue, direction } of scenes) {
+    for (let n = 0; n < (direction ? 16 * 60 + 1 : 300); n++) {
+      const walk = direction ? { elapsed: n / 60, duration: 16, distance: 3300, direction } : null;
+      const pose = motion.sample({ elapsed, dt: 1 / 60, cue, cueAge: n / 60, walk });
       sampleWhiteDragonPuppetPlacements(assets, pose);
       for (const binding of limbs) for (const [a, b, c] of triangleSets.get(binding.part.id)) {
         const p = binding.positions, s = binding.part.vertices;
@@ -316,7 +318,7 @@ test('opaque limb triangles keep their orientation during wave and folding', con
         minimumArea[key] = Math.min(minimumArea[key] ?? Infinity, area / originalArea);
         if (area <= 0) {
           inverted[key] = (inverted[key] ?? 0) + 1;
-          worstCases.push({ part: key, cue, age: n / 60, area: area / originalArea,
+          worstCases.push({ part: key, cue, direction, age: n / 60, area: area / originalArea,
             source: [(s[a] + s[b] + s[c]) / 3, (s[a + 1] + s[b + 1] + s[c + 1]) / 3] });
         }
       }

@@ -103,15 +103,21 @@ export async function preloadWhiteDragonPuppetAssets(baseUrl = document.baseURI)
     boneNames: Limb['bones'], source: Limb['source']) => {
     const cutout = texture(image, crop), item = add(id, cutout, [0, 0, crop[2], crop[3]], () => [], { columns: 10, rows: 38, landmarks: source });
     const upper = distance(source[0], source[1]), lower = distance(source[1], source[2]), tip = distance(source[2], source[3]);
+    const isLeg = id.startsWith('leg-'), kneeAxisLength = distance(source[0], source[2]);
+    const kneeAxisX = (source[2][0] - source[0][0]) / kneeAxisLength, kneeAxisY = (source[2][1] - source[0][1]) / kneeAxisLength;
+    const feather = Math.min(upper, lower) * .34;
+    // A tightly folded wrist needs a broad bend field: a short rotational
+    // blend reverses opaque hand triangles at its inside edge. Preserve the
+    // narrower ankle field and keep all authored joint/tip anchors exact.
+    const endFeather = isLeg ? Math.min(lower * .32, tip * .6) : Math.min(lower * .65, tip);
     const weights = new Float32Array(item.part.vertices.length);
     for (let i = 0; i < item.part.vertices.length; i += 2) {
-      const along = alongSource([item.part.vertices[i], item.part.vertices[i + 1]], source);
-      const feather = Math.min(upper, lower) * .34;
-      weights[i] = ease((along - upper + feather) / (2 * feather));
-      // A tightly folded wrist needs a broad bend field: a short rotational
-      // blend reverses opaque hand triangles at its inside edge. Preserve the
-      // narrower ankle field and keep all authored joint/tip anchors exact.
-      const endFeather = id.startsWith('arm-') ? Math.min(lower * .65, tip) : Math.min(lower * .32, tip * .6);
+      const x = item.part.vertices[i], y = item.part.vertices[i + 1];
+      const along = alongSource([x, y], source);
+      // At the knee a nearest-segment projection jumps across the inside of
+      // the painted joint. Use one continuous local axis for this blend.
+      const knee = isLeg ? (x - source[1][0]) * kneeAxisX + (y - source[1][1]) * kneeAxisY : along - upper;
+      weights[i] = ease((knee + feather) / (2 * feather));
       weights[i + 1] = ease((along - upper - lower + endFeather) / (2 * endFeather));
     }
     item.limb = { bones: boneNames, source, weights }; return item;

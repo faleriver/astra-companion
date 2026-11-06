@@ -114,6 +114,49 @@ test('gait bends the knee during recovery and keeps the airborne shoe above the 
   assert.ok(smallestKneeAngle < 2.6, `knee stayed too straight: ${smallestKneeAngle}`);
 });
 
+test('the shoe follows the solved calf through steady swing and eases into grounded stance', () => {
+  let middleSamples = 0, matches = 0, maxRotationStep = 0;
+  for (const direction of [-1, 1]) {
+    const motion = createDragonPuppetMotion(), previous = {};
+    for (let index = 0; index <= 16 * 60; index++) {
+      const elapsed = index / 60;
+      const pose = motion.sample(frame(elapsed, { walk: { elapsed, duration: 16, distance: 3300, direction } }));
+      for (const side of ['left', 'right']) {
+        const shoe = pose.bones[`${side}Foot`], calf = pose.bones[`${side}Calf`], foot = pose.feet[side];
+        if (previous[side] !== undefined) maxRotationStep = Math.max(maxRotationStep, Math.abs(shoe.rotation - previous[side]));
+        previous[side] = shoe.rotation;
+        if (foot.supporting) near(shoe.rotation, 0);
+        if (pose.travel.activity < .98 || foot.supporting) continue;
+        if (foot.phase > .7 && foot.phase < .93) assert.ok(Math.max(foot.heel[1], foot.toe[1]) < rest.groundY - 1);
+        if (foot.phase >= .75 && foot.phase <= .89) {
+          middleSamples++;
+          if (Math.abs(shoe.rotation - calf.rotation) < 1e-7) matches++;
+        }
+      }
+    }
+  }
+  assert.ok(middleSamples > 400 && matches > middleSamples * .9, `${matches} of ${middleSamples} middle swing samples`);
+  assert.ok(maxRotationStep < Math.PI / 30, `shoe stepped ${maxRotationStep * 180 / Math.PI}° between frames`);
+});
+
+test('cancel and reverse restart carry the actually drawn shoe rotation and ankle', () => {
+  const motion = createDragonPuppetMotion();
+  let previous;
+  for (let index = 0; index <= 522; index++) {
+    const elapsed = index / 60;
+    previous = motion.sample(frame(elapsed, { walk: { elapsed, duration: 16, distance: 3300, direction: 1 } }));
+  }
+  assert.ok(Math.abs(previous.bones.leftFoot.rotation) > .2 && !previous.feet.left.supporting);
+  const stopped = motion.sample(frame(523 / 60));
+  const reversed = motion.sample(frame(524 / 60, { walk: { elapsed: 0, duration: 16, distance: 3300, direction: -1 } }));
+  for (const side of ['left', 'right']) {
+    near(stopped.bones[`${side}Foot`].rotation, previous.bones[`${side}Foot`].rotation);
+    near(reversed.bones[`${side}Foot`].rotation, stopped.bones[`${side}Foot`].rotation);
+    near(distance(stopped.feet[side].ankle, previous.feet[side].ankle), 0);
+    near(distance(reversed.feet[side].ankle, stopped.feet[side].ankle), 0);
+  }
+});
+
 test('short routes and restarting during a settling step keep ankle targets reachable and continuous', () => {
   for (const distanceToTravel of [31, 50, 90, 126]) {
     const motion = createDragonPuppetMotion(), duration = distanceToTravel / 210 + .7;
