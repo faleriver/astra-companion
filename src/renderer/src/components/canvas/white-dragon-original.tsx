@@ -3,20 +3,12 @@ import { useMode } from '@/context/mode-context';
 import { createStaticDragon } from '@/utils/white-dragon-fallback';
 import { companionMotionRuntime, motionIntensity } from '@cubismsdksamples/companionmotion';
 import { dragonBlink, dragonMouth } from '@/utils/white-dragon-rig';
+import { localAudioPlayback } from '@/utils/audio-playback';
 import { neutralWhiteDragonOriginalPose, sampleWhiteDragonOriginalAction, whiteDragonOriginalActionForActivity,
   whiteDragonOriginalActions, type WhiteDragonOriginalAction, type WhiteDragonOriginalPose } from '@/utils/white-dragon-original-motion';
 
 interface Props {
   hitTestRef: MutableRefObject<((clientX: number, clientY: number) => boolean) | null>;
-}
-
-function audioRms(): number {
-  try {
-    const app = window as Window & { getLive2DManager?: () => { getModel(index: number): {
-      _wavFileHandler?: { getRms(): number };
-    } | null } };
-    return app.getLive2DManager?.()?.getModel(0)?._wavFileHandler?.getRms() ?? 0;
-  } catch { return 0; }
 }
 
 const duration = new Map(whiteDragonOriginalActions.map(action => [action.id, action.duration]));
@@ -85,7 +77,7 @@ export default function WhiteDragonOriginal({ hitTestRef }: Props): JSX.Element 
         if (progress >= 1) { returnToRest = null; start = now; }
       }
       const blink = !action && !returnToRest && !profile.reducedMotion ? dragonBlink((now - start) / 1000) : 0;
-      const target = profile.activity === 'speaking' ? dragonMouth(audioRms()) : 0;
+      const target = profile.activity === 'speaking' ? dragonMouth(localAudioPlayback.getRms()) : 0;
       mouth += (target - mouth) * (1 - Math.exp(-elapsed / (target > mouth ? .034 : .065)));
       if (mouth < .009 && !target) mouth = 0;
       try {

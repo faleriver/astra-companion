@@ -53,7 +53,8 @@ export const useAudioTask = () => {
     await localAudioPlayback.play(audioBase64, {
       enabled: () => voiceOutputEnabled() && (!options.requestId || generationSession.accepts(options.requestId)),
       report: reportAudioDiagnostic,
-      onPlaying: (buffer) => Boolean(model?._wavFileHandler?.startBuffer(buffer)),
+      onPlaying: (buffer) => Boolean(model?._wavFileHandler?.startBuffer(buffer))
+        || Boolean(document.querySelector('.white-dragon-static[data-ready="true"]')),
       onStop: () => { model?._wavFileHandler?.releasePcmData(); if (model?._wavFileHandler) model._wavFileHandler._lastRms = 0; },
       onError: (code) => toaster.create({ title: `本地语音播放失败（${code}）`, type: 'error', duration: 8000 }),
     });

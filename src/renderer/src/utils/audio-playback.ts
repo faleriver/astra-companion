@@ -1,3 +1,5 @@
+import { parseWavPCM, type WavPCM } from './wav-pcm';
+
 export interface PlaybackEvent { stage: string; code: string; enabled: boolean; lip_ready?: boolean; duration_ms?: number; }
 interface Options {
   enabled(): boolean; report(event: PlaybackEvent): void; onPlaying(buffer: ArrayBuffer): boolean;
@@ -6,8 +8,23 @@ interface Options {
 interface Environment { audio(): HTMLAudioElement; url(buffer: ArrayBuffer): string; revoke(url: string): void; }
 export class AudioPlaybackController {
   private stopActive: (() => void) | null = null;
+  private speaking: { audio: HTMLAudioElement; pcm: WavPCM } | null = null;
   constructor(private environment: Environment = { audio: () => new Audio(), url: (buffer) => URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' })), revoke: (url) => URL.revokeObjectURL(url) }) {}
   stop(): void { this.stopActive?.(); }
+  getRms(): number {
+    const source = this.speaking;
+    if (!source || source.audio.paused || source.audio.ended) return 0;
+    const { sampleRate, samples, channels } = source.pcm;
+    const start = Math.floor(source.audio.currentTime * sampleRate);
+    if (!Number.isFinite(start) || start < 0 || start >= samples) return 0;
+    const end = Math.min(samples, start + Math.round(sampleRate * .02));
+    let energy = 0;
+    for (const channel of channels) for (let index = start; index < end; index += 1) {
+      const amplitude = channel[index];
+      energy += amplitude * amplitude;
+    }
+    return Math.sqrt(energy / ((end - start) * channels.length));
+  }
   async play(base64: string, options: Options): Promise<void> {
     this.stop();
     const report = (stage: string, code = 'OK', extra: Partial<PlaybackEvent> = {}) => options.report({ stage, code, enabled: options.enabled(), ...extra });
@@ -23,8 +40,8 @@ export class AudioPlaybackController {
       const cleanup = (stage: string, code = 'OK') => {
         if (finished) return; finished = true; clearTimeout(timeout);
         audio.removeEventListener('playing', onPlaying); audio.removeEventListener('ended', onEnded); audio.removeEventListener('error', onError); audio.removeEventListener('abort', onAbort);
+        if (this.stopActive === stop) { this.stopActive = null; this.speaking = null; }
         audio.pause(); audio.removeAttribute('src'); options.onStop(); this.environment.revoke(url);
-        if (this.stopActive === stop) this.stopActive = null;
         report(stage, code); if (stage === 'error') options.onError(code); resolve();
       };
       const stop = () => cleanup('stopped', 'USER_STOP');
@@ -32,6 +49,7 @@ export class AudioPlaybackController {
         if (finished || playing) return;
         if (!options.enabled()) { cleanup('muted', 'VOICE_DISABLED'); return; }
         playing = true; let lipReady = false;
+        try { this.speaking = { audio, pcm: parseWavPCM(buffer) }; } catch { /* PCM sampling is optional for audio playback. */ }
         try { lipReady = options.onPlaying(buffer); } catch { /* Audible playback continues if a model lacks lip sync. */ }
         report('playing', 'OK', { lip_ready: lipReady, duration_ms: Number.isFinite(audio.duration) ? Math.round(audio.duration * 1000) : undefined });
       };
