@@ -1,0 +1,300 @@
+{
+  "frames_reviewed": 1263,
+  "fps": 30,
+  "decoded_video_seconds": 42.1,
+  "scope": "All consecutive decoded frames; native window travel removed before comparing character pixels. Metrics are diagnostics, not perceptual quality scores. Action-boundary portrait swaps are excluded from within-action metrics.",
+  "actions": {
+    "idle-none": {
+      "frames": 74,
+      "median_foreground_change": 0.3201497509366666,
+      "largest_changes": [
+        {
+          "frame": 1250,
+          "seconds": 41.6667,
+          "age": 0.1867,
+          "mean_change": 2.956587969813232,
+          "changed_fraction": 0.0022653170789194567
+        },
+        {
+          "frame": 1247,
+          "seconds": 41.5667,
+          "age": 0.0867,
+          "mean_change": 0.664680382938041,
+          "changed_fraction": 0.001807299920112105
+        },
+        {
+          "frame": 1246,
+          "seconds": 41.5333,
+          "age": 0.0533,
+          "mean_change": 0.4842408376963351,
+          "changed_fraction": 0.0014397905759162303
+        },
+        {
+          "frame": 4,
+          "seconds": 0.1333,
+          "age": 0.1333,
+          "mean_change": 0.42062347649946785,
+          "changed_fraction": 0.0015449582861262745
+        },
+        {
+          "frame": 5,
+          "seconds": 0.1667,
+          "age": 0.1667,
+          "mean_change": 0.4081673811086938,
+          "changed_fraction": 0.001557612347617883
+        }
+      ]
+    },
+    "walk-left": {
+      "frames": 376,
+      "median_foreground_change": 6.631884184600452,
+      "largest_changes": [
+        {
+          "frame": 382,
+          "seconds": 12.7333,
+          "age": 12.1333,
+          "mean_change": 10.016126930816338,
+          "changed_fraction": 0.061482114162456386
+        },
+        {
+          "frame": 381,
+          "seconds": 12.7,
+          "age": 12.1,
+          "mean_change": 9.979590557861298,
+          "changed_fraction": 0.06192245954505358
+        },
+        {
+          "frame": 379,
+          "seconds": 12.6333,
+          "age": 12.0333,
+          "mean_change": 9.849980970000047,
+          "changed_fraction": 0.05993727326598158
+        },
+        {
+          "frame": 380,
+          "seconds": 12.6667,
+          "age": 12.0667,
+          "mean_change": 9.732014709213502,
+          "changed_fraction": 0.05773318103610312
+        },
+        {
+          "frame": 383,
+          "seconds": 12.7667,
+          "age": 12.1667,
+          "mean_change": 9.310623657162767,
+          "changed_fraction": 0.0558039602810522
+        }
+      ]
+    },
+    "turn-none": {
+      "frames": 107,
+      "median_foreground_change": 7.136971548787817,
+      "largest_changes": [
+        {
+          "frame": 430,
+          "seconds": 14.3333,
+          "age": 0.8933,
+          "mean_change": 54.41715565204167,
+          "changed_fraction": 0.49056900593075026
+        },
+        {
+          "frame": 432,
+          "seconds": 14.4,
+          "age": 0.96,
+          "mean_change": 52.84724466558938,
+          "changed_fraction": 0.4767291170023839
+        },
+        {
+          "frame": 481,
+          "seconds": 16.0333,
+          "age": 2.5933,
+          "mean_change": 52.80743968871595,
+          "changed_fraction": 0.4825992217898833
+        },
+        {
+          "frame": 427,
+          "seconds": 14.2333,
+          "age": 0.7933,
+          "mean_change": 52.015105841855004,
+          "changed_fraction": 0.45818008740426636
+        },
+        {
+          "frame": 484,
+          "seconds": 16.1333,
+          "age": 2.6933,
+          "mean_change": 51.567393841198204,
+          "changed_fraction": 0.45550154789804126
+        }
+      ]
+    },
+    "armsfold-none": {
+      "frames": 143,
+      "median_foreground_change": 1.3532574400955062,
+      "largest_changes": [
+        {
+          "frame": 634,
+          "seconds": 21.1333,
+          "age": 3.7933,
+          "mean_change": 4.106118022328549,
+          "changed_fraction": 0.02813397129186603
+        },
+        {
+          "frame": 635,
+          "seconds": 21.1667,
+          "age": 3.8267,
+          "mean_change": 4.055033671106579,
+          "changed_fraction": 0.027850360079026193
+        },
+        {
+          "frame": 633,
+          "seconds": 21.1,
+          "age": 3.76,
+          "mean_change": 3.9545156706066567,
+          "changed_fraction": 0.02718848127441219
+        },
+        {
+          "frame": 636,
+          "seconds": 21.2,
+          "age": 3.86,
+          "mean_change": 3.9133142311365807,
+          "changed_fraction": 0.027647246099968163
+        },
+        {
+          "frame": 631,
+          "seconds": 21.0333,
+          "age": 3.6933,
+          "mean_change": 3.7591496037480865,
+          "changed_fraction": 0.022790346715095087
+        }
+      ]
+    },
+    "walk-right": {
+      "frames": 375,
+      "median_foreground_change": 6.6832470340832435,
+      "largest_changes": [
+        {
+          "frame": 688,
+          "seconds": 22.9333,
+          "age": 0.4933,
+          "mean_change": 9.710631205159794,
+          "changed_fraction": 0.05907674469164432
+        },
+        {
+          "frame": 687,
+          "seconds": 22.9,
+          "age": 0.46,
+          "mean_change": 9.657099646793355,
+          "changed_fraction": 0.059315523214518676
+        },
+        {
+          "frame": 685,
+          "seconds": 22.8333,
+          "age": 0.3933,
+          "mean_change": 9.4072536955344,
+          "changed_fraction": 0.05575226375667518
+        },
+        {
+          "frame": 690,
+          "seconds": 23.0,
+          "age": 0.56,
+          "mean_change": 9.399752164940502,
+          "changed_fraction": 0.0555748423306139
+        },
+        {
+          "frame": 689,
+          "seconds": 22.9667,
+          "age": 0.5267,
+          "mean_change": 9.396045770567786,
+          "changed_fraction": 0.054765353418308224
+        }
+      ]
+    },
+    "bow-none": {
+      "frames": 98,
+      "median_foreground_change": 6.849086413179595,
+      "largest_changes": [
+        {
+          "frame": 1080,
+          "seconds": 36.0,
+          "age": 0.72,
+          "mean_change": 17.52169447434517,
+          "changed_fraction": 0.15843649085037675
+        },
+        {
+          "frame": 1081,
+          "seconds": 36.0333,
+          "age": 0.7533,
+          "mean_change": 17.35658977874925,
+          "changed_fraction": 0.15789402229251803
+        },
+        {
+          "frame": 1079,
+          "seconds": 35.9667,
+          "age": 0.6867,
+          "mean_change": 17.10070755451194,
+          "changed_fraction": 0.15520392779475137
+        },
+        {
+          "frame": 1082,
+          "seconds": 36.0667,
+          "age": 0.7867,
+          "mean_change": 16.938981596827702,
+          "changed_fraction": 0.1521444509849553
+        },
+        {
+          "frame": 1078,
+          "seconds": 35.9333,
+          "age": 0.6533,
+          "mean_change": 16.88802286651934,
+          "changed_fraction": 0.15314480805621353
+        }
+      ]
+    },
+    "shy-none": {
+      "frames": 77,
+      "median_foreground_change": 0.4808717749924625,
+      "largest_changes": [
+        {
+          "frame": 1171,
+          "seconds": 39.0333,
+          "age": 0.1533,
+          "mean_change": 5.870356986138717,
+          "changed_fraction": 0.02938747063834181
+        },
+        {
+          "frame": 1172,
+          "seconds": 39.0667,
+          "age": 0.1867,
+          "mean_change": 5.769488258426484,
+          "changed_fraction": 0.028332085602911946
+        },
+        {
+          "frame": 1170,
+          "seconds": 39.0,
+          "age": 0.12,
+          "mean_change": 5.677387436221746,
+          "changed_fraction": 0.027103069099919982
+        },
+        {
+          "frame": 1173,
+          "seconds": 39.1,
+          "age": 0.22,
+          "mean_change": 5.5465941038405,
+          "changed_fraction": 0.02532820922854711
+        },
+        {
+          "frame": 1169,
+          "seconds": 38.9667,
+          "age": 0.0867,
+          "mean_change": 3.9730840831523424,
+          "changed_fraction": 0.010432826559106422
+        }
+      ]
+    }
+  },
+  "remaining_visual_limits": [
+    "Turn orientation still changes among eight authored textures, although geometry moves continuously between them.",
+    "Portrait-to-walk and portrait-to-fold entry/exit still swap between separate illustrations.",
+    "The long gown hides much of the walking knee cycle; cloth is not a collision-simulated garment."
+  ]
+}

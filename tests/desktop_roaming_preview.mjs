@@ -21,7 +21,7 @@ await mkdir(output, { recursive: true });
 await mkdir(frameDir);
 const hashes = {};
 const modules = new Map();
-for (const name of ['white-dragon-rig', 'white-dragon-renderer', 'white-dragon-choreography', 'white-dragon-choreography-manifest']) {
+for (const name of ['white-dragon-rig', 'white-dragon-renderer', 'white-dragon-choreography', 'white-dragon-choreography-manifest', 'white-dragon-turn-mesh', 'white-dragon-articulation', 'white-dragon-gait', 'white-dragon-arm-poses']) {
   const source = await readFile(join(desktop, 'src/renderer/src/utils', name + '.ts'), 'utf8');
   hashes[name] = createHash('sha256').update(source).digest('hex');
   modules.set('/' + name, ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText);
@@ -38,6 +38,7 @@ hashes['white-dragon.png'] = createHash('sha256').update(image).digest('hex');
 for (const name of ['turn-front', 'turn-back', 'fold-layers', 'walk-left', 'walk-layers']) {
   hashes[name + '.png'] = createHash('sha256').update(await readFile(join(desktop, 'src/renderer/public/characters/white-dragon-v2', name + '.png'))).digest('hex');
 }
+hashes['articulated-arms.png'] = createHash('sha256').update(await readFile(join(desktop, 'src/renderer/public/characters/white-dragon-v3/articulated-arms.png'))).digest('hex');
 const html = `<!doctype html><meta charset="utf-8"><title>Astra isolated roaming preview</title>
 <script type="module">
 import * as rig from '/white-dragon-rig';
@@ -59,12 +60,31 @@ const layout=rig.fitDragon(petWidth,petHeight,artwork.width,artwork.height,true)
 const scene=document.createElement('canvas');scene.width=width;scene.height=height;
 const ctx=scene.getContext('2d');
 const neutral={angleX:0,angleY:0,angleZ:0,bodyX:0,eyeX:0,eyeY:0,breath:0};
-let cursor=0;
+let cursor=0,currentX=originX;
 const sequence=[];
-for(const [action,seconds] of [['idle',.6],['walk',walkDuration],['idle',.3],['turn',manifest.turn.seconds],['idle',.3],['bow',3.3],['idle',.3],['shy',2.6],['idle',.6]]){
- sequence.push({action,start:cursor,end:cursor+seconds});cursor+=seconds;
+for(const [action,seconds,direction] of [['idle',.6],['walk',walkDuration,'left'],['idle',.3],['turn',manifest.turn.seconds],['idle',.3],['armsfold',manifest.armsfold.seconds],['idle',.3],['walk',walkDuration,'right'],['idle',.3],['bow',3.3],['idle',.3],['shy',2.6],['idle',.6]]){
+ const endX=action==='walk'?(direction==='left'?targetX:originX):currentX;
+ sequence.push({action,direction,start:cursor,end:cursor+seconds,startX:currentX,endX});cursor+=seconds;currentX=endX;
 }
-const labels={idle:'轻轻陪在你身边',walk:'走向桌面另一边',turn:'转身 · 回眸',bow:'轻轻欠身',shy:'害羞 · 温柔回应'};
+const labels={idle:'轻轻陪在你身边',walk:'走向桌面另一边',turn:'转身 · 回眸',armsfold:'轻抬手臂 · 优雅抱臂',bow:'轻轻欠身',shy:'害羞 · 温柔回应'};
+function character(action,age,t,direction='left'){
+ let cue=null;
+ if(action==='walk'){
+  player.play('walk',0);player.draw({now:age,viewWidth:petWidth,viewHeight:petHeight,layout,
+   walk:{elapsed:age,duration:walkDuration,direction,distance:distancePx}});return overlay;
+ }
+ if(action==='turn'||action==='armsfold'){
+  player.play(action,0);player.draw({now:age,viewWidth:petWidth,viewHeight:petHeight,layout});return overlay;
+ }
+ if(action==='bow')cue={gesture:'bow',emotion:'warm'};
+ if(action==='shy')cue={emotion:'shy'};
+ const effect=cue?rig.sampleDragonEffect(cue,age,1):null;
+ rig.poseDragon(mesh,neutral,t,1,effect);
+ const blink=rig.dragonBlink(t),rightBlink=rig.dragonBlink(t-.011);
+ renderer.draw({layout,viewWidth:petWidth,viewHeight:petHeight,eyeX:effect?.eyeX??0,eyeY:effect?.eyeY??0,
+  leftBlink:blink+(1-blink)*(effect?.leftLid??0),rightBlink:rightBlink+(1-rightBlink)*(effect?.rightLid??0),blush:effect?.blush??0,mouth:0});
+ return base;
+}
 function background(){
  const gradient=ctx.createLinearGradient(0,0,width,height);gradient.addColorStop(0,'#192331');gradient.addColorStop(.6,'#1c2233');gradient.addColorStop(1,'#30283d');ctx.fillStyle=gradient;ctx.fillRect(0,0,width,height);
  ctx.strokeStyle='#ffffff0b';ctx.lineWidth=1;
@@ -79,22 +99,9 @@ window.qa={
  duration:cursor,sequence,walkDuration,distancePx,originX,targetX,durationMs,
  frame(t){
   const state=sequence.find(s=>t>=s.start&&t<s.end)||sequence.at(-1),age=t-state.start;
-  let x=t<.6?originX:targetX;
-  let cue=null,draw=base;
-  if(state.action==='walk'){
-   x=Math.round(originX+(targetX-originX)*roamProgress(age*1000,durationMs,rampMs));
-   player.play('walk',0);player.draw({now:age,viewWidth:petWidth,viewHeight:petHeight,layout,walk:{elapsed:age,duration:walkDuration,direction:'left'}});draw=overlay;
-  }else if(state.action==='turn'){
-   player.play('turn',0);player.draw({now:age,viewWidth:petWidth,viewHeight:petHeight,layout});draw=overlay;
-  }else{
-   if(state.action==='bow')cue={gesture:'bow',emotion:'warm'};
-   if(state.action==='shy')cue={emotion:'shy'};
-   const effect=cue?rig.sampleDragonEffect(cue,age,1):null;
-   rig.poseDragon(mesh,neutral,t,1,effect);
-   const blink=rig.dragonBlink(t),rightBlink=rig.dragonBlink(t-.011);
-   renderer.draw({layout,viewWidth:petWidth,viewHeight:petHeight,eyeX:effect?.eyeX??0,eyeY:effect?.eyeY??0,
-    leftBlink:blink+(1-blink)*(effect?.leftLid??0),rightBlink:rightBlink+(1-rightBlink)*(effect?.rightLid??0),blush:effect?.blush??0,mouth:0});
-  }
+  let x=state.startX;
+  if(state.action==='walk')x=Math.round(state.startX+(state.endX-state.startX)*roamProgress(age*1000,durationMs,rampMs));
+  const draw=character(state.action,age,t,state.direction);
   background();
   ctx.drawImage(draw,x,petY,petWidth,petHeight);
   ctx.fillStyle='#e1d6f7';ctx.font='500 18px sans-serif';ctx.fillText(labels[state.action],width-280,53);
@@ -103,13 +110,28 @@ window.qa={
   return scene.toDataURL();
  },
  sheet(){
-  const times=[.4,4.6,8.6,.6+walkDuration-.15,.6+walkDuration+.3+manifest.turn.seconds*.48,cursor-1.8];
-  const sheet=document.createElement('canvas');sheet.width=1920;sheet.height=720;const c=sheet.getContext('2d');
+  const at=(action,fraction,direction)=>{const s=sequence.find(s=>s.action===action&&(!direction||s.direction===direction));return s.start+(s.end-s.start)*fraction;};
+  const times=[.4,at('walk',.28,'left'),at('walk',.72,'left'),at('turn',.24),at('armsfold',.3),at('armsfold',.58),at('walk',.5,'right'),at('bow',.45),at('shy',.48)];
+  const sheet=document.createElement('canvas');sheet.width=1920;sheet.height=1080;const c=sheet.getContext('2d');
   for(const [i,t] of times.entries()){this.frame(t);c.drawImage(scene,(i%3)*640,Math.floor(i/3)*360,640,360);}
   return sheet.toDataURL();
  },
+ detailSheet(action){
+  const end=action==='walk'?walkDuration:manifest[action].seconds;
+  const times=action==='walk'?[.15,.65,1.2,1.7,2.25,end-.15]:[.02,.16,.30,.44,.68,.94].map(t=>t*end);
+  const sheet=document.createElement('canvas');sheet.width=2160;sheet.height=1128;const c=sheet.getContext('2d');
+  for(let row=0;row<2;row++){
+   c.fillStyle=row?'#e8e8e8':'#202738';c.fillRect(0,row*564,2160,564);
+   for(const [column,age] of times.entries()){
+    const draw=character(action,age,age,row&&action==='walk'?'right':'left');
+    c.drawImage(draw,column*360,row*564+44,360,520);
+    c.fillStyle=row?'#202738':'#dde4f6';c.font='17px sans-serif';c.fillText(action+' / '+age.toFixed(2)+'s'+(action==='walk'?(row?' right':' left'):''),column*360+16,row*564+27);
+   }
+  }
+  return sheet.toDataURL();
+ },
  metadata(){return {width,height,petWidth,petHeight,sequence,duration:cursor,walkDuration,distancePx,originX,targetX,durationMs,
-  source:'Production rig/renderer/choreography + extracted main-process travel curve on a synthetic desktop. This does not verify native movement or capture the user desktop.'};}
+  source:'Production rig/renderer/choreography, mesh deformation, articulated limbs and planted gait + extracted main-process travel curve on a synthetic desktop. This does not verify native movement or capture the user desktop.'};}
 };window.ready=true;
 </script>`;
 const server=createServer(async(req,res)=>{
@@ -117,7 +139,7 @@ const server=createServer(async(req,res)=>{
   if(req.url==='/')return res.writeHead(200,{'content-type':'text/html'}).end(html);
   if(req.url==='/art')return res.writeHead(200,{'content-type':'image/png'}).end(image);
   if(modules.has(req.url))return res.writeHead(200,{'content-type':'text/javascript'}).end(modules.get(req.url));
-  if(/^\/characters\/white-dragon-v2\/[a-z-]+\.png$/.test(req.url))return res.writeHead(200,{'content-type':'image/png'}).end(await readFile(join(desktop,'src/renderer/public',req.url)));
+  if(/^\/characters\/white-dragon-v[23]\/[a-z-]+\.png$/.test(req.url))return res.writeHead(200,{'content-type':'image/png'}).end(await readFile(join(desktop,'src/renderer/public',req.url)));
   res.writeHead(404).end();
  }catch{res.writeHead(404).end();}
 });
@@ -133,6 +155,10 @@ app.whenReady().then(async()=>{try{
  const metadata=await w.webContents.executeJavaScript('qa.metadata()');metadata.sourceHashes=${JSON.stringify(hashes)};metadata.fps=30;
  await fs.writeFile(${JSON.stringify(join(output,'preview-metadata.json'))},JSON.stringify(metadata,null,2));
  const sheet=await w.webContents.executeJavaScript('qa.sheet()');await fs.writeFile(${JSON.stringify(join(output,'preview-contact-sheet.png'))},Buffer.from(sheet.split(',')[1],'base64'));
+ for(const action of ['walk','turn','armsfold']){
+  const detail=await w.webContents.executeJavaScript('qa.detailSheet('+JSON.stringify(action)+')');
+  await fs.writeFile(${JSON.stringify(output)}+'/detail-'+action+'-frames.png',Buffer.from(detail.split(',')[1],'base64'));
+ }
  for(let i=0;i<Math.ceil(metadata.duration*30);i++){
   const data=await w.webContents.executeJavaScript('qa.frame('+(i/30)+')');
   await fs.writeFile(${JSON.stringify(frameDir)}+'/frame-'+String(i).padStart(4,'0')+'.png',Buffer.from(data.split(',')[1],'base64'));

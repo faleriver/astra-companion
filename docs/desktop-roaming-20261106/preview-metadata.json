@@ -7,68 +7,121 @@
     {
       "action": "idle",
       "start": 0,
-      "end": 0.6
+      "end": 0.6,
+      "startX": 904,
+      "endX": 904
     },
     {
       "action": "walk",
+      "direction": "left",
       "start": 0.6,
-      "end": 13.139999999999999
+      "end": 13.139999999999999,
+      "startX": 904,
+      "endX": 16
     },
     {
       "action": "idle",
       "start": 13.139999999999999,
-      "end": 13.44
+      "end": 13.44,
+      "startX": 16,
+      "endX": 16
     },
     {
       "action": "turn",
       "start": 13.44,
-      "end": 17.04
+      "end": 17.04,
+      "startX": 16,
+      "endX": 16
     },
     {
       "action": "idle",
       "start": 17.04,
-      "end": 17.34
+      "end": 17.34,
+      "startX": 16,
+      "endX": 16
+    },
+    {
+      "action": "armsfold",
+      "start": 17.34,
+      "end": 22.14,
+      "startX": 16,
+      "endX": 16
+    },
+    {
+      "action": "idle",
+      "start": 22.14,
+      "end": 22.44,
+      "startX": 16,
+      "endX": 16
+    },
+    {
+      "action": "walk",
+      "direction": "right",
+      "start": 22.44,
+      "end": 34.980000000000004,
+      "startX": 16,
+      "endX": 904
+    },
+    {
+      "action": "idle",
+      "start": 34.980000000000004,
+      "end": 35.28,
+      "startX": 904,
+      "endX": 904
     },
     {
       "action": "bow",
-      "start": 17.34,
-      "end": 20.64
+      "start": 35.28,
+      "end": 38.58,
+      "startX": 904,
+      "endX": 904
     },
     {
       "action": "idle",
-      "start": 20.64,
-      "end": 20.94
+      "start": 38.58,
+      "end": 38.879999999999995,
+      "startX": 904,
+      "endX": 904
     },
     {
       "action": "shy",
-      "start": 20.94,
-      "end": 23.540000000000003
+      "start": 38.879999999999995,
+      "end": 41.48,
+      "startX": 904,
+      "endX": 904
     },
     {
       "action": "idle",
-      "start": 23.540000000000003,
-      "end": 24.140000000000004
+      "start": 41.48,
+      "end": 42.08,
+      "startX": 904,
+      "endX": 904
     }
   ],
-  "duration": 24.140000000000004,
+  "duration": 42.08,
   "walkDuration": 12.54,
   "distancePx": 888,
   "originX": 904,
   "targetX": 16,
   "durationMs": 12540,
-  "source": "Production rig/renderer/choreography + extracted main-process travel curve on a synthetic desktop. This does not verify native movement or capture the user desktop.",
+  "source": "Production rig/renderer/choreography, mesh deformation, articulated limbs and planted gait + extracted main-process travel curve on a synthetic desktop. This does not verify native movement or capture the user desktop.",
   "sourceHashes": {
     "white-dragon-rig": "65471ba6fa55568e0fcdcb2b99fab0d4506817e66b87c0b3c2f35255e49f347d",
     "white-dragon-renderer": "1e20efffa886fe07bf5caba2aaa30ffa103e9ec11a56465fbc6c5d80ec320e90",
-    "white-dragon-choreography": "68f94b79a93ef35011d74a17c367ed50716198b0ddc74f73f2da8d6494cf56f7",
-    "white-dragon-choreography-manifest": "38dd33262b87531bc0e0498b4d6695c5610f91826f5e44275bb9ccda218a2d00",
-    "main/index.ts": "611ddf82417d11c31af4b93a033c4c6eaa85621f05e1aacb92f1ce970492583f",
+    "white-dragon-choreography": "b5ba7a44bee22c83d77f0b2b73409f606591f819e676ff4438990d350729d257",
+    "white-dragon-choreography-manifest": "cb7dd3b7e12f02548930a8aca09810fdba40e18d64eb11488932d78ef85359f5",
+    "white-dragon-turn-mesh": "7ed7b6c511b53e1dd2d8efe4eaf868e20100173f4faf38cd5aac3bfe88852c39",
+    "white-dragon-articulation": "6f1b2ceb70886962723c182be816201db2111aa8c18ac638887b2e226ec500bd",
+    "white-dragon-gait": "fba78943c775eefbb065a602d16fb46abfe39956f12ebb8df1fdd1a5b37fd41e",
+    "white-dragon-arm-poses": "cb609a58ae2eef49fad0ed38057fccbb212ca0d4c6e2ed3d06363a7bb10e7afb",
+    "main/index.ts": "7ec7e14a1deca47df384411fbd94e871eb479fd7de283efb1b51ac3ea0da8b10",
     "white-dragon.png": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
     "turn-front.png": "05ce44466fa94e3e36138d51e03bb9e34aeb18ce5c611766209005237f6b3e2f",
     "turn-back.png": "0f4309009223bf3135e4ccea79ad1c37a06132c4bb6269969ca42953ae7c4ac6",
     "fold-layers.png": "8c109136619508b656e38c255f1c97497e98e7eb745fc473660e76f958175e91",
     "walk-left.png": "6aca76e30c42741fd701ab23f5d4b65e6e529d303b6a25276ed933ad1ae58187",
-    "walk-layers.png": "72d418e0423155f72a4a7937439828b4ac3dca8b31dcce34e0f34e8efc4f0da7"
+    "walk-layers.png": "72d418e0423155f72a4a7937439828b4ac3dca8b31dcce34e0f34e8efc4f0da7",
+    "articulated-arms.png": "c5dacd261a0524f43425d69cf7bc94a57bdcff7b137cd54552547d9753cd6bfa"
   },
   "fps": 30
 }
