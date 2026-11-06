@@ -34,3 +34,13 @@
 [屈膝 60 Hz](review/retake/knee-60hz.mp4) · [屈膝 30 Hz](review/retake/knee-30hz.mp4) · [膝部 200%](review/retake/knee-200pct-60hz.mp4) · [低位屈肘](review/retake/arm-60hz.mp4) · [深浅背景](review/retake/two-backgrounds.png) · [逐帧指标及输入校验](review/retake/capture.json)
 
 评审采集使用一个隔离的 SwiftShader WebGL2 上下文。视口为 360×520，原始 PNG 为 720×1040。复现时先运行 `python3 -B tests/project_white_dragon_leg_path.py --verify`，然后运行 `node tests/white_dragon_body_reconstruction.mjs --prepare --retake` 和 `node tests/white_dragon_body_reconstruction.mjs --render --retake`。
+
+## 本机桌宠试用
+
+桌面端 `ba1f0e0` 已通过原启动脚本切换。GNOME 下的 XWayland 透明置顶窗口已创建，返修画布上报 720×1040 WebGL 首帧。生产构建的 17 项素材校验、类型检查及 460 项桌面测试通过。聊天历史的 SQLite 快速完整性检查通过，桌面切换期间后端、Core 和 Ollama 沿用原进程。
+
+- 右下角羽毛菜单可播放「换重屈膝」和「低位屈肘」。两条动作都从原画站姿出发，并回到原画站姿。
+- 试走路时，选「切到精细动作」，收起聊天后再点羽毛菜单中的「优雅漫步」。可从同一菜单切回关节返修。
+- 角色设置中的「原有版本」可恢复此前的动作。本次启动临时选中「关节返修」，在角色设置或羽毛菜单主动选择版本后会保存选择。
+
+首次渲染和原生窗口状态已核对。实际动作观感、鼠标操作和声音留给本次桌面试用确认。旧桌面构建在本机 `.runtime/retake-native-switch.aL1GY1/previous-out`。
