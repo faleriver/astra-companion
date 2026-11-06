@@ -1,0 +1,2628 @@
+{
+  "width": 903,
+  "height": 1379,
+  "layers": [
+    {
+      "id": "hidden-clean-plate",
+      "label": "躯干隐藏补绘",
+      "x": 0,
+      "y": 0,
+      "width": 903,
+      "height": 1379,
+      "visible": false,
+      "kind": "plate",
+      "order": 0,
+      "path": "parts/hidden-clean-plate.png",
+      "generated": true
+    },
+    {
+      "id": "torso-source",
+      "label": "原画躯干与未拆分区域",
+      "x": 0,
+      "y": 0,
+      "width": 903,
+      "height": 1379,
+      "visible": true,
+      "kind": "plate",
+      "order": 1,
+      "path": "parts/torso-source.png",
+      "generated": false
+    },
+    {
+      "id": "left-underlap",
+      "label": "画面左隐藏关节搭接",
+      "x": 260,
+      "y": 261,
+      "width": 146,
+      "height": 219,
+      "visible": false,
+      "kind": "underlap",
+      "order": 2,
+      "path": "parts/left-underlap.png",
+      "generated": true,
+      "side": "left"
+    },
+    {
+      "id": "right-underlap",
+      "label": "画面右隐藏关节搭接",
+      "x": 466,
+      "y": 270,
+      "width": 215,
+      "height": 334,
+      "visible": false,
+      "kind": "underlap",
+      "order": 3,
+      "path": "parts/right-underlap.png",
+      "generated": true,
+      "side": "right"
+    },
+    {
+      "id": "left-sleeve",
+      "label": "画面左飘袖",
+      "x": 186,
+      "y": 365,
+      "width": 166,
+      "height": 682,
+      "visible": true,
+      "kind": "sleeve",
+      "order": 4,
+      "path": "parts/left-sleeve.png",
+      "generated": false,
+      "side": "left"
+    },
+    {
+      "id": "left-forearm",
+      "label": "画面左前臂",
+      "x": 278,
+      "y": 384,
+      "width": 51,
+      "height": 80,
+      "visible": true,
+      "kind": "forearm",
+      "order": 5,
+      "path": "parts/left-forearm.png",
+      "generated": false,
+      "side": "left"
+    },
+    {
+      "id": "left-cuff",
+      "label": "画面左腕饰",
+      "x": 268,
+      "y": 348,
+      "width": 51,
+      "height": 77,
+      "visible": true,
+      "kind": "cuff",
+      "order": 6,
+      "path": "parts/left-cuff.png",
+      "generated": false,
+      "side": "left"
+    },
+    {
+      "id": "left-hand",
+      "label": "画面左手掌",
+      "x": 277,
+      "y": 283,
+      "width": 80,
+      "height": 80,
+      "visible": true,
+      "kind": "hand",
+      "order": 7,
+      "path": "parts/left-hand.png",
+      "generated": false,
+      "side": "left"
+    },
+    {
+      "id": "right-sleeve",
+      "label": "画面右飘袖",
+      "x": 478,
+      "y": 340,
+      "width": 215,
+      "height": 737,
+      "visible": true,
+      "kind": "sleeve",
+      "order": 8,
+      "path": "parts/right-sleeve.png",
+      "generated": false,
+      "side": "right"
+    },
+    {
+      "id": "right-skin",
+      "label": "画面右可见肩臂",
+      "x": 464,
+      "y": 255,
+      "width": 75,
+      "height": 101,
+      "visible": true,
+      "kind": "skin",
+      "order": 9,
+      "path": "parts/right-skin.png",
+      "generated": false,
+      "side": "right"
+    },
+    {
+      "id": "right-forearm",
+      "label": "画面右前臂",
+      "x": 582,
+      "y": 487,
+      "width": 57,
+      "height": 79,
+      "visible": true,
+      "kind": "forearm",
+      "order": 10,
+      "path": "parts/right-forearm.png",
+      "generated": false,
+      "side": "right"
+    },
+    {
+      "id": "right-ornament",
+      "label": "画面右肩饰",
+      "x": 492,
+      "y": 309,
+      "width": 61,
+      "height": 94,
+      "visible": true,
+      "kind": "ornament",
+      "order": 11,
+      "path": "parts/right-ornament.png",
+      "generated": false,
+      "side": "right"
+    },
+    {
+      "id": "right-cuff",
+      "label": "画面右腕饰",
+      "x": 606,
+      "y": 534,
+      "width": 57,
+      "height": 86,
+      "visible": true,
+      "kind": "cuff",
+      "order": 12,
+      "path": "parts/right-cuff.png",
+      "generated": false,
+      "side": "right"
+    },
+    {
+      "id": "right-hand",
+      "label": "画面右手掌",
+      "x": 635,
+      "y": 564,
+      "width": 101,
+      "height": 98,
+      "visible": true,
+      "kind": "hand",
+      "order": 13,
+      "path": "parts/right-hand.png",
+      "generated": false,
+      "side": "right"
+    },
+    {
+      "id": "reference",
+      "label": "原画参照",
+      "x": 0,
+      "y": 0,
+      "width": 903,
+      "height": 1379,
+      "visible": false,
+      "kind": "reference",
+      "order": 14,
+      "path": "parts/reference.png",
+      "generated": false
+    }
+  ],
+  "manifest": {
+    "source": "characters/white-dragon.png",
+    "sourceSize": [
+      906,
+      1400
+    ],
+    "crop": [
+      0,
+      21,
+      903,
+      1379
+    ],
+    "coordinateSystem": "source pixels, image left/right, y down",
+    "layers": [
+      {
+        "id": "hidden-clean-plate",
+        "kind": "plate",
+        "path": "parts/hidden-clean-plate.png",
+        "sourceRect": [
+          0,
+          0,
+          903,
+          1379
+        ],
+        "z": 0,
+        "originalVisiblePixels": false,
+        "bones": [],
+        "deform": false,
+        "anchors": null,
+        "occlusion": "ordered by pose",
+        "poses": [
+          "rest",
+          "raise30",
+          "raise45",
+          "raise60",
+          "bend",
+          "fold",
+          "fold-hold",
+          "return"
+        ]
+      },
+      {
+        "id": "torso-source",
+        "kind": "plate",
+        "path": "parts/torso-source.png",
+        "sourceRect": [
+          0,
+          0,
+          903,
+          1379
+        ],
+        "z": 1,
+        "originalVisiblePixels": true,
+        "bones": [],
+        "deform": false,
+        "anchors": null,
+        "occlusion": "ordered by pose",
+        "poses": [
+          "rest",
+          "raise30",
+          "raise45",
+          "raise60",
+          "bend",
+          "fold",
+          "fold-hold",
+          "return"
+        ]
+      },
+      {
+        "id": "left-underlap",
+        "kind": "underlap",
+        "path": "parts/left-underlap.png",
+        "sourceRect": [
+          260,
+          261,
+          146,
+          219
+        ],
+        "z": 2,
+        "originalVisiblePixels": false,
+        "bones": [
+          "leftUpperArm",
+          "leftForearm"
+        ],
+        "deform": true,
+        "anchors": {
+          "shoulder": [
+            329,
+            374
+          ],
+          "upper": [
+            322,
+            411
+          ],
+          "cuff": [
+            294,
+            375
+          ]
+        },
+        "occlusion": "behind original arm and sleeve",
+        "poses": [
+          "rest",
+          "raise30",
+          "raise45",
+          "raise60",
+          "bend",
+          "fold",
+          "fold-hold",
+          "return"
+        ]
+      },
+      {
+        "id": "right-underlap",
+        "kind": "underlap",
+        "path": "parts/right-underlap.png",
+        "sourceRect": [
+          466,
+          270,
+          215,
+          334
+        ],
+        "z": 3,
+        "originalVisiblePixels": false,
+        "bones": [
+          "rightUpperArm",
+          "rightForearm"
+        ],
+        "deform": true,
+        "anchors": {
+          "shoulder": [
+            516,
+            337
+          ],
+          "upper": [
+            528,
+            383
+          ],
+          "cuff": [
+            626,
+            556
+          ]
+        },
+        "occlusion": "behind original arm and sleeve",
+        "poses": [
+          "rest",
+          "raise30",
+          "raise45",
+          "raise60",
+          "bend",
+          "fold",
+          "fold-hold",
+          "return"
+        ]
+      },
+      {
+        "id": "left-sleeve",
+        "kind": "sleeve",
+        "path": "parts/left-sleeve.png",
+        "sourceRect": [
+          186,
+          365,
+          166,
+          682
+        ],
+        "outline": [
+          [
+            309,
+            368
+          ],
+          [
+            320,
+            373
+          ],
+          [
+            329,
+            377
+          ],
+          [
+            340,
+            384
+          ],
+          [
+            344,
+            399
+          ],
+          [
+            348,
+            418
+          ],
+          [
+            350,
+            432
+          ],
+          [
+            345,
+            448
+          ],
+          [
+            339,
+            463
+          ],
+          [
+            333,
+            470
+          ],
+          [
+            328,
+            481
+          ],
+          [
+            325,
+            502
+          ],
+          [
+            319,
+            521
+          ],
+          [
+            315,
+            545
+          ],
+          [
+            311,
+            566
+          ],
+          [
+            305,
+            592
+          ],
+          [
+            299,
+            622
+          ],
+          [
+            294,
+            648
+          ],
+          [
+            290,
+            671
+          ],
+          [
+            286,
+            697
+          ],
+          [
+            284,
+            720
+          ],
+          [
+            290,
+            735
+          ],
+          [
+            306,
+            751
+          ],
+          [
+            311,
+            760
+          ],
+          [
+            303,
+            772
+          ],
+          [
+            289,
+            785
+          ],
+          [
+            279,
+            799
+          ],
+          [
+            274,
+            810
+          ],
+          [
+            279,
+            822
+          ],
+          [
+            291,
+            831
+          ],
+          [
+            304,
+            840
+          ],
+          [
+            308,
+            846
+          ],
+          [
+            295,
+            857
+          ],
+          [
+            273,
+            871
+          ],
+          [
+            252,
+            887
+          ],
+          [
+            245,
+            897
+          ],
+          [
+            249,
+            906
+          ],
+          [
+            263,
+            921
+          ],
+          [
+            281,
+            937
+          ],
+          [
+            298,
+            953
+          ],
+          [
+            303,
+            962
+          ],
+          [
+            298,
+            972
+          ],
+          [
+            283,
+            990
+          ],
+          [
+            264,
+            1008
+          ],
+          [
+            244,
+            1027
+          ],
+          [
+            229,
+            1045
+          ],
+          [
+            195,
+            1045
+          ],
+          [
+            205,
+            1035
+          ],
+          [
+            217,
+            1023
+          ],
+          [
+            225,
+            1012
+          ],
+          [
+            227,
+            1002
+          ],
+          [
+            223,
+            989
+          ],
+          [
+            216,
+            971
+          ],
+          [
+            207,
+            953
+          ],
+          [
+            196,
+            936
+          ],
+          [
+            197,
+            923
+          ],
+          [
+            213,
+            907
+          ],
+          [
+            227,
+            891
+          ],
+          [
+            229,
+            884
+          ],
+          [
+            221,
+            873
+          ],
+          [
+            204,
+            858
+          ],
+          [
+            188,
+            845
+          ],
+          [
+            188,
+            838
+          ],
+          [
+            199,
+            829
+          ],
+          [
+            222,
+            817
+          ],
+          [
+            242,
+            802
+          ],
+          [
+            246,
+            793
+          ],
+          [
+            239,
+            780
+          ],
+          [
+            225,
+            764
+          ],
+          [
+            207,
+            746
+          ],
+          [
+            195,
+            730
+          ],
+          [
+            193,
+            721
+          ],
+          [
+            203,
+            696
+          ],
+          [
+            217,
+            665
+          ],
+          [
+            230,
+            635
+          ],
+          [
+            240,
+            614
+          ],
+          [
+            236,
+            604
+          ],
+          [
+            230,
+            588
+          ],
+          [
+            224,
+            574
+          ],
+          [
+            222,
+            563
+          ],
+          [
+            227,
+            551
+          ],
+          [
+            237,
+            531
+          ],
+          [
+            249,
+            508
+          ],
+          [
+            257,
+            491
+          ],
+          [
+            250,
+            482
+          ],
+          [
+            247,
+            474
+          ],
+          [
+            250,
+            461
+          ],
+          [
+            260,
+            440
+          ],
+          [
+            263,
+            432
+          ],
+          [
+            256,
+            420
+          ],
+          [
+            254,
+            413
+          ],
+          [
+            261,
+            402
+          ],
+          [
+            268,
+            389
+          ],
+          [
+            274,
+            374
+          ],
+          [
+            278,
+            367
+          ]
+        ],
+        "z": 4,
+        "originalVisiblePixels": true,
+        "bones": [
+          "leftClavicle",
+          "leftUpperArm",
+          "leftForearm",
+          "leftSleeve0",
+          "leftSleeve1",
+          "leftSleeve2"
+        ],
+        "deform": true,
+        "anchors": {
+          "shoulder": [
+            329,
+            374
+          ],
+          "upper": [
+            322,
+            411
+          ],
+          "cuff": [
+            294,
+            375
+          ]
+        },
+        "occlusion": "ordered by pose",
+        "poses": [
+          "rest",
+          "raise30",
+          "raise45",
+          "raise60",
+          "bend",
+          "fold",
+          "fold-hold",
+          "return"
+        ]
+      },
+      {
+        "id": "left-forearm",
+        "kind": "forearm",
+        "path": "parts/left-forearm.png",
+        "sourceRect": [
+          278,
+          384,
+          51,
+          80
+        ],
+        "outline": [
+          [
+            283,
+            388
+          ],
+          [
+            296,
+            392
+          ],
+          [
+            307,
+            390
+          ],
+          [
+            316,
+            386
+          ],
+          [
+            317,
+            395
+          ],
+          [
+            323,
+            405
+          ],
+          [
+            327,
+            417
+          ],
+          [
+            326,
+            431
+          ],
+          [
+            323,
+            445
+          ],
+          [
+            319,
+            456
+          ],
+          [
+            313,
+            462
+          ],
+          [
+            306,
+            462
+          ],
+          [
+            301,
+            458
+          ],
+          [
+            296,
+            448
+          ],
+          [
+            289,
+            439
+          ],
+          [
+            284,
+            429
+          ],
+          [
+            281,
+            418
+          ],
+          [
+            280,
+            404
+          ]
+        ],
+        "z": 5,
+        "originalVisiblePixels": true,
+        "bones": [
+          "leftForearm"
+        ],
+        "deform": false,
+        "anchors": {
+          "shoulder": [
+            329,
+            374
+          ],
+          "upper": [
+            322,
+            411
+          ],
+          "cuff": [
+            294,
+            375
+          ]
+        },
+        "occlusion": "ordered by pose",
+        "poses": [
+          "rest",
+          "raise30",
+          "raise45",
+          "raise60",
+          "bend",
+          "fold",
+          "fold-hold",
+          "return"
+        ]
+      },
+      {
+        "id": "left-cuff",
+        "kind": "cuff",
+        "path": "parts/left-cuff.png",
+        "sourceRect": [
+          268,
+          348,
+          51,
+          77
+        ],
+        "outline": [
+          [
+            277,
+            354
+          ],
+          [
+            285,
+            359
+          ],
+          [
+            297,
+            360
+          ],
+          [
+            305,
+            356
+          ],
+          [
+            308,
+            350
+          ],
+          [
+            311,
+            353
+          ],
+          [
+            309,
+            361
+          ],
+          [
+            311,
+            369
+          ],
+          [
+            317,
+            374
+          ],
+          [
+            317,
+            381
+          ],
+          [
+            311,
+            388
+          ],
+          [
+            302,
+            391
+          ],
+          [
+            299,
+            394
+          ],
+          [
+            301,
+            400
+          ],
+          [
+            297,
+            405
+          ],
+          [
+            299,
+            410
+          ],
+          [
+            299,
+            419
+          ],
+          [
+            295,
+            423
+          ],
+          [
+            290,
+            419
+          ],
+          [
+            290,
+            411
+          ],
+          [
+            292,
+            406
+          ],
+          [
+            288,
+            400
+          ],
+          [
+            292,
+            395
+          ],
+          [
+            286,
+            390
+          ],
+          [
+            281,
+            388
+          ],
+          [
+            278,
+            394
+          ],
+          [
+            276,
+            401
+          ],
+          [
+            271,
+            402
+          ],
+          [
+            270,
+            394
+          ],
+          [
+            273,
+            386
+          ],
+          [
+            271,
+            382
+          ],
+          [
+            273,
+            375
+          ],
+          [
+            274,
+            366
+          ]
+        ],
+        "z": 6,
+        "originalVisiblePixels": true,
+        "bones": [
+          "leftForearm"
+        ],
+        "deform": false,
+        "anchors": {
+          "shoulder": [
+            329,
+            374
+          ],
+          "upper": [
+            322,
+            411
+          ],
+          "cuff": [
+            294,
+            375
+          ]
+        },
+        "occlusion": "ordered by pose",
+        "poses": [
+          "rest",
+          "raise30",
+          "raise45",
+          "raise60",
+          "bend",
+          "fold",
+          "fold-hold",
+          "return"
+        ]
+      },
+      {
+        "id": "left-hand",
+        "kind": "hand",
+        "path": "parts/left-hand.png",
+        "sourceRect": [
+          277,
+          283,
+          80,
+          80
+        ],
+        "outline": [
+          [
+            279,
+            356
+          ],
+          [
+            280,
+            346
+          ],
+          [
+            280,
+            337
+          ],
+          [
+            285,
+            328
+          ],
+          [
+            296,
+            315
+          ],
+          [
+            306,
+            301
+          ],
+          [
+            310,
+            293
+          ],
+          [
+            316,
+            290
+          ],
+          [
+            326,
+            290
+          ],
+          [
+            334,
+            285
+          ],
+          [
+            341,
+            286
+          ],
+          [
+            346,
+            291
+          ],
+          [
+            352,
+            295
+          ],
+          [
+            355,
+            301
+          ],
+          [
+            355,
+            306
+          ],
+          [
+            350,
+            311
+          ],
+          [
+            345,
+            313
+          ],
+          [
+            340,
+            312
+          ],
+          [
+            336,
+            308
+          ],
+          [
+            330,
+            307
+          ],
+          [
+            338,
+            314
+          ],
+          [
+            337,
+            319
+          ],
+          [
+            333,
+            322
+          ],
+          [
+            330,
+            317
+          ],
+          [
+            325,
+            316
+          ],
+          [
+            322,
+            319
+          ],
+          [
+            318,
+            329
+          ],
+          [
+            313,
+            335
+          ],
+          [
+            306,
+            341
+          ],
+          [
+            306,
+            349
+          ],
+          [
+            307,
+            354
+          ],
+          [
+            302,
+            359
+          ],
+          [
+            295,
+            361
+          ],
+          [
+            286,
+            360
+          ]
+        ],
+        "z": 7,
+        "originalVisiblePixels": true,
+        "bones": [
+          "leftHand"
+        ],
+        "deform": false,
+        "anchors": {
+          "shoulder": [
+            329,
+            374
+          ],
+          "upper": [
+            322,
+            411
+          ],
+          "cuff": [
+            294,
+            375
+          ]
+        },
+        "occlusion": "above sleeves at cross-arm contacts",
+        "poses": [
+          "rest",
+          "raise30",
+          "raise45",
+          "raise60",
+          "bend",
+          "fold",
+          "fold-hold",
+          "return"
+        ]
+      },
+      {
+        "id": "right-sleeve",
+        "kind": "sleeve",
+        "path": "parts/right-sleeve.png",
+        "sourceRect": [
+          478,
+          340,
+          215,
+          737
+        ],
+        "outline": [
+          [
+            496,
+            356
+          ],
+          [
+            504,
+            349
+          ],
+          [
+            519,
+            342
+          ],
+          [
+            535,
+            345
+          ],
+          [
+            546,
+            363
+          ],
+          [
+            555,
+            375
+          ],
+          [
+            568,
+            390
+          ],
+          [
+            570,
+            396
+          ],
+          [
+            565,
+            405
+          ],
+          [
+            561,
+            412
+          ],
+          [
+            574,
+            423
+          ],
+          [
+            584,
+            432
+          ],
+          [
+            585,
+            438
+          ],
+          [
+            580,
+            447
+          ],
+          [
+            587,
+            453
+          ],
+          [
+            597,
+            462
+          ],
+          [
+            609,
+            473
+          ],
+          [
+            620,
+            484
+          ],
+          [
+            623,
+            492
+          ],
+          [
+            623,
+            505
+          ],
+          [
+            632,
+            516
+          ],
+          [
+            646,
+            530
+          ],
+          [
+            650,
+            537
+          ],
+          [
+            648,
+            552
+          ],
+          [
+            643,
+            556
+          ],
+          [
+            635,
+            543
+          ],
+          [
+            620,
+            524
+          ],
+          [
+            605,
+            503
+          ],
+          [
+            597,
+            491
+          ],
+          [
+            594,
+            496
+          ],
+          [
+            591,
+            513
+          ],
+          [
+            586,
+            535
+          ],
+          [
+            597,
+            545
+          ],
+          [
+            615,
+            559
+          ],
+          [
+            621,
+            568
+          ],
+          [
+            637,
+            580
+          ],
+          [
+            642,
+            600
+          ],
+          [
+            651,
+            617
+          ],
+          [
+            661,
+            636
+          ],
+          [
+            666,
+            644
+          ],
+          [
+            660,
+            654
+          ],
+          [
+            648,
+            667
+          ],
+          [
+            637,
+            681
+          ],
+          [
+            638,
+            691
+          ],
+          [
+            645,
+            704
+          ],
+          [
+            647,
+            718
+          ],
+          [
+            644,
+            731
+          ],
+          [
+            650,
+            744
+          ],
+          [
+            663,
+            771
+          ],
+          [
+            677,
+            797
+          ],
+          [
+            688,
+            817
+          ],
+          [
+            691,
+            829
+          ],
+          [
+            686,
+            845
+          ],
+          [
+            677,
+            862
+          ],
+          [
+            667,
+            877
+          ],
+          [
+            661,
+            889
+          ],
+          [
+            660,
+            901
+          ],
+          [
+            663,
+            921
+          ],
+          [
+            668,
+            944
+          ],
+          [
+            673,
+            964
+          ],
+          [
+            673,
+            979
+          ],
+          [
+            669,
+            996
+          ],
+          [
+            659,
+            1023
+          ],
+          [
+            648,
+            1048
+          ],
+          [
+            638,
+            1075
+          ],
+          [
+            630,
+            1061
+          ],
+          [
+            615,
+            1036
+          ],
+          [
+            604,
+            1017
+          ],
+          [
+            597,
+            1004
+          ],
+          [
+            583,
+            969
+          ],
+          [
+            573,
+            938
+          ],
+          [
+            562,
+            905
+          ],
+          [
+            551,
+            866
+          ],
+          [
+            542,
+            829
+          ],
+          [
+            535,
+            793
+          ],
+          [
+            533,
+            759
+          ],
+          [
+            532,
+            730
+          ],
+          [
+            532,
+            698
+          ],
+          [
+            532,
+            665
+          ],
+          [
+            532,
+            633
+          ],
+          [
+            531,
+            607
+          ],
+          [
+            528,
+            582
+          ],
+          [
+            526,
+            568
+          ],
+          [
+            523,
+            551
+          ],
+          [
+            516,
+            527
+          ],
+          [
+            508,
+            505
+          ],
+          [
+            500,
+            485
+          ],
+          [
+            492,
+            467
+          ],
+          [
+            488,
+            449
+          ],
+          [
+            480,
+            440
+          ],
+          [
+            484,
+            422
+          ],
+          [
+            490,
+            402
+          ],
+          [
+            495,
+            382
+          ],
+          [
+            499,
+            373
+          ]
+        ],
+        "z": 8,
+        "originalVisiblePixels": true,
+        "bones": [
+          "rightClavicle",
+          "rightUpperArm",
+          "rightForearm",
+          "rightSleeve0",
+          "rightSleeve1",
+          "rightSleeve2"
+        ],
+        "deform": true,
+        "anchors": {
+          "shoulder": [
+            516,
+            337
+          ],
+          "upper": [
+            528,
+            383
+          ],
+          "cuff": [
+            626,
+            556
+          ]
+        },
+        "occlusion": "ordered by pose",
+        "poses": [
+          "rest",
+          "raise30",
+          "raise45",
+          "raise60",
+          "bend",
+          "fold",
+          "fold-hold",
+          "return"
+        ]
+      },
+      {
+        "id": "right-skin",
+        "kind": "skin",
+        "path": "parts/right-skin.png",
+        "sourceRect": [
+          464,
+          255,
+          75,
+          101
+        ],
+        "outline": [
+          [
+            480,
+            261
+          ],
+          [
+            489,
+            257
+          ],
+          [
+            505,
+            257
+          ],
+          [
+            515,
+            259
+          ],
+          [
+            522,
+            263
+          ],
+          [
+            528,
+            272
+          ],
+          [
+            532,
+            282
+          ],
+          [
+            535,
+            295
+          ],
+          [
+            537,
+            309
+          ],
+          [
+            537,
+            325
+          ],
+          [
+            529,
+            333
+          ],
+          [
+            517,
+            337
+          ],
+          [
+            507,
+            345
+          ],
+          [
+            498,
+            354
+          ],
+          [
+            495,
+            349
+          ],
+          [
+            495,
+            337
+          ],
+          [
+            493,
+            327
+          ],
+          [
+            490,
+            317
+          ],
+          [
+            485,
+            315
+          ],
+          [
+            479,
+            310
+          ],
+          [
+            474,
+            307
+          ],
+          [
+            477,
+            301
+          ],
+          [
+            470,
+            297
+          ],
+          [
+            466,
+            291
+          ],
+          [
+            466,
+            283
+          ],
+          [
+            473,
+            278
+          ],
+          [
+            477,
+            270
+          ]
+        ],
+        "z": 9,
+        "originalVisiblePixels": true,
+        "bones": [
+          "rightClavicle",
+          "rightUpperArm"
+        ],
+        "deform": true,
+        "anchors": {
+          "shoulder": [
+            516,
+            337
+          ],
+          "upper": [
+            528,
+            383
+          ],
+          "cuff": [
+            626,
+            556
+          ]
+        },
+        "occlusion": "ordered by pose",
+        "poses": [
+          "rest",
+          "raise30",
+          "raise45",
+          "raise60",
+          "bend",
+          "fold",
+          "fold-hold",
+          "return"
+        ]
+      },
+      {
+        "id": "right-forearm",
+        "kind": "forearm",
+        "path": "parts/right-forearm.png",
+        "sourceRect": [
+          582,
+          487,
+          57,
+          79
+        ],
+        "outline": [
+          [
+            595,
+            489
+          ],
+          [
+            600,
+            496
+          ],
+          [
+            611,
+            511
+          ],
+          [
+            625,
+            530
+          ],
+          [
+            637,
+            544
+          ],
+          [
+            633,
+            551
+          ],
+          [
+            627,
+            555
+          ],
+          [
+            621,
+            564
+          ],
+          [
+            613,
+            563
+          ],
+          [
+            605,
+            555
+          ],
+          [
+            594,
+            545
+          ],
+          [
+            584,
+            537
+          ],
+          [
+            588,
+            525
+          ],
+          [
+            591,
+            512
+          ],
+          [
+            593,
+            500
+          ]
+        ],
+        "z": 10,
+        "originalVisiblePixels": true,
+        "bones": [
+          "rightForearm"
+        ],
+        "deform": false,
+        "anchors": {
+          "shoulder": [
+            516,
+            337
+          ],
+          "upper": [
+            528,
+            383
+          ],
+          "cuff": [
+            626,
+            556
+          ]
+        },
+        "occlusion": "ordered by pose",
+        "poses": [
+          "rest",
+          "raise30",
+          "raise45",
+          "raise60",
+          "bend",
+          "fold",
+          "fold-hold",
+          "return"
+        ]
+      },
+      {
+        "id": "right-ornament",
+        "kind": "ornament",
+        "path": "parts/right-ornament.png",
+        "sourceRect": [
+          492,
+          309,
+          61,
+          94
+        ],
+        "outline": [
+          [
+            496,
+            346
+          ],
+          [
+            503,
+            338
+          ],
+          [
+            509,
+            333
+          ],
+          [
+            519,
+            329
+          ],
+          [
+            521,
+            322
+          ],
+          [
+            531,
+            311
+          ],
+          [
+            536,
+            320
+          ],
+          [
+            538,
+            327
+          ],
+          [
+            542,
+            332
+          ],
+          [
+            545,
+            338
+          ],
+          [
+            544,
+            346
+          ],
+          [
+            540,
+            351
+          ],
+          [
+            546,
+            357
+          ],
+          [
+            546,
+            363
+          ],
+          [
+            543,
+            365
+          ],
+          [
+            548,
+            373
+          ],
+          [
+            548,
+            379
+          ],
+          [
+            551,
+            386
+          ],
+          [
+            551,
+            397
+          ],
+          [
+            547,
+            401
+          ],
+          [
+            543,
+            398
+          ],
+          [
+            542,
+            388
+          ],
+          [
+            542,
+            381
+          ],
+          [
+            539,
+            375
+          ],
+          [
+            538,
+            369
+          ],
+          [
+            535,
+            367
+          ],
+          [
+            531,
+            360
+          ],
+          [
+            525,
+            361
+          ],
+          [
+            518,
+            365
+          ],
+          [
+            512,
+            363
+          ],
+          [
+            505,
+            370
+          ],
+          [
+            501,
+            377
+          ],
+          [
+            498,
+            370
+          ],
+          [
+            498,
+            362
+          ],
+          [
+            494,
+            355
+          ]
+        ],
+        "z": 11,
+        "originalVisiblePixels": true,
+        "bones": [
+          "rightUpperArm"
+        ],
+        "deform": false,
+        "anchors": {
+          "shoulder": [
+            516,
+            337
+          ],
+          "upper": [
+            528,
+            383
+          ],
+          "cuff": [
+            626,
+            556
+          ]
+        },
+        "occlusion": "ordered by pose",
+        "poses": [
+          "rest",
+          "raise30",
+          "raise45",
+          "raise60",
+          "bend",
+          "fold",
+          "fold-hold",
+          "return"
+        ]
+      },
+      {
+        "id": "right-cuff",
+        "kind": "cuff",
+        "path": "parts/right-cuff.png",
+        "sourceRect": [
+          606,
+          534,
+          57,
+          86
+        ],
+        "outline": [
+          [
+            613,
+            560
+          ],
+          [
+            617,
+            554
+          ],
+          [
+            621,
+            551
+          ],
+          [
+            623,
+            545
+          ],
+          [
+            631,
+            541
+          ],
+          [
+            635,
+            536
+          ],
+          [
+            640,
+            538
+          ],
+          [
+            644,
+            545
+          ],
+          [
+            648,
+            552
+          ],
+          [
+            654,
+            558
+          ],
+          [
+            660,
+            563
+          ],
+          [
+            661,
+            571
+          ],
+          [
+            652,
+            569
+          ],
+          [
+            648,
+            571
+          ],
+          [
+            647,
+            577
+          ],
+          [
+            642,
+            581
+          ],
+          [
+            640,
+            586
+          ],
+          [
+            644,
+            595
+          ],
+          [
+            643,
+            599
+          ],
+          [
+            646,
+            605
+          ],
+          [
+            645,
+            615
+          ],
+          [
+            642,
+            618
+          ],
+          [
+            638,
+            615
+          ],
+          [
+            638,
+            606
+          ],
+          [
+            640,
+            599
+          ],
+          [
+            636,
+            593
+          ],
+          [
+            637,
+            586
+          ],
+          [
+            633,
+            583
+          ],
+          [
+            630,
+            575
+          ],
+          [
+            624,
+            571
+          ],
+          [
+            617,
+            568
+          ],
+          [
+            618,
+            577
+          ],
+          [
+            615,
+            582
+          ],
+          [
+            618,
+            588
+          ],
+          [
+            616,
+            593
+          ],
+          [
+            617,
+            602
+          ],
+          [
+            616,
+            611
+          ],
+          [
+            612,
+            614
+          ],
+          [
+            608,
+            611
+          ],
+          [
+            608,
+            603
+          ],
+          [
+            610,
+            594
+          ],
+          [
+            609,
+            590
+          ],
+          [
+            612,
+            583
+          ],
+          [
+            608,
+            578
+          ],
+          [
+            611,
+            571
+          ],
+          [
+            610,
+            566
+          ]
+        ],
+        "z": 12,
+        "originalVisiblePixels": true,
+        "bones": [
+          "rightForearm"
+        ],
+        "deform": false,
+        "anchors": {
+          "shoulder": [
+            516,
+            337
+          ],
+          "upper": [
+            528,
+            383
+          ],
+          "cuff": [
+            626,
+            556
+          ]
+        },
+        "occlusion": "ordered by pose",
+        "poses": [
+          "rest",
+          "raise30",
+          "raise45",
+          "raise60",
+          "bend",
+          "fold",
+          "fold-hold",
+          "return"
+        ]
+      },
+      {
+        "id": "right-hand",
+        "kind": "hand",
+        "path": "parts/right-hand.png",
+        "sourceRect": [
+          635,
+          564,
+          101,
+          98
+        ],
+        "outline": [
+          [
+            649,
+            566
+          ],
+          [
+            656,
+            567
+          ],
+          [
+            666,
+            574
+          ],
+          [
+            678,
+            582
+          ],
+          [
+            694,
+            591
+          ],
+          [
+            702,
+            595
+          ],
+          [
+            708,
+            605
+          ],
+          [
+            718,
+            615
+          ],
+          [
+            723,
+            621
+          ],
+          [
+            727,
+            632
+          ],
+          [
+            734,
+            647
+          ],
+          [
+            731,
+            648
+          ],
+          [
+            726,
+            646
+          ],
+          [
+            719,
+            638
+          ],
+          [
+            711,
+            625
+          ],
+          [
+            707,
+            621
+          ],
+          [
+            710,
+            634
+          ],
+          [
+            707,
+            644
+          ],
+          [
+            703,
+            653
+          ],
+          [
+            700,
+            660
+          ],
+          [
+            696,
+            658
+          ],
+          [
+            695,
+            652
+          ],
+          [
+            698,
+            641
+          ],
+          [
+            700,
+            636
+          ],
+          [
+            694,
+            644
+          ],
+          [
+            689,
+            649
+          ],
+          [
+            685,
+            655
+          ],
+          [
+            682,
+            655
+          ],
+          [
+            681,
+            650
+          ],
+          [
+            684,
+            643
+          ],
+          [
+            691,
+            634
+          ],
+          [
+            691,
+            631
+          ],
+          [
+            686,
+            636
+          ],
+          [
+            677,
+            637
+          ],
+          [
+            670,
+            639
+          ],
+          [
+            668,
+            637
+          ],
+          [
+            670,
+            632
+          ],
+          [
+            677,
+            628
+          ],
+          [
+            682,
+            628
+          ],
+          [
+            680,
+            620
+          ],
+          [
+            671,
+            614
+          ],
+          [
+            659,
+            607
+          ],
+          [
+            652,
+            603
+          ],
+          [
+            646,
+            597
+          ],
+          [
+            641,
+            590
+          ],
+          [
+            637,
+            582
+          ],
+          [
+            641,
+            574
+          ]
+        ],
+        "z": 13,
+        "originalVisiblePixels": true,
+        "bones": [
+          "rightHand"
+        ],
+        "deform": false,
+        "anchors": {
+          "shoulder": [
+            516,
+            337
+          ],
+          "upper": [
+            528,
+            383
+          ],
+          "cuff": [
+            626,
+            556
+          ]
+        },
+        "occlusion": "above sleeves at cross-arm contacts",
+        "poses": [
+          "rest",
+          "raise30",
+          "raise45",
+          "raise60",
+          "bend",
+          "fold",
+          "fold-hold",
+          "return"
+        ]
+      },
+      {
+        "id": "reference",
+        "kind": "reference",
+        "path": "parts/reference.png",
+        "sourceRect": [
+          0,
+          0,
+          903,
+          1379
+        ],
+        "z": 14,
+        "originalVisiblePixels": false,
+        "bones": [],
+        "deform": false,
+        "anchors": null,
+        "occlusion": "ordered by pose",
+        "poses": [
+          "rest",
+          "raise30",
+          "raise45",
+          "raise60",
+          "bend",
+          "fold",
+          "fold-hold",
+          "return"
+        ]
+      }
+    ],
+    "poseOrder": {
+      "foldedNear": "left",
+      "foldedFar": "right",
+      "contact": "hands after both sleeves"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="903" height="1379" viewBox="0 0 903 1379">
+  <title>画面左前臂</title>
+  <desc>原图裁切坐标中的可编辑 Alpha 轮廓，黑色实形内保留像素。后绘制的交叠轮廓从本件扣除，原画透明度和采样边缘以对应的 parts PNG 为准。</desc>
+  <defs>
+    <mask id="ownership" maskUnits="userSpaceOnUse" x="0" y="0" width="903" height="1379">
+      <rect width="903" height="1379" fill="white" />
+      <polygon id="exclude-left-cuff" fill="black" points="277,354 285,359 297,360 305,356 308,350 311,353 309,361 311,369 317,374 317,381 311,388 302,391 299,394 301,400 297,405 299,410 299,419 295,423 290,419 290,411 292,406 288,400 292,395 286,390 281,388 278,394 276,401 271,402 270,394 273,386 271,382 273,375 274,366" />
+    </mask>
+  </defs>
+  <polygon id="left-forearm" fill="black" mask="url(#ownership)" points="283,388 296,392 307,390 316,386 317,395 323,405 327,417 326,431 323,445 319,456 313,462 306,462 301,458 296,448 289,439 284,429 281,418 280,404" />
+</svg>

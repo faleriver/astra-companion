@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="903" height="1379" viewBox="0 0 903 1379">
+  <title>画面左手掌</title>
+  <desc>原图裁切坐标中的可编辑 Alpha 轮廓，黑色实形内保留像素。后绘制的交叠轮廓从本件扣除，原画透明度和采样边缘以对应的 parts PNG 为准。</desc>
+  <defs>
+    <mask id="ownership" maskUnits="userSpaceOnUse" x="0" y="0" width="903" height="1379">
+      <rect width="903" height="1379" fill="white" />
+    </mask>
+  </defs>
+  <polygon id="left-hand" fill="black" mask="url(#ownership)" points="279,356 280,346 280,337 285,328 296,315 306,301 310,293 316,290 326,290 334,285 341,286 346,291 352,295 355,301 355,306 350,311 345,313 340,312 336,308 330,307 338,314 337,319 333,322 330,317 325,316 322,319 318,329 313,335 306,341 306,349 307,354 302,359 295,361 286,360" />
+</svg>

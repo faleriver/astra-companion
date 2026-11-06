@@ -1,0 +1,2164 @@
+{
+  "width": 360,
+  "height": 520,
+  "deviceScale": 2,
+  "layout": {
+    "left": 34.48392554991537,
+    "top": 23.555555555555486,
+    "width": 291.03214890016926,
+    "height": 444.4444444444445
+  },
+  "glRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "webGLContexts": 1,
+  "backingWidth": 720,
+  "backingHeight": 1040,
+  "referenceVisiblePixels": 311441,
+  "comparison": {
+    "method": "Raw original and static pose drawn on the same WebGL2 renderer, then compared as RGBA.",
+    "visibleDeltaThreshold": 12,
+    "alphaThreshold": 16,
+    "regionsBackingPx": {
+      "faceCore": [
+        276,
+        128,
+        380,
+        203
+      ],
+      "lowerArtwork": [
+        69,
+        785,
+        651,
+        936
+      ]
+    },
+    "clearIslands": "Pose regions with alpha ≤16 disconnected from the frame boundary, containing pixels with reference alpha ≥224.",
+    "heatmap": {
+      "cyan": "alpha added",
+      "magenta": "alpha removed",
+      "amber": "remaining color/alpha difference"
+    }
+  },
+  "crop": {
+    "x": 0,
+    "y": 91,
+    "width": 720,
+    "height": 694,
+    "zoomFromBacking": 2
+  },
+  "detailBackingPx": {
+    "x": 208,
+    "y": 198,
+    "width": 408,
+    "height": 294
+  },
+  "artifacts": {
+    "original-reference.png": "1ee4835998d7c6929e1da812e2daef1554f52c7bf05aa438cadd12ed13de2e24",
+    "rest-actual.png": "1ee4835998d7c6929e1da812e2daef1554f52c7bf05aa438cadd12ed13de2e24",
+    "rest-200pct.png": "e3d0dcc188f55f1ce0a875279ac2612bdfdf2b0775f1a6eef8d24bff8c57ac1a",
+    "rest-bones.png": "a08b0bc87742408f77cc57dc9124b2665191fbb42e76e9f0713e28b8f7a42b6d",
+    "rest-mesh.png": "698e0f2676afdb4704098029d964d15e390aa90f5bc65955fc6d36651d4d1c91",
+    "rest-debug.png": "d78fa2abed4167c94165127d8a1428744a91ebd85db51ac065e83207e36152cb",
+    "rest-alpha.png": "80878f142ed3a7c2901b09d5d36705dda3a3a3d9dc2504ee4814801e28bd90e4",
+    "rest-order.png": "f7d608a25eda49251b32650eeb690ef4bfad63e581ccca13401bb19bf2f66cc2",
+    "rest-difference.png": "b560d548349637d66f146c7fa565a8e3db8aac4cc4f8b1f2b4f95d40939ab7b4",
+    "raise30-actual.png": "b62dd52ff7ec6237aaa4c586a5ef10a07b3a3826727322e172c6b02f6fa54be5",
+    "raise30-200pct.png": "a69865f7e58c9d0d57a6795bc468b019e074579da18877289ef7fd71be51d356",
+    "raise30-bones.png": "692e788d7a7d2a23b06b44b7df05bdeae5a7dfe19900735245b28ea33c488ae3",
+    "raise30-mesh.png": "8b69b70d33039dcd87a4325c797fb74b80698546d61bc46feaeb7bec45503152",
+    "raise30-debug.png": "9154bb329adef06183fb4990b9a7962cf2991e66f517c400ebe73f9f2e754ac8",
+    "raise30-alpha.png": "cb784464bd741819eee6eb5284e9e112ebc388802b29d6aed8571b53acfd4c7c",
+    "raise30-order.png": "dee56c561638e1348b9a91e80ef6232f66a973cfd53ef3f54dcf166721ac2945",
+    "raise30-difference.png": "bea1d82390cfc9ec77216765b17dbbbef7cfb7b84bc5d24d38b31cedb8f8539b",
+    "raise45-actual.png": "9c14dbd7a72571e10c1b5ee365d59712846c77cf0c0c6b1b564bc748f060fcb1",
+    "raise45-200pct.png": "aee614fef54012f4f160dbc69358edbca8199b9969a8ad29bba50ff2ffd2e361",
+    "raise45-bones.png": "cc3eb448d59aee41dc8901a4333d20516221ce36c0acfd22d6ed872a4979a88a",
+    "raise45-mesh.png": "9d33fe7dca92fba0460e0f0b51f9ba64497ada8467af403d99e3475aeb03a56b",
+    "raise45-debug.png": "2998d4f6c9b00b1364317cbc655807187b1b0a62e53e6101181e525a249cb501",
+    "raise45-alpha.png": "2d2fda1cec30dd72994a8f7d7e1b7b1ebbc6d71ee962e5372f4000b305c9143c",
+    "raise45-order.png": "1ea4b1e45f33f62173cf2d32918eab22f8a87b6b069c225fb17257c90fdbfb04",
+    "raise45-difference.png": "38838c970d7b43c8faaac50e7ea0b70d8118fac7247820928532c3e6e879a53b",
+    "raise60-actual.png": "d586d215d9b2ad4f8cb4a223a3dd1b319cb698129d4a5b74e63c8eee958d14a2",
+    "raise60-200pct.png": "c5f0372fa3d1720be273f878c56c520c10298819c495d675a1264bce211e2346",
+    "raise60-bones.png": "c391d476dbb0b6f630fd8858b84fa354f8dfabea9eb8506d61d76c58b82072d5",
+    "raise60-mesh.png": "fbcd6f7e7d1ee1e4f28e88aa5822fa0548e1d946129b967594bd32ec39773f66",
+    "raise60-debug.png": "aed8d4dfdedca9bb5c5bc625d754c734ec3966aca11647400f531cb5fca40dc5",
+    "raise60-alpha.png": "267124a8c2b9984334addf4266d5079b240ceb8b3f515a8520c55379b8546b9a",
+    "raise60-order.png": "aae7a9ccfac23421a5f1c0dcb8a9805bc7cfba17857ddd6935030bb5e4dc2a23",
+    "raise60-difference.png": "0c299694b80346a7c0c9df3b0adab29652f31b3b0ec959ef32996b8d9c565ba3",
+    "bend-actual.png": "0cf558196b18c67ca3c779294dab0d4c31f605adf5ea98e972a017efa2d0a846",
+    "bend-200pct.png": "1002a13a7ea8930ca7d53158a750ec4a35a9a588dd90bfec74f80ec4215b4867",
+    "bend-bones.png": "42b0c5007c5f6db6aa900f11961c237a2ec3f485b594432fe4939169cb937df5",
+    "bend-mesh.png": "7958ce4e299d24b3c5d53ad788d5071eadd163c71985f3bd81597ca46a392c6f",
+    "bend-debug.png": "b3efbc9e7ab81a3e59cf0f7d652ea6cdbd0fc2dd2a99037041539182bac2f3cc",
+    "bend-alpha.png": "8fdfb29f53f39a41e4e711505294c3075392490d429da9c218b27632a12fd98a",
+    "bend-order.png": "cefd682c054861e74dfc05e28e1d58636762662953a08c2e99034d9e3744056a",
+    "bend-difference.png": "399b8424e06f527041197bb411c60253eb672b8c0f13a1380c993f67c02a5d79",
+    "fold-actual.png": "89c191f47aadbb8d9581e6e6f118baa7fc9efd4a14652263dab22ab361338701",
+    "fold-200pct.png": "97375005b96c7894b2808d12ee34ebbc64394dd4ed5ab379657f0202dbd048a2",
+    "fold-bones.png": "718cb4a69151fa5c883eb82ba4af1f41f62f1bf337b9789e167056411550bbd0",
+    "fold-mesh.png": "e723ce221c62d87e915cde1bb5a69ed230d91e0572514ffcd52d028dd03f89b3",
+    "fold-debug.png": "26b6c07bb39134d1aefabc218b5bc2c0863f46d1c85424acfe597ca2affdbab0",
+    "fold-alpha.png": "59a00c319001eccf84e30ceaa45b0d5fb20e8ec85195402c54b45c2bb15c9aad",
+    "fold-order.png": "fca5096aa50e13c38933f8191d5e5a76a89859f49ce9642363f3a4ae27b3b74f",
+    "fold-difference.png": "479e26c94ac224a41e9b5f7fa1f2961cbcb94af5cd9bd4103a551337adb4c6ed",
+    "fold-hold-actual.png": "edf4f71c213054a0f60f2545df2b24e4f0e4614fcc994b4404d607e2a8ed2d19",
+    "fold-hold-200pct.png": "643f2d4b75b98c914ae64194f75533344e78a4b19e916e25a17256b0cfcc1ecd",
+    "fold-hold-bones.png": "054365f3e55dfb02ec7b42553cb1c0cb0ba96185e35dcae05f8e4918eb48d42a",
+    "fold-hold-mesh.png": "f70e1a36f184a19c2f1b7dcf83b497c36b89198324455e6e1589ddfd38919aa0",
+    "fold-hold-debug.png": "d5be93a2b20dfeddc7af77b9493b0813d008c720f479cfb8ee04b4fbd6dc6d0c",
+    "fold-hold-alpha.png": "c0da6fadf0d46ee88e61571e33d52dc98937860a11aa5312b7de12b9047d8cb6",
+    "fold-hold-order.png": "32221328fda3d0b106452ac86892088918730c7ff70b51b6fe1c8fe7bd2c6840",
+    "fold-hold-difference.png": "e4942b307adbddbd8903495a3e5f751b0b9e2e859ad2375a23a932838ed8f03f",
+    "return-actual.png": "1ee4835998d7c6929e1da812e2daef1554f52c7bf05aa438cadd12ed13de2e24",
+    "return-200pct.png": "e3d0dcc188f55f1ce0a875279ac2612bdfdf2b0775f1a6eef8d24bff8c57ac1a",
+    "return-bones.png": "a08b0bc87742408f77cc57dc9124b2665191fbb42e76e9f0713e28b8f7a42b6d",
+    "return-mesh.png": "698e0f2676afdb4704098029d964d15e390aa90f5bc65955fc6d36651d4d1c91",
+    "return-debug.png": "d78fa2abed4167c94165127d8a1428744a91ebd85db51ac065e83207e36152cb",
+    "return-alpha.png": "80878f142ed3a7c2901b09d5d36705dda3a3a3d9dc2504ee4814801e28bd90e4",
+    "return-order.png": "f4b4b1eb88a98dbc35bdb622b5c617c8b424cd65aa919909c05349f4bdc8b989",
+    "return-difference.png": "b560d548349637d66f146c7fa565a8e3db8aac4cc4f8b1f2b4f95d40939ab7b4",
+    "contact-sheet.png": "e14d757d65081accf7820760490772aa9efbdf67293862c67ea525f1509ebc13",
+    "joint-detail-sheet.png": "24fa820b33ad08bdcd3545a2a8044dcaaaf990174d477e35aec11d993034086a",
+    "neutral-overlay.png": "2665a66c6ab8cf0c509b3c1047c8f22486f7b12b11b131abeae54b6b17dc6820",
+    "art-source/parts/hidden-clean-plate.png": "10ad7e02dea99c70a461ea4aaab7e066dfd9746e59e619f4ef7c8102d3f5316b",
+    "art-source/parts/torso-source.png": "8dd4f00c4afe283235e2cfdf72f19a71d80f74246eed909f4fce4ca07b28b531",
+    "art-source/parts/left-underlap.png": "7dfe9ee4aed1c0618ea998311162286e8328e271148fe8150105fb75da0dad9e",
+    "art-source/parts/right-underlap.png": "bac58e1e245ca9af6987a586a537c9fe843bf0bbb2d786da27f0fca322979a4f",
+    "art-source/parts/left-sleeve.png": "395e70f9af6d6c16c999b7c489d0133b7b56fbb03a10181fe35eb3fd438e2b45",
+    "art-source/parts/left-forearm.png": "7a2ce8e045561d1faab615160e38e76cdb2daddb5e5585ec9860abb94559d647",
+    "art-source/parts/left-cuff.png": "026810208de33d746face80a1042df8f546658a8e4ee99b523319584df7a9335",
+    "art-source/parts/left-hand.png": "6a3e0587d323b6c1072afcb0ed36cafa139c2f00a12efd753fdad6f60bae9d40",
+    "art-source/parts/right-sleeve.png": "a4d4a28d389924c8b7a8df5ea07dbba29ded7fbb35c49d6d068baccdc3f3e77c",
+    "art-source/parts/right-skin.png": "ced773820ec399fdbb05f915208ca4b4e77afb6cdb6684f097336412a7784afe",
+    "art-source/parts/right-forearm.png": "67638acf730052fd51ec4a1113de4f5a0e497811b7ba271a25e9ea012f64de2f",
+    "art-source/parts/right-ornament.png": "e972e2fa3659815d6a263cf05fbecb5806299b97b65ea320f9d6dea0ba029798",
+    "art-source/parts/right-cuff.png": "0301e58eeed43fcdcc2aa9681514b02375b4fb7dd1f72527676f5fc3a0482de3",
+    "art-source/parts/right-hand.png": "e6d095ae291d7df53301b8116c116d5f55c2268a085dabf98f8b02094b3c08bc",
+    "art-source/parts/reference.png": "022a1600a522b280925ee7bc0abe50eef4e4edaf57bdb1bf8aee7ee0635f5af2",
+    "art-source/manifest.json": "d1fe5340def228b77f70cc4c59466b9bef6588e8741369da473b337a0dcc6d52",
+    "art-source/meshes.json": "b2bacd3a4252dba2d2b5933af38232681afd588fa080350d72eddd5f132b3791",
+    "layer-explosion.png": "5422e70cd3442887719ae35a656437bbfc7883e56b96b3791379778bfc615711",
+    "rig-lab.html": "9e9aef9a3f1f730b349bdafe2ac11d99497456d78bb05887a196ef1c9bf65acc"
+  },
+  "poses": {
+    "rest": {
+      "label": "原画自然垂臂",
+      "changedPixels": 0,
+      "visibleDeltaPixels": 0,
+      "maxChannelDelta": 0,
+      "addedAlphaPixels": 0,
+      "removedAlphaPixels": 0,
+      "changedByRegion": {
+        "faceCore": 0,
+        "lowerArtwork": 0
+      },
+      "visibleDeltaBoundsCss": null,
+      "clearIslands": {
+        "count": 0,
+        "largest": []
+      },
+      "compositor": {
+        "minTriangleRatio": 1,
+        "hiddenBackingPixels": 0,
+        "nearSide": null
+      },
+      "bones": [
+        {
+          "side": "left",
+          "shoulder": [
+            152.12150511642898,
+            117.34332447022797
+          ],
+          "elbow": [
+            133.42841028120216,
+            166.97671420514055
+          ],
+          "wrist": [
+            129.56087341874144,
+            138.9370719523003
+          ],
+          "tip": [
+            148.25396825396825,
+            123.46692450245745
+          ],
+          "sleeveAnchors": {
+            "shoulder": [
+              140.5188945290468,
+              144.09378776891464
+            ],
+            "upper": [
+              138.26283135927804,
+              156.01869309483516
+            ],
+            "cuff": [
+              129.23857868020303,
+              144.416082507453
+            ]
+          },
+          "upperArmDeltaDegrees": 0,
+          "elbowMoveCss": 0,
+          "wristMoveCss": 0,
+          "tipMoveCss": 0
+        },
+        {
+          "side": "right",
+          "shoulder": [
+            198.85424220449602,
+            120.2439771170735
+          ],
+          "elbow": [
+            222.05946337926034,
+            183.09145113206023
+          ],
+          "wrist": [
+            243.6532108613327,
+            208.2304407380549
+          ],
+          "tip": [
+            261.3794214809443,
+            225.31206188058974
+          ],
+          "sleeveAnchors": {
+            "shoulder": [
+              200.78801063572638,
+              132.16888244299406
+            ],
+            "upper": [
+              204.6555474981871,
+              146.99444041576015
+            ],
+            "cuff": [
+              236.24043187494965,
+              202.75143018290223
+            ]
+          },
+          "upperArmDeltaDegrees": 0,
+          "elbowMoveCss": 0,
+          "wristMoveCss": 0,
+          "tipMoveCss": 0
+        }
+      ],
+      "meshes": [
+        {
+          "id": "left-sleeve",
+          "triangles": 2006,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-forearm",
+          "triangles": 192,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-cuff",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-hand",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "right-sleeve",
+          "triangles": 3120,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "right-skin",
+          "triangles": 308,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "right-forearm",
+          "triangles": 176,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "right-ornament",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "right-cuff",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "right-hand",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-underlap",
+          "triangles": 1302,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "right-underlap",
+          "triangles": 2640,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        }
+      ],
+      "layers": [
+        {
+          "id": "reconstructed-neutral",
+          "kind": "plate"
+        }
+      ],
+      "contacts": []
+    },
+    "raise30": {
+      "label": "单侧抬臂 30°",
+      "changedPixels": 55956,
+      "visibleDeltaPixels": 46286,
+      "maxChannelDelta": 255,
+      "addedAlphaPixels": 5137,
+      "removedAlphaPixels": 5403,
+      "changedByRegion": {
+        "faceCore": 0,
+        "lowerArtwork": 0
+      },
+      "visibleDeltaBoundsCss": [
+        184.5,
+        106,
+        317.5,
+        370
+      ],
+      "clearIslands": {
+        "count": 9,
+        "largest": [
+          {
+            "clearPixels": 3266,
+            "newClearPixels": 3266,
+            "newClearBoundsCss": [
+              217.5,
+              209,
+              236.5,
+              299.5
+            ]
+          },
+          {
+            "clearPixels": 483,
+            "newClearPixels": 483,
+            "newClearBoundsCss": [
+              229.5,
+              334.5,
+              243,
+              368.5
+            ]
+          },
+          {
+            "clearPixels": 345,
+            "newClearPixels": 345,
+            "newClearBoundsCss": [
+              196,
+              134,
+              204,
+              156.5
+            ]
+          },
+          {
+            "clearPixels": 175,
+            "newClearPixels": 175,
+            "newClearBoundsCss": [
+              195,
+              160,
+              202,
+              179
+            ]
+          },
+          {
+            "clearPixels": 7,
+            "newClearPixels": 7,
+            "newClearBoundsCss": [
+              224.5,
+              300,
+              225,
+              303.5
+            ]
+          },
+          {
+            "clearPixels": 3,
+            "newClearPixels": 3,
+            "newClearBoundsCss": [
+              227.5,
+              325.5,
+              228,
+              327
+            ]
+          },
+          {
+            "clearPixels": 3,
+            "newClearPixels": 3,
+            "newClearBoundsCss": [
+              229,
+              332.5,
+              229.5,
+              334
+            ]
+          },
+          {
+            "clearPixels": 1,
+            "newClearPixels": 1,
+            "newClearBoundsCss": [
+              225,
+              308,
+              225.5,
+              308.5
+            ]
+          },
+          {
+            "clearPixels": 1,
+            "newClearPixels": 1,
+            "newClearBoundsCss": [
+              227,
+              323.5,
+              227.5,
+              324
+            ]
+          }
+        ]
+      },
+      "compositor": {
+        "minTriangleRatio": 0.28219220275673496,
+        "hiddenBackingPixels": 39687,
+        "nearSide": null
+      },
+      "bones": [
+        {
+          "side": "left",
+          "shoulder": [
+            152.12150511642898,
+            117.34332447022797
+          ],
+          "elbow": [
+            133.42841028120216,
+            166.97671420514055
+          ],
+          "wrist": [
+            129.56087341874144,
+            138.9370719523003
+          ],
+          "tip": [
+            148.25396825396825,
+            123.46692450245745
+          ],
+          "sleeveAnchors": {
+            "shoulder": [
+              140.5188945290468,
+              144.09378776891464
+            ],
+            "upper": [
+              138.26283135927804,
+              156.01869309483516
+            ],
+            "cuff": [
+              129.23857868020303,
+              144.416082507453
+            ]
+          },
+          "upperArmDeltaDegrees": 0,
+          "elbowMoveCss": 0,
+          "wristMoveCss": 0,
+          "tipMoveCss": 0
+        },
+        {
+          "side": "right",
+          "shoulder": [
+            198.85424220449602,
+            120.2439771170735
+          ],
+          "elbow": [
+            250.37429024977186,
+            163.06887559035223
+          ],
+          "wrist": [
+            281.64451893515013,
+            174.0430054735804
+          ],
+          "tip": [
+            305.53667821583474,
+            179.97301801103112
+          ],
+          "sleeveAnchors": {
+            "shoulder": [
+              200.78801063572638,
+              132.16888244299406
+            ],
+            "upper": [
+              217.25355161328494,
+              140.5099052498939
+            ],
+            "cuff": [
+              272.4853587427266,
+              173.0044326384066
+            ]
+          },
+          "upperArmDeltaDegrees": -30.00000000000001,
+          "elbowMoveCss": 34.678998717241605,
+          "wristMoveCss": 51.108905477640015,
+          "tipMoveCss": 63.28895813138962
+        }
+      ],
+      "meshes": [
+        {
+          "id": "right-sleeve",
+          "triangles": 3120,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.28219220275673235
+        },
+        {
+          "id": "right-skin",
+          "triangles": 308,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.6200097390418828
+        },
+        {
+          "id": "right-forearm",
+          "triangles": 176,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9999932368597007
+        },
+        {
+          "id": "right-ornament",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.999999638156327
+        },
+        {
+          "id": "right-cuff",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1.000000199982809
+        },
+        {
+          "id": "right-hand",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1.0000001060687804
+        },
+        {
+          "id": "right-underlap",
+          "triangles": 2640,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9999767478476994
+        }
+      ],
+      "layers": [
+        {
+          "id": "base-right",
+          "kind": "plate"
+        },
+        {
+          "id": "right-underlap",
+          "kind": "underlap"
+        },
+        {
+          "id": "right-skin",
+          "kind": "skin"
+        },
+        {
+          "id": "right-forearm",
+          "kind": "forearm"
+        },
+        {
+          "id": "right-sleeve",
+          "kind": "sleeve"
+        },
+        {
+          "id": "right-ornament",
+          "kind": "ornament"
+        },
+        {
+          "id": "right-cuff",
+          "kind": "cuff"
+        },
+        {
+          "id": "right-hand",
+          "kind": "hand"
+        }
+      ],
+      "contacts": []
+    },
+    "raise45": {
+      "label": "单侧抬臂 45°",
+      "changedPixels": 64711,
+      "visibleDeltaPixels": 55201,
+      "maxChannelDelta": 255,
+      "addedAlphaPixels": 10908,
+      "removedAlphaPixels": 9046,
+      "changedByRegion": {
+        "faceCore": 0,
+        "lowerArtwork": 0
+      },
+      "visibleDeltaBoundsCss": [
+        184.5,
+        106,
+        319,
+        370
+      ],
+      "clearIslands": {
+        "count": 3,
+        "largest": [
+          {
+            "clearPixels": 7214,
+            "newClearPixels": 7214,
+            "newClearBoundsCss": [
+              217.5,
+              203.5,
+              247.5,
+              368.5
+            ]
+          },
+          {
+            "clearPixels": 558,
+            "newClearPixels": 558,
+            "newClearBoundsCss": [
+              196,
+              131,
+              206,
+              156.5
+            ]
+          },
+          {
+            "clearPixels": 175,
+            "newClearPixels": 175,
+            "newClearBoundsCss": [
+              195,
+              160,
+              202,
+              179
+            ]
+          }
+        ]
+      },
+      "compositor": {
+        "minTriangleRatio": 0.11228740273156021,
+        "hiddenBackingPixels": 39687,
+        "nearSide": null
+      },
+      "bones": [
+        {
+          "side": "left",
+          "shoulder": [
+            152.12150511642898,
+            117.34332447022797
+          ],
+          "elbow": [
+            133.42841028120216,
+            166.97671420514055
+          ],
+          "wrist": [
+            129.56087341874144,
+            138.9370719523003
+          ],
+          "tip": [
+            148.25396825396825,
+            123.46692450245745
+          ],
+          "sleeveAnchors": {
+            "shoulder": [
+              140.5188945290468,
+              144.09378776891464
+            ],
+            "upper": [
+              138.26283135927804,
+              156.01869309483516
+            ],
+            "cuff": [
+              129.23857868020303,
+              144.416082507453
+            ]
+          },
+          "upperArmDeltaDegrees": 0,
+          "elbowMoveCss": 0,
+          "wristMoveCss": 0,
+          "tipMoveCss": 0
+        },
+        {
+          "side": "right",
+          "shoulder": [
+            198.85424220449602,
+            120.2439771170735
+          ],
+          "elbow": [
+            259.702686512548,
+            148.27528292190647
+          ],
+          "wrist": [
+            289.5739589232856,
+            133.92377382727395
+          ],
+          "tip": [
+            308.1355203929444,
+            117.75377816877096
+          ],
+          "sleeveAnchors": {
+            "shoulder": [
+              200.78801063572638,
+              132.16888244299406
+            ],
+            "upper": [
+              221.87181851578157,
+              135.05726880255435
+            ],
+            "cuff": [
+              282.3630727467415,
+              139.665896214803
+            ]
+          },
+          "upperArmDeltaDegrees": -44.999999999999986,
+          "elbowMoveCss": 51.27550893653035,
+          "wristMoveCss": 87.35099226659707,
+          "tipMoveCss": 117.28135904951323
+        }
+      ],
+      "meshes": [
+        {
+          "id": "right-sleeve",
+          "triangles": 3120,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.12003008436340142
+        },
+        {
+          "id": "right-skin",
+          "triangles": 308,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.4146332552779781
+        },
+        {
+          "id": "right-forearm",
+          "triangles": 176,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9999914961390574
+        },
+        {
+          "id": "right-ornament",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9999993649841812
+        },
+        {
+          "id": "right-cuff",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.999999454993522
+        },
+        {
+          "id": "right-hand",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9999997962033246
+        },
+        {
+          "id": "right-underlap",
+          "triangles": 2640,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.11228740273158508
+        }
+      ],
+      "layers": [
+        {
+          "id": "base-right",
+          "kind": "plate"
+        },
+        {
+          "id": "right-underlap",
+          "kind": "underlap"
+        },
+        {
+          "id": "right-skin",
+          "kind": "skin"
+        },
+        {
+          "id": "right-forearm",
+          "kind": "forearm"
+        },
+        {
+          "id": "right-sleeve",
+          "kind": "sleeve"
+        },
+        {
+          "id": "right-ornament",
+          "kind": "ornament"
+        },
+        {
+          "id": "right-cuff",
+          "kind": "cuff"
+        },
+        {
+          "id": "right-hand",
+          "kind": "hand"
+        }
+      ],
+      "contacts": []
+    },
+    "raise60": {
+      "label": "单侧抬臂 60°",
+      "changedPixels": 68163,
+      "visibleDeltaPixels": 58091,
+      "maxChannelDelta": 255,
+      "addedAlphaPixels": 14453,
+      "removedAlphaPixels": 9380,
+      "changedByRegion": {
+        "faceCore": 0,
+        "lowerArtwork": 0
+      },
+      "visibleDeltaBoundsCss": [
+        184.5,
+        72,
+        308,
+        370
+      ],
+      "clearIslands": {
+        "count": 3,
+        "largest": [
+          {
+            "clearPixels": 7328,
+            "newClearPixels": 7326,
+            "newClearBoundsCss": [
+              217.5,
+              203.5,
+              247,
+              368.5
+            ]
+          },
+          {
+            "clearPixels": 731,
+            "newClearPixels": 731,
+            "newClearBoundsCss": [
+              196,
+              129.5,
+              213,
+              156.5
+            ]
+          },
+          {
+            "clearPixels": 175,
+            "newClearPixels": 175,
+            "newClearBoundsCss": [
+              195,
+              160,
+              202,
+              179
+            ]
+          }
+        ]
+      },
+      "compositor": {
+        "minTriangleRatio": 0.08718887643272163,
+        "hiddenBackingPixels": 39687,
+        "nearSide": null
+      },
+      "bones": [
+        {
+          "side": "left",
+          "shoulder": [
+            152.12150511642898,
+            117.34332447022797
+          ],
+          "elbow": [
+            133.42841028120216,
+            166.97671420514055
+          ],
+          "wrist": [
+            129.56087341874144,
+            138.9370719523003
+          ],
+          "tip": [
+            148.25396825396825,
+            123.46692450245745
+          ],
+          "sleeveAnchors": {
+            "shoulder": [
+              140.5188945290468,
+              144.09378776891464
+            ],
+            "upper": [
+              138.26283135927804,
+              156.01869309483516
+            ],
+            "cuff": [
+              129.23857868020303,
+              144.416082507453
+            ]
+          },
+          "upperArmDeltaDegrees": 0,
+          "elbowMoveCss": 0,
+          "wristMoveCss": 0,
+          "tipMoveCss": 0
+        },
+        {
+          "side": "right",
+          "shoulder": [
+            198.85424220449602,
+            120.2439771170735
+          ],
+          "elbow": [
+            264.8843618525391,
+            131.57140308678441
+          ],
+          "wrist": [
+            283.57788805628684,
+            104.20699542282041
+          ],
+          "tip": [
+            296.60074837178604,
+            83.31667630149238
+          ],
+          "sleeveAnchors": {
+            "shoulder": [
+              200.78801063572638,
+              132.16888244299406
+            ],
+            "upper": [
+              224.9214756310075,
+              128.5951310069712
+            ],
+            "cuff": [
+              280.2041386373661,
+              112.78526237033195
+            ]
+          },
+          "upperArmDeltaDegrees": -59.999999999999986,
+          "elbowMoveCss": 66.99468098165823,
+          "wristMoveCss": 111.42197729520363,
+          "tipMoveCss": 146.2984326426912
+        }
+      ],
+      "meshes": [
+        {
+          "id": "right-sleeve",
+          "triangles": 3120,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.11794644938446647
+        },
+        {
+          "id": "right-skin",
+          "triangles": 308,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.21753071764502216
+        },
+        {
+          "id": "right-forearm",
+          "triangles": 176,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9999809452143095
+        },
+        {
+          "id": "right-ornament",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1.0000002235213141
+        },
+        {
+          "id": "right-cuff",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9999998819452688
+        },
+        {
+          "id": "right-hand",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9999997851150544
+        },
+        {
+          "id": "right-underlap",
+          "triangles": 2640,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.08718887643271521
+        }
+      ],
+      "layers": [
+        {
+          "id": "base-right",
+          "kind": "plate"
+        },
+        {
+          "id": "right-underlap",
+          "kind": "underlap"
+        },
+        {
+          "id": "right-skin",
+          "kind": "skin"
+        },
+        {
+          "id": "right-forearm",
+          "kind": "forearm"
+        },
+        {
+          "id": "right-sleeve",
+          "kind": "sleeve"
+        },
+        {
+          "id": "right-ornament",
+          "kind": "ornament"
+        },
+        {
+          "id": "right-cuff",
+          "kind": "cuff"
+        },
+        {
+          "id": "right-hand",
+          "kind": "hand"
+        }
+      ],
+      "contacts": []
+    },
+    "bend": {
+      "label": "自然弯肘",
+      "changedPixels": 42370,
+      "visibleDeltaPixels": 30614,
+      "maxChannelDelta": 255,
+      "addedAlphaPixels": 969,
+      "removedAlphaPixels": 1737,
+      "changedByRegion": {
+        "faceCore": 0,
+        "lowerArtwork": 0
+      },
+      "visibleDeltaBoundsCss": [
+        185.5,
+        106,
+        291.5,
+        370
+      ],
+      "clearIslands": {
+        "count": 3,
+        "largest": [
+          {
+            "clearPixels": 78,
+            "newClearPixels": 78,
+            "newClearBoundsCss": [
+              234.5,
+              356.5,
+              241,
+              368.5
+            ]
+          },
+          {
+            "clearPixels": 16,
+            "newClearPixels": 16,
+            "newClearBoundsCss": [
+              241.5,
+              204.5,
+              244,
+              207
+            ]
+          },
+          {
+            "clearPixels": 1,
+            "newClearPixels": 1,
+            "newClearBoundsCss": [
+              234,
+              355.5,
+              234.5,
+              356
+            ]
+          }
+        ]
+      },
+      "compositor": {
+        "minTriangleRatio": 0.023581670160451734,
+        "hiddenBackingPixels": 39687,
+        "nearSide": null
+      },
+      "bones": [
+        {
+          "side": "left",
+          "shoulder": [
+            152.12150511642898,
+            117.34332447022797
+          ],
+          "elbow": [
+            133.42841028120216,
+            166.97671420514055
+          ],
+          "wrist": [
+            129.56087341874144,
+            138.9370719523003
+          ],
+          "tip": [
+            148.25396825396825,
+            123.46692450245745
+          ],
+          "sleeveAnchors": {
+            "shoulder": [
+              140.5188945290468,
+              144.09378776891464
+            ],
+            "upper": [
+              138.26283135927804,
+              156.01869309483516
+            ],
+            "cuff": [
+              129.23857868020303,
+              144.416082507453
+            ]
+          },
+          "upperArmDeltaDegrees": 0,
+          "elbowMoveCss": 0,
+          "wristMoveCss": 0,
+          "tipMoveCss": 0
+        },
+        {
+          "side": "right",
+          "shoulder": [
+            198.85424220449602,
+            120.2439771170735
+          ],
+          "elbow": [
+            222.05946337926034,
+            183.0914511320602
+          ],
+          "wrist": [
+            255.19724000073433,
+            182.70871190607633
+          ],
+          "tip": [
+            279.6767095094171,
+            180.10950118714726
+          ],
+          "sleeveAnchors": {
+            "shoulder": [
+              200.78801063572638,
+              132.16888244299406
+            ],
+            "upper": [
+              204.6555474981871,
+              146.99444041576015
+            ],
+            "cuff": [
+              246.2352319253776,
+              184.86538995847027
+            ]
+          },
+          "upperArmDeltaDegrees": -1.2722218725854067e-14,
+          "elbowMoveCss": 2.842170943040401e-14,
+          "wristMoveCss": 28.011127277287514,
+          "tipMoveCss": 48.7653795478026
+        }
+      ],
+      "meshes": [
+        {
+          "id": "right-sleeve",
+          "triangles": 3120,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.4530877830679781
+        },
+        {
+          "id": "right-skin",
+          "triangles": 308,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "right-forearm",
+          "triangles": 176,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9999841410961463
+        },
+        {
+          "id": "right-ornament",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "right-cuff",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1.0000004065475705
+        },
+        {
+          "id": "right-hand",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9999995392123018
+        },
+        {
+          "id": "right-underlap",
+          "triangles": 2640,
+          "flipped": 0,
+          "collapsed": 1,
+          "minAreaRatio": 0.0235816701604623
+        }
+      ],
+      "layers": [
+        {
+          "id": "base-right",
+          "kind": "plate"
+        },
+        {
+          "id": "right-underlap",
+          "kind": "underlap"
+        },
+        {
+          "id": "right-skin",
+          "kind": "skin"
+        },
+        {
+          "id": "right-forearm",
+          "kind": "forearm"
+        },
+        {
+          "id": "right-sleeve",
+          "kind": "sleeve"
+        },
+        {
+          "id": "right-ornament",
+          "kind": "ornament"
+        },
+        {
+          "id": "right-cuff",
+          "kind": "cuff"
+        },
+        {
+          "id": "right-hand",
+          "kind": "hand"
+        }
+      ],
+      "contacts": []
+    },
+    "fold": {
+      "label": "双臂抱胸",
+      "changedPixels": 90606,
+      "visibleDeltaPixels": 75534,
+      "maxChannelDelta": 255,
+      "addedAlphaPixels": 0,
+      "removedAlphaPixels": 19060,
+      "changedByRegion": {
+        "faceCore": 0,
+        "lowerArtwork": 0
+      },
+      "visibleDeltaBoundsCss": [
+        95,
+        106,
+        272.5,
+        370
+      ],
+      "clearIslands": {
+        "count": 7,
+        "largest": [
+          {
+            "clearPixels": 1407,
+            "newClearPixels": 1407,
+            "newClearBoundsCss": [
+              97,
+              224,
+              111,
+              271
+            ]
+          },
+          {
+            "clearPixels": 613,
+            "newClearPixels": 613,
+            "newClearBoundsCss": [
+              204,
+              124,
+              217.5,
+              155
+            ]
+          },
+          {
+            "clearPixels": 499,
+            "newClearPixels": 499,
+            "newClearBoundsCss": [
+              98,
+              312,
+              107.5,
+              340
+            ]
+          },
+          {
+            "clearPixels": 436,
+            "newClearPixels": 436,
+            "newClearBoundsCss": [
+              95.5,
+              285.5,
+              108.5,
+              307
+            ]
+          },
+          {
+            "clearPixels": 219,
+            "newClearPixels": 219,
+            "newClearBoundsCss": [
+              116.5,
+              147.5,
+              124.5,
+              162
+            ]
+          },
+          {
+            "clearPixels": 122,
+            "newClearPixels": 122,
+            "newClearBoundsCss": [
+              98.5,
+              352,
+              106,
+              360
+            ]
+          },
+          {
+            "clearPixels": 10,
+            "newClearPixels": 10,
+            "newClearBoundsCss": [
+              109.5,
+              215,
+              111,
+              218
+            ]
+          }
+        ]
+      },
+      "compositor": {
+        "minTriangleRatio": -3.0579089014726777,
+        "hiddenBackingPixels": 83365,
+        "nearSide": "left"
+      },
+      "bones": [
+        {
+          "side": "left",
+          "shoulder": [
+            153.73297880912094,
+            117.98791394730476
+          ],
+          "elbow": [
+            159.96264329688856,
+            170.65760591020083
+          ],
+          "wrist": [
+            187.983240673596,
+            166.65441946660218
+          ],
+          "tip": [
+            211.28226223304367,
+            159.87851723803828
+          ],
+          "sleeveAnchors": {
+            "shoulder": [
+              142.13036822173876,
+              144.7383772459914
+            ],
+            "upper": [
+              159.21537684641402,
+              158.7038848717108
+            ],
+            "cuff": [
+              182.50273456615182,
+              166.35864359160374
+            ]
+          },
+          "upperArmDeltaDegrees": -27.383036489286276,
+          "elbowMoveCss": 26.78832741092888,
+          "wristMoveCss": 64.66393391133637,
+          "tipMoveCss": 72.78990264765133
+        },
+        {
+          "side": "right",
+          "shoulder": [
+            196.92047377326566,
+            121.53315607122708
+          ],
+          "elbow": [
+            198.0596821322096,
+            188.51815054125055
+          ],
+          "wrist": [
+            175.33317218596406,
+            164.3983562968334
+          ],
+          "tip": [
+            150.73480850563902,
+            163.43875844440112
+          ],
+          "sleeveAnchors": {
+            "shoulder": [
+              198.85424220449602,
+              133.45806139714765
+            ],
+            "upper": [
+              193.55843125804017,
+              148.69819058125128
+            ],
+            "cuff": [
+              182.989974346749,
+              169.53082447842363
+            ]
+          },
+          "upperArmDeltaDegrees": 19.291366733302063,
+          "elbowMoveCss": 24.605661266952275,
+          "wristMoveCss": 81.17191208211273,
+          "tipMoveCss": 126.76961804218614
+        }
+      ],
+      "meshes": [
+        {
+          "id": "left-sleeve",
+          "triangles": 2006,
+          "flipped": 23,
+          "collapsed": 9,
+          "minAreaRatio": -1.740459852683569
+        },
+        {
+          "id": "left-forearm",
+          "triangles": 192,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9999905353042972
+        },
+        {
+          "id": "left-cuff",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9999995629922367
+        },
+        {
+          "id": "left-hand",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9999997595138823
+        },
+        {
+          "id": "right-sleeve",
+          "triangles": 3120,
+          "flipped": 4,
+          "collapsed": 1,
+          "minAreaRatio": -0.162801776336013
+        },
+        {
+          "id": "right-skin",
+          "triangles": 308,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.7428213332346802
+        },
+        {
+          "id": "right-forearm",
+          "triangles": 176,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9999937629508474
+        },
+        {
+          "id": "right-ornament",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1.000000138027397
+        },
+        {
+          "id": "right-cuff",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1.0000001889262489
+        },
+        {
+          "id": "right-hand",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9999996677139285
+        },
+        {
+          "id": "left-underlap",
+          "triangles": 1302,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.06253205975465034
+        },
+        {
+          "id": "right-underlap",
+          "triangles": 2640,
+          "flipped": 33,
+          "collapsed": 13,
+          "minAreaRatio": -3.057908901472717
+        }
+      ],
+      "layers": [
+        {
+          "id": "base-both",
+          "kind": "plate"
+        },
+        {
+          "id": "right-underlap",
+          "kind": "underlap"
+        },
+        {
+          "id": "right-skin",
+          "kind": "skin"
+        },
+        {
+          "id": "right-forearm",
+          "kind": "forearm"
+        },
+        {
+          "id": "right-sleeve",
+          "kind": "sleeve"
+        },
+        {
+          "id": "right-ornament",
+          "kind": "ornament"
+        },
+        {
+          "id": "right-cuff",
+          "kind": "cuff"
+        },
+        {
+          "id": "left-underlap",
+          "kind": "underlap"
+        },
+        {
+          "id": "left-forearm",
+          "kind": "forearm"
+        },
+        {
+          "id": "left-sleeve",
+          "kind": "sleeve"
+        },
+        {
+          "id": "left-cuff",
+          "kind": "cuff"
+        },
+        {
+          "id": "right-hand",
+          "kind": "hand"
+        },
+        {
+          "id": "left-hand",
+          "kind": "hand"
+        }
+      ],
+      "contacts": [
+        {
+          "side": "left",
+          "from": [
+            197.57899080263311,
+            157.4616393162185
+          ],
+          "to": [
+            197.57948324407806,
+            157.4611675546699
+          ]
+        },
+        {
+          "side": "right",
+          "from": [
+            165.8297235870048,
+            162.93813905867253
+          ],
+          "to": [
+            165.8294992417695,
+            162.93810458773532
+          ]
+        }
+      ]
+    },
+    "fold-hold": {
+      "label": "抱臂保持",
+      "changedPixels": 90434,
+      "visibleDeltaPixels": 75575,
+      "maxChannelDelta": 255,
+      "addedAlphaPixels": 0,
+      "removedAlphaPixels": 18527,
+      "changedByRegion": {
+        "faceCore": 0,
+        "lowerArtwork": 0
+      },
+      "visibleDeltaBoundsCss": [
+        95,
+        106,
+        272.5,
+        370
+      ],
+      "clearIslands": {
+        "count": 7,
+        "largest": [
+          {
+            "clearPixels": 1407,
+            "newClearPixels": 1407,
+            "newClearBoundsCss": [
+              97,
+              224,
+              111,
+              271
+            ]
+          },
+          {
+            "clearPixels": 626,
+            "newClearPixels": 626,
+            "newClearBoundsCss": [
+              204,
+              124,
+              217.5,
+              155
+            ]
+          },
+          {
+            "clearPixels": 502,
+            "newClearPixels": 502,
+            "newClearBoundsCss": [
+              98,
+              312,
+              107.5,
+              340
+            ]
+          },
+          {
+            "clearPixels": 449,
+            "newClearPixels": 449,
+            "newClearBoundsCss": [
+              95.5,
+              285.5,
+              108.5,
+              307
+            ]
+          },
+          {
+            "clearPixels": 219,
+            "newClearPixels": 219,
+            "newClearBoundsCss": [
+              116.5,
+              147.5,
+              124.5,
+              162
+            ]
+          },
+          {
+            "clearPixels": 122,
+            "newClearPixels": 122,
+            "newClearBoundsCss": [
+              98.5,
+              352,
+              106,
+              360
+            ]
+          },
+          {
+            "clearPixels": 10,
+            "newClearPixels": 10,
+            "newClearBoundsCss": [
+              109.5,
+              215,
+              111,
+              218
+            ]
+          }
+        ]
+      },
+      "compositor": {
+        "minTriangleRatio": -3.0579089014726777,
+        "hiddenBackingPixels": 83365,
+        "nearSide": "left"
+      },
+      "bones": [
+        {
+          "side": "left",
+          "shoulder": [
+            153.73297880912094,
+            117.98791394730476
+          ],
+          "elbow": [
+            159.96264329688856,
+            170.65760591020083
+          ],
+          "wrist": [
+            187.983240673596,
+            166.65441946660218
+          ],
+          "tip": [
+            211.28226223304367,
+            159.87851723803828
+          ],
+          "sleeveAnchors": {
+            "shoulder": [
+              142.13036822173876,
+              144.7383772459914
+            ],
+            "upper": [
+              159.21537684641402,
+              158.7038848717108
+            ],
+            "cuff": [
+              182.50273456615182,
+              166.35864359160374
+            ]
+          },
+          "upperArmDeltaDegrees": -27.383036489286276,
+          "elbowMoveCss": 26.78832741092888,
+          "wristMoveCss": 64.66393391133637,
+          "tipMoveCss": 72.78990264765133
+        },
+        {
+          "side": "right",
+          "shoulder": [
+            196.92047377326566,
+            121.53315607122708
+          ],
+          "elbow": [
+            198.0596821322096,
+            188.51815054125055
+          ],
+          "wrist": [
+            175.33317218596406,
+            164.3983562968334
+          ],
+          "tip": [
+            150.73480850563902,
+            163.43875844440112
+          ],
+          "sleeveAnchors": {
+            "shoulder": [
+              198.85424220449602,
+              133.45806139714765
+            ],
+            "upper": [
+              193.55843125804017,
+              148.69819058125128
+            ],
+            "cuff": [
+              182.989974346749,
+              169.53082447842363
+            ]
+          },
+          "upperArmDeltaDegrees": 19.291366733302063,
+          "elbowMoveCss": 24.605661266952275,
+          "wristMoveCss": 81.17191208211273,
+          "tipMoveCss": 126.76961804218614
+        }
+      ],
+      "meshes": [
+        {
+          "id": "left-sleeve",
+          "triangles": 2006,
+          "flipped": 23,
+          "collapsed": 9,
+          "minAreaRatio": -1.740459852683569
+        },
+        {
+          "id": "left-forearm",
+          "triangles": 192,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9999905353042972
+        },
+        {
+          "id": "left-cuff",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9999995629922367
+        },
+        {
+          "id": "left-hand",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9999997595138823
+        },
+        {
+          "id": "right-sleeve",
+          "triangles": 3120,
+          "flipped": 4,
+          "collapsed": 1,
+          "minAreaRatio": -0.162801776336013
+        },
+        {
+          "id": "right-skin",
+          "triangles": 308,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.7428213332346802
+        },
+        {
+          "id": "right-forearm",
+          "triangles": 176,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9999937629508474
+        },
+        {
+          "id": "right-ornament",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1.000000138027397
+        },
+        {
+          "id": "right-cuff",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1.0000001889262489
+        },
+        {
+          "id": "right-hand",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.9999996677139285
+        },
+        {
+          "id": "left-underlap",
+          "triangles": 1302,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 0.06253205975465034
+        },
+        {
+          "id": "right-underlap",
+          "triangles": 2640,
+          "flipped": 33,
+          "collapsed": 13,
+          "minAreaRatio": -3.057908901472717
+        }
+      ],
+      "layers": [
+        {
+          "id": "base-both",
+          "kind": "plate"
+        },
+        {
+          "id": "right-underlap",
+          "kind": "underlap"
+        },
+        {
+          "id": "right-skin",
+          "kind": "skin"
+        },
+        {
+          "id": "right-forearm",
+          "kind": "forearm"
+        },
+        {
+          "id": "right-sleeve",
+          "kind": "sleeve"
+        },
+        {
+          "id": "right-ornament",
+          "kind": "ornament"
+        },
+        {
+          "id": "right-cuff",
+          "kind": "cuff"
+        },
+        {
+          "id": "left-underlap",
+          "kind": "underlap"
+        },
+        {
+          "id": "left-forearm",
+          "kind": "forearm"
+        },
+        {
+          "id": "left-sleeve",
+          "kind": "sleeve"
+        },
+        {
+          "id": "left-cuff",
+          "kind": "cuff"
+        },
+        {
+          "id": "right-hand",
+          "kind": "hand"
+        },
+        {
+          "id": "left-hand",
+          "kind": "hand"
+        }
+      ],
+      "contacts": [
+        {
+          "side": "left",
+          "from": [
+            197.57899080263311,
+            157.4616393162185
+          ],
+          "to": [
+            197.57948324407806,
+            157.4611675546699
+          ]
+        },
+        {
+          "side": "right",
+          "from": [
+            165.8297235870048,
+            162.93813905867253
+          ],
+          "to": [
+            165.8294992417695,
+            162.93810458773532
+          ]
+        }
+      ]
+    },
+    "return": {
+      "label": "恢复原姿",
+      "changedPixels": 0,
+      "visibleDeltaPixels": 0,
+      "maxChannelDelta": 0,
+      "addedAlphaPixels": 0,
+      "removedAlphaPixels": 0,
+      "changedByRegion": {
+        "faceCore": 0,
+        "lowerArtwork": 0
+      },
+      "visibleDeltaBoundsCss": null,
+      "clearIslands": {
+        "count": 0,
+        "largest": []
+      },
+      "compositor": {
+        "minTriangleRatio": 1,
+        "hiddenBackingPixels": 0,
+        "nearSide": null
+      },
+      "bones": [
+        {
+          "side": "left",
+          "shoulder": [
+            152.12150511642898,
+            117.34332447022797
+          ],
+          "elbow": [
+            133.42841028120216,
+            166.97671420514055
+          ],
+          "wrist": [
+            129.56087341874144,
+            138.9370719523003
+          ],
+          "tip": [
+            148.25396825396825,
+            123.46692450245745
+          ],
+          "sleeveAnchors": {
+            "shoulder": [
+              140.5188945290468,
+              144.09378776891464
+            ],
+            "upper": [
+              138.26283135927804,
+              156.01869309483516
+            ],
+            "cuff": [
+              129.23857868020303,
+              144.416082507453
+            ]
+          },
+          "upperArmDeltaDegrees": 0,
+          "elbowMoveCss": 0,
+          "wristMoveCss": 0,
+          "tipMoveCss": 0
+        },
+        {
+          "side": "right",
+          "shoulder": [
+            198.85424220449602,
+            120.2439771170735
+          ],
+          "elbow": [
+            222.05946337926034,
+            183.09145113206023
+          ],
+          "wrist": [
+            243.6532108613327,
+            208.2304407380549
+          ],
+          "tip": [
+            261.3794214809443,
+            225.31206188058974
+          ],
+          "sleeveAnchors": {
+            "shoulder": [
+              200.78801063572638,
+              132.16888244299406
+            ],
+            "upper": [
+              204.6555474981871,
+              146.99444041576015
+            ],
+            "cuff": [
+              236.24043187494965,
+              202.75143018290223
+            ]
+          },
+          "upperArmDeltaDegrees": 0,
+          "elbowMoveCss": 0,
+          "wristMoveCss": 0,
+          "tipMoveCss": 0
+        }
+      ],
+      "meshes": [
+        {
+          "id": "left-sleeve",
+          "triangles": 2006,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-forearm",
+          "triangles": 192,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-cuff",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-hand",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "right-sleeve",
+          "triangles": 3120,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "right-skin",
+          "triangles": 308,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "right-forearm",
+          "triangles": 176,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "right-ornament",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "right-cuff",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "right-hand",
+          "triangles": 2,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "left-underlap",
+          "triangles": 1302,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        },
+        {
+          "id": "right-underlap",
+          "triangles": 2640,
+          "flipped": 0,
+          "collapsed": 0,
+          "minAreaRatio": 1
+        }
+      ],
+      "layers": [
+        {
+          "id": "reconstructed-neutral",
+          "kind": "plate"
+        }
+      ],
+      "contacts": []
+    }
+  },
+  "technicalChecks": {
+    "restExact": true,
+    "returnExact": true,
+    "activePosesDistinct": true,
+    "singleArmLiftAngles": true
+  },
+  "visualReview": "Requires inspection at actual size and 200% zoom; technical checks only measure the captured pixels.",
+  "sourceHashes": {
+    "tests/white_dragon_arm_torso_preview.mjs": "244ce39a7a925a3d5a78cbbb99f7c52a46f5a8a1087264bfe1f5a0ccceca557a",
+    "apps/desktop/src/main/index.ts": "7ec7e14a1deca47df384411fbd94e871eb479fd7de283efb1b51ac3ea0da8b10",
+    "apps/desktop/src/renderer/public/characters/white-dragon.png": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+    "apps/desktop/src/renderer/public/characters/white-dragon-v1a/underpaint.png": "c6632b57ee84018c4897bd6018542712c2471f4d2c187fe7a0fcab27e3a710c0",
+    "apps/desktop/src/renderer/src/utils/white-dragon-arm-torso-preview.ts": "523d6ffbd64d53bdf304c3c255c9382cec01477faeca724067ed03b60df41447",
+    "apps/desktop/src/renderer/src/utils/white-dragon-arm-torso-art.ts": "c7417482b0bb54f9efcef04d1b587f2021a50a5c004aed665bcb4a4a2b3fe2ff",
+    "apps/desktop/src/renderer/src/utils/white-dragon-arm-torso-assets.ts": "17b7c61794a35be8996ed1f58c2c9c565ceb51123444f438993461c2edab2344",
+    "apps/desktop/src/renderer/src/utils/white-dragon-rig.ts": "65471ba6fa55568e0fcdcb2b99fab0d4506817e66b87c0b3c2f35255e49f347d",
+    "apps/desktop/src/renderer/src/utils/white-dragon-renderer.ts": "1e20efffa886fe07bf5caba2aaa30ffa103e9ec11a56465fbc6c5d80ec320e90",
+    "apps/desktop/src/renderer/src/utils/white-dragon-arm-torso-poses.ts": "5138b1cc3ea63afe95ab12da52922420cc18daad23544488d7a41436568abc38",
+    "apps/desktop/src/renderer/src/utils/white-dragon-articulation.ts": "6f1b2ceb70886962723c182be816201db2111aa8c18ac638887b2e226ec500bd",
+    "apps/desktop/src/renderer/src/utils/white-dragon-puppet-renderer.ts": "c24697532041f7fdaa9cb0d08d078e329fd932bcbce7c1661805ea9f12394dd5"
+  }
+}
