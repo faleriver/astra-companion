@@ -93,6 +93,13 @@ const rightHandOpening: readonly Point[] = [
   [688, 661], [664, 657], [667, 647], [658, 631], [649, 611], [645, 596],
 ];
 
+// Residual paper and outline immediately beside the old wrist. The narrow
+// strip also overlaps the original cuff and sleeve, so clear it only when
+// those layers have moved away from the backing plate.
+const rightHandFringe: readonly Point[] = [
+  [644, 592], [650, 600], [659, 625], [656, 628], [652, 624], [641, 597],
+];
+
 function backingAtlas(atlas: HTMLImageElement, reference: HTMLCanvasElement): HTMLCanvasElement {
   const result = canvas(width, height), ctx = context(result);
   for (const { material, points } of hiddenSurfaces) {
@@ -230,6 +237,10 @@ export async function loadArmTorsoArt() {
     if (clearOpening) {
       ctx.globalCompositeOperation = 'destination-out';
       ctx.drawImage(opening, 0, 0);
+      if (removable[cutouts.findIndex(part => part.id === 'right-sleeve')]) {
+        polygon(ctx, rightHandFringe);
+        ctx.fill();
+      }
     }
     return { clean: imageLayer(name, '躯干干净底板', clean), erased, hidden, restored };
   }
