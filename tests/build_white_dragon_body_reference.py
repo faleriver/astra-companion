@@ -52,8 +52,10 @@ TORSO = {
 SIDES = {
     # MPFB's anatomical left is image-right.
     "l": {
-        "hip": (450, 562, 33), "knee": (466, 884), "ankle": (476, 1218),
-        "ankle_depth_sign": -1, "knee_depth_sign": 1,
+        # The original image gives only x/y here. Place this hidden knee on
+        # the same forward side as its toe while retaining the shoe depth.
+        "hip": (450, 562, 8.0196), "knee": (466, 884), "ankle": (476, 1218),
+        "ankle_depth_sign": 1, "knee_depth_sign": -1,
         "shoulder": (510, 300, -32), "elbow": (582, 495), "wrist": (649, 573),
         "elbow_depth_sign": 1, "wrist_depth_sign": -1, "knuckle": (665, 586, -85),
         "ball": (454, 1284, -6), "toe": (441, 1291, -43),
@@ -68,7 +70,11 @@ SIDES = {
 }
 LENGTH = {"upper_arm": 214, "forearm": 147, "femur": 328, "tibia": 342}
 ARM_LOW = ((511, 298), (591.771663710136, 489.5331259638831), (675.1291867575409, 549.7371403765562))
-KNEE_F4 = ((382.969429441736, 563.623498102798), (282.04765310019195, 839.8094975905805), (380, 1140))
+# Shoe contacts are from the illustrated sole. Only their depth is inferred.
+SOLE = {
+    "nearHeel": (391, 1320, 6), "nearBall": (408, 1332, -40), "nearToe": (411, 1347, -63),
+    "farHeel": (508, 1256, 53), "farBall": (454, 1287, -6), "farToe": (441, 1293, -43),
+}
 
 
 def sha(path):
@@ -369,7 +375,60 @@ def build_skin(vertices, faces, raw_weights, matrices, origin, armature):
     return body
 
 
-def alter_pose(armature, names, variant):
+def smoothstep(amount):
+    t = max(0, min(1, amount))
+    return t * t * (3 - 2 * t)
+
+
+def solve_knee(hip, ankle, pole, femur, tibia):
+    axis = ankle - hip
+    span = axis.length
+    if not abs(femur - tibia) < span < femur + tibia:
+        raise ValueError("Ankle target lies outside the leg's physical reach")
+    axis.normalize()
+    along = (femur ** 2 - tibia ** 2 + span ** 2) / (2 * span)
+    offset = pole - hip
+    outward = (offset - axis * offset.dot(axis)).normalized()
+    return hip + axis * along + outward * math.sqrt(femur ** 2 - along ** 2)
+
+
+def stance_matrices(rest, amount):
+    """Shift the pelvis over the planted shoe, then lift the other leg in depth."""
+    transfer = smoothstep(amount / .78)
+    lift = smoothstep((amount - .16) / .84)
+    pivot = rest["pelvis"].translation
+    pelvis_turn = Matrix.Rotation(math.radians(.8) * transfer, 4, "Y")
+    pelvis_shift = Vector((29, 10, -3)) * (transfer / SCALE)
+    pelvis_motion = Matrix.Translation(pivot + pelvis_shift) @ pelvis_turn @ Matrix.Translation(-pivot)
+    animated = {"pelvis": pelvis_motion @ rest["pelvis"]}
+    for side in "rl":
+        thigh, calf, foot = (f"{name}_{side}" for name in ("thigh", "calf", "foot"))
+        old_hip, old_knee, old_ankle = (rest[name].translation for name in (thigh, calf, foot))
+        femur, tibia = old_knee - old_hip, old_ankle - old_knee
+        hip = pelvis_motion @ old_hip
+        ankle = old_ankle.copy()
+        knee_pole = pelvis_motion @ old_knee
+        if side == "r" and lift > 0:
+            # X rotation bends into camera depth. Y angles keep the knee and
+            # instep comfortably inside the original front silhouette.
+            thigh_turn = Matrix.Rotation(math.radians(5) * lift, 3, "Y") @ Matrix.Rotation(math.radians(-6) * lift, 3, "X")
+            shin_turn = Matrix.Rotation(math.radians(3) * lift, 3, "Y") @ Matrix.Rotation(math.radians(8) * lift, 3, "X")
+            knee_pole = hip + thigh_turn @ femur
+            ankle = old_ankle.lerp(knee_pole + shin_turn @ tibia, lift)
+            ankle.z += 8 / SCALE * math.sin(math.pi * lift)
+        knee = solve_knee(hip, ankle, knee_pole, femur.length, tibia.length)
+        animated[thigh], animated[calf] = (hip, knee), (knee, ankle)
+        foot_basis = rest[foot].copy()
+        if side == "r" and lift > 0:
+            swing = tibia.normalized().rotation_difference((ankle - knee).normalized())
+            shoe_turn = swing.slerp(Matrix.Identity(3).to_quaternion(), 1 - smoothstep(lift / .28))
+            foot_basis = shoe_turn.to_matrix().to_4x4() @ foot_basis
+            foot_basis.translation = ankle
+        animated[foot] = foot_basis
+    return animated
+
+
+def alter_pose(armature, names, variant, stance_amount=1):
     bpy.context.view_layer.update()
     rest = {name: armature.data.bones[name].matrix_local.copy() for name in names}
     animated = {}
@@ -381,19 +440,8 @@ def alter_pose(armature, names, variant):
         clavicle.translation += world(shoulder) - rest["upperarm_l"].translation
         animated["clavicle_l"] = clavicle
         animated.update(upperarm_l=(world(shoulder), world(elbow)), lowerarm_l=(world(elbow), world(wrist)))
-    if variant == "front-knee":
-        hip = (*KNEE_F4[0], SIDES["r"]["hip"][2])
-        knee = from_bone(hip, KNEE_F4[1], LENGTH["femur"], SIDES["r"]["knee_depth_sign"])
-        ankle = from_bone(knee, KNEE_F4[2], LENGTH["tibia"], SIDES["r"]["ankle_depth_sign"])
-        animated.update(thigh_r=(world(hip), world(knee)), calf_r=(world(knee), world(ankle)))
-        # Maintain the high-heel pose, then roll the shoe as a rigid unit.
-        foot = armature.data.bones["foot_r"]
-        foot_basis = Matrix.Rotation(math.radians(8), 4, "Y") @ foot.matrix_local
-        foot_basis.translation = world(ankle)
-        animated["foot_r"] = foot_basis
-        pelvis = rest["pelvis"].copy()
-        pelvis.translation += Vector((5 / SCALE, 0, -5 / SCALE))
-        animated["pelvis"] = pelvis
+    if variant == "front-knee" and stance_amount > 0:
+        animated = stance_matrices(rest, stance_amount)
     desired = {}
     for name in names:
         bone = armature.pose.bones[name]
@@ -411,9 +459,6 @@ def alter_pose(armature, names, variant):
         elif parent:
             matrix = desired[parent.name] @ rest[parent.name].inverted() @ original
         else:
-            matrix = original
-        if variant == "front-knee" and name == "thigh_l":
-            # Keep the distant foot's projected contact and full 3D length.
             matrix = original
         desired[name] = matrix
         if parent:
@@ -522,6 +567,62 @@ def check_projection(scene, camera_object, armature, names):
     return result
 
 
+def stance_sample(armature, amount):
+    def coords(point):
+        return [round(value, 5) for value in projected(point)]
+
+    def leg(side, key):
+        thigh, calf, foot = (armature.pose.bones[f"{name}_{side}"] for name in ("thigh", "calf", "foot"))
+        foot_motion = foot.matrix @ foot.bone.matrix_local.inverted()
+        contacts = {name.lower(): coords(foot_motion @ world(SOLE[key + name])) for name in ("Heel", "Ball", "Toe")}
+        ankle = coords(calf.tail)
+        dx = contacts["toe"][0] - ankle[0]
+        dy = contacts["toe"][1] - ankle[1]
+        rest_dx = SOLE[key + "Toe"][0] - SIDES[side]["ankle"][0]
+        rest_dy = SOLE[key + "Toe"][1] - SIDES[side]["ankle"][1]
+        screen_angle = math.degrees(math.atan2(rest_dx * dy - rest_dy * dx, rest_dx * dx + rest_dy * dy))
+        flexion = math.degrees((thigh.tail - thigh.head).angle(calf.tail - calf.head))
+        return {"hip": coords(thigh.head), "knee": coords(calf.head), "ankle": ankle, **contacts,
+                "shoeRollDegrees": round(screen_angle, 5), "flexionDegrees3d": round(flexion, 5)}
+
+    return {"amount": amount, "transfer": round(smoothstep(amount / .78), 6),
+            "lift": round(smoothstep((amount - .16) / .84), 6),
+            "pelvis": coords(armature.pose.bones["pelvis"].head),
+            "pelvisRollDegrees": round(.8 * smoothstep(amount / .78), 5),
+            "near": leg("r", "near"), "far": leg("l", "far")}
+
+
+def verify_stance_path(samples):
+    rest, apex = samples[0], samples[-1]
+    for sample in samples:
+        for side in ("near", "far"):
+            leg = sample[side]
+            if abs(math.dist(leg["hip"], leg["knee"]) - LENGTH["femur"]) > .003:
+                raise ValueError("Femur length changed in the stance path")
+            if abs(math.dist(leg["knee"], leg["ankle"]) - LENGTH["tibia"]) > .003:
+                raise ValueError("Tibia length changed in the stance path")
+        for contact in ("ankle", "heel", "ball", "toe"):
+            if math.dist(sample["far"][contact], rest["far"][contact]) > .003:
+                raise ValueError(f"Distant support shoe slipped at {sample['amount']}: {contact}")
+            if sample["lift"] == 0 and math.dist(sample["near"][contact], rest["near"][contact]) > .003:
+                raise ValueError(f"Front shoe moved before weight transfer: {contact}")
+        for contact in ("heel", "ball", "toe"):
+            near = sample["near"]
+            old = rest["near"]
+            if abs(math.dist(near["ankle"], near[contact]) - math.dist(old["ankle"], old[contact])) > .003:
+                raise ValueError("The free shoe should remain rigid about the ankle")
+            if near[contact][1] > old[contact][1] + .003:
+                raise ValueError("A front shoe marker penetrates the original projected ground")
+    if abs(apex["near"]["knee"][0] - rest["near"]["knee"][0]) > 20:
+        raise ValueError("The knee should flex mainly in depth, not swing laterally")
+    if apex["near"]["knee"][2] > rest["near"]["knee"][2] - 16:
+        raise ValueError("The active knee should approach the camera")
+    if apex["near"]["toe"][1] > rest["near"]["toe"][1] - 20:
+        raise ValueError("The lift does not clear the projected floor")
+    if apex["near"]["flexionDegrees3d"] < rest["near"]["flexionDegrees3d"] + 8:
+        raise ValueError("The active knee should show actual 3D flexion")
+
+
 def verify_pose_targets(poses):
     neutral = poses["neutral"]["landmarks"]
     for name, length in (("upperarm", LENGTH["upper_arm"]), ("lowerarm", LENGTH["forearm"]),
@@ -541,19 +642,18 @@ def verify_pose_targets(poses):
             actual = neutral[f"{name}_{side}"][at]
             if math.dist(actual[:2], target[:2]) > .003:
                 raise ValueError(f"Neutral landmark drift: {name}_{side}: {actual}")
-    for variant, bones, targets in (
-        ("low-forearm", ("upperarm_l", "lowerarm_l"), ARM_LOW),
-        ("front-knee", ("thigh_r", "calf_r"), KNEE_F4),
-    ):
-        current = poses[variant]["landmarks"]
-        actuals = current[bones[0]]["head"], current[bones[1]]["head"], current[bones[1]]["tail"]
-        for actual, target in zip(actuals, targets):
-            if math.dist(actual[:2], target[:2]) > .003:
-                raise ValueError(f"Active landmark drift: {variant}: {actual} expected {target}")
+    current = poses["low-forearm"]["landmarks"]
+    actuals = current["upperarm_l"]["head"], current["lowerarm_l"]["head"], current["lowerarm_l"]["tail"]
+    for actual, target in zip(actuals, ARM_LOW):
+        if math.dist(actual[:2], target[:2]) > .003:
+            raise ValueError(f"Active landmark drift: low-forearm: {actual} expected {target}")
 
 
 def main():
-    assets, output = (Path(path).resolve() for path in sys.argv[sys.argv.index("--") + 1:])
+    assets_arg, output_arg, *flags = sys.argv[sys.argv.index("--") + 1:]
+    if flags not in ([], ["--projection-only"]):
+        raise ValueError("Use asset-dir output-dir [--projection-only]")
+    assets, output = Path(assets_arg).resolve(), Path(output_arg).resolve()
     output.mkdir(parents=True, exist_ok=True)
     for filename, (_, digest) in SOURCES.items():
         if sha(assets / filename) != digest:
@@ -575,11 +675,8 @@ def main():
     set_viewport_reference(canonical, original)
     scene.frame_start, scene.frame_end = 1, 225
     records = {}
-    frames = (
-        (1, "neutral", "原画站姿"), (9, "neutral", ""), (56, "low-forearm", "低位屈肘"),
-        (68, "low-forearm", ""), (112, "neutral", "收势"), (121, "neutral", ""),
-        (165, "front-knee", "前腿弯膝"), (177, "front-knee", ""), (225, "neutral", "原姿恢复"),
-    )
+    frames = [(1, "neutral", "原画站姿"), (9, "neutral", ""), (56, "low-forearm", "低位屈肘"),
+              (68, "low-forearm", ""), (112, "neutral", "收势"), (121, "neutral", "移重心")]
     anchors_of_interest = ("pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head",
                            "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l",
                            "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r",
@@ -595,7 +692,42 @@ def main():
                 "frame": frame,
                 "landmarks": check_projection(scene, canonical, armature, anchors_of_interest),
             }
+    for frame in range(122, 226):
+        scene.frame_set(frame)
+        amount = smoothstep(min((frame - 121) / 44, (225 - frame) / 48))
+        alter_pose(armature, names, "front-knee", amount)
+        insert_pose_keyframe(armature, frame)
+        if frame == 165:
+            scene.timeline_markers.new("前腿屈膝", frame=frame)
+            records["front-knee"] = {
+                "frame": frame,
+                "landmarks": check_projection(scene, canonical, armature, anchors_of_interest),
+            }
+        if frame == 225:
+            scene.timeline_markers.new("原姿恢复", frame=frame)
+    samples = []
+    for index in range(41):
+        amount = index / 40
+        alter_pose(armature, names, "front-knee", amount)
+        samples.append(stance_sample(armature, amount))
+    verify_stance_path(samples)
     verify_pose_targets(records)
+    data = {
+        "source": {"name": "MakeHuman HM08 / MPFB game-engine rig", "commit": COMMIT,
+                   "license": "CC0 1.0 Universal",
+                   "files": {filename: {"url": RAW + "/" + path, "sha256": digest}
+                             for filename, (path, digest) in SOURCES.items()}},
+        "registration": {"originalSha256": ORIGINAL_SHA, "crop": CROP, "pixelsPerMetre": SCALE,
+                         "coordinates": ["imageX", "imageY", "inferredDepthAwayFromCamera"],
+                         "depthIsInferred": True, "sideMapping": {"image-left": "MPFB r", "image-right": "MPFB l"}},
+        "mesh": {"vertices": len(body.data.vertices), "faces": len(body.data.polygons), "bones": len(armature.data.bones)},
+        "renderer": f"Blender {bpy.app.version_string} Cycles CPU",
+        "poses": records,
+        "frontKneePath": samples,
+    }
+    (output / "projection.json").write_text(json.dumps(data, indent=2) + "\n")
+    if flags:
+        return
     scene.frame_set(1)
     scene.camera = canonical
     bpy.context.preferences.filepaths.save_version = 0
@@ -608,19 +740,9 @@ def main():
     scene.camera = angle
     scene.render.filepath = str(output / "depth-study.png")
     bpy.ops.render.render(write_still=True)
-    data = {
-        "source": {"name": "MakeHuman HM08 / MPFB game-engine rig", "commit": COMMIT,
-                   "license": "CC0 1.0 Universal",
-                   "files": {filename: {"url": RAW + "/" + path, "sha256": digest}
-                             for filename, (path, digest) in SOURCES.items()}},
-        "registration": {"originalSha256": ORIGINAL_SHA, "crop": CROP, "pixelsPerMetre": SCALE,
-                         "coordinates": ["imageX", "imageY", "inferredDepthAwayFromCamera"],
-                         "depthIsInferred": True, "sideMapping": {"image-left": "MPFB r", "image-right": "MPFB l"}},
-        "mesh": {"vertices": len(body.data.vertices), "faces": len(body.data.polygons), "bones": len(armature.data.bones)},
-        "renderer": f"Blender {bpy.app.version_string} Cycles CPU",
-        "poses": records,
-    }
-    (output / "projection.json").write_text(json.dumps(data, indent=2) + "\n")
+    scene.frame_set(records["front-knee"]["frame"])
+    scene.render.filepath = str(output / "front-knee-side.png")
+    bpy.ops.render.render(write_still=True)
 
 
 if __name__ == "__main__":

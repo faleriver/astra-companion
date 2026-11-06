@@ -167,6 +167,9 @@ def package(folder, output):
             "shoeRigidError": max(frame["metrics"]["leg"]["shoeRigidErrorPx"] for frame in frames),
             "shoeShinAngleGap": max(abs(frame["metrics"]["leg"]["shoeRotationDegrees"]
                                        - frame["metrics"]["leg"]["shinRotationDegrees"]) for frame in frames),
+            "rearContactDrift": max(frame["metrics"]["leg"]["rearContactDriftPx"] for frame in frames),
+            "maximumKneeSideTravel": max(abs(frame["metrics"]["leg"]["knee"][0] - frames[0]["metrics"]["leg"]["knee"][0])
+                                         for frame in frames),
             "minimumSoleClearance": min(frame["metrics"]["leg"]["soleClearancePx"] for frame in frames),
             "firstActiveDelta": next(frame["pixels"]["adjacent"] for frame in frames if frame["arm"] or frame["leg"]),
             "peakAdjacentDelta": max(frame["pixels"]["adjacent"] for frame in frames),
@@ -195,7 +198,8 @@ def package(folder, output):
     require(all(check["exactRestAndReturn"] and check["exactMirroredFrames"] and check["reachesVisiblePeak"]
                 and check["upperNoFlip"] and check["lowerNoFlip"]
                 and check["legAnchorGap"] < 1e-5 and check["shoeRigidError"] < 1e-5
-                and check["shoeShinAngleGap"] < 1e-5 and check["minimumSoleClearance"] >= -1e-5
+                and check["shoeShinAngleGap"] < 5 and check["minimumSoleClearance"] >= -1e-5
+                and check["rearContactDrift"] < 1e-5 and check["maximumKneeSideTravel"] < 12
                 for check in checks.values()),
             "At least one geometric or source gate failed")
 

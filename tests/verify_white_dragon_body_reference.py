@@ -5,6 +5,7 @@ from pathlib import Path
 
 import bpy
 from bpy_extras.object_utils import world_to_camera_view
+from mathutils import Vector
 
 
 def verify():
@@ -53,6 +54,41 @@ def verify():
 
     scene.frame_set(scene.frame_start)
     rest = {bone.name: bone.matrix.copy() for bone in armature.pose.bones}
+    path = reference["frontKneePath"]
+    stance_rest = path[0]
+    contact_bone = armature.pose.bones["foot_l"]
+    def world(position):
+        x, y, depth = position
+        return Vector(((x - width / 2) / pixel_scale, depth / pixel_scale, (height - y) / pixel_scale))
+    def projected(position):
+        return ((position.x * pixel_scale) + width / 2, height - position.z * pixel_scale, position.y * pixel_scale)
+    rest_foot_inverse = rest["foot_l"].inverted()
+    contacts = {key: world(stance_rest["far"][key]) for key in ("heel", "ball", "toe")}
+    support_error = 0
+    pelvis_attachment_error = 0
+    for frame in range(121, scene.frame_end + 1):
+        scene.frame_set(frame)
+        support_pose = contact_bone.matrix @ rest_foot_inverse
+        support_error = max(support_error, *(dist(point, support_pose @ point) * pixel_scale
+                                             for point in contacts.values()))
+        pelvis_motion = armature.pose.bones["pelvis"].matrix @ rest["pelvis"].inverted()
+        for side in "rl":
+            name = f"thigh_{side}"
+            expected = pelvis_motion @ rest[name].translation
+            pelvis_attachment_error = max(pelvis_attachment_error, dist(expected, armature.pose.bones[name].head) * pixel_scale)
+    if support_error > .003 or pelvis_attachment_error > .003:
+        raise ValueError("The saved motion loses ground lock or a hip disconnects from its pelvis")
+    scene.frame_set(reference["poses"]["front-knee"]["frame"])
+    apex_error = 0
+    for side, key in (("r", "near"), ("l", "far")):
+        joints = {"hip": armature.pose.bones[f"thigh_{side}"].head,
+                  "knee": armature.pose.bones[f"calf_{side}"].head,
+                  "ankle": armature.pose.bones[f"calf_{side}"].tail}
+        for joint, point in joints.items():
+            apex_error = max(apex_error, dist(projected(point), path[-1][key][joint]))
+    if apex_error > .003:
+        raise ValueError("The saved apex does not match the published 3D stance path")
+
     scene.frame_set(scene.frame_end)
     closure = max((matrix.translation - armature.pose.bones[name].matrix.translation).length * pixel_scale
                   for name, matrix in rest.items())
@@ -65,6 +101,9 @@ def verify():
         "maximumLimbLengthErrorPx": maximum_length_error,
         "maximumInterframeTipDisplacementPx": maximum_tip_step,
         "reopenedCameraProjectionErrorPx": projection_error,
+        "maximumFarShoeContactDriftPx": support_error,
+        "maximumHipAttachmentErrorPx": pelvis_attachment_error,
+        "savedApexToStancePathErrorPx": apex_error,
         "closurePositionErrorPx": closure,
         "closureOrientationMatrixError": matrix_error,
         "packedOriginal": True,
