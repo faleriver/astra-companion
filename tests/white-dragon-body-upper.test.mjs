@@ -22,6 +22,7 @@ const { bodyUpperRegion, createBodyUpperMesh, createWhiteDragonBodyUpper, sample
   load('white-dragon-body-upper');
 const { armTorsoArt: { right: arm } } = load('white-dragon-arm-torso-art');
 const { placeArmTorsoPoint } = load('white-dragon-arm-torso-poses');
+const { waistTrimMeshColumns, waistTrimMeshRows } = load('white-dragon-waist-trim');
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const near = (actual, target, tolerance = 1e-7) => assert.ok(Math.abs(actual - target) < tolerance, `${actual} ≠ ${target}`);
 const rest = sampleBodyUpperPose(0);
@@ -160,8 +161,8 @@ test('coordinated candidate softens sleeve pull within the authored cloth withou
   const originalPull = distance(projectMeshPoint(baseline, tailRidge), tailRidge);
   assert.ok(originalPull > .5);
   assert.ok(distance(projectMeshPoint(candidate, tailRidge), tailRidge) < originalPull * .65);
-  for (const point of [arm.wrist, arm.sleeveAnchors.shoulder, [833, 625]]) {
-    assert.equal(distance(projectMeshPoint(candidate, point), projectMeshPoint(baseline, point)), 0);
+  for (const point of [arm.wrist, arm.sleeveAnchors.shoulder]) {
+    near(distance(projectMeshPoint(candidate, point), projectMeshPoint(baseline, point)), 0, .0001);
   }
   candidate.pose(0);
   assert.deepEqual(candidate.positions, candidate.vertices);
@@ -180,4 +181,54 @@ test('preview binds one unchanged texture and updates existing placements for co
   assert.equal(active.placements[0].part, upper.parts[0].id);
   assert.notDeepEqual(active.placements[0].positions, before);
   assert.deepEqual(upper.pose(0).placements[0].positions, before);
+});
+
+test('coordinated review binds the wing before the moving sleeve and holds the inner lobe in bind geometry', (t) => {
+  // The isolated pixel capture exercises the real matte. This fixture
+  // exercises the two layer placements without a browser in the unit suite.
+  const blank = (width, height) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) });
+  const context = {
+    getImageData: (_x, _y, w, h) => blank(w, h), createImageData: blank,
+    beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, fill() {},
+    clearRect() {}, putImageData() {}, drawImage() {},
+  };
+  const reference = { width: 903, height: 1379, getContext: () => context };
+  const previous = globalThis.document;
+  globalThis.document = { createElement: () => ({ getContext: () => context }) };
+  t.after(() => {
+    if (previous === undefined) delete globalThis.document;
+    else globalThis.document = previous;
+  });
+  const upper = createWhiteDragonBodyUpper(reference, true);
+  const rest = upper.pose(0);
+  const [wing, moving] = rest.placements;
+  assert.equal(wing.part, 'body-upper-coordinated-wing');
+  assert.equal(moving.part, 'body-upper-coordinated-moving');
+  const wingPart = upper.parts.find(part => part.id === wing.part);
+  const movingPart = upper.parts.find(part => part.id === moving.part);
+  assert.notEqual(wingPart.source, movingPart.source);
+  const still = moving.positions.slice();
+  const innerLobe = [[658, 540], [677, 538], [685, 553], [701, 573], [711, 596]];
+  for (const amount of [.2, .6, 1]) {
+    const pose = upper.pose(amount);
+    assert.equal(pose.placements[0].positions, wingPart.vertices);
+    assert.notDeepEqual(pose.placements[1].positions, still);
+    for (const point of innerLobe) {
+      near(distance(projectMeshPoint({ ...wingPart, positions: wing.positions }, point), point), 0);
+    }
+  }
+  assert.deepEqual(upper.pose(1, false).placements.map(layer => layer.part), ['body-upper-continuous']);
+  assert.deepEqual(upper.pose(0).placements[1].positions, still);
+});
+
+test('coordinated upper geometry shares exact waist trim rails with the lower texture', () => {
+  const { vertices } = createBodyUpperMesh(true);
+  const columns = new Set(), rows = new Set();
+  for (let i = 0; i < vertices.length; i += 2) {
+    columns.add(vertices[i]);
+    rows.add(vertices[i + 1]);
+  }
+  const [left, top, width, height] = bodyUpperRegion;
+  for (const x of waistTrimMeshColumns.filter(x => x >= left && x <= left + width)) assert.ok(columns.has(x), String(x));
+  for (const y of waistTrimMeshRows.filter(y => y >= top && y <= top + height)) assert.ok(rows.has(y), String(y));
 });

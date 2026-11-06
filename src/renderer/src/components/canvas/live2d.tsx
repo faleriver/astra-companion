@@ -109,7 +109,8 @@ export const Live2D = memo(
     useInterrupt();
     useAudioTask();
     useCharacterBehavior();
-    useDesktopRoaming(showDragon && variant !== 'retake', dragonMotion);
+    const reconstructed = variant === 'retake' || variant === 'coordinated';
+    useDesktopRoaming(showDragon && !reconstructed, dragonMotion);
     useWhiteDragonBehavior(showDragon, dragonMotion);
 
     // Let a sentence-final expression remain visible after silent replies.
@@ -163,8 +164,7 @@ export const Live2D = memo(
       window.api?.showContextMenu?.();
     };
 
-    const DragonCanvas = variant === 'retake' ? WhiteDragonRetakeCanvas
-      : variant === 'detailed' ? WhiteDragonPuppetCanvas : WhiteDragonCanvas;
+    const DragonCanvas = variant === 'detailed' ? WhiteDragonPuppetCanvas : WhiteDragonCanvas;
     return (
       <div
         ref={internalContainerRef} // Ref for useLive2DResize if it observes this element
@@ -203,7 +203,10 @@ export const Live2D = memo(
         }}>
           {staticDragon
             ? <WhiteDragonFallback hitTestRef={dragonHitTest} onRetry={retryDragonAnimation} />
-            : <DragonCanvas key={attemptKey} onReady={onDragonReady} hitTestRef={dragonHitTest} motionRef={dragonMotion} />}
+            : reconstructed
+              ? <WhiteDragonRetakeCanvas key={attemptKey} onReady={onDragonReady} hitTestRef={dragonHitTest}
+                  motionRef={dragonMotion} coordinated={variant === 'coordinated'} />
+              : <DragonCanvas key={attemptKey} onReady={onDragonReady} hitTestRef={dragonHitTest} motionRef={dragonMotion} />}
         </div>}
       </div>
     );

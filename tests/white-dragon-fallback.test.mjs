@@ -144,6 +144,22 @@ test('retake runs its own clickable renderer without moving the desktop window',
   assert.ok(find(h.render(), 'static-dragon'));
 });
 
+test('coordinated uses the shared reconstruction canvas and can switch to legacy retake', () => {
+  const h = fixture('coordinated');
+  const current = find(h.render(), 'retake-dragon');
+  assert.equal(current.props.coordinated, true);
+  current.props.onReady(true);
+  assert.equal(h.render().props['data-character-renderer'], 'animated');
+  assert.equal(h.roaming.at(-1), false);
+  h.variant('retake');
+  const old = find(h.render(), 'retake-dragon');
+  assert.equal(old.props.coordinated, false);
+  assert.notEqual(old.key, current.key);
+  current.props.onReady(false);
+  old.props.onReady(true);
+  assert.equal(h.render().props['data-character-renderer'], 'animated');
+});
+
 test('graphics failure keeps selected dragon, exposes clickable static fallback and suspends roaming', () => {
   const h = fixture();
   let tree = h.render();

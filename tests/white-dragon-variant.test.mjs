@@ -43,6 +43,18 @@ test('the native review launch activates retake without changing a stored prefer
   assert.deepEqual(storage.writes, []);
 });
 
+test('coordinated desktop trial preserves saved original and can switch to the previous retake', () => {
+  const storage = store('classic');
+  const active = load(storage, '?astra_coordinated=1');
+  assert.equal(active.getSnapshot(), 'coordinated');
+  assert.equal(load(storage).getSnapshot(), 'classic');
+  assert.deepEqual(storage.writes, []);
+  active.set('retake');
+  assert.equal(active.getSnapshot(), 'retake');
+  active.set('coordinated');
+  assert.equal(load(storage).getSnapshot(), 'coordinated');
+});
+
 test('unchanged and invalid values neither publish nor overwrite the saved preference', () => {
   const storage = store('detailed'), preference = load(storage);
   let calls = 0; preference.subscribe(() => calls++);

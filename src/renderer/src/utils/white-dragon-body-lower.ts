@@ -6,6 +6,7 @@ import { createFrontLegArt, frontLegRect, frontLegSections } from './white-drago
 import { frontLegFlexionDegrees } from './white-dragon-front-leg-shape';
 import { fullBodyLegs } from './white-dragon-full-body-poses';
 import { correctRetakeKnee, paintRetakeKnee, paintRetakeLining, retakeKneeOutline, retakeKneeWeight } from './white-dragon-retake-paint';
+import { waistTrimMeshColumns, waistTrimMeshRows } from './white-dragon-waist-trim';
 import type { loadFullBodyArt, FullBodyLayer } from './white-dragon-full-body-assets';
 import type { DragonJointPoint as Point } from './white-dragon-articulation';
 import type { DragonPuppetPart, DragonPuppetPlacement } from './white-dragon-puppet-renderer';
@@ -165,7 +166,43 @@ function flatMaterial(layer: Material): Material {
   return { ...layer, id: layer.id + '-flat', source };
 }
 
-function recoverCalfOutline(art: LowerArt, skin: HTMLCanvasElement, hidden: HTMLCanvasElement) {
+// The old skin cut holds thin traces of the dress's ink. Refinish those
+// narrow marks from the surrounding skin without changing the drawn contour.
+function refinishCalfInk(skin: PixelPlate, hidden: PixelPlate) {
+  const [left, top, width] = frontLegRect;
+  const plates = [skin.data, hidden.data];
+  let repainted = 0;
+  for (let y = 800; y < 1120; y++) {
+    const at = (x: number, row = y) => ((row - top) * width + x - left) * 4;
+    let edge = 326;
+    while (edge < 385 && plates.every(data => data[at(edge) + 3] < 96)) edge++;
+    if (edge === 385) continue;
+    const tone = [0, 0, 0];
+    let count = 0;
+    for (const row of [y - 4, y, y + 4]) for (const col of [edge + 7, edge + 9]) {
+      const i = at(col, row);
+      const donor = plates.find(data => data[i + 3] >= 235 && data[i] >= 205 && data[i] - data[i + 2] >= 4);
+      if (!donor) continue;
+      for (let c = 0; c < 3; c++) tone[c] += donor[i + c];
+      count++;
+    }
+    if (!count) continue;
+    const vertical = band(y, 800, 834, 1080, 1120);
+    for (let x = edge - 1; x <= edge + 4; x++) {
+      const i = at(x), inset = smooth((x - edge) / 4);
+      const target = tone.map((channel, c) => channel / count - (1 - inset) * [19, 26, 23][c]);
+      for (const data of plates) {
+        if (!data[i + 3] || data[i] >= target[0]) continue;
+        const strength = vertical * (1 - inset) * smooth((target[0] - data[i]) / 28);
+        for (let c = 0; c < 3; c++) data[i + c] = mix(data[i + c], target[c], strength);
+        repainted++;
+      }
+    }
+  }
+  return repainted;
+}
+
+function recoverCalfOutline(art: LowerArt, skin: HTMLCanvasElement, hidden: HTMLCanvasElement, coordinatedReview: boolean) {
   const [left, top, width, height] = frontLegRect;
   const skinCtx = context(skin), hiddenCtx = context(hidden);
   const skinPlate = skinCtx.getImageData(0, 0, width, height);
@@ -253,9 +290,10 @@ function recoverCalfOutline(art: LowerArt, skin: HTMLCanvasElement, hidden: HTML
       retakeEdgePixels++;
     }
   }
+  const coordinatedInkPixels = coordinatedReview ? refinishCalfInk(skinPlate, hiddenPlate) : 0;
   skinCtx.putImageData(skinPlate, 0, 0);
   hiddenCtx.putImageData(hiddenPlate, 0, 0);
-  return { moved, pixels, softened, retakeEdgePixels };
+  return { moved, pixels, softened, retakeEdgePixels, coordinatedInkPixels };
 }
 
 function splitGarment(art: LowerArt, ink: HTMLCanvasElement, calfOutline: Uint8Array, upperRegion?: Rect) {
@@ -318,7 +356,8 @@ function restClosure(art: LowerArt) {
   return material('body-lower-rest-closure', '开衩与原腿的静止接续', rect, source);
 }
 
-function refinishedLining(art: LowerArt, fallback: FullBodyLayer, calfOutline: Uint8Array, upperRegion?: Rect) {
+function refinishedLining(art: LowerArt, fallback: FullBodyLayer, calfOutline: Uint8Array,
+  upperRegion: Rect | undefined, coordinatedReview: boolean) {
   const [x, y, width, height] = [310, 650, 142, 687];
   const source = canvas(width, height), ctx = context(source);
   const original = context(art.reference).getImageData(0, 0, art.width, art.height).data;
@@ -344,7 +383,11 @@ function refinishedLining(art: LowerArt, fallback: FullBodyLayer, calfOutline: U
     lining.data[at + 3] = existingFill;
     const insideGown = original[originalAt + 3] > 240;
     const foldOverlap = band(rx, 312, 337, 417, 439) * band(ry, 720, 789, 917, 1020);
-    if (!existingFill && !(insideGown && foldOverlap > 0)) continue;
+    // Keep violet lining beneath the full travel of the calf. The old fill
+    // ended in the middle of the displaced opening and exposed canvas alpha.
+    const calfOverlap = coordinatedReview && insideGown
+      ? band(rx, 324, 342, 416, 432) * band(ry, 880, 945, 1102, 1164) : 0;
+    if (!existingFill && !(insideGown && (foldOverlap || calfOverlap))) continue;
     let total = 0;
     const rgb = [0, 0, 0];
     for (const dy of [-12, -8, -4, 0, 4, 8, 12]) {
@@ -365,7 +408,7 @@ function refinishedLining(art: LowerArt, fallback: FullBodyLayer, calfOutline: U
     }
     if (total) {
       for (let c = 0; c < 3; c++) lining.data[at + c] = rgb[c] / total;
-      if (!existingFill) lining.data[at + 3] = foldOverlap * 255;
+      lining.data[at + 3] = Math.max(existingFill || foldOverlap * 255, calfOverlap * 255);
     }
   }
   const paint = lining.data.slice();
@@ -451,17 +494,18 @@ function areaStats(bound: Bound, visible: readonly number[], active = true) {
   return { triangles: visible.length / 3, minimumAreaRatio, flipped };
 }
 
-export function createWhiteDragonBodyLower(art: LowerArt, guide?: HTMLCanvasElement, upperRegion?: Rect) {
+export function createWhiteDragonBodyLower(art: LowerArt, guide?: HTMLCanvasElement, upperRegion?: Rect,
+  coordinatedReview = false) {
   const completed = createFrontLegArt(art, guide);
   const get = (id: string) => {
     const found = [...art.cutouts, ...art.hiddenLayers].find(layer => layer.id === id);
     if (!found) throw new Error('BODY_LOWER_MISSING_LAYER: ' + id);
     return found;
   };
-  const recovered = recoverCalfOutline(art, completed.original, completed.hidden);
+  const recovered = recoverCalfOutline(art, completed.original, completed.hidden, coordinatedReview);
   const garments = splitGarment(art, completed.skirtInk, recovered.moved, upperRegion);
   const closure = restClosure(art);
-  const lining = refinishedLining(art, get('skirt-hidden-lining'), recovered.moved, upperRegion);
+  const lining = refinishedLining(art, get('skirt-hidden-lining'), recovered.moved, upperRegion, coordinatedReview);
   const skin = material('body-lower-skin-original', '原画前腿皮肤', frontLegRect, completed.original);
   const hidden = material('body-lower-skin-hidden', '前腿隐藏结构', frontLegRect, completed.hidden);
   const correction = material('body-lower-skin-correction', '开衩旧阴影与皮肤接缝校色', frontLegRect,
@@ -492,11 +536,13 @@ export function createWhiteDragonBodyLower(art: LowerArt, guide?: HTMLCanvasElem
   const boundAnklet = bind(anklet, bodyAnkletMesh.columns, bodyAnkletMesh.rows);
   const [boundRearAnkle, flatRearAnkle] = [rearAnkle, flatMaterial(rearAnkle)]
     .map(item => bind(item, [454, 469, 484, 493], [1186, 1198, 1218, 1235, 1251]));
-  const boundNeutral = bind(garments.neutral, [], [660, 790], upperRegion);
+  const trimColumns = coordinatedReview ? waistTrimMeshColumns : [];
+  const trimRows = coordinatedReview ? waistTrimMeshRows : [];
+  const boundNeutral = bind(garments.neutral, trimColumns, [660, 790, ...trimRows], upperRegion);
   const boundClosure = bind(closure, [], [660, 790], upperRegion);
-  const clothColumns = [238, 265, 285, 302, 318, 335, 351, 366, 381, 398, 416, 428, 440];
+  const clothColumns = [238, 265, 285, 302, 318, 335, 351, 366, 381, 398, 416, 428, 440, ...trimColumns];
   const clothRows = [486, 535, 559, 580, 630, 660, 684, 700, 720, 750, 788, 790, 811,
-    835, 852, 872, 898, 916, 952, 985, 1022, 1036];
+    835, 852, 872, 898, 916, 952, 985, 1022, 1036, ...trimRows];
   // The plates keep their depth around the leg, while the two sides of
   // their shared painted edge use exactly the same fabric mesh.
   const [boundBack, boundFront] = [garments.back, garments.front]
@@ -557,6 +603,7 @@ export function createWhiteDragonBodyLower(art: LowerArt, guide?: HTMLCanvasElem
       paint: 'Bind-local RGBA skin and lining layers; same mesh as the attached material',
       driver: 'Knee forward depth, 1.5–19.5 canonical 3D pixels', outline: retakeKneeOutline },
     metrics: { seamPixels, recoveredCalfOutlinePixels: recovered.pixels, retakeMedialEdgePixels: recovered.retakeEdgePixels,
+      ...(coordinatedReview ? { coordinatedCalfInkPixels: recovered.coordinatedInkPixels } : {}),
       softenedCalfContourPixels: recovered.softened, ...completed.stats } };
   }
   return { parts, draw, exportArt };

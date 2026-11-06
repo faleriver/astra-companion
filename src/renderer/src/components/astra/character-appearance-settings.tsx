@@ -30,6 +30,9 @@ export default function CharacterAppearanceSettings(): JSX.Element {
     {model === 'white-dragon' && <>
       <h4>白龙动作</h4>
       <div className="character-appearance-options character-variant-options" role="group" aria-label="白龙动作版本">
+        <button type="button" aria-pressed={variant === 'coordinated'} onClick={() => whiteDragonVariant.set('coordinated')}>
+          <strong>全身协同 · 试用</strong><span>完整致意，膝盖、衣袖、翼膜和腰饰一起验收</span>
+        </button>
         <button type="button" aria-pressed={variant === 'detailed'} onClick={() => whiteDragonVariant.set('detailed')}>
           <strong>精细动作 · 预览</strong><span>同一形象连续行走，肩腰与发裙分别跟随</span>
         </button>
@@ -40,7 +43,7 @@ export default function CharacterAppearanceSettings(): JSX.Element {
           <strong>原有版本</strong><span>保留此前的立绘和动作</span>
         </button>
       </div>
-      <small>走路用精细动作，检查膝盖和肘部用关节返修。两种预览都可随时切换。</small>
+      <small>羽毛菜单可以播放协同致意，或切回关节返修。</small>
     </>}
     {model === 'mao' && <>
       <h4>表情风格</h4>

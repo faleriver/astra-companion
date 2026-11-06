@@ -318,6 +318,10 @@ function setupIPC(): void {
   });
   handle('astra:live2d-frame', (p) => {
     if (p?.webgl !== true || !Number.isInteger(p.width) || p.width < 1 || p.width > 16384 || !Number.isInteger(p.height) || p.height < 1 || p.height > 16384) return { ok: false, error_code: 'INVALID_PARAMS' };
+    if (p.character === 'white-dragon-coordinated') {
+      writeStatus({ coordinated_first_frame: { width: p.width, height: p.height, at: new Date().toISOString() } });
+      return { ok: true };
+    }
     if (p.character === 'white-dragon-retake') {
       writeStatus({ retake_first_frame: { width: p.width, height: p.height, at: new Date().toISOString() } });
       return { ok: true };
@@ -540,6 +544,7 @@ app.whenReady().then(() => {
   screen?.on('display-removed', displayChanged); screen?.on('display-metrics-changed', displayChanged);
   mainWindow.once('ready-to-show', () => { applyPresentation(); writeStatus({ ready_to_show: true }); mainWindow?.show(); publishPet(); }); setupIPC();
   if (process.env.ELECTRON_RENDERER_URL) mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL);
+  else if (process.env.AC1_REVIEW_COORDINATED === '1') mainWindow.loadFile(rendererFile, { query: { astra_coordinated: '1' } });
   else if (process.env.AC1_REVIEW_RETAKE === '1') mainWindow.loadFile(rendererFile, { query: { astra_retake: '1' } });
   else mainWindow.loadFile(rendererFile);
 });

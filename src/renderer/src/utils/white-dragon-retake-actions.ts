@@ -1,4 +1,4 @@
-export type WhiteDragonRetakeAction = 'knee' | 'arm';
+export type WhiteDragonRetakeAction = 'knee' | 'arm' | 'greeting';
 type Listener = (action: WhiteDragonRetakeAction) => void;
 const listeners = new Set<Listener>();
 
@@ -8,7 +8,7 @@ export const whiteDragonRetakeActions = {
     return () => { listeners.delete(listener); };
   },
   play(action: WhiteDragonRetakeAction): void {
-    if (action === 'knee' || action === 'arm') listeners.forEach(listener => listener(action));
+    if (action === 'knee' || action === 'arm' || action === 'greeting') listeners.forEach(listener => listener(action));
   },
 };
 

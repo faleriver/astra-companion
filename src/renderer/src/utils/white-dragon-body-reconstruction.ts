@@ -8,10 +8,11 @@ import { fullBodyLegs } from './white-dragon-full-body-poses';
 import { createWhiteDragonPuppetRenderer, type DragonPuppetPart, type DragonPuppetPlacement,
   type DragonPuppetViewport } from './white-dragon-puppet-renderer';
 import { fitDragon } from './white-dragon-rig';
+import { solveWaistTrim, type WaistTrimState } from './white-dragon-waist-trim';
 
 type Rect = readonly [number, number, number, number];
 type View = Omit<DragonPuppetViewport, 'layout'> & { desktop?: boolean };
-type DrawOptions = { channel?: 'B' | 'C' | 'D'; corrective?: boolean; coordinatedShapes?: boolean };
+type DrawOptions = { channel?: 'B' | 'C' | 'D'; corrective?: boolean; coordinatedShapes?: boolean; waist?: WaistTrimState };
 type ReconstructionOptions = { interactive?: boolean; coordinatedReview?: boolean; onContextLost?: () => void; signal?: AbortSignal };
 type FullBodyArt = Awaited<ReturnType<typeof loadFullBodyArt>>;
 
@@ -116,7 +117,7 @@ export async function createWhiteDragonBodyReconstruction(target: HTMLCanvasElem
   options.signal?.throwIfAborted();
   const neutralArt = makeEditableNeutral(art);
   const upper = createWhiteDragonBodyUpper(art.reference, options.coordinatedReview);
-  const lower = createWhiteDragonBodyLower(art, guide, upper.region);
+  const lower = createWhiteDragonBodyLower(art, guide, upper.region, options.coordinatedReview);
   const reference = fullQuad(art.reference, 'body-reference');
   const neutral = fullQuad(neutralArt.neutral, 'body-neutral');
   const neutralPlacement = [{ part: neutral.id, positions: neutral.vertices }];
@@ -136,9 +137,13 @@ export async function createWhiteDragonBodyReconstruction(target: HTMLCanvasElem
     { canonicalWidth: art.width, canonicalHeight: art.height, stableEyeSampling: true, onContextLost: options.onContextLost });
   const torsoParts = new Set([...upper.parts.map(part => part.id),
     'body-lower-neutral', 'body-lower-apron', 'body-lower-rear-skirt', 'body-lower-rest-closure']);
+  const waistParts = new Map(parts.filter(part => ['body-lower-neutral', 'body-lower-apron',
+    'body-upper-continuous', 'body-upper-coordinated-moving'].includes(part.id)).map(part => [part.id, part.vertices]));
   const shiftedParts = new Map<string, Float32Array>();
-  function followTorso(placement: DragonPuppetPlacement, pose: Parameters<typeof followBodyPoint>[1]): DragonPuppetPlacement {
-    if (!(pose.pelvis[0] || pose.pelvis[1] || pose.pelvisRotation) || !torsoParts.has(placement.part)) return placement;
+  function followTorso(placement: DragonPuppetPlacement, pose: Parameters<typeof followBodyPoint>[1],
+    waist?: ReturnType<typeof solveWaistTrim>): DragonPuppetPlacement {
+    const bind = waist ? waistParts.get(placement.part) : undefined;
+    if (!(pose.pelvis[0] || pose.pelvis[1] || pose.pelvisRotation || bind) || !torsoParts.has(placement.part)) return placement;
     const source = placement.positions;
     let positions = shiftedParts.get(placement.part);
     if (!positions) {
@@ -146,7 +151,12 @@ export async function createWhiteDragonBodyReconstruction(target: HTMLCanvasElem
       shiftedParts.set(placement.part, positions);
     }
     for (let i = 0; i < source.length; i += 2) {
-      positions.set(followBodyPoint([source[i], source[i + 1]], pose), i);
+      let x = source[i], y = source[i + 1];
+      if (waist && bind && bind[i] > 352 && bind[i] < 536 && bind[i + 1] > 504 && bind[i + 1] < 636) {
+        const [u, v] = waist.deform([bind[i], bind[i + 1]]);
+        x += u - bind[i]; y += v - bind[i + 1];
+      }
+      positions.set(followBodyPoint([x, y], pose), i);
     }
     return { ...placement, positions };
   }
@@ -171,18 +181,21 @@ export async function createWhiteDragonBodyReconstruction(target: HTMLCanvasElem
       const settings: DrawOptions = typeof drawOptions === 'boolean' ? { channel: drawOptions ? 'C' : 'D' } : drawOptions;
       const diagnostic = settings.channel === 'C' || settings.channel === 'B';
       const arm = upper.pose(armAmount, settings.coordinatedShapes), leg = lower.draw(legAmount, settings.corrective !== false);
+      const trim = settings.waist;
+      const waist = options.coordinatedReview && trim && (trim.sway || trim.angles.some(Boolean)) ? solveWaistTrim(trim) : undefined;
       const exposed = options.coordinatedReview && settings.channel === 'C'
         ? [...leg.diagnostic, ...arm.exposed.map(placement => followTorso(placement, leg.metrics))] : leg.diagnostic;
-      const placements = settings.channel === 'B' ? leg.silhouette : diagnostic ? exposed : armAmount === 0 && legAmount === 0
+      const placements = settings.channel === 'B' ? leg.silhouette : diagnostic ? exposed : armAmount === 0 && legAmount === 0 && !waist
         ? neutralPlacement
-        : [...leg.behind, ...leg.foreground, ...arm.placements].map(placement => followTorso(placement, leg.metrics));
+        : [...leg.behind, ...leg.foreground, ...arm.placements].map(placement => followTorso(placement, leg.metrics, waist));
       renderer.draw(placements, { ...view, layout });
       const move = (point: readonly [number, number]) => diagnostic && !options.coordinatedReview ? point : followBodyPoint(point, leg.metrics);
       return { layout, arm: { ...arm.metrics, shoulder: move(arm.metrics.shoulder), elbow: move(arm.metrics.elbow),
         wrist: move(arm.metrics.wrist), tip: move(arm.metrics.tip), clavicle: move(arm.metrics.clavicle),
         cuff: move(arm.metrics.cuff), sleeveRoot: move(arm.metrics.sleeveRoot) },
         leg: leg.metrics, torso: { chest: move(whiteDragonBodyAnchors.chest), waist: move(whiteDragonBodyAnchors.waist),
-          pelvis: move(whiteDragonBodyAnchors.pelvis) } };
+          pelvis: move(whiteDragonBodyAnchors.pelvis) },
+        ...(waist ? { waist: { lengths: waist.lengths, restLengths: waist.restLengths, mounts: waist.mounts } } : {}) };
     },
     exportArt() {
       return {

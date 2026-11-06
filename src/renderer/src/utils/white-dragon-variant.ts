@@ -1,9 +1,13 @@
-export type WhiteDragonVariant = 'classic' | 'detailed' | 'retake';
+export type WhiteDragonVariant = 'classic' | 'detailed' | 'retake' | 'coordinated';
 const key = 'astra.white-dragon-variant.v1';
-const valid = (value: unknown): value is WhiteDragonVariant => value === 'classic' || value === 'detailed' || value === 'retake';
+const valid = (value: unknown): value is WhiteDragonVariant => value === 'classic' || value === 'detailed' || value === 'retake' || value === 'coordinated';
 let variant: WhiteDragonVariant = 'detailed';
 try { const saved = localStorage.getItem(key); if (valid(saved)) variant = saved; } catch { /* Optional preferences. */ }
-if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('astra_retake') === '1') variant = 'retake';
+if (typeof location !== 'undefined') {
+  const query = new URLSearchParams(location.search);
+  if (query.get('astra_coordinated') === '1') variant = 'coordinated';
+  else if (query.get('astra_retake') === '1') variant = 'retake';
+}
 const listeners = new Set<() => void>();
 export const whiteDragonVariant = {
   getSnapshot: () => variant,

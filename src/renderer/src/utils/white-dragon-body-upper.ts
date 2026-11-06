@@ -3,6 +3,7 @@ import { canvas, context, polygon, type Rect } from './white-dragon-arm-torso-as
 import { placeArmTorsoPoint } from './white-dragon-arm-torso-poses';
 import type { DragonPuppetPart, DragonPuppetPlacement } from './white-dragon-puppet-renderer';
 import { dragonArtworkCrop } from './white-dragon-rig';
+import { waistTrimMeshColumns, waistTrimMeshRows } from './white-dragon-waist-trim';
 
 const { width, height } = dragonArtworkCrop;
 const arm = armTorsoArt.right;
@@ -10,6 +11,8 @@ export const bodyUpperRegion: Rect = [440, 230, 463, 623];
 const [left, top, regionWidth, regionHeight] = bodyUpperRegion;
 const bottom = top + regionHeight;
 const partId = 'body-upper-continuous';
+const wingPartId = 'body-upper-coordinated-wing';
+const movingPartId = 'body-upper-coordinated-moving';
 const toRadians = Math.PI / 180;
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 const smooth = (value: number) => { const t = clamp(value); return t * t * (3 - 2 * t); };
@@ -161,8 +164,13 @@ function sleeveDrapeWeight(point: Point): number {
 
 export function createBodyUpperMesh(coordinatedReview = false) {
   const guides = [arm.shoulder, arm.elbow, arm.wrist, arm.tip, ...Object.values(arm.sleeveAnchors)];
-  const xs = axis(left, regionWidth, guides.map(point => point[0]));
-  const ys = axis(top, regionHeight, guides.map(point => point[1]), [660, 790]);
+  const attachmentGuides = [arm.wrist, arm.sleeveAnchors.shoulder];
+  const trimColumns = coordinatedReview ? waistTrimMeshColumns.filter(x => x > left && x < left + regionWidth) : [];
+  const trimRows = coordinatedReview ? waistTrimMeshRows.filter(y => y > top && y < bottom) : [];
+  const fixedColumns = coordinatedReview ? [...new Set([...trimColumns, ...attachmentGuides.map(point => point[0])])] : [];
+  const fixedRows = coordinatedReview ? [...new Set([...trimRows, ...attachmentGuides.map(point => point[1]), 660, 790])] : [660, 790];
+  const xs = axis(left, regionWidth, guides.map(point => point[0]), fixedColumns);
+  const ys = axis(top, regionHeight, guides.map(point => point[1]), fixedRows);
   const vertices = new Float32Array(xs.length * ys.length * 2);
   const uv = new Float32Array(vertices.length);
   const indices = new Uint16Array((xs.length - 1) * (ys.length - 1) * 6);
@@ -234,6 +242,82 @@ const originalRoles = [
   { id: 'upper-right-hand', label: '右手', path: arm.hand },
 ] as const;
 
+// Trace the visible picture-right wing in cropped source coordinates. The
+// generous exterior margin protects the ink, including the two inner scallops.
+// At the left edge, the original sleeve, forearm, wrist trim and hand win.
+const visibleWingMatte: readonly Point[] = [
+  [602, 411], [611, 405], [638, 418], [682, 442], [743, 475], [790, 511],
+  [836, 574], [858, 649], [856, 710], [844, 747], [825, 753], [820, 738],
+  [826, 701], [821, 667], [807, 638], [789, 614], [772, 600], [747, 588],
+  [729, 584], [720, 590], [713, 611], [706, 612], [700, 591], [688, 576],
+  [677, 568], [665, 566], [655, 571], [646, 565], [642, 552], [629, 543],
+  [618, 530], [603, 513], [590, 493], [604, 476], [607, 452], [615, 432], [602, 424],
+];
+
+// A white pocket in the source is enclosed by the inner lobe, cuff and hand.
+// Keep its source pixels with the aperture instead of pulling them over the wing.
+const innerAperturePaper: readonly Point[] = [
+  [652, 566], [667, 559], [684, 564], [703, 580], [715, 606],
+  [712, 618], [693, 607], [675, 597], [654, 583],
+];
+
+function splitWingPlate(reference: HTMLCanvasElement) {
+  const input = context(reference).getImageData(left, top, regionWidth, regionHeight);
+  const mask = canvas(regionWidth, regionHeight), ctx = context(mask);
+  polygon(ctx, visibleWingMatte, left, top);
+  ctx.fill();
+  const wingMask = ctx.getImageData(0, 0, regionWidth, regionHeight).data;
+  ctx.clearRect(0, 0, regionWidth, regionHeight);
+  polygon(ctx, innerAperturePaper, left, top);
+  ctx.fill();
+  const paperMask = ctx.getImageData(0, 0, regionWidth, regionHeight).data;
+  ctx.clearRect(0, 0, regionWidth, regionHeight);
+  for (const { path } of originalRoles) {
+    polygon(ctx, path, left, top);
+    ctx.fill();
+  }
+  const foreground = ctx.getImageData(0, 0, regionWidth, regionHeight).data;
+  const wing = canvas(width, height), moving = canvas(width, height);
+  const wingContext = context(wing), movingContext = context(moving);
+  const plate = wingContext.createImageData(regionWidth, regionHeight);
+  const wingOwner = new Uint8Array(regionWidth * regionHeight);
+  for (let i = 0; i < wingOwner.length; i++) {
+    const at = i * 4;
+    if (foreground[at + 3] >= 128 || !input.data[at + 3]) continue;
+    const paper = paperMask[at + 3] >= 128 && Math.min(input.data[at], input.data[at + 1], input.data[at + 2]) >= 245;
+    if (wingMask[at + 3] < 128 && !paper) continue;
+    wingOwner[i] = 1;
+    plate.data.set(input.data.subarray(at, at + 4), at);
+  }
+  // Continue only the short membrane contact beneath the sleeve/forearm.
+  // Keep the outlined lower edge and the open air below both scallops intact.
+  for (let y = 479 - top; y <= 558 - top; y++) for (let x = 590 - left; x <= 652 - left; x++) {
+    const i = y * regionWidth + x, at = i * 4;
+    if (wingOwner[i] || wingMask[at + 3] < 128 || foreground[at + 3] < 128) continue;
+    for (let offset = 1; offset <= 4; offset++) {
+      const donor = i + offset;
+      if (!wingOwner[donor] || input.data[donor * 4 + 3] !== 255) continue;
+      plate.data.set(input.data.subarray(donor * 4, donor * 4 + 4), at);
+      break;
+    }
+  }
+  // One opaque texel of overlap at the backing seam avoids filtered pinholes
+  // without duplicating antialiased pixels on the silhouette.
+  for (let y = 1; y < regionHeight - 1; y++) for (let x = 1; x < regionWidth - 1; x++) {
+    const i = y * regionWidth + x, at = i * 4;
+    if (wingOwner[i] || foreground[at + 3] >= 128 || input.data[at + 3] !== 255) continue;
+    if (wingOwner[i - 1] || wingOwner[i + 1] || wingOwner[i - regionWidth] || wingOwner[i + regionWidth]) {
+      plate.data.set(input.data.subarray(at, at + 4), at);
+    }
+  }
+  for (let i = 0; i < wingOwner.length; i++) if (wingOwner[i]) input.data.fill(0, i * 4, i * 4 + 4);
+  wingContext.putImageData(plate, left, top);
+  // The moving region meets other artwork along a filtered shared border.
+  movingContext.drawImage(reference, 0, 0);
+  movingContext.putImageData(input, left, top);
+  return { wing, moving };
+}
+
 function materialLayers(reference: HTMLCanvasElement) {
   const input = context(reference).getImageData(left, top, regionWidth, regionHeight).data;
   const ownership = new Uint8Array(regionWidth * regionHeight);
@@ -263,11 +347,18 @@ function materialLayers(reference: HTMLCanvasElement) {
 export function createWhiteDragonBodyUpper(reference: HTMLCanvasElement, coordinatedReview = false) {
   if (reference.width !== width || reference.height !== height) throw new Error('BODY_UPPER_REFERENCE_SIZE');
   const mesh = createBodyUpperMesh(coordinatedReview);
-  const parts: DragonPuppetPart[] = [{ id: partId, source: reference, sourceWidth: width, sourceHeight: height,
-    vertices: mesh.vertices, uv: mesh.uv, indices: mesh.indices }];
+  const original: DragonPuppetPart = { id: partId, source: reference, sourceWidth: width, sourceHeight: height,
+    vertices: mesh.vertices, uv: mesh.uv, indices: mesh.indices };
+  const parts = [original];
   const placements: DragonPuppetPlacement[] = [{ part: partId, positions: mesh.positions }];
+  const separated: DragonPuppetPlacement[] = [
+    { part: wingPartId, positions: mesh.vertices },
+    { part: movingPartId, positions: mesh.positions },
+  ];
   const exposedPartId = 'body-upper-exposed-review';
   if (coordinatedReview) {
+    const { wing, moving } = splitWingPlate(reference);
+    parts.push({ ...original, id: wingPartId, source: wing }, { ...original, id: movingPartId, source: moving });
     const source = canvas(width, height), ctx = context(source);
     const shown = new Set(['upper-right-shoulder', 'upper-right-forearm', 'upper-right-shoulder-jewelry', 'upper-right-cuff', 'upper-right-hand']);
     for (const layer of materialLayers(reference)) if (shown.has(layer.id)) ctx.drawImage(layer.source, left, top);
@@ -277,7 +368,11 @@ export function createWhiteDragonBodyUpper(reference: HTMLCanvasElement, coordin
     pose(amount: number, coordinatedShapes = coordinatedReview) {
       const metrics = mesh.pose(amount, coordinatedShapes);
       if (metrics.flippedTriangles) throw new Error('BODY_UPPER_FOLD');
-      return { placements, exposed: coordinatedReview ? [{ part: exposedPartId, positions: mesh.positions }] : [], metrics };
+      return {
+        placements: coordinatedReview && coordinatedShapes ? separated : placements,
+        exposed: coordinatedReview ? [{ part: exposedPartId, positions: mesh.positions }] : [],
+        metrics,
+      };
     },
     exportArt: () => materialLayers(reference),
   };

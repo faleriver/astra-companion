@@ -42,45 +42,49 @@ const retakeActions: Action[] = [
   { retake: 'knee', group: '关节返修', label: '换重屈膝', detail: '观察膝盖轮廓、脚踝和鞋的跟随', icon: FiActivity },
   { retake: 'arm', label: '低位屈肘', detail: '观察肘部、手腕和衣袖的连接', icon: FiFeather },
 ];
+const coordinatedActions: Action[] = [
+  { retake: 'greeting', group: '全身协同', label: '全身协同致意', detail: '看她换重屈膝、轻轻抬手，再收住衣饰', icon: FiFeather },
+];
 
 export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): JSX.Element {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const keyboardOpen = useRef(false);
   const { mode, reducedMotion } = useCharacterMotion();
   const { model } = useSyncExternalStore(characterModelPreferences.subscribe, characterModelPreferences.getSnapshot);
   const dragonVariant = useSyncExternalStore(whiteDragonVariant.subscribe, whiteDragonVariant.getSnapshot);
   const retake = model === 'white-dragon' && dragonVariant === 'retake';
-  const shownActions = retake ? retakeActions : model === 'white-dragon' ? dragonActions.map(action =>
+  const coordinated = model === 'white-dragon' && dragonVariant === 'coordinated';
+  const shownActions = coordinated ? coordinatedActions : retake ? retakeActions : model === 'white-dragon' ? dragonActions.map(action =>
     dragonVariant === 'detailed' && 'effect' in action && action.effect.choreography === 'turn'
       ? { ...action, label: '侧头回望', detail: '轻轻侧头、换重心，再看向你' } : action) : actions;
   const disabled = mode === 'off' || reducedMotion;
   const close = (restoreFocus = false) => {
     setOpen(false);
-    if (restoreFocus) triggerRef.current?.focus();
+    if (restoreFocus) triggerRef.current?.focus({ preventScroll: true });
   };
   useEffect(() => { setOpen(false); }, [chatOpen]);
   useEffect(() => {
     if (!open) return;
     const frame = requestAnimationFrame(() => {
-      menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')?.focus();
+      if (keyboardOpen.current) menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')
+        ?.focus({ preventScroll: true });
+      keyboardOpen.current = false;
     });
     const outside = (event: PointerEvent) => {
       if (event.target instanceof Node && !wrapperRef.current?.contains(event.target)) close();
     };
-    const dismiss = () => close();
     const visibility = () => { if (document.visibilityState === 'hidden') close(); };
+    // XWayland can emit transient native blur/resize while a transparent pet
+    // still owns this menu. Dismiss on a real outside interaction instead.
     document.addEventListener('pointerdown', outside, true);
     document.addEventListener('visibilitychange', visibility);
-    window.addEventListener('blur', dismiss);
-    window.addEventListener('resize', dismiss);
     return () => {
       cancelAnimationFrame(frame);
       document.removeEventListener('pointerdown', outside, true);
       document.removeEventListener('visibilitychange', visibility);
-      window.removeEventListener('blur', dismiss);
-      window.removeEventListener('resize', dismiss);
     };
   }, [open, disabled]);
   const moveFocus = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -93,15 +97,26 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
     const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
     const index = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1
       : (current + (event.key === 'ArrowUp' ? -1 : 1) + buttons.length) % buttons.length;
-    buttons[index].focus();
+    buttons[index].focus({ preventScroll: true });
   };
   return <div className="pet-character-actions" ref={wrapperRef}
     onPointerDown={(event) => event.stopPropagation()} onMouseDown={(event) => event.stopPropagation()}
     onMouseUp={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
     <button ref={triggerRef} type="button" className={open ? 'selected' : ''} title="角色小动作"
       aria-label="角色小动作" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? 'pet-character-actions-menu' : undefined}
-      onClick={() => open ? close(true) : setOpen(true)}
-      onKeyDown={(event) => { if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); setOpen(true); } }}>
+      onClick={(event) => {
+        if (open) { close(true); return; }
+        keyboardOpen.current = event.detail === 0;
+        setOpen(true);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && open) { event.preventDefault(); event.stopPropagation(); close(true); }
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+        event.preventDefault();
+        if (open) menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')
+          ?.focus({ preventScroll: true });
+        else { keyboardOpen.current = true; setOpen(true); }
+      }}>
       <FiFeather />
     </button>
     {open && <div className="pet-character-actions-menu" id="pet-character-actions-menu" ref={menuRef}
@@ -122,7 +137,12 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
         }}>
         <action.icon aria-hidden="true" /><span><strong>{action.label}</strong><small>{action.detail}</small></span>
       </button></Fragment>)}
-      {model === 'white-dragon' && dragonVariant !== 'classic' && <button type="button" role="menuitem" onClick={() => {
+      {model === 'white-dragon' && <button type="button" role="menuitem" onClick={() => {
+        whiteDragonVariant.set(coordinated ? 'retake' : 'coordinated');
+        close(true);
+      }}><FiCompass aria-hidden="true" /><span><strong>{coordinated ? '切回关节返修' : '试用全身协同'}</strong>
+        <small>{coordinated ? '回到上一版的屈膝和屈肘' : '试一段完整的全身致意'}</small></span></button>}
+      {model === 'white-dragon' && !coordinated && dragonVariant !== 'classic' && <button type="button" role="menuitem" onClick={() => {
         whiteDragonVariant.set(retake ? 'detailed' : 'retake');
         close(true);
       }}><FiCompass aria-hidden="true" /><span><strong>{retake ? '切到精细动作' : '切到关节返修'}</strong>
@@ -130,7 +150,7 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
       <button className="pet-character-actions-settings" type="button" role="menuitem" onClick={() => {
         close(); window.dispatchEvent(new CustomEvent('astra-open-assistant', { detail: { tab: '角色' } }));
       }}>角色动作设置 <FiArrowLeft className="pet-actions-settings-arrow" aria-hidden="true" /></button>
-      <span className="pet-character-actions-footnote">{retake ? '原画站姿 · 手动播放关节动作' : '随心预览 · 聊天时也会自然回应'}</span>
+      <span className="pet-character-actions-footnote">{coordinated ? '手动播放 · 可随时切回' : retake ? '原画站姿 · 手动播放关节动作' : '随心预览 · 聊天时也会自然回应'}</span>
     </div>}
   </div>;
 }
