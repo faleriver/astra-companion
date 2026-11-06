@@ -41,6 +41,7 @@ export interface DragonPuppetRendererOptions {
   canonicalWidth?: number;
   canonicalHeight?: number;
   onContextLost?: () => void;
+  stableEyeSampling?: boolean;
 }
 
 export interface DragonPuppetRenderer {
@@ -68,6 +69,7 @@ const fragmentSource = `#version 300 es
 precision highp float;
 uniform sampler2D artwork;
 uniform float faceEnabled;
+uniform float stableEyes;
 uniform float layerOpacity;
 uniform vec4 leftEye;
 uniform vec4 rightEye;
@@ -86,7 +88,8 @@ out vec4 outputColor;
 // A small bias avoids the softer, coarser mip dominating fractional scales.
 const float artworkLodBias = -0.28;
 
-vec4 eyeShape(vec4 base, vec4 eye, float slope, float close) {
+vec4 eyeShape(vec4 base, vec4 eye, float slope, float close, vec2 dx, vec2 dy) {
+  if (stableEyes > 0.5 && close == 0.0 && all(equal(gaze, vec2(0.0)))) return base;
   vec2 local = (uv - eye.xy) / eye.zw;
   local.y -= slope * (uv.x - eye.x) / eye.w;
   float border = (1.0 - smoothstep(0.83, 1.20, abs(local.x)))
@@ -102,7 +105,10 @@ vec4 eyeShape(vec4 base, vec4 eye, float slope, float close) {
       : sign(local.y) * mix(1.0, 1.53, smoothstep(aperture, 1.53, depth));
     target.y = mix(target.y, eye.y + slope * (target.x - eye.x) + row * eye.w, smoothstep(0.0, 0.20, close));
   }
-  vec4 adjusted = texture(artwork, target, artworkLodBias);
+  // The warped sample is inside a non-uniform eye mask. The preview uses
+  // explicit derivatives to avoid implicit LOD variation at its border.
+  vec4 adjusted = stableEyes > 0.5 ? textureGrad(artwork, target, dx, dy)
+    : texture(artwork, target, artworkLodBias);
   float lash = smoothstep(0.83, 1.0, close)
     * (1.0 - smoothstep(0.50, 1.0, abs(local.x)))
     * (1.0 - smoothstep(0.045, 0.095, abs(local.y)));
@@ -136,8 +142,8 @@ void main() {
   }
   color.rgb = clamp(color.rgb + detail, vec3(0.0), vec3(color.a));
   if (faceEnabled > 0.5) {
-  color = eyeShape(color, leftEye, eyeSlopes.x, blink.x);
-  color = eyeShape(color, rightEye, eyeSlopes.y, blink.y);
+  color = eyeShape(color, leftEye, eyeSlopes.x, blink.x, dx, dy);
+  color = eyeShape(color, rightEye, eyeSlopes.y, blink.y, dx, dy);
   if (opening > 0.01 && color.a > 0.80) {
     vec2 local = (uv - mouth.xy) / mouth.zw;
     vec2 shape = vec2(local.x, (local.y - 0.14 * opening) / (0.12 + 0.88 * opening));
@@ -335,6 +341,7 @@ export function createWhiteDragonPuppetRenderer(
       });
     }
     gl.uniform1i(gl.getUniformLocation(program, 'artwork'), 0);
+    gl.uniform1f(gl.getUniformLocation(program, 'stableEyes'), options.stableEyeSampling ? 1 : 0);
     gl.uniform4f(gl.getUniformLocation(program, 'leftEye'), ...dragonLandmarks.leftEye);
     gl.uniform4f(gl.getUniformLocation(program, 'rightEye'), ...dragonLandmarks.rightEye);
     gl.uniform2f(gl.getUniformLocation(program, 'eyeSlopes'), ...dragonLandmarks.eyeSlopes);
