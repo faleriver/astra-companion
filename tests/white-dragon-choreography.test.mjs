@@ -4,10 +4,14 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 
+const meshExports = {};
+vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../src/renderer/src/utils/white-dragon-turn-mesh.ts', import.meta.url), 'utf8'), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText, { exports: meshExports });
 const exports = {};
 vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../src/renderer/src/utils/white-dragon-choreography.ts', import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-}).outputText, { exports });
+}).outputText, { exports, require: id => { assert.equal(id, './white-dragon-turn-mesh'); return meshExports; } });
 const { sampleDragonChoreography, hitDragonChoreography, createDragonChoreography, dragonWalkGait } = exports;
 
 const viewport = { viewWidth: 360, viewHeight: 520, layout: { left: 30, top: 18, width: 300, height: 450 } };
@@ -125,7 +129,7 @@ test('crossed-arm layer can enter after lifting hands and becomes unclickable wh
 
 function fakeCanvas() {
   const calls = [];
-  const context = Object.fromEntries(['setTransform', 'clearRect', 'save', 'translate', 'rotate', 'scale', 'drawImage', 'restore', 'beginPath', 'moveTo', 'lineTo', 'closePath', 'clip'].map(name => [name, (...args) => calls.push([name, ...args])]));
+  const context = Object.fromEntries(['setTransform', 'transform', 'clearRect', 'save', 'translate', 'rotate', 'scale', 'drawImage', 'restore', 'beginPath', 'moveTo', 'lineTo', 'closePath', 'clip'].map(name => [name, (...args) => calls.push([name, ...args])]));
   return { width: 720, height: 1040, getContext: () => context, calls };
 }
 
@@ -229,5 +233,47 @@ test('external journey fades limb amplitude into its stationary endpoints', () =
     const state = sampleDragonChoreography(art, 'walk', elapsed, { ...viewport,
       walk: { elapsed, duration: 20, direction: 'left' } });
     assert.ok(Math.abs(state.placements[0].rotation) < 1e-6);
+  }
+});
+
+
+test('an asymmetric deformed silhouette mirrors its destination before inverse alpha lookup', () => {
+  const art = assets(); const mask = sprite(false);
+  for (let y = 5; y < 18; y++) for (let x = 2; x < 6; x++) mask.alpha[y * 20 + x] = 255;
+  art.sprites.set('point', mask);
+  const mesh = {
+    source: new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]),
+    destination: new Float32Array([.1, .05, .8, 0, .2, 1, 1, .9]),
+    triangles: new Uint16Array([0, 1, 2, 1, 3, 2]),
+  };
+  const left = { frame: 'point', x: 50, y: 80, width: 40, height: 80, pivot: [.2, .5], rotation: .25, alpha: 1, mesh };
+  const right = { ...left, x: 360 - left.x - left.width, pivot: [.8, .5], rotation: -.25, flipX: true };
+  let hits = 0;
+  for (let y = 50.2; y < 180; y += .8) for (let x = 30.2; x < 110; x += .8) {
+    const hit = hitDragonChoreography(art, [left], x, y);
+    assert.equal(hitDragonChoreography(art, [right], 360 - x, y), hit);
+    if (hit) hits++;
+  }
+  assert.ok(hits > 10);
+});
+
+test('turn mesh geometry is continuous across texture handoffs and remains invertible', () => {
+  const from = sprite(); const to = { ...sprite(), feet: [12, 39], bodyHeight: 38 };
+  const a = meshExports.makeDragonTurnMesh(from, 'a', to, 'b', .5, false);
+  const b = meshExports.makeDragonTurnMesh(from, 'a', to, 'b', .5, true);
+  for (let i = 0; i < a.destination.length; i += 2) {
+    const ax = (a.destination[i] * from.width - from.feet[0]) / from.bodyHeight;
+    const ay = (a.destination[i + 1] * from.height - from.feet[1]) / from.bodyHeight;
+    const bx = (b.destination[i] * to.width - to.feet[0]) / to.bodyHeight;
+    const by = (b.destination[i + 1] * to.height - to.feet[1]) / to.bodyHeight;
+    assert.ok(Math.abs(ax - bx) < 1e-6 && Math.abs(ay - by) < 1e-6);
+  }
+  for (let at = 0; at < a.triangles.length; at += 3) {
+    const ids = Array.from(a.triangles.slice(at, at + 3));
+    const x = ids.reduce((sum, index) => sum + a.destination[index * 2], 0) / 3;
+    const y = ids.reduce((sum, index) => sum + a.destination[index * 2 + 1], 0) / 3;
+    const uv = meshExports.unwarpDragonTurn(a, x, y); assert.ok(uv);
+    assert.ok(Math.abs(uv[0] - ids.reduce((sum, index) => sum + a.source[index * 2], 0) / 3) < 1e-5);
+    assert.ok(Math.abs(uv[1] - ids.reduce((sum, index) => sum + a.source[index * 2 + 1], 0) / 3) < 1e-5);
   }
 });

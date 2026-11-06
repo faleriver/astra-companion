@@ -1,3 +1,4 @@
+import { makeDragonTurnMesh, unwarpDragonTurn, drawDragonTurnMesh, disposeDragonTurnMeshes, type DragonTurnMesh } from './white-dragon-turn-mesh';
 import type { DragonLayout } from './white-dragon-rig';
 
 export type DragonChoreographyAction = 'turn' | 'walk' | 'armsfold';
@@ -89,6 +90,7 @@ export interface DragonSpritePlacement {
   rotation: number;
   alpha: number;
   flipX?: boolean;
+  mesh?: DragonTurnMesh;
   clip?: readonly Point[];
 }
 
@@ -228,13 +230,19 @@ export function sampleDragonChoreography(assets: DragonChoreographyAssets, actio
   let layers: readonly DragonPoseLayer[] | undefined;
   let cycle = age * 1.7 * Math.PI * 2;
   let motionWeight = 1;
+  let turnMesh: DragonTurnMesh | undefined;
   if (action === 'turn') {
     const frames = assets.manifest.turn!.frames;
     // A compact pivot replaces the slow five-fps slideshow. The held rear
     // view and the returning glance remain clear, without spectral blending.
     const progression = phase < .34 ? smooth((phase - .09) / .25)
       : phase < .59 ? 1 : 1 - smooth((phase - .59) / .31);
-    frameSequence = sequenceFrames(frames, progression * (frames.length - 1));
+    const position = progression * (frames.length - 1);
+    const fromIndex = Math.floor(position), toIndex = Math.min(frames.length - 1, fromIndex + 1);
+    const mix = position - fromIndex, sourceIsTo = mix >= .5;
+    const from = assets.sprites.get(frames[fromIndex]), to = assets.sprites.get(frames[toIndex]);
+    frameSequence = [{ frame: frames[sourceIsTo ? toIndex : fromIndex], alpha: 1 }];
+    if (from && to) turnMesh = makeDragonTurnMesh(from, frames[fromIndex], to, frames[toIndex], mix, sourceIsTo);
     const weightShift = Math.sin(phase * Math.PI) ** 2;
     rotation = Math.sin(phase * Math.PI * 2) * .010 * weightShift;
     x = Math.sin(phase * Math.PI * 2) * layout.height * .007 * weightShift;
@@ -298,7 +306,7 @@ export function sampleDragonChoreography(assets: DragonChoreographyAssets, actio
     }
   } else for (const entry of frameSequence) {
     const placed = placeSprite(assets, entry.frame, layout, x, y, rotation, alpha * entry.alpha);
-    if (placed) placements.push(placed);
+    if (placed) { if (turnMesh) placed.mesh = turnMesh; placements.push(placed); }
   }
   if (externalWalk?.direction === 'right') {
     const center = layout.left + layout.width / 2;
@@ -329,8 +337,12 @@ export function hitDragonChoreography(assets: DragonChoreographyAssets, placemen
     const cos = Math.cos(placed.rotation);
     const sin = Math.sin(placed.rotation);
     const normalizedX = (localX * cos + localY * sin + pivotX) / placed.width;
-    const pixelX = Math.floor((placed.flipX ? 1 - normalizedX : normalizedX) * sprite.width);
-    const pixelY = Math.floor((-localX * sin + localY * cos + pivotY) / placed.height * sprite.height);
+    const normalizedY = (-localX * sin + localY * cos + pivotY) / placed.height;
+    const textureX = placed.flipX ? 1 - normalizedX : normalizedX;
+    const uv = placed.mesh ? unwarpDragonTurn(placed.mesh, textureX, normalizedY) : [textureX, normalizedY];
+    if (!uv) continue;
+    const pixelX = Math.floor(uv[0] * sprite.width);
+    const pixelY = Math.floor(uv[1] * sprite.height);
     if (pixelX < 0 || pixelY < 0 || pixelX >= sprite.width || pixelY >= sprite.height) continue;
     const layerOpacity = sprite.alpha[pixelY * sprite.width + pixelX] / 255 * placed.alpha;
     opacity += layerOpacity * (1 - opacity);
@@ -413,13 +425,14 @@ export function createDragonChoreography(canvas: HTMLCanvasElement, assets: Drag
         context.translate(placed.x + pivotX, placed.y + pivotY);
         context.rotate(placed.rotation);
         if (placed.flipX) context.scale(-1, 1);
-        context.drawImage(sprite.source, placed.flipX ? pivotX - placed.width : -pivotX, -pivotY, placed.width, placed.height);
+        if (placed.mesh) drawDragonTurnMesh(context, sprite.source, placed.mesh, placed.width, placed.height, placed.flipX ? placed.width - pivotX : pivotX, pivotY);
+        else context.drawImage(sprite.source, placed.flipX ? pivotX - placed.width : -pivotX, -pivotY, placed.width, placed.height);
         context.restore();
       }
       return true;
     },
     hitTest(x, y) { return alive && hitDragonChoreography(assets, placements, x, y); },
     cancel,
-    dispose() { cancel(); alive = false; },
+    dispose() { cancel(); disposeDragonTurnMeshes(context); alive = false; },
   };
 }
