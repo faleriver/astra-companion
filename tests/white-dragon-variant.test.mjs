@@ -19,13 +19,13 @@ function store(saved) {
     setItem(name, value) { values.set(name, value); writes.push([name, value]); } };
 }
 
-test('a fresh installation or unavailable storage keeps classic as the explicit safe default', () => {
+test('new and invalid preferences use the detailed variant without overwriting any saved character choice', () => {
   for (const storage of [undefined, store(), store('unknown'), store('true'),
-    { getItem() { throw new Error('denied'); } }]) assert.equal(load(storage).getSnapshot(), 'classic');
+    { getItem() { throw new Error('denied'); } }]) assert.equal(load(storage).getSnapshot(), 'detailed');
 });
 
 test('both explicit variant choices persist across module remount without changing the character choice', () => {
-  const storage = store();
+  const storage = store('classic');
   const first = load(storage); first.set('detailed');
   assert.equal(first.getSnapshot(), 'detailed');
   const remounted = load(storage); assert.equal(remounted.getSnapshot(), 'detailed');
@@ -43,7 +43,7 @@ test('unchanged and invalid values neither publish nor overwrite the saved prefe
 });
 
 test('subscriptions observe the new snapshot once and unsubscribed renderers remain detached', () => {
-  const preference = load(store()), snapshots = [], detached = [];
+  const preference = load(store('classic')), snapshots = [], detached = [];
   preference.subscribe(() => snapshots.push(preference.getSnapshot()));
   const stop = preference.subscribe(() => detached.push(preference.getSnapshot()));
   preference.set('detailed'); stop(); stop(); preference.set('classic');

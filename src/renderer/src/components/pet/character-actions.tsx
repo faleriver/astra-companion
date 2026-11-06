@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'rea
 import { FiActivity, FiArrowLeft, FiAward, FiCheck, FiCompass, FiFeather, FiHeart, FiSmile, FiStar, FiWind } from 'react-icons/fi';
 import { useCharacterMotion } from '@/hooks/utils/use-character-motion';
 import { characterModelPreferences } from '@/utils/character-model';
+import { whiteDragonVariant } from '@/utils/white-dragon-variant';
 import { characterMotionPreferences } from '@/utils/character-motion';
 import { whiteDragonAttention } from '@/utils/white-dragon-attention';
 import type { DragonEffectCue } from '@/utils/white-dragon-rig';
@@ -43,7 +44,10 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
   const menuRef = useRef<HTMLDivElement>(null);
   const { mode, reducedMotion } = useCharacterMotion();
   const { model } = useSyncExternalStore(characterModelPreferences.subscribe, characterModelPreferences.getSnapshot);
-  const shownActions = model === 'white-dragon' ? dragonActions : actions;
+  const dragonVariant = useSyncExternalStore(whiteDragonVariant.subscribe, whiteDragonVariant.getSnapshot);
+  const shownActions = model === 'white-dragon' ? dragonActions.map(action =>
+    dragonVariant === 'detailed' && 'effect' in action && action.effect.choreography === 'turn'
+      ? { ...action, label: '侧头回望', detail: '轻轻侧头、换重心，再看向你' } : action) : actions;
   const disabled = mode === 'off' || reducedMotion;
   const close = (restoreFocus = false) => {
     setOpen(false);
