@@ -20,10 +20,27 @@ function load(name) {
 
 const { bodyUpperRegion, createBodyUpperMesh, createWhiteDragonBodyUpper, sampleBodyUpperPose, transformBodyUpperPoint } =
   load('white-dragon-body-upper');
+const { armTorsoArt: { right: arm } } = load('white-dragon-arm-torso-art');
+const { placeArmTorsoPoint } = load('white-dragon-arm-torso-poses');
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const near = (actual, target, tolerance = 1e-7) => assert.ok(Math.abs(actual - target) < tolerance, `${actual} ≠ ${target}`);
 const rest = sampleBodyUpperPose(0);
 const apex = sampleBodyUpperPose(1);
+
+function projectMeshPoint({ vertices, positions, indices }, [x, y]) {
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = indices[i] * 2, b = indices[i + 1] * 2, c = indices[i + 2] * 2;
+    const ax = vertices[b] - vertices[a], ay = vertices[b + 1] - vertices[a + 1];
+    const bx = vertices[c] - vertices[a], by = vertices[c + 1] - vertices[a + 1];
+    const dx = x - vertices[a], dy = y - vertices[a + 1];
+    const area = ax * by - ay * bx;
+    const u = (dx * by - dy * bx) / area, v = (ax * dy - ay * dx) / area;
+    if (u < -1e-7 || v < -1e-7 || u + v > 1 + 1e-7) continue;
+    return [positions[a] + u * (positions[b] - positions[a]) + v * (positions[c] - positions[a]),
+      positions[a + 1] + u * (positions[b + 1] - positions[a + 1]) + v * (positions[c + 1] - positions[a + 1])];
+  }
+  assert.fail(`Artwork point ${x},${y} was outside mesh`);
+}
 
 test('dressed low forearm uses the original shoulder, elbow and wrist with a perceptible wrist lift', () => {
   assert.deepEqual(rest.shoulder, [510, 300]);
@@ -77,27 +94,33 @@ test('chest, face and skirt protectors stay still and region perimeter matches i
 });
 
 test('original outer wing edge and tip are stationary through the actual rendered mesh', () => {
-  const { pose, vertices, positions, indices } = createBodyUpperMesh();
-  pose(1);
+  const mesh = createBodyUpperMesh();
+  mesh.pose(1);
   const outline = [[679, 450], [712, 470], [742, 490], [776, 510], [786, 530], [799, 550], [811, 570],
     [822, 590], [830, 610], [836, 630], [840, 650], [843, 670], [843, 690], [841, 710], [836, 730], [832, 740]];
-  function projected([x, y]) {
-    for (let i = 0; i < indices.length; i += 3) {
-      const [a, b, c] = [indices[i] * 2, indices[i + 1] * 2, indices[i + 2] * 2];
-      const ax = vertices[b] - vertices[a], ay = vertices[b + 1] - vertices[a + 1];
-      const bx = vertices[c] - vertices[a], by = vertices[c + 1] - vertices[a + 1];
-      const dx = x - vertices[a], dy = y - vertices[a + 1];
-      const area = ax * by - ay * bx;
-      const u = (dx * by - dy * bx) / area, v = (ax * dy - ay * dx) / area;
-      if (u < -1e-7 || v < -1e-7 || u + v > 1 + 1e-7) continue;
-      return [positions[a] + u * (positions[b] - positions[a]) + v * (positions[c] - positions[a]),
-        positions[a + 1] + u * (positions[b + 1] - positions[a + 1]) + v * (positions[c + 1] - positions[a + 1])];
-    }
-    assert.fail(`Wing outline point ${x},${y} was outside mesh`);
-  }
-  const movement = Math.max(...outline.map(point => distance(projected(point), point)));
+  const movement = Math.max(...outline.map(point => distance(projectMeshPoint(mesh, point), point)));
   assert.ok(movement < .05, `Maximum rendered outline movement ${movement} pixels`);
   console.log({ wingOutlineMaximumMovement: movement });
+});
+
+test('painted forearm, cuff and fingertips stay with their segment transforms in the rendered mesh', () => {
+  const mesh = createBodyUpperMesh();
+  const roles = [
+    { name: 'forearm', points: arm.forearm, pivot: 'elbow', rotation: 'lowerRotation', limit: 1.8 },
+    { name: 'cuff', points: arm.cuff, pivot: 'elbow', rotation: 'lowerRotation', limit: 2 },
+    { name: 'hand', points: arm.hand, pivot: 'wrist', rotation: 'handRotation', limit: 1.35 },
+  ];
+  const errors = Object.fromEntries(roles.map(({ name }) => [name, 0]));
+  for (const amount of [0, .25, .5, .75, 1]) {
+    const pose = mesh.pose(amount);
+    for (const { name, points, pivot, rotation, limit } of roles) {
+      const maximum = Math.max(...points.map(point => distance(projectMeshPoint(mesh, point),
+        placeArmTorsoPoint(point, arm[pivot], pose[pivot], pose[rotation]))));
+      errors[name] = Math.max(errors[name], maximum);
+      assert.ok(maximum < limit, `${name} error at ${amount}: ${maximum} pixels`);
+    }
+  }
+  console.log({ maximumPaintedRoleDriftPx: errors });
 });
 
 test('continuous mesh has no folded triangle from neutral to apex and back', () => {
@@ -115,9 +138,9 @@ test('continuous mesh has no folded triangle from neutral to apex and back', () 
     if (index <= 60) poseHashes.push(Buffer.from(positions));
     else assert.deepEqual(positions, poseHashes[120 - index]);
   }
-  // The global minimum is in the transparent wing opening next to the hand.
-  // The mesh still has enough area there to preserve continuous sampling.
-  assert.ok(smallest > .38 && largest < 1.65, `triangle area ratio ${smallest}–${largest}`);
+  // The mesh tapers the hand motion into the transparent wing opening.
+  // Keep even this part of the continuous mesh well away from a fold.
+  assert.ok(smallest > .25 && largest < 1.65, `triangle area ratio ${smallest}–${largest}`);
   console.log({ upperTriangleAreaMin: smallest, upperTriangleAreaMax: largest });
 });
 

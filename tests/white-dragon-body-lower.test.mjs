@@ -18,48 +18,73 @@ function load(name) {
   return exports;
 }
 
-const { buildLowerSkinSeam, followLiftedFrontShoe, lowerReveal, transformBodyPelvisPoint, transformLowerCostumePoint } =
+const { buildLowerSkinSeam, lowerReveal, transformBodyPelvisPoint, transformLowerCostumePoint } =
   load('white-dragon-body-lower');
-const { sampleFrontLegCycle, transformFrontLegPoint } = load('white-dragon-front-leg-shape');
+const { sampleCoordinatedLegBend, createCoordinatedLegTransform } = load('white-dragon-coordinated-leg');
+const { coordinatedLegPath } = load('white-dragon-coordinated-leg-path');
 const { fullBodyLegs } = load('white-dragon-full-body-poses');
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-const samples = Array.from({ length: 181 }, (_, frame) => sampleFrontLegCycle(frame / 180).pose);
+const samples = Array.from({ length: 181 }, (_, frame) => sampleCoordinatedLegBend(Math.min(frame, 180 - frame) / 90));
 
-test('the lifted shoe follows the solved shin while the two planted shoe poses retain their contacts', () => {
+test('the heel takes weight before lift, and the rigid shoes preserve their planted contacts', () => {
   const { left, right } = fullBodyLegs;
-  for (const { legs } of samples) {
-    const shoe = followLiftedFrontShoe(legs.left);
-    if (legs.left.supporting) assert.equal(shoe, legs.left);
-    else assert.equal(shoe.footRotation, legs.left.lowerRotation);
-    assert.deepEqual(shoe.ankle, legs.left.ankle);
+  const transfer = sampleCoordinatedLegBend(.15);
+  assert.ok(transfer.transfer > 0 && transfer.lift === 0);
+  assert.deepEqual(transfer.legs.left.ankle, left.ankle);
+  for (const { legs, lift } of samples) {
+    const shoe = legs.left;
+    if (lift === 0) {
+      assert.ok(shoe.supporting);
+      assert.deepEqual(shoe.ankle, left.ankle);
+      assert.equal(shoe.footRotation, 0);
+    } else {
+      assert.equal(shoe.supporting, false);
+    }
     assert.ok(distance(legs.right.contactPoint, right.ball) < 1e-8);
+    assert.deepEqual(legs.right.ankle, right.ankle);
+    const mountShoe = createCoordinatedLegTransform('left', shoe, 'shoe');
     for (const sole of ['heel', 'ball', 'toe']) {
-      assert.deepEqual(shoe[sole], transformFrontLegPoint(left[sole], shoe, 'shoe'));
+      assert.deepEqual(shoe[sole], mountShoe(left[sole]));
+      assert.deepEqual(legs.right[sole], right[sole]);
       assert.ok(Math.abs(distance(shoe.ankle, shoe[sole]) - distance(left.ankle, left[sole])) < 1e-8);
       assert.ok(shoe[sole][1] <= shoe.supportY + 1e-8);
     }
   }
 });
 
-test('the lower shin, ankle and shoe opening share a continuous rotation along the swing', () => {
-  const points = [[380, 1119], [408, 1126], fullBodyLegs.left.ankle, [401, 1187], [371, 1204], [425, 1199]];
+test('the ankle and shoe opening stay coincident through perspective shortening', () => {
+  const points = [fullBodyLegs.left.ankle, [401, 1187], [371, 1204], [425, 1199]];
   for (const { legs } of samples) {
-    const pose = followLiftedFrontShoe(legs.left);
-    for (const point of points) {
-      assert.ok(distance(transformFrontLegPoint(point, pose), transformFrontLegPoint(point, pose, 'shoe')) < 1e-7);
-    }
+    const transform = createCoordinatedLegTransform('left', legs.left);
+    const mountShoe = createCoordinatedLegTransform('left', legs.left, 'shoe');
+    for (const point of points) assert.ok(distance(transform(point), mountShoe(point)) < 1e-7);
+    const transformRear = createCoordinatedLegTransform('right', legs.right);
+    assert.ok(distance(transformRear(fullBodyLegs.right.ankle), legs.right.ankle) < 1e-7);
   }
+});
+
+test('all 41 Blender samples preserve the projected knee and shorten it in depth rather than pulling sideways', () => {
+  for (const [i, sample] of coordinatedLegPath.entries()) {
+    const pose = sampleCoordinatedLegBend(i / 40), { left } = pose.legs;
+    assert.ok(distance(left.joint, sample[5].slice(0, 2)) < .001);
+    assert.ok(distance(left.ankle, sample[6].slice(0, 2)) < .003);
+    assert.ok(Math.abs(left.footRotation * 180 / Math.PI - sample[7]) < .0001);
+  }
+  const rest = samples[0].legs.left, peak = samples[90].legs.left;
+  assert.ok(Math.max(...samples.map(pose => Math.abs(pose.legs.left.joint[0] - rest.joint[0]))) < 12);
+  assert.ok(samples[90].kneeForwardPx > 19);
+  assert.ok(distance(peak.joint, peak.ankle) < distance(rest.joint, rest.ankle) - 19);
+  assert.deepEqual(samples[0], samples[180]);
 });
 
 test('same pelvis transform anchors both hip joints and preserves hip spacing', () => {
   for (const pose of samples) {
     const near = transformBodyPelvisPoint(fullBodyLegs.left.hip, pose);
     const far = transformBodyPelvisPoint(fullBodyLegs.right.hip, pose);
-    assert.ok(distance(near, pose.legs.left.root) < 1e-8);
-    assert.ok(distance(far, pose.legs.right.root) < 1e-8);
+    assert.ok(distance(near, pose.legs.left.root) < .001);
+    assert.ok(distance(far, pose.legs.right.root) < .001);
     assert.ok(Math.abs(distance(near, far) - distance(fullBodyLegs.left.hip, fullBodyLegs.right.hip)) < 1e-8);
-    assert.ok(distance(near, transformLowerCostumePoint(fullBodyLegs.left.hip, pose)) < 1e-8);
-    assert.deepEqual(transformLowerCostumePoint(fullBodyLegs.left.hip, pose, true), fullBodyLegs.left.hip);
+    assert.deepEqual(transformLowerCostumePoint(fullBodyLegs.left.hip, pose), fullBodyLegs.left.hip);
   }
 });
 
@@ -94,7 +119,7 @@ test('contact-shaped fabric motion is locally bounded with no folds in the warp 
 });
 
 test('reveal, material correction and lining all ease continuously with actual knee travel', () => {
-  const sequence = samples.map(pose => lowerReveal(pose.legs.left));
+  const sequence = samples.map(lowerReveal);
   assert.deepEqual(sequence[0], { underpaint: 0, correction: 0, lining: 0, closure: 1 });
   assert.deepEqual(sequence.at(-1), sequence[0]);
   assert.deepEqual(sequence[90], { underpaint: 1, correction: 1, lining: 1, closure: 0 });

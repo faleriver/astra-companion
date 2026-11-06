@@ -60,7 +60,7 @@ export function sampleBodyUpperPose(amount: number) {
   const shoulder: Point = [arm.shoulder[0] + t, arm.shoulder[1] - 2 * t];
   const upperRotation = -2.6 * t * toRadians;
   const lowerRotation = -13.5 * t * toRadians;
-  const handRotation = -15.5 * t * toRadians;
+  const handRotation = lowerRotation - 2 * t * toRadians;
   const elbow = placeArmTorsoPoint(arm.elbow, arm.shoulder, shoulder, upperRotation);
   const wrist = placeArmTorsoPoint(arm.wrist, arm.elbow, elbow, lowerRotation);
   const tip = placeArmTorsoPoint(arm.tip, arm.wrist, wrist, handRotation);
@@ -84,8 +84,11 @@ function weights(point: Point): SkinWeights {
   const [x, y] = point;
   const torso = smooth((y - 340) / 260);
   const innerBoundary = left + 6 + 64 * torso;
-  const innerTransition = 55 + 74 * smooth((y - 397) / 203);
-  const wingTransition = 128 - 10 * smooth((y - 560) / 60);
+  // Keep the visible forearm and wrist trim inside the moving strip. Place
+  // the outer falloff beyond the fingers, in the opening beside the wing.
+  const cuffRoom = 20 * smooth((y - 490) / 60) * smooth((760 - y) / 65);
+  const innerTransition = 55 + 74 * smooth((y - 397) / 203) - cuffRoom;
+  const wingTransition = 128 - 30 * smooth((y - 500) / 95);
   const mobility = smooth((x - innerBoundary) / innerTransition) * wingMobility((wingPinBoundary(y) - x) / wingTransition)
     * smooth((y - top) / 49) * smooth((bottom - y) / 194);
   const elbow = smooth((along(point, arm.elbow, elbowAxis) + 34) / 68);

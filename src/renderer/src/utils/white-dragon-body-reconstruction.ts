@@ -1,9 +1,10 @@
 import { canvas, context, polygon, bounds } from './white-dragon-arm-torso-assets';
 import { armTorsoArt } from './white-dragon-arm-torso-art';
-import { createWhiteDragonBodyLower, loadFrontLegPaintGuide } from './white-dragon-body-lower';
+import { createWhiteDragonBodyLower, loadFrontLegPaintGuide, transformBodyPelvisPoint } from './white-dragon-body-lower';
 import { createWhiteDragonBodyUpper } from './white-dragon-body-upper';
+import { coordinatedPelvisPivot } from './white-dragon-coordinated-leg';
 import { loadFullBodyArt } from './white-dragon-full-body-assets';
-import { fullBodyLegs, fullBodyPelvisPivot } from './white-dragon-full-body-poses';
+import { fullBodyLegs } from './white-dragon-full-body-poses';
 import { createWhiteDragonPuppetRenderer, type DragonPuppetPart, type DragonPuppetPlacement } from './white-dragon-puppet-renderer';
 import { fitDragon } from './white-dragon-rig';
 
@@ -16,8 +17,7 @@ type FullBodyArt = Awaited<ReturnType<typeof loadFullBodyArt>>;
 export const whiteDragonBodyAnchors = {
   chest: [429, 324],
   waist: [420, 452],
-  pelvis: [414, 555],
-  pelvisPivot: fullBodyPelvisPivot,
+  pelvis: coordinatedPelvisPivot,
   arms: {
     left: [armTorsoArt.left.shoulder, armTorsoArt.left.elbow, armTorsoArt.left.wrist],
     right: [armTorsoArt.right.shoulder, armTorsoArt.right.elbow, armTorsoArt.right.wrist],
@@ -32,6 +32,12 @@ export const whiteDragonBodyAnchors = {
  * hips. The lower drape takes up that shift before it reaches the free knee. */
 function torsoFollowWeight(y: number): number {
   return Math.max(0, Math.min(1, (790 - y) / (790 - 660)));
+}
+
+function followBodyPoint(point: readonly [number, number], pose: Parameters<typeof transformBodyPelvisPoint>[1]) {
+  const [x, y] = point, [dx, dy] = transformBodyPelvisPoint(point, pose);
+  const weight = torsoFollowWeight(y);
+  return [x + (dx - x) * weight, y + (dy - y) * weight] as const;
 }
 
 // Visible bodice and its waist-to-skirt transition. The hand at the neckline,
@@ -114,8 +120,8 @@ export async function createWhiteDragonBodyReconstruction(target: HTMLCanvasElem
   const torsoParts = new Set([...upper.parts.map(part => part.id),
     'body-lower-neutral', 'body-lower-apron', 'body-lower-rear-skirt', 'body-lower-rest-closure']);
   const shiftedParts = new Map<string, Float32Array>();
-  function followTorso(placement: DragonPuppetPlacement, [x, y]: readonly [number, number]): DragonPuppetPlacement {
-    if (!(x || y) || !torsoParts.has(placement.part)) return placement;
+  function followTorso(placement: DragonPuppetPlacement, pose: Parameters<typeof followBodyPoint>[1]): DragonPuppetPlacement {
+    if (!(pose.pelvis[0] || pose.pelvis[1] || pose.pelvisRotation) || !torsoParts.has(placement.part)) return placement;
     const source = placement.positions;
     let positions = shiftedParts.get(placement.part);
     if (!positions) {
@@ -123,9 +129,7 @@ export async function createWhiteDragonBodyReconstruction(target: HTMLCanvasElem
       shiftedParts.set(placement.part, positions);
     }
     for (let i = 0; i < source.length; i += 2) {
-      const weight = torsoFollowWeight(source[i + 1]);
-      positions[i] = source[i] + x * weight;
-      positions[i + 1] = source[i + 1] + y * weight;
+      positions.set(followBodyPoint([source[i], source[i + 1]], pose), i);
     }
     return { ...placement, positions };
   }
@@ -142,13 +146,12 @@ export async function createWhiteDragonBodyReconstruction(target: HTMLCanvasElem
     },
     draw(armAmount: number, legAmount: number, view: View, diagnostic = false) {
       const layout = layoutFor(view);
-      const arm = upper.pose(armAmount), leg = lower.draw(legAmount, true);
+      const arm = upper.pose(armAmount), leg = lower.draw(legAmount);
       const placements = diagnostic ? leg.diagnostic : armAmount === 0 && legAmount === 0
         ? [{ part: neutral.id, positions: neutral.vertices }]
-        : [...leg.behind, ...leg.foreground, ...arm.placements].map(placement => followTorso(placement, leg.metrics.pelvis));
+        : [...leg.behind, ...leg.foreground, ...arm.placements].map(placement => followTorso(placement, leg.metrics));
       renderer.draw(placements, { ...view, layout });
-      const [x, y] = diagnostic ? [0, 0] : leg.metrics.pelvis;
-      const move = ([px, py]: readonly [number, number]) => [px + x * torsoFollowWeight(py), py + y * torsoFollowWeight(py)];
+      const move = (point: readonly [number, number]) => diagnostic ? point : followBodyPoint(point, leg.metrics);
       return { layout, arm: { ...arm.metrics, shoulder: move(arm.metrics.shoulder), elbow: move(arm.metrics.elbow),
         wrist: move(arm.metrics.wrist), tip: move(arm.metrics.tip), clavicle: move(arm.metrics.clavicle),
         cuff: move(arm.metrics.cuff), sleeveRoot: move(arm.metrics.sleeveRoot) },
