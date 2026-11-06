@@ -1,0 +1,10 @@
+Capturing fixed-input Classic baseline
+Sampling independent 60 fps sequence
+
+--- stderr ---
+[29264:1106/152732.795912:ERROR:gpu/command_buffer/service/gl_utils.cc:431] [.WebGL-0x1dec001b7600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[29264:1106/152733.360668:ERROR:gpu/command_buffer/service/gl_utils.cc:431] [.WebGL-0x1dec001b7600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[29264:1106/152733.752779:ERROR:gpu/command_buffer/service/gl_utils.cc:431] [.WebGL-0x1dec001b7600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[29264:1106/152734.070856:ERROR:gpu/command_buffer/service/gl_utils.cc:431] [.WebGL-0x1dec001b7600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+Error: 60 fps endpoint differs from the initial PNG frame
+    at electronMain (/tmp/astra-gentle-greeting-ZQOHGh/main.cjs:94:15)
