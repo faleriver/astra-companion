@@ -2,7 +2,8 @@
 .pet-character-actions-menu { position:fixed; right:38px; bottom:54px; width:244px; max-width:calc(100vw - 24px); max-height:calc(100vh - 70px); overflow:auto; box-sizing:border-box; z-index:76; padding:10px; border:1px solid #a99bb847; border-radius:15px; background:#192131f8; color:#e8e8f6; box-shadow:0 8px 28px #0005; font:12px/1.5 system-ui,"Noto Sans CJK SC",sans-serif; color-scheme:dark; scrollbar-width:thin; scrollbar-color:#69748b transparent; }
 .pet-character-actions-title { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:4px 5px 9px; }
 .pet-character-actions-title strong { font-size:13px; font-weight:600; }
-.pet-character-actions-title>span { font-size:9px; color:#8f9bb2; }
+.pet-controls .pet-character-actions-title .pet-character-actions-dismiss { display:grid; place-items:center; width:30px; height:28px; padding:0; border-radius:7px; }
+.pet-character-actions-dismiss svg { width:16px; height:16px; }
 .pet-character-actions-group { padding:10px 9px 5px; margin-top:4px; border-top:1px solid #ffffff0c; font-size:10px; letter-spacing:.06em; color:#b3a1ce; }
 .pet-controls .pet-character-actions-menu>button { display:flex; align-items:center; justify-content:flex-start; gap:11px; width:100%; height:auto; min-height:48px; padding:7px 9px; text-align:left; border-radius:9px; }
 .pet-controls .pet-character-actions-menu>button svg { flex-shrink:0; width:17px; height:17px; color:#b9a9df; }

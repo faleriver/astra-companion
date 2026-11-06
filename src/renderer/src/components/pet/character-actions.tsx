@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { FiActivity, FiArrowLeft, FiAward, FiCheck, FiCompass, FiFeather, FiHeart, FiSmile, FiStar, FiWind } from 'react-icons/fi';
+import { FiActivity, FiArrowLeft, FiAward, FiCheck, FiCompass, FiFeather, FiHeart, FiSmile, FiStar, FiWind, FiX } from 'react-icons/fi';
 import { useCharacterMotion } from '@/hooks/utils/use-character-motion';
 import { characterModelPreferences } from '@/utils/character-model';
 import { whiteDragonVariant } from '@/utils/white-dragon-variant';
@@ -48,10 +48,9 @@ const coordinatedActions: Action[] = [
 
 export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): JSX.Element {
   const [open, setOpen] = useState(false);
-  const wrapperRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const keyboardOpen = useRef(false);
+  const focusOnOpen = useRef<'first' | 'last' | null>(null);
   const { mode, reducedMotion } = useCharacterMotion();
   const { model } = useSyncExternalStore(characterModelPreferences.subscribe, characterModelPreferences.getSnapshot);
   const dragonVariant = useSyncExternalStore(whiteDragonVariant.subscribe, whiteDragonVariant.getSnapshot);
@@ -62,34 +61,22 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
       ? { ...action, label: '侧头回望', detail: '轻轻侧头、换重心，再看向你' } : action) : actions;
   const disabled = mode === 'off' || reducedMotion;
   const close = (restoreFocus = false) => {
+    focusOnOpen.current = null;
     setOpen(false);
     if (restoreFocus) triggerRef.current?.focus({ preventScroll: true });
   };
   useEffect(() => { setOpen(false); }, [chatOpen]);
   useEffect(() => {
-    if (!open) return;
+    const edge = focusOnOpen.current;
+    if (!open || !edge) return;
     const frame = requestAnimationFrame(() => {
-      if (keyboardOpen.current) menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')
-        ?.focus({ preventScroll: true });
-      keyboardOpen.current = false;
+      const buttons = menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)');
+      if (buttons?.length) buttons[edge === 'last' ? buttons.length - 1 : 0].focus({ preventScroll: true });
+      focusOnOpen.current = null;
     });
-    const outside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !wrapperRef.current?.contains(event.target)) close();
-    };
-    const visibility = () => { if (document.visibilityState === 'hidden') close(); };
-    // XWayland can emit transient native blur/resize while a transparent pet
-    // still owns this menu. Dismiss on a real outside interaction instead.
-    document.addEventListener('pointerdown', outside, true);
-    document.addEventListener('visibilitychange', visibility);
-    return () => {
-      cancelAnimationFrame(frame);
-      document.removeEventListener('pointerdown', outside, true);
-      document.removeEventListener('visibilitychange', visibility);
-    };
-  }, [open, disabled]);
+    return () => cancelAnimationFrame(frame);
+  }, [open]);
   const moveFocus = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); return; }
-    if (event.key === 'Tab') { close(true); return; }
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
     const buttons = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') || []);
@@ -99,29 +86,37 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
       : (current + (event.key === 'ArrowUp' ? -1 : 1) + buttons.length) % buttons.length;
     buttons[index].focus({ preventScroll: true });
   };
-  return <div className="pet-character-actions" ref={wrapperRef}
+  return <div className="pet-character-actions"
+    onKeyDownCapture={(event) => {
+      // A held key can synthesize activation again after focus returns to
+      // the trigger. Only a new key press may activate another command.
+      if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault(); event.stopPropagation();
+      } else if (open && event.key === 'Escape') {
+        event.preventDefault(); event.stopPropagation(); close(true);
+      }
+    }}
     onPointerDown={(event) => event.stopPropagation()} onMouseDown={(event) => event.stopPropagation()}
     onMouseUp={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
     <button ref={triggerRef} type="button" className={open ? 'selected' : ''} title="角色小动作"
       aria-label="角色小动作" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? 'pet-character-actions-menu' : undefined}
-      onClick={(event) => {
-        if (open) { close(true); return; }
-        keyboardOpen.current = event.detail === 0;
-        setOpen(true);
-      }}
+      onClick={() => setOpen(true)}
       onKeyDown={(event) => {
-        if (event.key === 'Escape' && open) { event.preventDefault(); event.stopPropagation(); close(true); }
         if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
         event.preventDefault();
-        if (open) menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')
-          ?.focus({ preventScroll: true });
-        else { keyboardOpen.current = true; setOpen(true); }
+        const edge = event.key === 'ArrowUp' ? 'last' : 'first';
+        if (open) {
+          const buttons = menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)');
+          if (buttons?.length) buttons[edge === 'last' ? buttons.length - 1 : 0].focus({ preventScroll: true });
+        } else { focusOnOpen.current = edge; setOpen(true); }
       }}>
       <FiFeather />
     </button>
     {open && <div className="pet-character-actions-menu" id="pet-character-actions-menu" ref={menuRef}
       role="menu" aria-label="角色小动作" onKeyDown={moveFocus}>
-      <div className="pet-character-actions-title"><strong>陪你动一动</strong><span>本地小动作</span></div>
+      <div className="pet-character-actions-title"><strong>陪你动一动</strong>
+        <button type="button" className="pet-character-actions-dismiss" aria-label="关闭动作菜单" title="关闭动作菜单 · Esc"
+          onClick={() => close(true)}><FiX aria-hidden="true" /></button></div>
       {disabled && <p className="pet-character-actions-note" role="note">{reducedMotion
         ? '系统已开启减少动态效果，增强动作暂停。'
         : '增强动作已关闭，可在角色动作设置中开启。'}</p>}
