@@ -16,8 +16,10 @@ import { useCharacterBehavior } from '@/hooks/canvas/use-character-behavior';
 import { useWhiteDragonBehavior } from '@/hooks/canvas/use-white-dragon-behavior';
 import { useDesktopRoaming } from '@/hooks/canvas/use-desktop-roaming';
 import { characterModelPreferences } from '@/utils/character-model';
+import { whiteDragonVariant } from '@/utils/white-dragon-variant';
 import { toaster } from '@/components/ui/toaster';
 import WhiteDragonCanvas, { type WhiteDragonMotionPort } from './white-dragon-canvas';
+import WhiteDragonPuppetCanvas from './white-dragon-puppet-canvas';
 import WhiteDragonFallback from './white-dragon-fallback';
 
 interface Live2DProps {
@@ -34,12 +36,20 @@ export const Live2D = memo(
     const { resetExpression } = useLive2DExpression();
     const isPet = mode === 'pet';
     const preference = useSyncExternalStore(characterModelPreferences.subscribe, characterModelPreferences.getSnapshot);
-    const [readyRevision, setReadyRevision] = useState<number | null>(null);
-    const [failedRevision, setFailedRevision] = useState<number | null>(null);
+    const variant = useSyncExternalStore(whiteDragonVariant.subscribe, whiteDragonVariant.getSnapshot);
+    const [readyAttempt, setReadyAttempt] = useState<string | null>(null);
+    const [failedAttempt, setFailedAttempt] = useState<string | null>(null);
     const [animationAttempt, setAnimationAttempt] = useState(0);
     const attemptRef = useRef('');
-    const attemptKey = `${preference.revision}:${animationAttempt}`;
+    const variantEpoch = useRef({ variant, revision: 0 });
+    if (variantEpoch.current.variant !== variant) {
+      variantEpoch.current = { variant, revision: variantEpoch.current.revision + 1 };
+    }
+    // Switching classic→detailed→classic is three different renderer attempts.
+    // Derive readiness from that identity in this render, before any effects run.
+    const attemptKey = `${preference.revision}:${animationAttempt}:${variant}:${variantEpoch.current.revision}`;
     attemptRef.current = attemptKey;
+    const failureRef = useRef<string | null>(null);
     const dragonHitTest = useRef<((clientX: number, clientY: number) => boolean) | null>(null);
     const dragonMotion = useRef<WhiteDragonMotionPort | null>(null);
     const dragonInteraction = useRef({
@@ -50,26 +60,32 @@ export const Live2D = memo(
       tap: () => dragonMotion.current?.tap(),
     });
     const wantsDragon = preference.model === 'white-dragon';
-    const staticDragon = wantsDragon && failedRevision === preference.revision;
-    const showDragon = wantsDragon && !staticDragon && readyRevision === preference.revision;
+    const staticDragon = wantsDragon && failedAttempt === attemptKey;
+    const showDragon = wantsDragon && !staticDragon && readyAttempt === attemptKey;
     const onDragonReady = useCallback((ready: boolean) => {
       // A failed graphics context is not a character choice. Keep the original
       // silhouette usable without creating another WebGL context automatically.
-      if (characterModelPreferences.getSnapshot() !== preference || attemptRef.current !== attemptKey) return;
+      if (characterModelPreferences.getSnapshot() !== preference || whiteDragonVariant.getSnapshot() !== variant
+        || attemptRef.current !== attemptKey) return;
       if (ready) {
-        setReadyRevision(preference.revision);
+        if (failureRef.current === attemptKey) return;
+        setReadyAttempt(attemptKey);
       } else {
-        setReadyRevision(null);
-        setFailedRevision(preference.revision);
+        if (failureRef.current === attemptKey) return;
+        failureRef.current = attemptKey;
+        setReadyAttempt(null);
+        setFailedAttempt(attemptKey);
         toaster.create({ title: '角色动画暂时暂停，仍可点击白龙聊天', type: 'warning' });
       }
-    }, [preference, attemptKey]);
+    }, [preference, variant, attemptKey]);
     const retryDragonAnimation = () => {
       // Only this explicit action remounts the visual renderer. The chat, audio
       // hooks and backend remain mounted, including the current conversation.
-      attemptRef.current = `${preference.revision}:${animationAttempt + 1}`;
-      setReadyRevision(null);
-      setFailedRevision(null);
+      if (characterModelPreferences.getSnapshot() !== preference || whiteDragonVariant.getSnapshot() !== variant
+        || attemptRef.current !== attemptKey) return;
+      attemptRef.current = `${preference.revision}:${animationAttempt + 1}:${variant}:${variantEpoch.current.revision}`;
+      setReadyAttempt(null);
+      setFailedAttempt(null);
       setAnimationAttempt(value => value + 1);
     };
 
@@ -151,6 +167,7 @@ export const Live2D = memo(
         ref={internalContainerRef} // Ref for useLive2DResize if it observes this element
         id="live2d-internal-wrapper"
         data-character-model={wantsDragon ? 'white-dragon' : 'mao'}
+        data-character-variant={wantsDragon ? variant : undefined}
         data-character-renderer={wantsDragon ? staticDragon ? 'static' : showDragon ? 'animated' : 'loading' : 'cubism'}
         style={{
           width: "100%",
@@ -183,7 +200,9 @@ export const Live2D = memo(
         }}>
           {staticDragon
             ? <WhiteDragonFallback hitTestRef={dragonHitTest} onRetry={retryDragonAnimation} />
-            : <WhiteDragonCanvas key={attemptKey} onReady={onDragonReady} hitTestRef={dragonHitTest} motionRef={dragonMotion} />}
+            : variant === 'detailed'
+              ? <WhiteDragonPuppetCanvas key={attemptKey} onReady={onDragonReady} hitTestRef={dragonHitTest} motionRef={dragonMotion} />
+              : <WhiteDragonCanvas key={attemptKey} onReady={onDragonReady} hitTestRef={dragonHitTest} motionRef={dragonMotion} />}
         </div>}
       </div>
     );

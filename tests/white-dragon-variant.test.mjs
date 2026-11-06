@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+
+const code = ts.transpileModule(readFileSync(new URL('../src/renderer/src/utils/white-dragon-variant.ts', import.meta.url), 'utf8'), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const key = 'astra.white-dragon-variant.v1';
+function load(localStorage) {
+  const exports = {};
+  vm.runInNewContext(code, { exports, localStorage });
+  return exports.whiteDragonVariant;
+}
+function store(saved) {
+  const values = new Map(saved === undefined ? [] : [[key, saved]]), writes = [];
+  return { values, writes, getItem: name => values.get(name) ?? null,
+    setItem(name, value) { values.set(name, value); writes.push([name, value]); } };
+}
+
+test('a fresh installation or unavailable storage keeps classic as the explicit safe default', () => {
+  for (const storage of [undefined, store(), store('unknown'), store('true'),
+    { getItem() { throw new Error('denied'); } }]) assert.equal(load(storage).getSnapshot(), 'classic');
+});
+
+test('both explicit variant choices persist across module remount without changing the character choice', () => {
+  const storage = store();
+  const first = load(storage); first.set('detailed');
+  assert.equal(first.getSnapshot(), 'detailed');
+  const remounted = load(storage); assert.equal(remounted.getSnapshot(), 'detailed');
+  remounted.set('classic'); assert.equal(load(storage).getSnapshot(), 'classic');
+  assert.deepEqual(storage.writes, [[key, 'detailed'], [key, 'classic']]);
+  assert.deepEqual([...storage.values.keys()], [key]);
+});
+
+test('unchanged and invalid values neither publish nor overwrite the saved preference', () => {
+  const storage = store('detailed'), preference = load(storage);
+  let calls = 0; preference.subscribe(() => calls++);
+  for (const value of ['detailed', '', 'mao', null, undefined, {}, true]) preference.set(value);
+  assert.equal(preference.getSnapshot(), 'detailed'); assert.equal(calls, 0); assert.deepEqual(storage.writes, []);
+  preference.set('classic'); assert.equal(calls, 1); assert.equal(preference.getSnapshot(), 'classic');
+});
+
+test('subscriptions observe the new snapshot once and unsubscribed renderers remain detached', () => {
+  const preference = load(store()), snapshots = [], detached = [];
+  preference.subscribe(() => snapshots.push(preference.getSnapshot()));
+  const stop = preference.subscribe(() => detached.push(preference.getSnapshot()));
+  preference.set('detailed'); stop(); stop(); preference.set('classic');
+  assert.deepEqual(snapshots, ['detailed', 'classic']); assert.deepEqual(detached, ['detailed']);
+});
+
+test('a storage write failure preserves the active explicit selection and subscriber notification', () => {
+  const preference = load({ getItem: () => 'classic', setItem() { throw new Error('full'); } });
+  const changes = []; preference.subscribe(() => changes.push(preference.getSnapshot()));
+  assert.doesNotThrow(() => preference.set('detailed'));
+  assert.equal(preference.getSnapshot(), 'detailed'); assert.deepEqual(changes, ['detailed']);
+});
