@@ -1,0 +1,512 @@
+{
+  "canvas": [
+    903,
+    1379
+  ],
+  "coordinates": "Puppet crop pixels",
+  "anchors": {
+    "chest": [
+      429,
+      324
+    ],
+    "waist": [
+      420,
+      452
+    ],
+    "pelvis": [
+      414,
+      555
+    ],
+    "pelvisPivot": [
+      414,
+      550
+    ],
+    "arms": {
+      "left": [
+        [
+          365,
+          291
+        ],
+        [
+          307,
+          445
+        ],
+        [
+          295,
+          358
+        ]
+      ],
+      "right": [
+        [
+          510,
+          300
+        ],
+        [
+          582,
+          495
+        ],
+        [
+          649,
+          573
+        ]
+      ]
+    },
+    "legs": {
+      "left": [
+        [
+          378,
+          559
+        ],
+        [
+          374,
+          853
+        ],
+        [
+          396,
+          1168
+        ]
+      ],
+      "right": [
+        [
+          450,
+          562
+        ],
+        [
+          472,
+          867
+        ],
+        [
+          476,
+          1218
+        ]
+      ]
+    }
+  },
+  "order": "bottom first",
+  "originals": [
+    {
+      "id": "original-static",
+      "rect": [
+        0,
+        0,
+        903,
+        1379
+      ],
+      "label": "面容、发、翼、尾与其余原画",
+      "file": "original-static.png"
+    },
+    {
+      "id": "chest-waist",
+      "rect": [
+        316,
+        228,
+        180,
+        360
+      ],
+      "label": "原画胸衣与腰盆过渡",
+      "file": "chest-waist.png"
+    },
+    {
+      "id": "gown-skirt-back",
+      "rect": [
+        244,
+        656,
+        294,
+        682
+      ],
+      "label": "开衩内的原画后裙",
+      "file": "gown-skirt-back.png"
+    },
+    {
+      "id": "gown-skirt-slit",
+      "rect": [
+        332,
+        649,
+        249,
+        688
+      ],
+      "label": "原画开衩前缘",
+      "file": "gown-skirt-slit.png"
+    },
+    {
+      "id": "gown-skirt-outer-left",
+      "rect": [
+        92,
+        784,
+        225,
+        534
+      ],
+      "label": "画面左外飘片",
+      "file": "gown-skirt-outer-left.png"
+    },
+    {
+      "id": "gown-skirt-outer-right",
+      "rect": [
+        538,
+        1022,
+        363,
+        348
+      ],
+      "label": "画面右外裙摆",
+      "file": "gown-skirt-outer-right.png"
+    },
+    {
+      "id": "gown-left-skin",
+      "rect": [
+        313,
+        655,
+        112,
+        574
+      ],
+      "label": "画面左前腿原画皮肤",
+      "file": "gown-left-skin.png"
+    },
+    {
+      "id": "gown-right-skin",
+      "rect": [
+        443,
+        1178,
+        59,
+        90
+      ],
+      "label": "画面右后腿原画露肤",
+      "file": "gown-right-skin.png"
+    },
+    {
+      "id": "gown-right-shoe",
+      "rect": [
+        433,
+        1235,
+        85,
+        66
+      ],
+      "label": "画面右后鞋与鞋花",
+      "file": "gown-right-shoe.png"
+    },
+    {
+      "id": "gown-left-shoe",
+      "rect": [
+        364,
+        1185,
+        78,
+        166
+      ],
+      "label": "画面左前鞋、脚背与鞋花",
+      "file": "gown-left-shoe.png"
+    },
+    {
+      "id": "gown-left-thigh-ornament",
+      "rect": [
+        320,
+        698,
+        57,
+        90
+      ],
+      "label": "画面左大腿银饰",
+      "file": "gown-left-thigh-ornament.png"
+    },
+    {
+      "id": "gown-left-anklet",
+      "rect": [
+        348,
+        1106,
+        71,
+        114
+      ],
+      "label": "画面左踝饰与垂坠",
+      "file": "gown-left-anklet.png"
+    },
+    {
+      "id": "upper-left-sleeve",
+      "rect": [
+        186,
+        365,
+        166,
+        682
+      ],
+      "label": "画面左袖片",
+      "file": "upper-left-sleeve.png"
+    },
+    {
+      "id": "upper-left-forearm",
+      "rect": [
+        278,
+        384,
+        51,
+        80
+      ],
+      "label": "画面左前臂",
+      "file": "upper-left-forearm.png"
+    },
+    {
+      "id": "upper-left-hand",
+      "rect": [
+        277,
+        283,
+        80,
+        80
+      ],
+      "label": "画面左手",
+      "file": "upper-left-hand.png"
+    },
+    {
+      "id": "upper-left-cuff",
+      "rect": [
+        268,
+        348,
+        51,
+        77
+      ],
+      "label": "画面左腕饰",
+      "file": "upper-left-cuff.png"
+    },
+    {
+      "id": "upper-right-sleeve",
+      "rect": [
+        478,
+        340,
+        215,
+        737
+      ],
+      "label": "画面右袖片",
+      "file": "upper-right-sleeve.png"
+    },
+    {
+      "id": "upper-right-skin",
+      "rect": [
+        464,
+        255,
+        75,
+        101
+      ],
+      "label": "画面右肩和上臂",
+      "file": "upper-right-skin.png"
+    },
+    {
+      "id": "upper-right-forearm",
+      "rect": [
+        582,
+        487,
+        57,
+        79
+      ],
+      "label": "画面右前臂",
+      "file": "upper-right-forearm.png"
+    },
+    {
+      "id": "upper-right-hand",
+      "rect": [
+        635,
+        564,
+        101,
+        98
+      ],
+      "label": "画面右手",
+      "file": "upper-right-hand.png"
+    },
+    {
+      "id": "upper-right-cuff",
+      "rect": [
+        606,
+        534,
+        57,
+        86
+      ],
+      "label": "画面右腕饰",
+      "file": "upper-right-cuff.png"
+    },
+    {
+      "id": "upper-right-ornament",
+      "rect": [
+        492,
+        309,
+        61,
+        94
+      ],
+      "label": "画面右臂饰",
+      "file": "upper-right-ornament.png"
+    }
+  ],
+  "supplemental": {
+    "upper": [
+      {
+        "id": "upper-torso-and-backing",
+        "label": "躯干与固定背景",
+        "rect": [
+          440,
+          230,
+          463,
+          623
+        ],
+        "file": "upper-upper-torso-and-backing.png"
+      },
+      {
+        "id": "upper-right-sleeve",
+        "label": "右飘袖",
+        "rect": [
+          440,
+          230,
+          463,
+          623
+        ],
+        "file": "upper-upper-right-sleeve.png"
+      },
+      {
+        "id": "upper-right-shoulder",
+        "label": "右肩原肤色",
+        "rect": [
+          440,
+          230,
+          463,
+          623
+        ],
+        "file": "upper-upper-right-shoulder.png"
+      },
+      {
+        "id": "upper-right-forearm",
+        "label": "右前臂原肤色",
+        "rect": [
+          440,
+          230,
+          463,
+          623
+        ],
+        "file": "upper-upper-right-forearm.png"
+      },
+      {
+        "id": "upper-right-shoulder-jewelry",
+        "label": "右肩饰",
+        "rect": [
+          440,
+          230,
+          463,
+          623
+        ],
+        "file": "upper-upper-right-shoulder-jewelry.png"
+      },
+      {
+        "id": "upper-right-cuff",
+        "label": "右袖口和腕饰",
+        "rect": [
+          440,
+          230,
+          463,
+          623
+        ],
+        "file": "upper-upper-right-cuff.png"
+      },
+      {
+        "id": "upper-right-hand",
+        "label": "右手",
+        "rect": [
+          440,
+          230,
+          463,
+          623
+        ],
+        "file": "upper-upper-right-hand.png"
+      }
+    ],
+    "lower": [
+      {
+        "id": "body-lower-rear-skirt",
+        "label": "原画后裙",
+        "rect": [
+          0,
+          0,
+          903,
+          1379
+        ],
+        "file": "lower-body-lower-rear-skirt.png"
+      },
+      {
+        "id": "body-lower-lining",
+        "label": "活动时露出的裙里补绘",
+        "rect": [
+          310,
+          650,
+          142,
+          687
+        ],
+        "file": "lower-body-lower-lining.png"
+      },
+      {
+        "id": "body-lower-skin-hidden",
+        "label": "前腿隐藏结构",
+        "rect": [
+          310,
+          534,
+          119,
+          695
+        ],
+        "file": "lower-body-lower-skin-hidden.png"
+      },
+      {
+        "id": "body-lower-skin-original",
+        "label": "原画前腿皮肤",
+        "rect": [
+          310,
+          534,
+          119,
+          695
+        ],
+        "file": "lower-body-lower-skin-original.png"
+      },
+      {
+        "id": "body-lower-skin-correction",
+        "label": "开衩旧阴影与皮肤接缝校色",
+        "rect": [
+          310,
+          534,
+          119,
+          695
+        ],
+        "file": "lower-body-lower-skin-correction.png"
+      },
+      {
+        "id": "left-thigh-ornament",
+        "label": "画面左大腿银饰",
+        "rect": [
+          320,
+          698,
+          57,
+          90
+        ],
+        "file": "lower-left-thigh-ornament.png"
+      },
+      {
+        "id": "left-anklet",
+        "label": "画面左踝饰与垂坠",
+        "rect": [
+          348,
+          1106,
+          71,
+          114
+        ],
+        "file": "lower-left-anklet.png"
+      },
+      {
+        "id": "left-shoe",
+        "label": "画面左前鞋、脚背与鞋花",
+        "rect": [
+          364,
+          1185,
+          78,
+          166
+        ],
+        "file": "lower-left-shoe.png"
+      },
+      {
+        "id": "body-lower-apron",
+        "label": "原画前裙、开衩与未移动部分",
+        "rect": [
+          0,
+          0,
+          903,
+          1379
+        ],
+        "file": "lower-body-lower-apron.png"
+      }
+    ]
+  }
+}
