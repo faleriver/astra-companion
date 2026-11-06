@@ -76,6 +76,15 @@ export function lowerReveal(leg: FullBodyLegPose) {
   };
 }
 
+/** The lifted shoe inherits the solved shin angle about their shared ankle.
+ * A planted shoe retains its authored ground contact and foot roll. */
+export function followLiftedFrontShoe(leg: FullBodyLegPose): FullBodyLegPose {
+  if (leg.supporting) return leg;
+  const oriented = { ...leg, footRotation: leg.lowerRotation };
+  const mount = (point: Point) => transformFrontLegPoint(point, oriented, 'shoe');
+  return { ...oriented, heel: mount(near.heel), ball: mount(near.ball), toe: mount(near.toe) };
+}
+
 /** Normalize the gradient along a former skin cut. It is an active material
  * layer over an unchanged original, and never touches the exterior contour. */
 export function buildLowerSkinSeam(original: PixelPlate, continuation: PixelPlate,
@@ -246,7 +255,7 @@ function splitGarment(art: LowerArt, ink: HTMLCanvasElement, calfOutline: Uint8A
       continue;
     }
     const cut = cutouts[ownership[i] - 1];
-    if (cut?.side === 'left' || calfOutline[i]) continue;
+    if (cut?.side || calfOutline[i]) continue;
     const onShoeFringe = !cut && x >= 397 && x <= 470 && y >= 1300 && y <= 1355
       && activeBase.data[p + 3] < originals.data[p + 3];
     const target = cut?.skirtRole === 'back' ? background.data : onShoeFringe ? fringePixels.data : foreground.data;
@@ -435,10 +444,12 @@ export function createWhiteDragonBodyLower(art: LowerArt, guide?: HTMLCanvasElem
     pixels(completed.shadowCorrection), corrected.data);
   context(correction.source).putImageData(corrected, 0, 0);
   const thigh = get('left-thigh-ornament'), anklet = get('left-anklet'), shoe = get('left-shoe');
+  const rearAnkle = get('right-skin'), rearShoe = get('right-shoe');
   const skinColumns = [318, 328, 338, 346, 356, 365, 375, 383, 392, 400, 411, 420];
   const skinRows = [...frontLegSections.map(row => row[0]), 794, 825, 846, 853, 867, 894, 967, 1152, 1168, 1200];
   const [boundSkin, boundHidden, boundCorrection] = [skin, hidden, correction].map(item => bind(item, skinColumns, skinRows));
   const [boundLining, boundFringe, boundThigh, boundAnklet, boundShoe] = [lining, garments.fringe, thigh, anklet, shoe].map(item => bind(item));
+  const boundRearFoot = [rearAnkle, rearShoe].map(item => bind(item));
   const boundNeutral = bind(garments.neutral, [], [660, 790], upperRegion);
   const boundBack = bind(garments.back, [], [660, 790], upperRegion);
   const boundClosure = bind(closure, [], [660, 790], upperRegion);
@@ -447,10 +458,10 @@ export function createWhiteDragonBodyLower(art: LowerArt, guide?: HTMLCanvasElem
   const skinTriangles = visibleTriangles(boundSkin, [skin.source, hidden.source]);
   const frontTriangles = visibleTriangles(boundFront, [garments.front.source]);
   const parts = [boundNeutral, boundBack, boundLining, boundFringe, boundFront, boundClosure, boundSkin, boundHidden, boundCorrection,
-    boundThigh, boundAnklet, boundShoe].map(layer => layer.part);
+    boundThigh, boundAnklet, boundShoe, ...boundRearFoot].map(layer => layer.part);
 
   function draw(amount: number, inheritedTorso = false) {
-    const pose = sampleFrontLegBend(amount), leg = pose.legs.left, reveal = lowerReveal(leg);
+    const pose = sampleFrontLegBend(amount), leg = followLiftedFrontShoe(pose.legs.left), reveal = lowerReveal(leg);
     const active = reveal.closure < 1;
     const transform = (point: Point) => transformFrontLegPoint(point, leg);
     const placed = [
@@ -462,23 +473,27 @@ export function createWhiteDragonBodyLower(art: LowerArt, guide?: HTMLCanvasElem
     ];
     const diagnostic = [place(boundHidden, transform), placed[0], { ...placed[1], opacity: 1 }, ...placed.slice(2)];
     const behind = active ? [
-      place(boundBack), place(boundLining, undefined, reveal.lining), place(boundFringe, undefined, 1 - reveal.lining),
+      place(boundBack), place(boundLining, undefined, reveal.lining),
+      ...boundRearFoot.map(part => place(part)), place(boundFringe, undefined, 1 - reveal.lining),
       { ...diagnostic[0], opacity: reveal.underpaint }, ...placed,
     ] : [];
     const foreground = [active
       ? place(boundFront, point => transformLowerCostumePoint(point, pose, inheritedTorso)) : place(boundNeutral)];
     if (active && reveal.closure > 0) foreground.push(place(boundClosure, undefined, reveal.closure));
     const shoeTip = near.toe;
-    const gapPx = Math.max(...[380, 395, 410].map(x =>
-      distance(transform([x, 1202]), transformFrontLegPoint([x, 1202], leg, 'shoe'))));
+    const shoeOpening = [[371, 1204], [401, 1187], [425, 1199]] as const;
+    const gapPx = Math.max(...shoeOpening.map(point =>
+      distance(transform(point), transformFrontLegPoint(point, leg, 'shoe'))));
     const shoeRigidErrorPx = Math.abs(distance(leg.ankle, leg.toe) - distance(near.ankle, shoeTip));
     return { behind, foreground, diagnostic, metrics: { knee: leg.joint, ankle: leg.ankle, pelvis: pose.pelvis,
       rearAnkle: pose.legs.right.ankle, flexion: frontLegFlexionDegrees(leg), reveal, gapPx, shoeRigidErrorPx,
+      shoeRotationDegrees: leg.footRotation * 180 / Math.PI, shinRotationDegrees: leg.lowerRotation * 180 / Math.PI,
+      shoeTip: leg.toe, soleClearancePx: leg.supportY - Math.max(leg.heel[1], leg.ball[1], leg.toe[1]),
       skinMesh: areaStats(boundSkin, skinTriangles), skirtMesh: areaStats(boundFront, frontTriangles, active) } };
   }
 
   function exportArt() {
-    const layers = [garments.back, lining, hidden, skin, correction, thigh, anklet, shoe, garments.front].map(
+    const layers = [garments.back, lining, rearAnkle, rearShoe, hidden, skin, correction, thigh, anklet, shoe, garments.front].map(
       ({ id, label, rect, source }) => ({ id, label, rect, png: source.toDataURL('image/png') }));
     return { layers, metrics: { seamPixels, recoveredCalfOutlinePixels: recovered.pixels,
       softenedCalfContourPixels: recovered.softened, ...completed.stats } };

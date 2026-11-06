@@ -18,11 +18,38 @@ function load(name) {
   return exports;
 }
 
-const { buildLowerSkinSeam, lowerReveal, transformBodyPelvisPoint, transformLowerCostumePoint } = load('white-dragon-body-lower');
-const { sampleFrontLegCycle } = load('white-dragon-front-leg-shape');
+const { buildLowerSkinSeam, followLiftedFrontShoe, lowerReveal, transformBodyPelvisPoint, transformLowerCostumePoint } =
+  load('white-dragon-body-lower');
+const { sampleFrontLegCycle, transformFrontLegPoint } = load('white-dragon-front-leg-shape');
 const { fullBodyLegs } = load('white-dragon-full-body-poses');
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const samples = Array.from({ length: 181 }, (_, frame) => sampleFrontLegCycle(frame / 180).pose);
+
+test('the lifted shoe follows the solved shin while the two planted shoe poses retain their contacts', () => {
+  const { left, right } = fullBodyLegs;
+  for (const { legs } of samples) {
+    const shoe = followLiftedFrontShoe(legs.left);
+    if (legs.left.supporting) assert.equal(shoe, legs.left);
+    else assert.equal(shoe.footRotation, legs.left.lowerRotation);
+    assert.deepEqual(shoe.ankle, legs.left.ankle);
+    assert.ok(distance(legs.right.contactPoint, right.ball) < 1e-8);
+    for (const sole of ['heel', 'ball', 'toe']) {
+      assert.deepEqual(shoe[sole], transformFrontLegPoint(left[sole], shoe, 'shoe'));
+      assert.ok(Math.abs(distance(shoe.ankle, shoe[sole]) - distance(left.ankle, left[sole])) < 1e-8);
+      assert.ok(shoe[sole][1] <= shoe.supportY + 1e-8);
+    }
+  }
+});
+
+test('the lower shin, ankle and shoe opening share a continuous rotation along the swing', () => {
+  const points = [[380, 1119], [408, 1126], fullBodyLegs.left.ankle, [401, 1187], [371, 1204], [425, 1199]];
+  for (const { legs } of samples) {
+    const pose = followLiftedFrontShoe(legs.left);
+    for (const point of points) {
+      assert.ok(distance(transformFrontLegPoint(point, pose), transformFrontLegPoint(point, pose, 'shoe')) < 1e-7);
+    }
+  }
+});
 
 test('same pelvis transform anchors both hip joints and preserves hip spacing', () => {
   for (const pose of samples) {
