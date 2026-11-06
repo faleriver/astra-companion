@@ -1,0 +1,76 @@
+{
+  "coordinates": "Puppet source pixels",
+  "canvas": [
+    903,
+    1379
+  ],
+  "order": "bottom first",
+  "layers": [
+    {
+      "id": "hidden-continuation",
+      "label": "隐藏结构 · 同侧肤色与线条",
+      "rect": [
+        310,
+        534,
+        119,
+        695
+      ],
+      "file": "hidden-continuation.png"
+    },
+    {
+      "id": "original-skin",
+      "label": "原画可见皮肤",
+      "rect": [
+        310,
+        534,
+        119,
+        695
+      ],
+      "file": "original-skin.png"
+    },
+    {
+      "id": "hem-shadow-correction",
+      "label": "原开衩投影修正 · 局部柔化",
+      "rect": [
+        310,
+        534,
+        119,
+        695
+      ],
+      "file": "hem-shadow-correction.png"
+    },
+    {
+      "id": "left-thigh-ornament",
+      "label": "画面左大腿银饰",
+      "rect": [
+        320,
+        698,
+        57,
+        90
+      ],
+      "file": "left-thigh-ornament.png"
+    },
+    {
+      "id": "left-anklet",
+      "label": "画面左踝饰与垂坠",
+      "rect": [
+        348,
+        1106,
+        71,
+        114
+      ],
+      "file": "left-anklet.png"
+    },
+    {
+      "id": "left-shoe",
+      "label": "画面左前鞋、脚背与鞋花",
+      "rect": [
+        364,
+        1185,
+        78,
+        166
+      ],
+      "file": "left-shoe.png"
+    }
+  ]
+}
