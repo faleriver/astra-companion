@@ -11,8 +11,8 @@ import { fitDragon } from './white-dragon-rig';
 
 type Rect = readonly [number, number, number, number];
 type View = Omit<DragonPuppetViewport, 'layout'> & { desktop?: boolean };
-type DrawOptions = { channel?: 'B' | 'C' | 'D'; corrective?: boolean };
-type ReconstructionOptions = { interactive?: boolean; onContextLost?: () => void; signal?: AbortSignal };
+type DrawOptions = { channel?: 'B' | 'C' | 'D'; corrective?: boolean; coordinatedShapes?: boolean };
+type ReconstructionOptions = { interactive?: boolean; coordinatedReview?: boolean; onContextLost?: () => void; signal?: AbortSignal };
 type FullBodyArt = Awaited<ReturnType<typeof loadFullBodyArt>>;
 
 // The original artwork remains the coordinate system for the clothes. These
@@ -115,21 +115,22 @@ export async function createWhiteDragonBodyReconstruction(target: HTMLCanvasElem
   const [art, guide] = await Promise.all([loadFullBodyArt(), loadFrontLegPaintGuide()]);
   options.signal?.throwIfAborted();
   const neutralArt = makeEditableNeutral(art);
-  const upper = createWhiteDragonBodyUpper(art.reference);
+  const upper = createWhiteDragonBodyUpper(art.reference, options.coordinatedReview);
   const lower = createWhiteDragonBodyLower(art, guide, upper.region);
   const reference = fullQuad(art.reference, 'body-reference');
   const neutral = fullQuad(neutralArt.neutral, 'body-neutral');
   const neutralPlacement = [{ part: neutral.id, positions: neutral.vertices }];
   const parts = [reference, neutral, ...lower.parts, ...upper.parts];
   const faceParts = new Set(['body-neutral', 'body-lower-neutral', 'body-lower-apron']);
-  if (options.interactive) for (const part of parts) {
+  for (const part of parts) {
+    if (options.interactive || options.coordinatedReview) part.face = faceParts.has(part.id);
+    if (!options.interactive) continue;
     if (!(part.source instanceof HTMLCanvasElement)) continue;
     const { width, height } = part.source;
     const pixels = context(part.source).getImageData(0, 0, width, height).data;
     const data = new Uint8Array(width * height);
     for (let i = 0; i < data.length; i++) data[i] = pixels[i * 4 + 3];
     part.alphaMask = { width, height, data };
-    part.face = faceParts.has(part.id);
   }
   const renderer = createWhiteDragonPuppetRenderer(target, parts,
     { canonicalWidth: art.width, canonicalHeight: art.height, stableEyeSampling: true, onContextLost: options.onContextLost });
@@ -165,16 +166,18 @@ export async function createWhiteDragonBodyReconstruction(target: HTMLCanvasElem
       renderer.draw([{ part: reference.id, positions: reference.vertices }], { ...view, layout });
       return layout;
     },
-    draw(armAmount: number, legAmount: number, view: View, options: DrawOptions | boolean = {}) {
+    draw(armAmount: number, legAmount: number, view: View, drawOptions: DrawOptions | boolean = {}) {
       const layout = layoutFor(view);
-      const settings: DrawOptions = typeof options === 'boolean' ? { channel: options ? 'C' : 'D' } : options;
+      const settings: DrawOptions = typeof drawOptions === 'boolean' ? { channel: drawOptions ? 'C' : 'D' } : drawOptions;
       const diagnostic = settings.channel === 'C' || settings.channel === 'B';
-      const arm = upper.pose(armAmount), leg = lower.draw(legAmount, settings.corrective !== false);
-      const placements = settings.channel === 'B' ? leg.silhouette : diagnostic ? leg.diagnostic : armAmount === 0 && legAmount === 0
+      const arm = upper.pose(armAmount, settings.coordinatedShapes), leg = lower.draw(legAmount, settings.corrective !== false);
+      const exposed = options.coordinatedReview && settings.channel === 'C'
+        ? [...leg.diagnostic, ...arm.exposed.map(placement => followTorso(placement, leg.metrics))] : leg.diagnostic;
+      const placements = settings.channel === 'B' ? leg.silhouette : diagnostic ? exposed : armAmount === 0 && legAmount === 0
         ? neutralPlacement
         : [...leg.behind, ...leg.foreground, ...arm.placements].map(placement => followTorso(placement, leg.metrics));
       renderer.draw(placements, { ...view, layout });
-      const move = (point: readonly [number, number]) => diagnostic ? point : followBodyPoint(point, leg.metrics);
+      const move = (point: readonly [number, number]) => diagnostic && !options.coordinatedReview ? point : followBodyPoint(point, leg.metrics);
       return { layout, arm: { ...arm.metrics, shoulder: move(arm.metrics.shoulder), elbow: move(arm.metrics.elbow),
         wrist: move(arm.metrics.wrist), tip: move(arm.metrics.tip), clavicle: move(arm.metrics.clavicle),
         cuff: move(arm.metrics.cuff), sleeveRoot: move(arm.metrics.sleeveRoot) },

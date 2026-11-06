@@ -134,7 +134,32 @@ function axis(start: number, extent: number, guides: number[], required: readonl
   return result.sort((a, b) => a - b);
 }
 
-export function createBodyUpperMesh() {
+function signedDistanceToOutline(point: Point, outline: readonly Point[]): number {
+  let inside = false, nearest = Infinity;
+  for (let i = 0; i < outline.length; i++) {
+    const a = outline[i], b = outline[(i + 1) % outline.length];
+    if ((a[1] > point[1]) !== (b[1] > point[1])
+      && point[0] < a[0] + (b[0] - a[0]) * (point[1] - a[1]) / (b[1] - a[1])) inside = !inside;
+    const x = b[0] - a[0], y = b[1] - a[1];
+    const at = clamp(((point[0] - a[0]) * x + (point[1] - a[1]) * y) / (x * x + y * y));
+    nearest = Math.min(nearest, Math.hypot(point[0] - a[0] - x * at, point[1] - a[1] - y * at));
+  }
+  return inside ? nearest : -nearest;
+}
+
+function sleeveDrapeWeight(point: Point): number {
+  const [, y] = point;
+  // Preserve the arm band and existing boundary with the lower illustration.
+  // The cuff, hand and forearm keep their own mesh weights at shared edges.
+  if (y <= 362 || y >= bottom) return 0;
+  const depth = signedDistanceToOutline(point, arm.sleeve);
+  if (depth <= 0) return 0;
+  const clearOfSkin = Math.min(...[arm.cuff, arm.hand, arm.forearm].map(path => -signedDistanceToOutline(point, path)));
+  return .42 * smooth(depth / 44) * smooth(clearOfSkin / 28)
+    * smooth((y - 362) / 70) * smooth((bottom - y) / 72);
+}
+
+export function createBodyUpperMesh(coordinatedReview = false) {
   const guides = [arm.shoulder, arm.elbow, arm.wrist, arm.tip, ...Object.values(arm.sleeveAnchors)];
   const xs = axis(left, regionWidth, guides.map(point => point[0]));
   const ys = axis(top, regionHeight, guides.map(point => point[1]), [660, 790]);
@@ -157,14 +182,35 @@ export function createBodyUpperMesh() {
     }
   }
   const skin = points.map(weights);
+  const drapeWeights = coordinatedReview ? points.map(sleeveDrapeWeight) : undefined;
+  // This visible tail ridge is behind the hand. Reduce inherited forearm motion
+  // outside the hand/sleeve contact area without inventing a hidden root.
+  const protectedSkin = coordinatedReview ? skin.map((value, i) => {
+    const [x, y] = points[i];
+    const tail = .62 * smooth((x - 648) / 108) * smooth((y - 660) / 94);
+    return { ...value, mobility: value.mobility * (1 - tail) };
+  }) : undefined;
+  const band = arm.sleeveAnchors.shoulder, bandWeights = weights(band);
   const positions = vertices.slice();
   const area = (p: Float32Array, a: number, b: number, c: number) =>
     (p[b] - p[a]) * (p[c + 1] - p[a + 1]) - (p[b + 1] - p[a + 1]) * (p[c] - p[a]);
   const restArea = Array.from({ length: indices.length / 3 }, (_, i) =>
     area(vertices, indices[i * 3] * 2, indices[i * 3 + 1] * 2, indices[i * 3 + 2] * 2));
-  function pose(amount: number) {
+  function pose(amount: number, coordinatedShapes = coordinatedReview) {
     const armPose = sampleBodyUpperPose(amount);
-    for (let i = 0; i < points.length; i++) positions.set(deform(points[i], armPose, skin[i]), i * 2);
+    const bandPosition = deform(band, armPose, bandWeights);
+    const bandX = bandPosition[0] - band[0], bandY = bandPosition[1] - band[1];
+    for (let i = 0; i < points.length; i++) {
+      const point = points[i], posed = deform(point, armPose, (coordinatedShapes ? protectedSkin?.[i] : undefined) ?? skin[i]);
+      const weight = coordinatedShapes ? drapeWeights?.[i] ?? 0 : 0;
+      if (!weight || !armPose.amount) {
+        positions.set(posed, i * 2);
+        continue;
+      }
+      const dx = point[0] + bandX - posed[0], dy = point[1] + bandY - posed[1];
+      const influence = weight * 14 / Math.max(14, Math.hypot(dx, dy));
+      positions.set([posed[0] + dx * influence, posed[1] + dy * influence], i * 2);
+    }
     let minAreaRatio = 1, maxAreaRatio = 1, flippedTriangles = 0;
     for (let i = 0; i < restArea.length; i++) {
       const ratio = area(positions, indices[i * 3] * 2, indices[i * 3 + 1] * 2, indices[i * 3 + 2] * 2) / restArea[i];
@@ -214,17 +260,24 @@ function materialLayers(reference: HTMLCanvasElement) {
 
 /** A continuous dressed patch for the modest low forearm path. All role
  * boundaries are still independently editable in the source export. */
-export function createWhiteDragonBodyUpper(reference: HTMLCanvasElement) {
+export function createWhiteDragonBodyUpper(reference: HTMLCanvasElement, coordinatedReview = false) {
   if (reference.width !== width || reference.height !== height) throw new Error('BODY_UPPER_REFERENCE_SIZE');
-  const mesh = createBodyUpperMesh();
+  const mesh = createBodyUpperMesh(coordinatedReview);
   const parts: DragonPuppetPart[] = [{ id: partId, source: reference, sourceWidth: width, sourceHeight: height,
     vertices: mesh.vertices, uv: mesh.uv, indices: mesh.indices }];
   const placements: DragonPuppetPlacement[] = [{ part: partId, positions: mesh.positions }];
+  const exposedPartId = 'body-upper-exposed-review';
+  if (coordinatedReview) {
+    const source = canvas(width, height), ctx = context(source);
+    const shown = new Set(['upper-right-shoulder', 'upper-right-forearm', 'upper-right-shoulder-jewelry', 'upper-right-cuff', 'upper-right-hand']);
+    for (const layer of materialLayers(reference)) if (shown.has(layer.id)) ctx.drawImage(layer.source, left, top);
+    parts.push({ ...parts[0], id: exposedPartId, source });
+  }
   return { parts, region: bodyUpperRegion,
-    pose(amount: number) {
-      const metrics = mesh.pose(amount);
+    pose(amount: number, coordinatedShapes = coordinatedReview) {
+      const metrics = mesh.pose(amount, coordinatedShapes);
       if (metrics.flippedTriangles) throw new Error('BODY_UPPER_FOLD');
-      return { placements, metrics };
+      return { placements, exposed: coordinatedReview ? [{ part: exposedPartId, positions: mesh.positions }] : [], metrics };
     },
     exportArt: () => materialLayers(reference),
   };

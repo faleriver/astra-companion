@@ -144,6 +144,29 @@ test('continuous mesh has no folded triangle from neutral to apex and back', () 
   console.log({ upperTriangleAreaMin: smallest, upperTriangleAreaMax: largest });
 });
 
+test('coordinated candidate softens sleeve pull within the authored cloth without moving its band or wrist', () => {
+  const baseline = createBodyUpperMesh(), candidate = createBodyUpperMesh(true);
+  for (let i = 0; i <= 60; i++) {
+    const amount = i / 60;
+    const original = baseline.pose(amount), changed = candidate.pose(amount);
+    assert.deepEqual(changed.sleeveRoot, original.sleeveRoot);
+    assert.deepEqual(changed.cuff, original.cuff);
+    assert.equal(changed.flippedTriangles, 0);
+    assert.ok(changed.minAreaRatio > .24 && changed.maxAreaRatio < 1.75,
+      `triangle area ratio at ${amount}: ${changed.minAreaRatio}–${changed.maxAreaRatio}`);
+  }
+  assert.ok(distance(projectMeshPoint(candidate, [584, 707]), projectMeshPoint(baseline, [584, 707])) > 2);
+  const tailRidge = [752, 734];
+  const originalPull = distance(projectMeshPoint(baseline, tailRidge), tailRidge);
+  assert.ok(originalPull > .5);
+  assert.ok(distance(projectMeshPoint(candidate, tailRidge), tailRidge) < originalPull * .65);
+  for (const point of [arm.wrist, arm.sleeveAnchors.shoulder, [833, 625]]) {
+    assert.equal(distance(projectMeshPoint(candidate, point), projectMeshPoint(baseline, point)), 0);
+  }
+  candidate.pose(0);
+  assert.deepEqual(candidate.positions, candidate.vertices);
+});
+
 test('preview binds one unchanged texture and updates existing placements for consecutive samples', () => {
   const reference = { width: 903, height: 1379 };
   const upper = createWhiteDragonBodyUpper(reference);
