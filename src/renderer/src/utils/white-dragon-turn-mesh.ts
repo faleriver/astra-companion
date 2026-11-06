@@ -82,12 +82,25 @@ export function unwarpDragonTurn(mesh: DragonTurnMesh, x: number, y: number): re
   return null;
 }
 
+export interface DragonMeshViewport { left: number; top: number; width: number; height: number }
+export function dragonMeshViewport(mesh: DragonTurnMesh, imageWidth: number, imageHeight: number): DragonMeshViewport {
+  let left = 0, top = 0, right = imageWidth, bottom = imageHeight;
+  if (!Number.isFinite(imageWidth) || !Number.isFinite(imageHeight) || imageWidth < 1 || imageHeight < 1) throw new Error('DRAGON_MESH_SIZE');
+  for (let index = 0; index < mesh.destination.length; index += 2) {
+    const x = mesh.destination[index] * imageWidth, y = mesh.destination[index + 1] * imageHeight;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error('DRAGON_MESH_VERTEX');
+    left = Math.min(left, x); top = Math.min(top, y); right = Math.max(right, x); bottom = Math.max(bottom, y);
+  }
+  left = Math.floor(left) - 2; top = Math.floor(top) - 2;
+  const width = Math.ceil(right) + 2 - left, height = Math.ceil(bottom) + 2 - top;
+  if (width > 4096 || height > 4096 || width * height > 8_388_608) throw new Error('DRAGON_MESH_BOUNDS');
+  return { left, top, width, height };
+}
 interface TurnMeshGpu {
-  draw(image: HTMLCanvasElement, mesh: DragonTurnMesh): HTMLCanvasElement;
+  draw(image: HTMLCanvasElement, mesh: DragonTurnMesh, viewport: DragonMeshViewport): HTMLCanvasElement;
   dispose(): void;
 }
 const gpuDrawers = new WeakMap<CanvasRenderingContext2D, TurnMeshGpu | null>();
-const padding = 64;
 function createGpuDrawer(): TurnMeshGpu | null {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
@@ -99,8 +112,8 @@ function createGpuDrawer(): TurnMeshGpu | null {
     return item;
   };
   const vs = shader(gl.VERTEX_SHADER, `#version 300 es
-    in vec2 position; in vec2 texcoord; uniform vec2 imageSize; uniform vec2 canvasSize; out vec2 uv;
-    void main(){uv=texcoord;vec2 p=(position*imageSize+vec2(64.0))/canvasSize;
+    in vec2 position; in vec2 texcoord; uniform vec2 imageSize; uniform vec2 canvasSize; uniform vec2 offset; out vec2 uv;
+    void main(){uv=texcoord;vec2 p=(position*imageSize+offset)/canvasSize;
     gl_Position=vec4(p.x*2.0-1.0,1.0-p.y*2.0,0.0,1.0);}`);
   const fs = shader(gl.FRAGMENT_SHADER, `#version 300 es
     precision highp float; uniform sampler2D artwork; in vec2 uv; out vec4 color;
@@ -115,8 +128,12 @@ function createGpuDrawer(): TurnMeshGpu | null {
     const location = gl.getAttribLocation(program, name); gl.enableVertexAttribArray(location); gl.vertexAttribPointer(location, 2, gl.FLOAT, false, 0, 0);
   };
   return {
-    draw(image, mesh) {
-      const width = image.width + padding * 2, height = image.height + padding * 2;
+    draw(image, mesh, viewport) {
+      if (gl.isContextLost()) throw new Error('DRAGON_MESH_CONTEXT_LOST');
+      // Grow only. Different arm/leg cells share one context without reallocating
+      // its drawing buffer for each limb on every animation frame.
+      const width = Math.max(canvas.width, Math.ceil(viewport.width / 128) * 128);
+      const height = Math.max(canvas.height, Math.ceil(viewport.height / 128) * 128);
       if (canvas.width !== width) canvas.width = width;
       if (canvas.height !== height) canvas.height = height;
       gl.viewport(0, 0, width, height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(program);
@@ -130,6 +147,7 @@ function createGpuDrawer(): TurnMeshGpu | null {
       } else gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.uniform2f(gl.getUniformLocation(program, 'imageSize'), image.width, image.height);
       gl.uniform2f(gl.getUniformLocation(program, 'canvasSize'), width, height);
+      gl.uniform2f(gl.getUniformLocation(program, 'offset'), -viewport.left, -viewport.top);
       gl.uniform1i(gl.getUniformLocation(program, 'artwork'), 0);
       attribute('position', positions, mesh.destination); attribute('texcoord', uvs, mesh.source);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, elements); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.triangles, gl.DYNAMIC_DRAW);
@@ -155,12 +173,19 @@ export function drawDragonTurnMesh(context: CanvasRenderingContext2D, image: HTM
     try { gpu = createGpuDrawer(); } catch { /* Fall back to the identical CPU mesh. */ }
     gpuDrawers.set(context, gpu);
   }
+  const viewport = dragonMeshViewport(mesh, image.width, image.height);
   const gpu = gpuDrawers.get(context);
   if (gpu) {
-    const warped = gpu.draw(image, mesh);
-    context.drawImage(warped, -pivotX - padding * width / image.width, -pivotY - padding * height / image.height,
-      warped.width * width / image.width, warped.height * height / image.height);
-    return;
+    try {
+      const warped = gpu.draw(image, mesh, viewport);
+      context.drawImage(warped, 0, 0, viewport.width, viewport.height,
+        -pivotX + viewport.left * width / image.width, -pivotY + viewport.top * height / image.height,
+        viewport.width * width / image.width, viewport.height * height / image.height);
+      return;
+    } catch {
+      gpu.dispose(); gpuDrawers.set(context, null);
+      // If only this optional context was lost, keep the CPU deformation visible.
+    }
   }
   const s = mesh.source, d = mesh.destination;
   for (let at = 0; at < mesh.triangles.length; at += 3) {
@@ -176,12 +201,16 @@ export function drawDragonTurnMesh(context: CanvasRenderingContext2D, image: HTM
     const y2 = (a[1] * (r[0] - q[0]) + b[1] * (p[0] - r[0]) + c[1] * (q[0] - p[0])) / det;
     const tx = a[0] - x1 * p[0] - y1 * p[1], ty = a[1] - x2 * p[0] - y2 * p[1];
     context.save(); context.beginPath();
-    // A subpixel expansion hides Canvas2D clip-edge cracks without broadening
-    // the outside alpha silhouette (the source texture still masks that edge).
-    const center = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3];
+    // Offset the triangle edges, rather than its radial vertices. The latter
+    // leaves horizontal cracks in very long, thin triangles on Canvas2D.
     dst.forEach(([x, y], index) => {
-      const dx = x - center[0], dy = y - center[1], length = Math.hypot(dx, dy) || 1;
-      const xx = x + dx / length * .3, yy = y + dy / length * .3;
+      const before = dst[(index + 2) % 3], after = dst[(index + 1) % 3];
+      const prevLength = Math.hypot(x - before[0], y - before[1]) || 1;
+      const nextLength = Math.hypot(after[0] - x, after[1] - y) || 1;
+      const normalA = [(y - before[1]) / prevLength, (before[0] - x) / prevLength];
+      const normalB = [(after[1] - y) / nextLength, (x - after[0]) / nextLength];
+      const amount = .55 / Math.max(.02, 1 + normalA[0] * normalB[0] + normalA[1] * normalB[1]);
+      const xx = x + (normalA[0] + normalB[0]) * amount, yy = y + (normalA[1] + normalB[1]) * amount;
       if (index === 0) context.moveTo(xx, yy); else context.lineTo(xx, yy);
     });
     context.closePath(); context.clip(); context.transform(x1, x2, y1, y2, tx, ty); context.drawImage(image, 0, 0); context.restore();
