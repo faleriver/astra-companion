@@ -24,6 +24,9 @@
             <canvas id="character" data-ready="false" data-phase="loading" data-time="0.000" data-view="frame"
               tabindex="0" aria-label="白龙动作预览画布" aria-describedby="preview-keyboard"></canvas>
             <canvas id="original-character" aria-hidden="true"></canvas>
+            <svg id="pose-paths" class="pose-paths" viewBox="0 0 903 1379" aria-hidden="true" hidden>
+              <path id="pose-path-hips"></path><path id="pose-path-knee"></path><path id="pose-path-wrist"></path>
+            </svg>
           </div>
           <p id="dialogue-caption" class="dialogue-caption" aria-live="polite" hidden></p>
           <p class="preview-caption" id="preview-keyboard">画布获得焦点后，按空格播放或暂停，按左右方向键逐帧查看。</p>
@@ -52,6 +55,36 @@
             </div>
           </fieldset>
           <p id="status" class="status" role="status">正在载入预览…</p>
+          <details id="pose-inspector" class="pose-inspector">
+            <summary>关键姿态工作台</summary>
+            <p>逐个查看关键姿态和过渡姿态。修改可预览、保存为文件，再导回工作台。</p>
+            <fieldset id="pose-editor" disabled>
+              <div class="pose-selectors">
+                <label>姿态<select id="pose-beat" aria-label="关键姿态"></select></label>
+                <label>部位<select id="pose-group" aria-label="姿态部位"></select></label>
+              </div>
+              <p id="pose-intent" class="pose-intent"></p>
+              <label class="pose-path-option"><input id="pose-path-toggle" type="checkbox">
+                查看骨架路径 · 骨盆（紫）、近膝（蓝）、手腕（金）
+              </label>
+              <div id="pose-channels" class="pose-channels"></div>
+              <div class="pose-chart">
+                <p id="pose-curve-title" class="pose-intent"></p>
+                <svg id="pose-curve" viewBox="0 0 320 56" role="img" aria-labelledby="pose-curve-title">
+                  <path id="pose-curve-key" class="pose-curve-key" d=""></path>
+                  <path id="pose-curve-original" class="pose-curve-original" d=""></path>
+                  <path id="pose-curve-preview" class="pose-curve-preview" d=""></path>
+                </svg>
+              </div>
+              <div class="transport-buttons">
+                <button id="pose-export" type="button" disabled>导出修改</button>
+                <button id="pose-import" type="button">导入修改</button>
+                <button id="pose-reset" type="button" disabled>还原此姿态</button>
+              </div>
+              <input id="pose-file" type="file" accept=".json,application/json" hidden>
+              <p id="pose-status" class="pose-intent" role="status"></p>
+            </fieldset>
+          </details>
           <fieldset id="dialogue-controls" class="dialogue-controls" disabled>
             <legend>对话预演</legend>
             <div class="dialogue-options">

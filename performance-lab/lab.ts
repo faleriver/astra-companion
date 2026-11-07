@@ -1,11 +1,11 @@
-import {
-  sampleWhiteDragonPerformance,
-  whiteDragonPerformanceActions,
-} from '../src/renderer/src/utils/white-dragon-performance-motion';
-import { createWhiteDragonPerformanceRenderer } from '../src/renderer/src/utils/white-dragon-performance-renderer';
+import { whiteDragonPerformanceActions } from '../src/renderer/src/utils/white-dragon-performance-motion';
+import { createWhiteDragonPerformanceRenderer, sampleWhiteDragonPerformanceArm } from '../src/renderer/src/utils/white-dragon-performance-renderer';
 import { createStaticDragon } from '../src/renderer/src/utils/white-dragon-fallback';
+import { dragonArtworkCrop, fitDragon } from '../src/renderer/src/utils/white-dragon-rig';
+import { sampleWhiteDragonStance } from '../src/renderer/src/utils/white-dragon-stance';
 import { sampleWhiteDragonDialogue, whiteDragonDialogueDuration,
   whiteDragonDialogueFirstPointAt, whiteDragonDialogueSecondPointAt } from './dialogue';
+import { createWhiteDragonPoseInspector } from './pose-inspector';
 
 type Action = (typeof whiteDragonPerformanceActions)[number];
 type Phase = 'loading' | 'idle' | 'playing' | 'paused' | 'error';
@@ -39,6 +39,10 @@ const dialoguePlay = element<HTMLButtonElement>('dialogue-play');
 const interruptNow = element<HTMLButtonElement>('dialogue-interrupt-now');
 const dialogueCaption = element('dialogue-caption');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const pathToggle = element<HTMLInputElement>('pose-path-toggle');
+const pathOverlay = document.getElementById('pose-paths')!;
+const rigPaths = ['hips', 'knee', 'wrist'].map(name => document.getElementById(`pose-path-${name}`)!);
+let lastPath = '';
 
 let action: Action = whiteDragonPerformanceActions[0];
 let renderer: Awaited<ReturnType<typeof createWhiteDragonPerformanceRenderer>> | null = null;
@@ -50,6 +54,14 @@ let dialogue = false;
 let liveInterruption: number | undefined;
 let frameRequest = 0;
 const actionButtons = new Map<Action['id'], HTMLButtonElement>();
+const poseInspector = createWhiteDragonPoseInspector(seek, id => {
+  const selected = whiteDragonPerformanceActions.find(candidate => candidate.id === id);
+  if (!selected || !playable()) return;
+  action = selected;
+  dialogue = false;
+  liveInterruption = undefined;
+  updateSelection();
+});
 
 const duration = () => dialogue ? whiteDragonDialogueDuration : action.duration;
 const variant = () => dialogueVariant.value === 'baseline' ? 'baseline' : 'performance';
@@ -76,8 +88,41 @@ function fail(error: unknown): void {
   for (const surface of surfaces) surface.dataset.ready = 'false';
   transport.disabled = true;
   dialogueControls.disabled = true;
+  poseInspector.setReady(false);
   for (const button of actionButtons.values()) button.disabled = true;
   console.error('Astra performance lab', error);
+}
+
+function primePose(): void {
+  if (!renderer || original || time <= 0 || time >= duration() || (dialogue && variant() === 'baseline')) return;
+  renderer.primeMaterials(seconds => dialogue
+    ? sampleWhiteDragonDialogue(variant(), seconds, liveInterruption ?? dialogueInterrupt.checked).performance
+    : poseInspector.sample(action.id, seconds), time);
+}
+
+function paintPosePath(): void {
+  const visible = pathToggle.checked && !dialogue && !original;
+  pathOverlay.toggleAttribute('hidden', !visible);
+  if (!visible) return;
+  const { clientWidth, clientHeight } = canvas;
+  const key = `${action.id}/${poseInspector.revision}/${clientWidth}/${clientHeight}`;
+  if (lastPath === key) return;
+  const layout = fitDragon(clientWidth, clientHeight, dragonArtworkCrop.width, dragonArtworkCrop.height, true);
+  if (!layout) return;
+  lastPath = key;
+  for (const dimension of ['left', 'top', 'width', 'height'] as const) {
+    pathOverlay.style[dimension] = `${layout[dimension]}px`;
+  }
+  const paths = ['', '', ''];
+  for (let step = 0; step <= 60; step++) {
+    const pose = poseInspector.sample(action.id, action.duration * step / 60);
+    const stance = sampleWhiteDragonStance(pose);
+    const [near, far] = [stance.near, stance.far];
+    const hips = [(near.hip[0] + far.hip[0]) / 2, (near.hip[1] + far.hip[1]) / 2];
+    const points = [hips, near.knee, sampleWhiteDragonPerformanceArm(pose).wrist];
+    for (const [i, [x, y]] of points.entries()) paths[i] += `${step ? 'L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`;
+  }
+  for (const [i, path] of rigPaths.entries()) path.setAttribute('d', paths[i]);
 }
 
 function paint(): boolean {
@@ -91,7 +136,7 @@ function paint(): boolean {
     if (baseline) {
       baselineRenderer?.draw(showOriginal || !scene?.original ? undefined : { ...scene.original, mouth: 0 });
     } else {
-      renderer.draw(showOriginal ? undefined : scene ? scene.performance : sampleWhiteDragonPerformance(action.id, time), 0, time);
+      renderer.draw(showOriginal ? undefined : scene ? scene.performance : poseInspector.sample(action.id, time), 0, time);
       if (canvas.hasAttribute('data-measure-animation')) {
         canvas.dataset.animationCosts = JSON.stringify(renderer.frameCosts);
       }
@@ -100,6 +145,7 @@ function paint(): boolean {
     fail(error);
     return false;
   }
+  paintPosePath();
   timeline.value = String(time);
   const seconds = `${time.toFixed(2)} / ${end.toFixed(2)} 秒`;
   output.value = seconds;
@@ -129,6 +175,7 @@ function updateSelection(): void {
   clipDuration.textContent = `${duration().toFixed(2)} 秒`;
   timeline.max = String(duration());
   dialoguePlay.setAttribute('aria-pressed', String(dialogue));
+  poseInspector.setAction(dialogue ? null : action.id);
   for (const [id, button] of actionButtons) button.setAttribute('aria-pressed', String(!dialogue && id === action.id));
 }
 
@@ -143,6 +190,7 @@ function start(replay = false): void {
   const end = duration();
   if (replay || time === 0 || time >= end) { time = 0; liveInterruption = undefined; }
   setPhase('playing', `正在播放 · ${clipName()}`);
+  primePose();
   if (!paint()) return;
   const origin = performance.now();
   const from = time;
@@ -170,6 +218,7 @@ function seek(seconds: number): void {
   time = Math.min(end, Math.max(0, seconds));
   if (time === 0 || time === end) setPhase('idle', '已回到原站姿。');
   else setPhase('paused', '已定格，可继续播放或对照原画。');
+  primePose();
   paint();
 }
 
@@ -193,6 +242,7 @@ function compare(): void {
   stopFrame();
   original = !original;
   setPhase('paused', original ? '正在对照原画。再次点击返回当前动作帧。' : '已返回刚才的动作帧。');
+  primePose();
   paint();
 }
 
@@ -228,6 +278,7 @@ pauseButton.addEventListener('click', () => pause());
 element('replay').addEventListener('click', () => start(true));
 element('reset').addEventListener('click', () => seek(0));
 compareButton.addEventListener('click', compare);
+pathToggle.addEventListener('change', paintPosePath);
 dialoguePlay.addEventListener('click', () => choose());
 interruptNow.addEventListener('click', () => {
   if (interruptNow.disabled) return;
@@ -240,6 +291,7 @@ for (const setting of [dialogueVariant, dialogueInterrupt]) setting.addEventList
   if (setting === dialogueInterrupt) liveInterruption = undefined;
   pause('已暂停，现用所选版本显示同一时刻。');
   updateSelection();
+  primePose();
   paint();
 });
 timeline.addEventListener('input', () => seek(timeline.valueAsNumber));
@@ -263,7 +315,10 @@ async function load(): Promise<void> {
   const image = new Image();
   image.src = new URL('../src/renderer/public/characters/white-dragon.png', import.meta.url).href;
   await image.decode();
-  renderer = await createWhiteDragonPerformanceRenderer(canvas, image);
+  const warp = new URLSearchParams(location.search).get('warp');
+  renderer = createWhiteDragonPerformanceRenderer(canvas, image, {
+    mode: warp === 'canvas2d' || warp === 'webgl2' ? warp : 'auto',
+  });
   baselineRenderer = createStaticDragon(baselineCanvas, image);
   const resize = () => {
     if (phase === 'error') return;
@@ -283,6 +338,7 @@ async function load(): Promise<void> {
   root.setAttribute('aria-busy', 'false');
   transport.disabled = false;
   dialogueControls.disabled = false;
+  poseInspector.setReady(true);
   for (const button of actionButtons.values()) button.disabled = false;
   for (const surface of surfaces) surface.dataset.ready = 'true';
 }

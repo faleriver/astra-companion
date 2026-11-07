@@ -11,6 +11,7 @@ import { WhiteDragonPerformanceController } from '@/utils/white-dragon-performan
 import { whiteDragonPerformanceActions, type WhiteDragonPerformanceAction,
   type WhiteDragonPerformancePose } from '@/utils/white-dragon-performance-motion';
 import { createWhiteDragonPerformanceRenderer } from '@/utils/white-dragon-performance-renderer';
+import { createWhiteDragonFramePacer } from '@/utils/white-dragon-frame-pacer';
 
 export interface WhiteDragonAttention {
   point(x: number, y: number): void;
@@ -43,10 +44,12 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef }: Props)
     let alive = true;
     const image = new Image();
     const controller = new WhiteDragonPerformanceController();
+    const frameDue = createWhiteDragonFramePacer();
     let drawing: ReturnType<typeof createWhiteDragonPerformanceRenderer> | null = null;
     let safeDrawing: ReturnType<typeof createStaticDragon> | null = null;
     let reported = false;
     let request = 0, previous = 0, lastDrawCost = 0, mouth = 0;
+    let fastEnough = true;
     let listeningUntil = 0, attentionUntil = 0, blinkOrigin = clock();
     let panelOpen = windowRef.current.chatOpen, dragging = false;
     let pointer: { x: number; y: number; since: number; applied: boolean } | null = null;
@@ -119,9 +122,11 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef }: Props)
       const cues = whiteDragonDialogueCues.sample();
       const cue = cues && generationSession.accepts(cues.requestId) ? cues : null;
       const voiced = cue?.source === 'audio' && !['ended', 'stopped', 'error'].includes(cue.state);
-      const fast = (voiced || profile.activity !== 'idle' || !windowRef.current.desktop) && lastDrawCost < 13;
-      if (document.visibilityState !== 'visible' || now - previous < (fast ? 1000 / 60 : 1000 / 30) - 1.5) return;
-      const elapsed = Math.min(.12, (now - previous) / 1000);
+      const fast = fastEnough && (voiced || profile.activity !== 'idle' || !windowRef.current.desktop);
+      const fps = fast ? 60 : 30;
+      if (document.visibilityState !== 'visible' || !frameDue(now, fps)) return;
+      const intervalMs = Math.max(0, now - previous);
+      const elapsed = Math.min(.12, intervalMs / 1000);
       previous = now;
       const at = now / 1000, intensity = motionIntensity(profile);
       const poseStarted = performance.now();
@@ -176,13 +181,16 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef }: Props)
         }
       }
       lastDrawCost += ((performance.now() - drawStarted) - lastDrawCost) * .18;
+      // Keep adjacent costly and cheap poses from changing the cadence twice.
+      fastEnough = lastDrawCost < (fastEnough ? 15 : 10);
       mark('activity', activity);
       mark('action', action);
       mark('mouth', mouth > .009 ? mouth.toFixed(3) : '0');
       mark('arm', pose.forearm.toFixed(2));
       mark('tail', pose.tail.toFixed(2));
       if (canvas.hasAttribute('data-measure-animation') && drawing) {
-        canvas.dataset.animationCosts = JSON.stringify({ at: now, poseMs: drawStarted - poseStarted, ...drawing.frameCosts });
+        canvas.dataset.animationCosts = JSON.stringify({ at: now, intervalMs, fps,
+          poseMs: drawStarted - poseStarted, ...drawing.frameCosts });
         canvas.dataset.playbackMotion = cue?.source === 'audio' ? cue.state : '';
       }
     };

@@ -81,6 +81,12 @@ main {
   background: radial-gradient(ellipse at 49% 30%, #3b4058, #26283a 66%, #1b1d2b);
 }
 .stage canvas { display: block; width: 100%; height: 100%; border-radius: inherit; }
+.stage .pose-paths { position: absolute; pointer-events: none; overflow: visible; }
+.pose-paths[hidden] { display: none; }
+.pose-paths path { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+#pose-path-hips { stroke: #e5aaff; }
+#pose-path-knee { stroke: #9ae2ff; }
+#pose-path-wrist { stroke: #ffe4a3; }
 .stage #original-character {
   position: absolute;
   inset: 0;
@@ -154,6 +160,39 @@ input[type="range"] {
   font-size: 12px;
 }
 main[data-phase="error"] .status { color: #ffc4d4; }
+.pose-inspector {
+  margin-bottom: 13px;
+  padding: 8px 11px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  color: #e0d5fa;
+  background: #191b2a;
+  font-size: 12px;
+}
+.pose-inspector summary { cursor: pointer; font-weight: 650; }
+.pose-inspector > p, .pose-intent { margin: 5px 0 8px; color: var(--muted); }
+.pose-intent:empty { display: none; }
+.pose-inspector fieldset { padding: 8px 0 2px; border: 0; }
+.pose-selectors, .pose-channels { display: grid; gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pose-channels { margin-bottom: 10px; }
+.pose-selectors label, .pose-channels label { display: grid; gap: 3px; min-width: 0; }
+.pose-path-option { display: flex; align-items: center; gap: 5px; margin: 6px 0 8px; }
+.pose-inspector select, .pose-channels input {
+  width: 100%;
+  min-height: 30px;
+  padding: 3px 7px;
+  border: 1px solid #5b546e;
+  border-radius: 6px;
+  color: #eeebf8;
+  background: #2a2b40;
+  font-variant-numeric: tabular-nums;
+}
+.pose-chart { margin: 4px 0 10px; }
+.pose-chart svg { display: block; width: 100%; border-radius: 6px; background: #252639; }
+.pose-chart path { fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.pose-curve-key { stroke: #7a6c9c; }
+.pose-curve-original { stroke: #858397; stroke-dasharray: 3 3; }
+.pose-curve-preview { stroke: var(--accent); }
 .dialogue-controls { margin-bottom: 13px; padding-top: 5px; }
 .dialogue-controls legend { color: #e0d5fa; font-size: 12px; }
 .dialogue-options {

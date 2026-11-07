@@ -1,4 +1,5 @@
 import { createOriginalDragonFace } from './white-dragon-original-face';
+import { createWhiteDragonGpuWarp, sampleWhiteDragonWarpAlpha, type WhiteDragonWarpFrame } from './white-dragon-gpu-warp';
 import { armTorsoArt, type Point } from './white-dragon-arm-torso-art';
 import { bindWhiteDragonHead, prepareWhiteDragonHead, whiteDragonHeadSource } from './white-dragon-head-keyforms';
 import { createWhiteDragonMaterialMotion, type WhiteDragonMaterialMotionSample } from './white-dragon-material-motion';
@@ -365,13 +366,14 @@ function transfer(source: ImageData, result: ImageData, map: Float32Array, left:
   }
 }
 
-export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement) {
+export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement,
+  { mode = 'auto' }: { mode?: 'auto' | 'canvas2d' | 'webgl2' } = {}) {
   const artwork = prepareDragonArtwork(image);
   const face = createOriginalDragonFace(artwork);
   const upperArt = createWhiteDragonPerformanceUpperArt(artwork);
   const scaled = document.createElement('canvas');
   const source = scaled.getContext('2d', { willReadFrequently: true });
-  const output = canvas.getContext('2d', { willReadFrequently: true });
+  const output = canvas.getContext('2d');
   if (!source || !output) throw new Error('DRAGON_PERFORMANCE_CANVAS_UNAVAILABLE');
   let layout: DragonLayout | null = null;
   let baseline: ImageData | undefined;
@@ -385,6 +387,7 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
   let activeRect: PixelRect | undefined;
   let tailRect: PixelRect | undefined;
   let backingRect: PixelRect | undefined;
+  let stanceRect: PixelRect | undefined;
   let surfaceBinding: Binding[] = [];
   let faceWasActive = false;
   let tailWasActive = false;
@@ -394,12 +397,33 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
   let previousAt = 0;
   let materialWasActive = false;
   let displayed: ImageData | undefined;
+  let displayedWarp: WhiteDragonWarpFrame | undefined;
   let previousSize: { width: number; height: number; scale: number; desktop: boolean } | undefined;
   let disposed = false;
   const materialMotion = createWhiteDragonMaterialMotion();
-  const frameCosts = { faceMs: 0, stanceMs: 0, mapMs: 0, pixelsMs: 0, commitMs: 0 };
+  const frameCosts = { faceMs: 0, stanceMs: 0, mapMs: 0, uploadMs: 0, pixelsMs: 0, commitMs: 0 };
   const map = new Float32Array((columns + 1) * (rows + 1) * 2);
+  const backingMap = new Float32Array(map.length);
   const neutralFace = { eyeX: 0, eyeY: 0, leftBlink: 0, rightBlink: 0, blush: 0, mouth: 0 };
+  let gpu: ReturnType<typeof createWhiteDragonGpuWarp>;
+  if (mode !== 'canvas2d') {
+    try { gpu = createWhiteDragonGpuWarp(columns, rows, mode === 'webgl2', onGpuLost); }
+    catch { gpu = undefined; }
+  }
+  canvas.dataset.warpBackend = gpu ? 'webgl2' : 'canvas2d';
+
+  function releaseGpu(): void {
+    gpu?.dispose();
+    gpu = undefined;
+    displayedWarp = undefined;
+    displayed = undefined;
+    canvas.dataset.warpBackend = 'canvas2d';
+  }
+
+  function onGpuLost(): void {
+    releaseGpu();
+    if (!disposed) draw(previous, previousMouth, previousAt);
+  }
 
   function paintSource(layer = artwork): void {
     if (!layout) return;
@@ -417,24 +441,29 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
     source!.clip();
     paintSource();
     source!.restore();
-    const update = source!.getImageData(left, top, width, height).data;
+    const patch = source!.getImageData(left, top, width, height);
     for (let row = 0; row < height; row++) {
       const offset = row * width * 4;
-      const span = update.subarray(offset, offset + width * 4);
+      const span = patch.data.subarray(offset, offset + width * 4);
       const start = ((top + row) * scaled.width + left) * 4;
       destination.data.set(span, start);
       upperRaster?.data.set(span, start);
       stanceRaster?.data.set(span, start);
     }
+    if (gpu) {
+      const start = performance.now();
+      gpu.updateFace(left, top, patch);
+      frameCosts.uploadMs += performance.now() - start;
+    }
   }
 
   function draw(pose?: PerformancePose, mouth = 0, at = performance.now() / 1000): void {
     if (disposed || !layout || !baseline || !raster || !result || !faceRect || !activeRect || !tailRect) return;
-    frameCosts.faceMs = frameCosts.stanceMs = frameCosts.mapMs = frameCosts.pixelsMs = frameCosts.commitMs = 0;
+    frameCosts.faceMs = frameCosts.stanceMs = frameCosts.mapMs = frameCosts.uploadMs = frameCosts.pixelsMs = frameCosts.commitMs = 0;
     if (!pose) materialMotion.reset();
     const materials = materialMotion.sample(pose ?? {}, at);
     const opening = Number.isFinite(mouth) && mouth > .01 ? Math.min(1, mouth) : 0;
-    if (displayed && !materials.active && !materialWasActive && opening === previousMouth && (previous === pose
+    if ((displayed || displayedWarp) && !materials.active && !materialWasActive && opening === previousMouth && (previous === pose
       || previous && pose && Object.keys(pose).every(key => pose[key as keyof typeof pose] === previous?.[key as keyof typeof pose]))) return;
     previous = pose;
     previousMouth = opening;
@@ -447,7 +476,7 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       face.apply({ eyeX: gazeX, eyeY: gazeY, leftBlink, rightBlink, blush, mouth: opening });
       refreshFace(faceRect, raster);
       faceWasActive = hasFace;
-      frameCosts.faceMs = performance.now() - faceStart;
+      frameCosts.faceMs = performance.now() - faceStart - frameCosts.uploadMs;
     }
     const stance = sampleWhiteDragonStance(pose ?? {});
     const hasBody = pose && Boolean(pose.lean || pose.turn || pose.spineFlex || pose.bow || pose.headPitch || pose.headRoll
@@ -455,12 +484,18 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       || pose.wrist || pose.wing || stance.active || materials.active);
     if (!pose || !hasBody) {
       const commitStart = performance.now();
-      if (displayed !== baseline && displayed !== raster) output!.putImageData(baseline, 0, 0);
+      if (displayed !== baseline && displayed !== raster) {
+        // An upper-only draw can follow this neutral frame. Keep its cached
+        // lower hit coverage in sync with the whole-frame visual reset.
+        if (displayed === result) result.data.set(baseline.data);
+        output!.putImageData(baseline, 0, 0);
+      }
       if (hasFace || displayed === raster) {
         const { left, top, width, height } = faceRect;
         output!.putImageData(raster, 0, 0, left, top, width, height);
       }
       displayed = hasFace ? raster : baseline;
+      displayedWarp = undefined;
       tailWasActive = false;
       stanceWasActive = false;
       frameCosts.commitMs = performance.now() - commitStart;
@@ -473,7 +508,8 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       || sleeve.mid[0] || sleeve.mid[1] || sleeve.tip[0] || sleeve.tip[1]);
     const bodyRaster = separateUpper && upperRaster ? upperRaster : raster;
     const lastStance = cachedStance?.pose;
-    if (standing && stanceArt && (cachedStance?.source !== bodyRaster || !lastStance
+    const sameStanceSource = cachedStance?.source === bodyRaster;
+    if (standing && stanceArt && (!sameStanceSource || !lastStance
       || lastStance.hipShift !== pose.hipShift || lastStance.hipTurn !== pose.hipTurn
       || lastStance.nearKnee !== pose.nearKnee || lastStance.farKnee !== pose.farKnee
       || lastStance.nearAnkle !== pose.nearAnkle || lastStance.farAnkle !== pose.farAnkle)) {
@@ -483,6 +519,11 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       paintWhiteDragonStance(stanceRaster, stanceArt, layout, stance);
       cachedStance = { pose, source: bodyRaster };
       frameCosts.stanceMs = performance.now() - stanceStart;
+      if (gpu) {
+        const uploadStart = performance.now();
+        gpu.updateStance(stanceRaster, sameStanceSource ? stanceRect : undefined);
+        frameCosts.uploadMs += performance.now() - uploadStart;
+      }
     }
     const usesLower = movingTail || tailWasActive || standing || stanceWasActive;
     const { left, top, width, height } = usesLower ? tailRect : activeRect;
@@ -493,14 +534,38 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
     const count = gridRows * (columns + 1);
     const surface = prepareSurface(pose, materials, separateUpper);
     prepareMap(pose, layout, surfaceBinding, map, stance, surface, count);
+    const backing = separateUpper && backingRaster && backingRect ? { source: backingRaster, map: backingMap, clip: backingRect } : undefined;
+    if (backing) prepareMap(pose, layout, surfaceBinding, backingMap, stance, { ...surface, arm: undefined, withSleeve: false }, count);
+    const body = standing && stanceRaster ? stanceRaster : bodyRaster;
     const pixelsStart = performance.now();
-    transfer(standing && stanceRaster ? stanceRaster : bodyRaster, result, map, left, top, width, height, tailRect.height);
-    let extraMapMs = 0;
-    if (separateUpper && backingRaster && backingResult && backingRect) {
-      const backingMapStart = performance.now();
-      prepareMap(pose, layout, surfaceBinding, map, stance, { ...surface, arm: undefined, withSleeve: false }, count);
-      extraMapMs = performance.now() - backingMapStart;
-      transfer(backingRaster, backingResult, map, left, top, width, height, tailRect.height, backingRect);
+    frameCosts.mapMs = pixelsStart - mapStart;
+    if (gpu) {
+      const bottom = movingTail || standing ? top + height : activeRect.top + activeRect.height;
+      const frame: WhiteDragonWarpFrame = { original: raster, body, backing, grid: tailRect, bottom, bodyMap: map };
+      if (gpu.draw(standing ? 'stance' : separateUpper ? 'foreground' : 'original', frame)) {
+        const commitStart = performance.now();
+        output!.save();
+        try {
+          output!.globalCompositeOperation = 'copy';
+          output!.drawImage(gpu.canvas, 0, 0);
+        } catch {
+          releaseGpu();
+        } finally { output!.restore(); }
+        if (gpu) {
+          displayedWarp = frame;
+          displayed = undefined;
+          tailWasActive = movingTail;
+          stanceWasActive = standing;
+          frameCosts.pixelsMs = commitStart - pixelsStart;
+          frameCosts.commitMs = performance.now() - commitStart;
+          return;
+        }
+      }
+      releaseGpu();
+    }
+    transfer(body, result, map, left, top, width, height, tailRect.height);
+    if (backing && backingResult) {
+      transfer(backing.source, backingResult, backingMap, left, top, width, height, tailRect.height, backing.clip);
       blendWhiteDragonUpperBacking(result, backingResult, layout, top + height);
     }
     if (usesLower && !movingTail && !standing) {
@@ -513,8 +578,7 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
     }
     const commitStart = performance.now();
     output!.putImageData(result, 0, 0, left, top, width, height);
-    frameCosts.mapMs = pixelsStart - mapStart + extraMapMs;
-    frameCosts.pixelsMs = commitStart - pixelsStart - extraMapMs;
+    frameCosts.pixelsMs = commitStart - pixelsStart;
     frameCosts.commitMs = performance.now() - commitStart;
     displayed = result;
     tailWasActive = movingTail;
@@ -543,6 +607,18 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
   stanceImage.src = new URL('../assets/white-dragon-stance.png', import.meta.url).href;
 
   return {
+    primeMaterials(sample: (seconds: number) => PerformancePose | undefined, at: number): void {
+      if (disposed || !Number.isFinite(at)) return;
+      materialMotion.reset();
+      // Rebuild the same material history for a seek as playback would have.
+      // Leave the requested frame to draw so it is evaluated exactly once.
+      for (let frame = 0; frame / 60 < at; frame++) {
+        const seconds = frame / 60;
+        materialMotion.sample(sample(seconds) ?? {}, seconds);
+      }
+      displayed = undefined;
+      displayedWarp = undefined;
+    },
     resize(dpr: number, desktop = true): boolean {
       if (disposed) return false;
       const scale = Number.isFinite(dpr) ? Math.min(2, Math.max(1, dpr)) : 1;
@@ -553,6 +629,7 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       if (!placement) {
         layout = null;
         displayed = undefined;
+        displayedWarp = undefined;
         return false;
       }
       previousSize = { width, height, scale, desktop };
@@ -576,10 +653,12 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       baseline = source!.getImageData(0, 0, scaled.width, scaled.height);
       raster = source!.createImageData(scaled.width, scaled.height);
       raster.data.set(baseline.data);
+      if (gpu && !gpu.resize(raster, upperRaster, backingRaster)) releaseGpu();
       result = source!.createImageData(scaled.width, scaled.height);
       result.data.set(baseline.data);
       output!.putImageData(baseline, 0, 0);
       displayed = undefined;
+      displayedWarp = undefined;
       const area = (u: number, v: number, right: number, bottom: number) => {
         const left = Math.max(0, Math.floor(layout!.left + layout!.width * u));
         const top = Math.max(0, Math.floor(layout!.top + layout!.height * v));
@@ -591,6 +670,8 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       tailRect = area(-.075, -.025, 1.075, tailLimit);
       const backing = whiteDragonUpperBackingBounds;
       backingRect = area(backing.left / artWidth, backing.top / artHeight, backing.right / artWidth, backing.bottom / artHeight);
+      stanceRect = area(stancePlate.left / artWidth, stancePlate.top / artHeight,
+        (stancePlate.left + stancePlate.width) / artWidth, (stancePlate.top + stancePlate.height) / artHeight);
       surfaceBinding = bindMap(layout, tailRect);
       draw(previous, previousMouth, previousAt);
       return true;
@@ -598,15 +679,18 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
     draw,
     frameCosts,
     hitTest(clientX: number, clientY: number): boolean {
-      if (!displayed || !Number.isFinite(clientX) || !Number.isFinite(clientY)) return false;
+      const frame = displayedWarp?.original ?? displayed;
+      if (!frame || !Number.isFinite(clientX) || !Number.isFinite(clientY)) return false;
       const bounds = canvas.getBoundingClientRect();
-      const x = Math.floor((clientX - bounds.left) * displayed.width / bounds.width);
-      const y = Math.floor((clientY - bounds.top) * displayed.height / bounds.height);
-      if (!(x >= 0 && x < displayed.width && y >= 0 && y < displayed.height)) return false;
-      return displayed.data[(y * displayed.width + x) * 4 + 3] >= 32;
+      const x = Math.floor((clientX - bounds.left) * frame.width / bounds.width);
+      const y = Math.floor((clientY - bounds.top) * frame.height / bounds.height);
+      if (!(x >= 0 && x < frame.width && y >= 0 && y < frame.height)) return false;
+      if (displayedWarp) return sampleWhiteDragonWarpAlpha(displayedWarp, x, y, columns, rows) >= 31.5;
+      return frame.data[(y * frame.width + x) * 4 + 3] >= 32;
     },
     dispose(): void {
       disposed = true;
+      releaseGpu();
       layout = null;
       baseline = raster = result = displayed = stanceRaster = stanceArt = undefined;
       cachedStance = undefined;

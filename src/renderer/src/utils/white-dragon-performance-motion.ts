@@ -1,4 +1,7 @@
 import type { WhiteDragonOriginalAction } from './white-dragon-original-motion';
+import { whiteDragonPerformanceBeats, whiteDragonPerformanceChannels } from './white-dragon-performance-beats';
+
+export { whiteDragonPerformanceBeats, whiteDragonPerformanceChannels } from './white-dragon-performance-beats';
 
 export type WhiteDragonPerformanceAction = WhiteDragonOriginalAction;
 
@@ -12,6 +15,10 @@ export const neutralWhiteDragonPerformancePose = Object.freeze({
 });
 
 export type WhiteDragonPerformancePose = Record<keyof typeof neutralWhiteDragonPerformancePose, number>;
+export type WhiteDragonPerformanceEdits = readonly {
+  seconds: number;
+  offsets: Readonly<Partial<WhiteDragonPerformancePose>>;
+}[];
 
 type Channel = keyof WhiteDragonPerformancePose;
 type Key = readonly [seconds: number, value: number];
@@ -173,11 +180,11 @@ const gestures = {
   },
   delight: {
     label: '开心雀跃',
-    detail: '先收一下肩，再轻快地舒展两次，笑眼随后放松',
+    detail: '先轻快舒展，再带着笑眼歪一下头，翼尾缓缓收住',
     duration: 2.18,
     tracks: {
-      gazeX: [[.34, .18], [.81, .20], [1.12, -.12], [1.58, .08]],
-      gazeY: [[.18, -.19], [.42, .30], [.66, .06], [.93, .23], [1.33, .07]],
+      gazeX: [[.34, .18], [.53, .28], [.84, .25], [1.17, .17], [1.58, .08]],
+      gazeY: [[.18, -.19], [.42, .30], [.66, .06], [.96, .19], [1.34, .10]],
       hipShift: [[.17, .08], [.43, .22], [.69, .11], [1.00, -.13], [1.43, -.03]],
       hipTurn: [[.20, .03], [.48, .12], [1.04, -.08], [1.49, -.02]],
       nearKnee: [[.20, .18], [.44, .04], [.69, .15], [.98, .04], [1.26, .08], [1.53, .02]],
@@ -186,17 +193,17 @@ const gestures = {
       farAnkle: [[.27, .13], [.53, .04], [.75, .12], [1.06, .03], [1.34, .06]],
       spineFlex: [[.18, .27], [.46, -.39], [.67, .18], [.94, -.29], [1.20, .09]],
       headPitch: [[.25, .15], [.52, -.27], [.74, .13], [1.02, -.22], [1.32, .06]],
-      headRoll: [[.45, .33], [.68, .06], [.96, -.29], [1.31, .09]],
+      headRoll: [[.46, .34], [.65, .17], [.97, -.40], [1.22, -.34], [1.67, -.06]],
       lean: [[.19, -.11], [.47, .22], [.71, .09], [1.00, -.20], [1.39, .04]],
       turn: [[.47, .17], [1.01, -.12], [1.45, .05]],
-      leftBlink: [[.24, .05], [.43, .49], [.68, .13], [.94, .41], [1.23, .11]],
-      rightBlink: [[.24, .06], [.45, .47], [.70, .12], [.96, .38], [1.25, .10]],
+      leftBlink: [[.24, .05], [.43, .40], [.66, .15], [1.03, .09], [1.44, .07]],
+      rightBlink: [[.24, .06], [.45, .36], [.68, .14], [1.04, .10], [1.46, .06]],
       blush: [[.24, .20], [.52, .58], [1.03, .53], [1.62, .26]],
-      breath: [[.18, -.36], [.46, .62], [.67, -.20], [.96, .49], [1.22, -.17], [1.53, .08]],
-      shrug: [[.18, .12], [.44, .63], [.66, -.20], [.93, .45], [1.22, -.12]],
+      breath: [[.18, -.36], [.46, .62], [.67, -.20], [.96, .27], [1.29, -.14], [1.64, .04]],
+      shrug: [[.18, .12], [.44, .63], [.66, -.13], [.96, .19], [1.32, -.06]],
       settle: [[.18, -.30], [.46, .55], [.68, -.35], [.97, .44], [1.24, -.23], [1.55, .11]],
-      wing: [[.22, -.11], [.56, .46], [.77, .26], [1.06, .37], [1.57, .09]],
-      tail: [[.27, .09], [.66, .77], [.96, .57], [1.20, .66], [1.73, .13]],
+      wing: [[.22, -.11], [.60, .46], [.75, .42], [1.06, .27], [1.57, .09]],
+      tail: [[.27, .09], [.71, .77], [.96, .69], [1.27, .39], [1.73, .13]],
     },
   },
   proud: {
@@ -359,6 +366,35 @@ export function sampleWhiteDragonPerformance(id: WhiteDragonPerformanceAction, s
   for (const channel of channels) {
     const track = tracks[channel];
     if (track) pose[channel] = sampleTrack(track, seconds, endKey);
+  }
+  return pose;
+}
+
+// Add a local, non-overshooting pose correction without replacing the source
+// tracks. Unedited neighboring marks keep their original poses and velocities.
+export function sampleWhiteDragonPerformanceEdit(id: WhiteDragonPerformanceAction, seconds: number,
+  edits: WhiteDragonPerformanceEdits): Readonly<WhiteDragonPerformancePose> {
+  const base = sampleWhiteDragonPerformance(id, seconds);
+  if (edits.length === 0 || base === neutralWhiteDragonPerformancePose) return base;
+
+  const beats = whiteDragonPerformanceBeats[id];
+  const next = beats.findIndex(beat => beat.seconds >= seconds);
+  const after = next < 0 ? beats.length : next;
+  const from = beats[after - 1]?.seconds ?? 0;
+  const to = beats[after]?.seconds ?? gestures[id].duration;
+  const start = after === 0 ? undefined : edits.find(edit => edit.seconds === from)?.offsets;
+  const end = after === beats.length ? undefined : edits.find(edit => edit.seconds === to)?.offsets;
+  if (!start && !end) return base;
+
+  const ratio = (seconds - from) / (to - from);
+  const weight = ratio * ratio * (3 - 2 * ratio);
+  const pose = { ...base };
+  for (const { id: channel, min, max } of whiteDragonPerformanceChannels) {
+    const first = start?.[channel] ?? 0;
+    const last = end?.[channel] ?? 0;
+    const offset = (Number.isFinite(first) ? first * (1 - weight) : 0)
+      + (Number.isFinite(last) ? last * weight : 0);
+    if (offset) pose[channel] = Math.max(min, Math.min(max, base[channel] + offset));
   }
   return pose;
 }
