@@ -22,6 +22,9 @@ const { sampleWhiteDragonPerformanceSurface: surface } = load(utility('white-dra
 const { sampleWhiteDragonDialogue: dialogue } = load(new URL('../performance-lab/dialogue.ts', import.meta.url));
 const { WhiteDragonPerformanceController: Controller } = load(utility('white-dragon-performance-controller'));
 const { sampleWhiteDragonStance: stance } = load(utility('white-dragon-stance'));
+const { bindWhiteDragonHead, prepareWhiteDragonHead, whiteDragonHeadSource,
+  whiteDragonHeadLandmarks: landmarks } = load(utility('white-dragon-head-keyforms'));
+const { dragonArtworkCrop: { width: artWidth, height: artHeight } } = load(utility('white-dragon-rig'));
 
 test('all original actions expose bounded tracks and return exactly to the source pose', () => {
   assert.deepEqual(Array.from(actions, action => action.id), Array.from(whiteDragonOriginalActions, action => action.id));
@@ -43,30 +46,83 @@ test('all original actions expose bounded tracks and return exactly to the sourc
 
 test('the side bow anticipates with the eyes, holds its apex and recovers in stages', () => {
   const anticipation = sample('greet', .23);
-  assert.ok(anticipation.gazeX > .4 && Math.abs(anticipation.bow) < .07 && Math.abs(anticipation.lean) < .07);
+  assert.ok(anticipation.gazeX > .4 && Math.abs(anticipation.spineFlex) < .07 && Math.abs(anticipation.lean) < .07);
   for (const seconds of [1.10, 1.24, 1.40]) {
     const pose = sample('greet', seconds);
-    assert.equal(pose.bow, 1);
+    assert.equal(pose.spineFlex, 1);
     assert.ok(pose.turn > .45 && pose.lean > .5 && pose.gazeY < -.65);
   }
   const recovering = sample('greet', 2.08);
-  assert.ok(recovering.gazeY > .1 && recovering.bow < .3 && recovering.settle < -.2);
+  assert.ok(recovering.gazeY > .1 && recovering.spineFlex < .3 && recovering.settle < -.2);
   assert.ok(sample('greet', 2.38).settle > .1);
 });
 
 test('other reactions use distinct timing, asymmetry and attention beats', () => {
-  assert.ok(sample('nod', .33).bow > .5 && sample('nod', .67).bow < 0);
-  assert.ok(sample('curious', .23).gazeX > .7 && sample('curious', .92).headTilt > .65);
+  assert.ok(sample('nod', .33).headPitch > .8 && sample('nod', .65).headPitch < 0);
+  assert.ok(sample('curious', .23).gazeX > .7 && sample('curious', .92).headRoll > .65);
   assert.ok(sample('look-around', .23).gazeX < -.9 && sample('look-around', 1.35).gazeX > .9);
-  assert.ok(sample('look-around', 1.35).headTurn < 0);
+  assert.ok(sample('look-around', 1.35).headYaw < 0);
   assert.ok(sample('wink', .36).rightBlink === 1 && sample('wink', .36).leftBlink < .08);
   assert.ok(sample('shy', 1.5).gazeY < -.6 && sample('shy', 1.5).blush > .9 && sample('shy', 2.24).gazeX > 0);
-  assert.ok(sample('delight', .46).bow < -.3 && sample('delight', .67).bow > .15 && sample('delight', .94).bow < -.25);
-  assert.ok(sample('proud', 1.60).bow < -.4 && sample('proud', 1.60).breath > .5);
+  assert.ok(sample('delight', .46).spineFlex < -.3 && sample('delight', .67).spineFlex > .15 && sample('delight', .94).spineFlex < -.25);
+  assert.ok(sample('proud', 1.60).headPitch < -.6 && sample('proud', 1.60).spineFlex < -.4 && sample('proud', 1.60).breath > .5);
   assert.ok(sample('listen', 1.4).leftBlink > .8 && sample('listen', 1.4).rightBlink > .8);
   assert.ok(sample('ponder', 1.03).gazeY > .6 && sample('ponder', 2.57).gazeX > 0);
   assert.ok(sample('warm', 1.03).leftBlink > .6 && sample('warm', 1.8).shrug < -.3);
   assert.ok(sample('surprised', .29).shrug > .75 && sample('surprised', .74).rightBlink > .8);
+});
+
+function inverseHeadDelta([x, y], transform) {
+  const [dx, dy] = whiteDragonHeadSource(bindWhiteDragonHead(x / artWidth, y / artHeight), transform);
+  return [dx * artWidth, dy * artHeight];
+}
+
+test('registered turn reshapes each eye and leads with the nose in both directions', () => {
+  for (const direction of [-1, 1]) {
+    const turn = prepareWhiteDragonHead({ ...neutral, headYaw: direction });
+    const near = direction > 0 ? landmarks.leftEye : landmarks.rightEye;
+    const far = direction > 0 ? landmarks.rightEye : landmarks.leftEye;
+    const displacement = landmark => -direction * inverseHeadDelta(landmark, turn)[0];
+    const sourceWidth = ([x, y]) => 12 + inverseHeadDelta([x + 6, y], turn)[0] - inverseHeadDelta([x - 6, y], turn)[0];
+    assert.ok(displacement(landmarks.nose) > displacement(far) + 3);
+    assert.ok(displacement(far) > displacement(near) + 1);
+    assert.ok(displacement(landmarks.frontHair) < displacement(far));
+    assert.ok(sourceWidth(far) > sourceWidth(near) + .65);
+  }
+});
+
+test('nod projects the head, leaves the chest fixed and returns to exact neutral', () => {
+  const chest = [429, 324];
+  for (let frame = 0; frame <= 83; frame++) {
+    const pose = sample('nod', frame / 60);
+    for (const channel of ['spineFlex', 'lean', 'turn', 'breath', 'shrug', 'hipShift', 'nearKnee', 'farKnee']) {
+      assert.equal(pose[channel], 0, channel);
+    }
+    assert.deepEqual(inverseHeadDelta(chest, prepareWhiteDragonHead(pose)), [0, 0]);
+    assert.deepEqual(Array.from(surface(chest[0] / artWidth, chest[1] / artHeight, pose)), [chest[0] / artWidth, chest[1] / artHeight]);
+  }
+  const peak = prepareWhiteDragonHead(sample('nod', .33));
+  assert.ok(inverseHeadDelta(landmarks.nose, peak)[1] < -10);
+  assert.ok(inverseHeadDelta(landmarks.chin, peak)[1] < -5);
+  assert.ok(inverseHeadDelta(landmarks.frontHair, peak)[1] > -5);
+  assert.equal(prepareWhiteDragonHead(sample('nod', 1.38)), undefined);
+});
+
+test('head key forms keep continuous geometry at the hair and collar boundaries', () => {
+  const directions = [-1, 1];
+  const poses = directions.flatMap(headPitch => directions.flatMap(headYaw =>
+    directions.map(headRoll => ({ headPitch, headYaw, headRoll }))));
+  const roll = prepareWhiteDragonHead({ ...neutral, headRoll: 1 });
+  assert.deepEqual(inverseHeadDelta(landmarks.neck, roll), [0, 0]);
+  for (const pose of poses) {
+    const shape = prepareWhiteDragonHead(pose);
+    for (let y = 5; y <= 310; y += 5) for (let x = 205; x <= 650; x += 5) {
+      const [u, v] = inverseHeadDelta([x, y], shape);
+      const [a, b] = inverseHeadDelta([x + 1, y], shape);
+      const [c, d] = inverseHeadDelta([x, y + 1], shape);
+      assert.ok((1 + a - u) * (1 + d - v) - (b - v) * (c - u) > .40, `${x},${y}`);
+    }
+  }
 });
 
 test('shoes and hem stay anchored and the sampled upper surface does not fold', () => {

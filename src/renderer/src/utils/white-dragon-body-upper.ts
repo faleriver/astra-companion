@@ -1,13 +1,14 @@
 import { armTorsoArt, type Point } from './white-dragon-arm-torso-art';
-import { canvas, context, polygon, type Rect } from './white-dragon-arm-torso-assets';
+import { canvas, context, polygon } from './white-dragon-arm-torso-assets';
 import { placeArmTorsoPoint } from './white-dragon-arm-torso-poses';
 import type { DragonPuppetPart, DragonPuppetPlacement } from './white-dragon-puppet-renderer';
 import { dragonArtworkCrop } from './white-dragon-rig';
+import { splitWingPlate, whiteDragonUpperArtRegion } from './white-dragon-performance-upper-art';
 import { waistTrimMeshColumns, waistTrimMeshRows } from './white-dragon-waist-trim';
 
 const { width, height } = dragonArtworkCrop;
 const arm = armTorsoArt.right;
-export const bodyUpperRegion: Rect = [440, 230, 463, 623];
+export const bodyUpperRegion = whiteDragonUpperArtRegion;
 const [left, top, regionWidth, regionHeight] = bodyUpperRegion;
 const bottom = top + regionHeight;
 const partId = 'body-upper-continuous';
@@ -241,82 +242,6 @@ const originalRoles = [
   { id: 'upper-right-cuff', label: '右袖口和腕饰', path: arm.cuff },
   { id: 'upper-right-hand', label: '右手', path: arm.hand },
 ] as const;
-
-// Trace the visible picture-right wing in cropped source coordinates. The
-// generous exterior margin protects the ink, including the two inner scallops.
-// At the left edge, the original sleeve, forearm, wrist trim and hand win.
-const visibleWingMatte: readonly Point[] = [
-  [602, 411], [611, 405], [638, 418], [682, 442], [743, 475], [790, 511],
-  [836, 574], [858, 649], [856, 710], [844, 747], [825, 753], [820, 738],
-  [826, 701], [821, 667], [807, 638], [789, 614], [772, 600], [747, 588],
-  [729, 584], [720, 590], [713, 611], [706, 612], [700, 591], [688, 576],
-  [677, 568], [665, 566], [655, 571], [646, 565], [642, 552], [629, 543],
-  [618, 530], [603, 513], [590, 493], [604, 476], [607, 452], [615, 432], [602, 424],
-];
-
-// A white pocket in the source is enclosed by the inner lobe, cuff and hand.
-// Keep its source pixels with the aperture instead of pulling them over the wing.
-const innerAperturePaper: readonly Point[] = [
-  [652, 566], [667, 559], [684, 564], [703, 580], [715, 606],
-  [712, 618], [693, 607], [675, 597], [654, 583],
-];
-
-function splitWingPlate(reference: HTMLCanvasElement) {
-  const input = context(reference).getImageData(left, top, regionWidth, regionHeight);
-  const mask = canvas(regionWidth, regionHeight), ctx = context(mask);
-  polygon(ctx, visibleWingMatte, left, top);
-  ctx.fill();
-  const wingMask = ctx.getImageData(0, 0, regionWidth, regionHeight).data;
-  ctx.clearRect(0, 0, regionWidth, regionHeight);
-  polygon(ctx, innerAperturePaper, left, top);
-  ctx.fill();
-  const paperMask = ctx.getImageData(0, 0, regionWidth, regionHeight).data;
-  ctx.clearRect(0, 0, regionWidth, regionHeight);
-  for (const { path } of originalRoles) {
-    polygon(ctx, path, left, top);
-    ctx.fill();
-  }
-  const foreground = ctx.getImageData(0, 0, regionWidth, regionHeight).data;
-  const wing = canvas(width, height), moving = canvas(width, height);
-  const wingContext = context(wing), movingContext = context(moving);
-  const plate = wingContext.createImageData(regionWidth, regionHeight);
-  const wingOwner = new Uint8Array(regionWidth * regionHeight);
-  for (let i = 0; i < wingOwner.length; i++) {
-    const at = i * 4;
-    if (foreground[at + 3] >= 128 || !input.data[at + 3]) continue;
-    const paper = paperMask[at + 3] >= 128 && Math.min(input.data[at], input.data[at + 1], input.data[at + 2]) >= 245;
-    if (wingMask[at + 3] < 128 && !paper) continue;
-    wingOwner[i] = 1;
-    plate.data.set(input.data.subarray(at, at + 4), at);
-  }
-  // Continue only the short membrane contact beneath the sleeve/forearm.
-  // Keep the outlined lower edge and the open air below both scallops intact.
-  for (let y = 479 - top; y <= 558 - top; y++) for (let x = 590 - left; x <= 652 - left; x++) {
-    const i = y * regionWidth + x, at = i * 4;
-    if (wingOwner[i] || wingMask[at + 3] < 128 || foreground[at + 3] < 128) continue;
-    for (let offset = 1; offset <= 4; offset++) {
-      const donor = i + offset;
-      if (!wingOwner[donor] || input.data[donor * 4 + 3] !== 255) continue;
-      plate.data.set(input.data.subarray(donor * 4, donor * 4 + 4), at);
-      break;
-    }
-  }
-  // One opaque texel of overlap at the backing seam avoids filtered pinholes
-  // without duplicating antialiased pixels on the silhouette.
-  for (let y = 1; y < regionHeight - 1; y++) for (let x = 1; x < regionWidth - 1; x++) {
-    const i = y * regionWidth + x, at = i * 4;
-    if (wingOwner[i] || foreground[at + 3] >= 128 || input.data[at + 3] !== 255) continue;
-    if (wingOwner[i - 1] || wingOwner[i + 1] || wingOwner[i - regionWidth] || wingOwner[i + regionWidth]) {
-      plate.data.set(input.data.subarray(at, at + 4), at);
-    }
-  }
-  for (let i = 0; i < wingOwner.length; i++) if (wingOwner[i]) input.data.fill(0, i * 4, i * 4 + 4);
-  wingContext.putImageData(plate, left, top);
-  // The moving region meets other artwork along a filtered shared border.
-  movingContext.drawImage(reference, 0, 0);
-  movingContext.putImageData(input, left, top);
-  return { wing, moving };
-}
 
 function materialLayers(reference: HTMLCanvasElement) {
   const input = context(reference).getImageData(left, top, regionWidth, regionHeight).data;

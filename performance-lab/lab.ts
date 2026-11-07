@@ -91,7 +91,10 @@ function paint(): boolean {
     if (baseline) {
       baselineRenderer?.draw(showOriginal || !scene?.original ? undefined : { ...scene.original, mouth: 0 });
     } else {
-      renderer.draw(showOriginal ? undefined : scene ? scene.performance : sampleWhiteDragonPerformance(action.id, time));
+      renderer.draw(showOriginal ? undefined : scene ? scene.performance : sampleWhiteDragonPerformance(action.id, time), 0, time);
+      if (canvas.hasAttribute('data-measure-animation')) {
+        canvas.dataset.animationCosts = JSON.stringify(renderer.frameCosts);
+      }
     }
   } catch (error) {
     fail(error);

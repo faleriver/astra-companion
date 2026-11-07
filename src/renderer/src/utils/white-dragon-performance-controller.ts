@@ -8,8 +8,11 @@ type Channel = keyof WhiteDragonPerformancePose;
 type Motion = WhiteDragonPerformanceAction | 'explain';
 type Choice = { motion: Motion; gain: number };
 type Gesture = Choice & { at: number };
+type VoiceClip = Choice & { start: number; length: number; short: boolean };
 type Clock = {
-  cue: Readonly<WhiteDragonPlaybackCue>; at: number; rate: number; choice: Choice | null; seeking: boolean;
+  cue: Readonly<WhiteDragonPlaybackCue>; at: number; position: number; rate: number; choice: Choice | null;
+  // Undefined waits for duration metadata. Null never starts a stroke for this segment.
+  clip: VoiceClip | null | undefined; seeking: boolean; blinkReleaseAt: number | null;
 };
 type Carry = { at: number; offset: Partial<WhiteDragonPerformancePose>; velocity: Partial<WhiteDragonPerformancePose> };
 
@@ -23,24 +26,28 @@ const id = (value: unknown): value is string => typeof value === 'string' && /^[
 
 const profiles: Readonly<Record<WhiteDragonPerformanceActivity, Readonly<Partial<WhiteDragonPerformancePose>>>> = {
   idle: {},
-  attention: { gazeX: .10, gazeY: .07, headTilt: .07, headTurn: .07, bow: .06 },
-  listening: { gazeX: .12, gazeY: .05, headTilt: .17, headTurn: .06, lean: .05, bow: .11, shrug: -.07,
+  attention: { gazeX: .10, gazeY: .07, headRoll: .07, headYaw: .07, headPitch: .06 },
+  listening: { gazeX: .12, gazeY: .05, headRoll: .17, headYaw: .06, lean: .05, headPitch: .11, shrug: -.07,
     hipShift: .045, nearKnee: .03, farKnee: .015 },
-  thinking: { headTilt: -.12, bow: -.035, lean: -.06, shrug: -.08 },
-  text: { gazeX: .09, headTilt: .07, bow: .05 },
-  speaking: { gazeX: .09, gazeY: .035, headTilt: .08, lean: .06, bow: .075 },
+  thinking: { headRoll: -.12, headPitch: -.035, lean: -.06, shrug: -.08 },
+  text: { gazeX: .09, headRoll: .07, headPitch: .05 },
+  speaking: { gazeX: .09, gazeY: .035, headRoll: .08, lean: .06, headPitch: .075 },
 };
 
 const intentMotion = { greet: 'greet', confirm: 'nod', question: 'curious', concern: 'warm', happy: 'delight',
   explain: 'explain', shy: 'shy', proud: 'proud', warm: 'warm' } as const satisfies Record<WhiteDragonDialogueIntent, Motion>;
 const intentGain = { greet: .88, confirm: .66, question: .62, concern: .44, happy: .70, explain: .91,
   shy: .66, proud: .63, warm: .55 } as const;
-const peak = { greet: 1.20, nod: .33, curious: .92, 'look-around': .75, wink: .36, shy: 1.35,
-  delight: .50, proud: 1.14, listen: .98, ponder: 1.25, warm: 1.05, surprised: .31 } as const;
+const strokePeak = { greet: 1.20, nod: .33, curious: .92, 'look-around': .75, wink: .36, shy: 1.35,
+  delight: .50, proud: 1.14, listen: .98, ponder: 1.25, warm: 1.05, surprised: .31,
+  explain: explainDuration * .47 } as const satisfies Record<Motion, number>;
+const shortNodDuration = .86;
+const voiceAnchorTolerance = .20;
+const shortNodChannels = new Set<Channel>(['headPitch', 'headYaw', 'headRoll', 'gazeX', 'gazeY', 'leftBlink', 'rightBlink']);
 
 const carryDuration: Partial<Record<Channel, number>> = {
-  gazeX: .15, gazeY: .15, leftBlink: .12, rightBlink: .12, headTilt: .26, headTurn: .27, blush: .22, breath: .33,
-  lean: .42, turn: .42, bow: .42, shrug: .40, upperArm: .46, forearm: .46, wrist: .38,
+  gazeX: .15, gazeY: .15, leftBlink: .12, rightBlink: .12, headRoll: .26, headYaw: .27, headPitch: .27, blush: .22, breath: .33,
+  lean: .42, turn: .42, spineFlex: .42, shrug: .40, upperArm: .46, forearm: .46, wrist: .38,
   settle: .50, wing: .46, tail: .56,
   hipShift: .49, hipTurn: .47, nearKnee: .52, farKnee: .52, nearAnkle: .53, farAnkle: .53,
 };
@@ -48,10 +55,11 @@ const carryDuration: Partial<Record<Channel, number>> = {
 /** Limits compatible combinations before the renderer sees joint targets. */
 export function constrainWhiteDragonPerformance(pose: WhiteDragonPerformancePose): WhiteDragonPerformancePose {
   for (const channel of channels) pose[channel] = clamp(pose[channel], -1);
-  const turn = Math.abs(pose.turn), bow = Math.abs(pose.bow), lean = Math.abs(pose.lean);
+  const turn = Math.abs(pose.turn), bow = Math.abs(pose.spineFlex), lean = Math.abs(pose.lean);
   const head = 1 - .25 * bow - .20 * turn;
-  pose.headTilt = clamp(pose.headTilt, -head, head);
-  pose.headTurn = clamp(pose.headTurn, -head, head);
+  pose.headRoll = clamp(pose.headRoll, -head, head);
+  pose.headYaw = clamp(pose.headYaw, -head, head);
+  pose.headPitch = clamp(pose.headPitch, -head, head);
   const arm = .88 - .25 * bow - .16 * turn - .10 * lean;
   const load = Math.max(Math.abs(pose.upperArm), .90 * Math.abs(pose.forearm), .72 * Math.abs(pose.wrist));
   if (load > arm) {
@@ -83,8 +91,8 @@ function emphasize(pose: WhiteDragonPerformancePose, progress: number, center: n
   pose.upperArm += .14 * gain * pulse(progress, center - .09, .26, .25);
   pose.forearm += .24 * gain * pulse(progress, center, .29, .27);
   pose.wrist += .21 * gain * pulse(progress, center + .075, .24, .23);
-  pose.bow += .08 * gain * pulse(progress, center - .03, .20, .22);
-  pose.headTilt -= .15 * gain * pulse(progress, center, .21, .27);
+  pose.headPitch += .08 * gain * pulse(progress, center - .03, .20, .22);
+  pose.headRoll -= .15 * gain * pulse(progress, center, .21, .27);
   pose.gazeY += .11 * gain * pulse(progress, center + .02, .18, .20);
   pose.settle += .13 * gain * pulse(progress, center + .15, .18, .22);
 }
@@ -92,6 +100,47 @@ function emphasize(pose: WhiteDragonPerformancePose, progress: number, center: n
 function addGesture(target: WhiteDragonPerformancePose, motion: WhiteDragonPerformanceAction, seconds: number, gain: number): void {
   const action = sampleWhiteDragonPerformance(motion, seconds);
   for (const channel of channels) target[channel] += action[channel] * gain;
+}
+
+/** Fit a start time inside the available speech window. The cue is only a
+ * candidate accent, so it may move a little without changing authored speed. */
+function planVoice(choice: Choice | null, cue: WhiteDragonPlaybackCue): VoiceClip | null | undefined {
+  if (!choice) return null;
+  const length = cue.duration;
+  if (length === undefined || !Number.isFinite(length) || length <= 0) return undefined;
+  const emphasis = Number.isFinite(cue.emphasis) ? clamp(cue.emphasis, .26, .74) : .47;
+  const anchor = emphasis * length;
+  if (anchor <= cue.position) return null;
+  const fit = (motion: Motion, clipLength: number, gain: number, short = false): VoiceClip | null => {
+    const latest = length - clipLength;
+    if (latest < cue.position) return null;
+    const desired = anchor - strokePeak[motion];
+    const start = clamp(desired, cue.position, latest);
+    return Math.abs(start - desired) <= voiceAnchorTolerance ? { motion, gain, start, length: clipLength, short } : null;
+  };
+  const full = fit(choice.motion, duration(choice.motion), choice.gain);
+  if (full || !['greet', 'nod', 'curious', 'listen'].includes(choice.motion)) return full;
+  if (choice.motion !== 'nod') {
+    const nod = fit('nod', duration('nod'), choice.gain * .75);
+    if (nod) return nod;
+  }
+  // The short acknowledgement uses the same nod stroke at 1x, then opens
+  // the eyelids and returns the neck earlier instead of compressing the clip.
+  return fit('nod', shortNodDuration, choice.gain, true);
+}
+
+function addVoiceClip(target: WhiteDragonPerformancePose, clip: VoiceClip, seconds: number, eyelids: number): void {
+  if (clip.motion === 'explain') {
+    emphasize(target, seconds / explainDuration, .47, clip.gain);
+    return;
+  }
+  const action = sampleWhiteDragonPerformance(clip.motion, seconds);
+  const gain = clip.short ? clip.gain * (1 - smooth((seconds - .53) / (shortNodDuration - .53))) : clip.gain;
+  for (const channel of channels) {
+    if (clip.short && !shortNodChannels.has(channel)) continue;
+    const weight = channel === 'leftBlink' || channel === 'rightBlink' ? eyelids : 1;
+    target[channel] += action[channel] * gain * weight;
+  }
 }
 
 function remember(set: Set<string>, value: string): void {
@@ -126,7 +175,9 @@ export class WhiteDragonPerformanceController {
   getActivity(): WhiteDragonPerformanceActivity { return this.activity; }
   getAction(at = this.latest): Motion | 'none' {
     if (this.gesture && at < this.gesture.at + duration(this.gesture.motion)) return this.gesture.motion;
-    return this.audio?.choice?.motion ?? (this.explanation ? 'explain' : 'none');
+    const clip = this.audio?.clip, position = this.audio?.position ?? 0;
+    if (clip && position >= clip.start && position < clip.start + clip.length) return clip.motion;
+    return this.explanation ? 'explain' : 'none';
   }
 
   setState(activity: WhiteDragonPerformanceActivity, at: number, requestId = this.requestId): boolean {
@@ -161,7 +212,7 @@ export class WhiteDragonPerformanceController {
         this.enteredAt = at;
         if (next !== 'text' && next !== 'speaking') {
           this.audio = null;
-          this.explanation = null;
+          if (next !== 'thinking' || !this.requestId) this.explanation = null;
           if (this.gesture?.motion === 'explain') this.gesture = null;
         }
       }
@@ -216,24 +267,31 @@ export class WhiteDragonPerformanceController {
     if (!same && cue.state !== 'playing') return false;
     const elapsed = same ? at - prior.at : 0;
     const travel = same ? cue.position - prior.cue.position : 0;
-    const jump = same && (travel < -.06 || travel > Math.max(.24, elapsed * 2 + .10));
+    const moving = cue.state === 'playing';
+    const jump = same && moving && (travel < -.06 || travel > Math.max(.24, elapsed * 2 + .10));
     const seeking = cue.state === 'seeking' || Boolean(same && (prior.seeking || jump));
     const observedRate = elapsed > .002 ? clamp(travel / elapsed, 0, 2) : prior?.rate ?? 1;
-    const rate = cue.state === 'playing' && !seeking ? same && prior.cue.state === 'playing' ? observedRate : 1 : 0;
-    if (same && !jump && prior.cue.state === cue.state && prior.seeking === seeking
-      && prior.cue.duration === cue.duration && prior.cue.intent === cue.intent) {
-      this.audio = { ...prior, cue: { ...cue }, at, rate };
+    const rate = moving && !seeking ? same && prior.cue.state === 'playing' ? observedRate : 1 : 0;
+    const position = same ? moving && !seeking ? Math.max(prior.position, cue.position) : prior.position : cue.position;
+    const choice = same ? prior.choice : this.intensity ? this.choose(cue.intent, at) : null;
+    const clip = seeking ? null : same && prior.clip !== undefined ? prior.clip : moving ? planVoice(choice, cue) : undefined;
+    let blinkReleaseAt = same ? prior.blinkReleaseAt : null;
+    if (same && !moving && prior.cue.state === 'playing' && blinkReleaseAt === null
+      && prior.clip && prior.clip.motion !== 'explain') {
+      const lids = sampleWhiteDragonPerformance(prior.clip.motion, position - prior.clip.start);
+      if (lids.leftBlink > .015 || lids.rightBlink > .015) blinkReleaseAt = at;
+    }
+    const next: Clock = { cue: { ...cue }, at, position, rate, choice, clip, seeking, blinkReleaseAt };
+    if (same && prior.seeking === seeking) {
+      this.audio = next;
       return true;
     }
-    const center = this.emphasis(cue), progress = cue.duration ? cue.position / cue.duration : 0;
-    const late = progress >= center + .07;
-    const choice = seeking || late || !this.intensity ? null : same ? prior.choice : this.choose(cue.intent, at);
     this.transition(at, () => {
       if (!same) this.closeAudio();
       if (!same && cue.intent) this.questionAsked = cue.intent === 'question';
       if (cue.intent === 'explain' && this.intensity) this.explanation = 'audio';
       this.audioEpoch = cue.playbackEpoch;
-      this.audio = { cue: { ...cue }, at, rate, choice, seeking };
+      this.audio = next;
       if (!same && choice && this.gesture) this.gesture = null;
     });
     return true;
@@ -259,7 +317,10 @@ export class WhiteDragonPerformanceController {
   preview(motion: WhiteDragonPerformanceAction, at: number): boolean {
     if (!this.time(at) || !this.intensity || !durations.has(motion)
       || (this.gesture?.motion === motion && at < this.gesture.at + duration(motion))) return false;
-    this.transition(at, () => { this.gesture = { motion, gain: 1, at }; });
+    this.transition(at, () => {
+      this.gesture = { motion, gain: 1, at };
+      if (this.audio) this.audio = { ...this.audio, choice: null, clip: null };
+    });
     return true;
   }
 
@@ -273,7 +334,7 @@ export class WhiteDragonPerformanceController {
       this.gesture = null;
       this.explanation = null;
       this.carry = null;
-      if (this.audio) this.audio = { ...this.audio, choice: null };
+      if (this.audio) this.audio = { ...this.audio, choice: null, clip: null };
       return neutral;
     }
     if (gain !== this.intensity) this.transition(at, () => { this.intensity = gain; });
@@ -318,10 +379,6 @@ export class WhiteDragonPerformanceController {
     this.audio = null;
   }
 
-  private emphasis(cue: WhiteDragonPlaybackCue): number {
-    return Number.isFinite(cue.emphasis) ? clamp(cue.emphasis, .26, .74) : .47;
-  }
-
   private target(at: number, playbackDelta = 0): WhiteDragonPerformancePose {
     const pose: WhiteDragonPerformancePose = { ...neutral, ...profiles[this.activity] };
     const age = Math.max(0, at - this.enteredAt);
@@ -330,14 +387,14 @@ export class WhiteDragonPerformanceController {
       const look = smooth(age / .42) * (1 - .76 * smooth((age - 1.18) / 1.1));
       pose.gazeX -= .31 * look;
       pose.gazeY += .27 * look;
-      pose.headTurn -= .12 * look;
+      pose.headYaw -= .12 * look;
     }
     if (this.point && ['idle', 'attention', 'listening'].includes(this.activity)) {
       const hold = 1 - smooth((at - this.point.at - 1.45) / .65);
       pose.gazeX += this.point.x * .58 * hold;
       pose.gazeY += this.point.y * .39 * hold;
-      pose.headTurn += this.point.x * .22 * hold;
-      pose.headTilt += this.point.x * .09 * hold;
+      pose.headYaw += this.point.x * .22 * hold;
+      pose.headRoll += this.point.x * .09 * hold;
     }
     if (this.explanation) {
       const gain = this.explanation === 'text' ? .67 : 1;
@@ -355,18 +412,11 @@ export class WhiteDragonPerformanceController {
     if (gesture && at >= gesture.at && at < gesture.at + duration(gesture.motion)) {
       if (gesture.motion === 'explain') emphasize(pose, (at - gesture.at) / explainDuration, .47, gesture.gain);
       else addGesture(pose, gesture.motion, at - gesture.at, gesture.gain);
-    } else if (this.audio?.choice && this.audio.cue.duration && this.audio.cue.duration > 0) {
-      const { cue, choice, rate } = this.audio, segmentDuration = this.audio.cue.duration;
-      const position = cue.position + playbackDelta * rate;
-      const progress = clamp(position / segmentDuration), center = this.emphasis(cue);
-      const gain = choice.gain * clamp(segmentDuration / 1.15, .38);
-      if (choice.motion === 'explain') emphasize(pose, progress, center, gain);
-      else {
-        const apex = peak[choice.motion];
-        const seconds = progress < center ? progress / center * apex
-          : apex + (progress - center) / (1 - center) * (duration(choice.motion) - apex);
-        addGesture(pose, choice.motion, seconds, gain);
-      }
+    } else if (this.audio?.clip) {
+      const { clip, position, rate, blinkReleaseAt } = this.audio;
+      const seconds = position + playbackDelta * rate - clip.start;
+      const eyelids = blinkReleaseAt === null ? 1 : 1 - smooth((at - blinkReleaseAt) / .15);
+      if (seconds >= 0 && seconds < clip.length) addVoiceClip(pose, clip, seconds, eyelids);
     }
     for (const channel of channels) pose[channel] *= this.intensity;
     return constrainWhiteDragonPerformance(pose);

@@ -22,7 +22,7 @@ const channels = ['hipShift', 'hipTurn', 'nearKnee', 'farKnee', 'nearAnkle', 'fa
 
 test('bow transfers weight first, then softens the near knee against the far support leg', () => {
   const ready = sample('greet', .20);
-  assert.ok(ready.hipShift > .14 && Math.abs(ready.bow) < .05);
+  assert.ok(ready.hipShift > .14 && Math.abs(ready.spineFlex) < .05);
   assert.ok(ready.hipShift > ready.hipTurn && ready.hipTurn > ready.nearAnkle);
 
   const hold = sample('greet', 1.24);
@@ -62,12 +62,12 @@ test('an interrupted bow keeps its current lower pose, then settles into listeni
 test('a spoken greeting drives the same lower-body channels through the audio cue', () => {
   const actor = new Controller();
   const cue = { source: 'audio', requestId: 'greeting', segmentId: 'segment-1', playbackEpoch: 1,
-    state: 'playing', position: 0, duration: 2, intent: 'greet', emphasis: .34 };
+    state: 'playing', position: 0, duration: 4.5, intent: 'greet', emphasis: .34 };
   assert.equal(actor.setState('speaking', 1, cue.requestId), true);
   assert.equal(actor.playback(cue, 1), true);
-  assert.equal(actor.playback({ ...cue, position: .68 }, 1.68), true);
-  const pose = actor.sample(1.68);
+  assert.equal(actor.playback({ ...cue, position: 1.53 }, 2.53), true);
+  const pose = actor.sample(2.53);
   assert.ok(pose.hipShift > .4 && pose.nearKnee > .35);
   assert.ok(pose.nearKnee > pose.farKnee && pose.nearAnkle > pose.farAnkle);
-  for (const key of channels) assert.equal(actor.sample(1.69, 0)[key], 0);
+  for (const key of channels) assert.equal(actor.sample(2.54, 0)[key], 0);
 });

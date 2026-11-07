@@ -1,14 +1,18 @@
 import { createOriginalDragonFace } from './white-dragon-original-face';
 import { armTorsoArt, type Point } from './white-dragon-arm-torso-art';
+import { bindWhiteDragonHead, prepareWhiteDragonHead, whiteDragonHeadSource } from './white-dragon-head-keyforms';
+import { createWhiteDragonMaterialMotion, type WhiteDragonMaterialMotionSample } from './white-dragon-material-motion';
+import { blendWhiteDragonWingBehind, createWhiteDragonPerformanceUpperArt, whiteDragonRightWingMatte } from './white-dragon-performance-upper-art';
 import type { WhiteDragonPerformancePose } from './white-dragon-performance-motion';
 import { prepareDragonArtwork } from './white-dragon-renderer';
 import { dragonArtworkCrop, dragonLandmarks, fitDragon, type DragonLayout } from './white-dragon-rig';
 import { paintWhiteDragonStance, sampleWhiteDragonStance, stancePlate, stanceWaistSource } from './white-dragon-stance';
+import { solveWaistTrim } from './white-dragon-waist-trim';
 
 const { width: artWidth, height: artHeight } = dragonArtworkCrop;
-const { neck, hips, leftArm, rightArm } = dragonLandmarks;
+const { hips, leftArm, rightArm } = dragonLandmarks;
 const columns = 52;
-const rows = 48;
+const rows = 74;
 const lowerLimit = .61;
 const tailLimit = .955;
 type PixelRect = { left: number; top: number; width: number; height: number };
@@ -52,15 +56,9 @@ export function sampleWhiteDragonPerformanceArm(pose: ArmChannels) {
 
 // Authored in the cropped original's pixel coordinates. Include the inner
 // scallop and ribs, which a perimeter-only wing pin leaves inside the sleeve.
-const rightWingOutline: readonly Point[] = [
-  [602, 411], [611, 405], [638, 418], [682, 442], [743, 475], [790, 511],
-  [836, 574], [858, 649], [856, 710], [844, 747], [825, 753], [820, 738],
-  [826, 701], [821, 667], [807, 638], [789, 614], [772, 600], [747, 588],
-  [729, 584], [720, 590], [713, 611], [706, 612], [700, 591], [688, 576],
-  [677, 568], [665, 566], [655, 571], [646, 565], [642, 552], [629, 543],
-  [618, 530], [603, 513], [590, 493], [604, 476], [607, 452], [615, 432], [602, 424],
-];
 const armRoles = [arm.forearm, arm.cuff, arm.hand];
+const earPin: Point = [501, 182], waistPendantPin: Point = [501, 568];
+const mix = (start: number, end: number, amount: number) => start + (end - start) * amount;
 
 function outlineDistance(x: number, y: number, points: readonly Point[]): number {
   let inside = false, nearest = Infinity;
@@ -124,16 +122,41 @@ function bindPoint(x: number, y: number) {
   const px = x * artWidth, py = y * artHeight;
   const nearArm = px >= 450 && px <= 831 && py >= 269 && py <= 805;
   const nearWing = px >= 575 && py >= 389 && py <= 770;
-  const wingDistance = nearWing ? outlineDistance(px, py, rightWingOutline) : -Infinity;
+  const wingDistance = nearWing ? outlineDistance(px, py, whiteDragonRightWingMatte) : -Infinity;
+  const wing = smooth(.29, .36, y) * (1 - smooth(.51, .59, y)) * Math.max(
+    1 - smooth(.17, .29, x), smooth(.69, .88, x),
+  );
+  const nearLeg = oval(x, y, .402, .584, .087, .154) * smooth(.457, .507, y);
+  const waist = (1 - smooth(.332, lowerLimit, y)) * (1 - nearLeg);
+  const torso = (1 - smooth(.22, .49, y)) * (1 - .64 * wing);
+  const headRegion = (1 - smooth(.157, .232, y)) * smooth(.16, .31, x) * (1 - smooth(.57, .72, x));
+  const shoulder = Math.max(
+    oval(x, y, ...leftArm.shoulder, .16, .10), oval(x, y, ...rightArm.shoulder, .15, .11),
+  ) * (1 - wing) * (1 - headRegion);
+  const ribs = oval(x, y, .47, .246, .23, .155) * (1 - headRegion);
+  const leftWing = (1 - smooth(.14, .27, x)) * smooth(.30, .36, y) * (1 - smooth(.49, .552, y));
+  const rightWing = smooth(-12, 18, wingDistance) * smooth(.69, .93, x);
   const role = nearArm && py >= 419 ? Math.max(...armRoles.map(path => outlineDistance(px, py, path))) : -Infinity;
+  const sleeveShape = nearArm ? outlineDistance(px, py, arm.sleeve) : -Infinity;
+  const wingClearance = 1 - smooth(-26, 0, wingDistance);
   const upper = nearArm ? Math.max(
     oval(x, y, .571, .257, .055, .052),
-    smooth(-27, 11, outlineDistance(px, py, arm.sleeve)) * smooth(329, 389, py) * (1 - smooth(652, 768, py)),
+    smooth(-20, 10, sleeveShape) * smooth(329, 389, py) * (1 - smooth(652, 768, py)),
   ) : 0;
-  const forearm = nearArm ? smooth(-81, -12, role) * smooth(419, 507, py) : 0;
+  const forearm = nearArm ? smooth(-52, -5, role) * smooth(419, 507, py) * (1 - smooth(652, 684, py)) : 0;
   const elbow = forearm ? smooth(-40, 31, project(px, py, arm.elbow, arm.wrist)) : 0;
   const wrist = forearm ? smooth(-13, 27, project(px, py, arm.wrist, arm.tip)) : 0;
-  return { x, y, upper, forearm, elbow, wrist, wingDistance, tail: tailBinding(px, py) };
+  const hair = Math.max(oval(x, y, .257, .276, .13, .094), oval(x, y, .657, .255, .125, .115));
+  const hairLength = smooth(206, 472, py);
+  const sleeve = smooth(-10, 17, sleeveShape) * smooth(353, 417, py) * (1 - smooth(703, 799, py));
+  const sleeveLength = smooth(367, 748, py);
+  const ear = (1 - smooth(7, 22, Math.abs(px - mix(501, 514, smooth(182, 226, py)))))
+    * smooth(173, 181, py) * (1 - smooth(225, 243, py));
+  const pendant = (1 - smooth(13, 28, Math.abs(px - 502))) * smooth(568, 584, py) * (1 - smooth(731, 754, py));
+  const waistTrim = px > 352 && px < 536 && py > 504 && py < 636;
+  return { x, y, upper, forearm, elbow, wrist, torso, waist, ribs, shoulder, leftWing, rightWing, wingClearance,
+    head: bindWhiteDragonHead(x, y), hair, hairLength, sleeve, sleeveLength, ear, pendant, waistTrim,
+    tail: tailBinding(px, py) };
 }
 
 type Binding = ReturnType<typeof bindPoint>;
@@ -148,8 +171,9 @@ function inverseArm(pose: ArmChannels) {
   return { chain, upper, lower, hand };
 }
 
-function moveArm(x: number, y: number, bind: Binding, inverse: InverseArm): Point {
-  const { upper, forearm, elbow, wrist } = bind;
+function moveArm(x: number, y: number, bind: Binding, inverse: InverseArm, clearance: number): Point {
+  const { elbow, wrist } = bind;
+  const upper = bind.upper * clearance, forearm = bind.forearm * clearance;
   const sx = x * artWidth, sy = y * artHeight;
   const u = rotate(sx, sy, arm.shoulder, arm.shoulder, ...inverse.upper);
   let tx = sx + (u[0] - sx) * upper, ty = sy + (u[1] - sy) * upper;
@@ -164,57 +188,84 @@ function moveArm(x: number, y: number, bind: Binding, inverse: InverseArm): Poin
   return [tx / artWidth, ty / artHeight];
 }
 
-function evaluateSurface(bind: Binding, pose: PerformancePose, armMap: InverseArm | undefined,
+function prepareSurface(pose: PerformancePose, materials: WhiteDragonMaterialMotionSample, separated = false) {
+  const jewelry = (angle: number) => [Math.cos(angle) - 1, -Math.sin(angle)] as const;
+  const [[earCos, earSin], [pendantCos, pendantSin]] = [jewelry(materials.earring.angle), jewelry(materials.pendant.angle)];
+  const { sag } = materials.waistChain, { angle } = materials.pendant;
+  const trim = sag || angle ? solveWaistTrim({ sway: sag, angles: [angle * .46, angle * .68, angle * .38] }) : undefined;
+  const pendantMount = trim?.deform(waistPendantPin)[1] ?? waistPendantPin[1];
+  return {
+    bow: pose.spineFlex || pose.bow,
+    head: prepareWhiteDragonHead({
+      headPitch: pose.headPitch,
+      headYaw: pose.headYaw || pose.headTurn,
+      headRoll: pose.headRoll || pose.headTilt,
+    }),
+    arm: inverseArm(pose),
+    materials,
+    separated, withSleeve: true,
+    earCos, earSin, pendantCos, pendantSin,
+    trim, pendantDrop: pendantMount - waistPendantPin[1],
+  };
+}
+
+function evaluateSurface(bind: Binding, pose: PerformancePose, surface: ReturnType<typeof prepareSurface>,
   stance: ReturnType<typeof sampleWhiteDragonStance>) {
-  const { x, y } = bind;
-  const { lean, turn, bow, headTilt, headTurn, shrug, breath, settle } = pose;
-  const wing = smooth(.29, .36, y) * (1 - smooth(.51, .59, y)) * Math.max(
-    1 - smooth(.17, .29, x), smooth(.69, .88, x),
-  );
-  const nearLeg = oval(x, y, .402, .584, .087, .154) * smooth(.457, .507, y);
-  const waist = (1 - smooth(.332, lowerLimit, y)) * (1 - nearLeg);
-  const torso = (1 - smooth(.22, .49, y)) * (1 - .64 * wing);
-  const head = (1 - smooth(.157, .232, y)) * smooth(.16, .31, x) * (1 - smooth(.57, .72, x));
-  const shoulder = Math.max(
-    oval(x, y, ...leftArm.shoulder, .16, .10), oval(x, y, ...rightArm.shoulder, .15, .11),
-  ) * (1 - wing) * (1 - head);
-  const ribs = oval(x, y, .47, .246, .23, .155) * (1 - head);
-  const hairEnds = Math.max(oval(x, y, .257, .276, .13, .094), oval(x, y, .657, .255, .125, .115));
-  const hipChain = oval(x, y, .483, .404, .090, .048) * smooth(.37, .411, y);
-  const waistPendulum = oval(x, y, .555, .471, .032, .077) * smooth(.407, .472, y);
-  const earring = oval(x, y, .558, .151, .031, .045) * smooth(.130, .163, y);
+  const { x, y, torso, waist, shoulder, ribs, leftWing, rightWing } = bind;
+  const { lean, turn, shrug, breath } = pose;
+  const { bow, materials, arm: armMap } = surface;
+  const clearance = surface.separated ? 1 : bind.wingClearance;
 
   const sway = 44 * lean * torso + 27 * turn * torso - 24 * bow * torso;
   const vertical = 54 * bow * waist - (13 * shrug * shoulder + 7 * breath * ribs);
   const yaw = turn * ribs * (14 + 54 * (x - hips[0]));
   const shoulderRoll = (32 * lean - 45 * turn) * (x - hips[0]) * waist;
-  const ripple = settle * (9 * hairEnds + 4 * hipChain + 8 * waistPendulum + 3 * earring);
-
-  // Inverse skin sampling. A rigid head patch turns around the registered neck;
-  // the blend reaches zero through hair and collar, clear of the eye contours.
-  const headAngle = -.115 * headTilt + .069 * bow;
-  const cos = Math.cos(headAngle), sin = Math.sin(headAngle);
-  const nx = (x - neck[0]) * artWidth, ny = (y - neck[1]) * artHeight;
-  const localX = ((cos - 1) * nx - sin * ny - 13 * headTurn) * head;
-  const localY = (sin * nx + (cos - 1) * ny - 15 * bow) * head;
+  const [headX, headY] = whiteDragonHeadSource(bind.head, surface.head);
   const wingDrive = bounded(pose.wing);
-  const leftWing = (1 - smooth(.14, .27, x)) * smooth(.30, .36, y) * (1 - smooth(.49, .552, y));
-  const rightWing = smooth(-12, 18, bind.wingDistance) * smooth(.69, .93, x);
   const wingX = 12 * wingDrive * (rightWing - leftWing);
   const wingY = -9 * wingDrive * (rightWing + leftWing);
-  const tailDrive = bounded(pose.tail);
-  const tailWeight = bind.tail ? smooth(0, 1, bind.tail.arc) * bind.tail.strength : 0;
-  const tailX = bind.tail ? tailDrive * tailWeight * (17 * bind.tail.nx + 5 * settle) : 0;
-  const tailY = bind.tail ? tailDrive * tailWeight * (-9 - 9 * Math.abs(bind.tail.ny)) : 0;
+  let materialX = 0, materialY = 0;
+  if (materials.active) {
+    const { hair, hairLength, sleeveLength, ear, pendant } = bind;
+    const sleeve = surface.withSleeve ? bind.sleeve * clearance : 0;
+    materialX += hair * trailAt(materials.hair, hairLength, 0) + sleeve * trailAt(materials.sleeve, sleeveLength, 0);
+    materialY += hair * trailAt(materials.hair, hairLength, 1) + sleeve * trailAt(materials.sleeve, sleeveLength, 1);
+    const px = x * artWidth, py = y * artHeight;
+    const earX = px - earPin[0], earY = py - earPin[1];
+    const pendantX = px - waistPendantPin[0], pendantY = py - waistPendantPin[1];
+    if (bind.waistTrim && surface.trim) {
+      const [trimX, trimY] = surface.trim.deform([px, py]);
+      materialX += trimX - px;
+      materialY += trimY - py;
+    }
+    materialX += ear * (surface.earSin * earY - surface.earCos * earX)
+      + pendant * (surface.pendantSin * pendantY - surface.pendantCos * pendantX);
+    materialY -= ear * (surface.earSin * earX + surface.earCos * earY)
+      + pendant * (surface.pendantSin * pendantX + surface.pendantCos * pendantY - surface.pendantDrop);
+    if (bind.tail) {
+      const { arc, strength, nx, ny } = bind.tail;
+      const drive = (arc < .56 ? mix(materials.tail.root, materials.tail.mid, smooth(0, .56, arc))
+        : mix(materials.tail.mid, materials.tail.tip, smooth(.56, 1, arc))) * strength;
+      materialX += drive * 17 * nx;
+      materialY += drive * (-9 - 9 * Math.abs(ny));
+    }
+  }
   const [baseX, baseY] = stanceWaistSource(x, y, stance);
-  const u = baseX + (localX - sway - yaw - 15 * breath * (x - hips[0]) * ribs - ripple - wingX - tailX) / artWidth;
-  const v = baseY + (localY - vertical - shoulderRoll - wingY - tailY) / artHeight;
-  return armMap && (bind.upper || bind.forearm) ? moveArm(u, v, bind, armMap) : [u, v] as const;
+  const u = baseX + headX - (sway + yaw + 15 * breath * (x - hips[0]) * ribs + wingX + materialX) / artWidth;
+  const v = baseY + headY - (vertical + shoulderRoll + wingY + materialY) / artHeight;
+  return armMap && (bind.upper || bind.forearm) ? moveArm(u, v, bind, armMap, clearance) : [u, v] as const;
+}
+
+function trailAt(trail: WhiteDragonMaterialMotionSample['hair'], length: number, axis: 0 | 1): number {
+  return length < .5 ? mix(trail.root[axis], trail.mid[axis], length * 2)
+    : mix(trail.mid[axis], trail.tip[axis], length * 2 - 1);
 }
 
 /** Continuous source warp; shoes, hem and the exposed front knee retain their artwork. */
+const stillMaterials = createWhiteDragonMaterialMotion().sample({}, 0);
 export function sampleWhiteDragonPerformanceSurface(x: number, y: number, pose: PerformancePose) {
-  return evaluateSurface(bindPoint(x, y), pose, inverseArm(pose), sampleWhiteDragonStance(pose));
+  const materials = pose.tail ? createWhiteDragonMaterialMotion().sample(pose, 0) : stillMaterials;
+  return evaluateSurface(bindPoint(x, y), pose, prepareSurface(pose, materials, true), sampleWhiteDragonStance(pose));
 }
 
 function bindMap(layout: DragonLayout, { left, top, width, height }: PixelRect): Binding[] {
@@ -227,36 +278,52 @@ function bindMap(layout: DragonLayout, { left, top, width, height }: PixelRect):
 }
 
 function prepareMap(pose: PerformancePose, layout: DragonLayout, points: readonly Binding[], map: Float32Array,
-  stance: ReturnType<typeof sampleWhiteDragonStance>): void {
-  const armMap = inverseArm(pose);
-  for (let index = 0; index < points.length; index++) {
-    const [u, v] = evaluateSurface(points[index], pose, armMap, stance);
+  stance: ReturnType<typeof sampleWhiteDragonStance>, surface: ReturnType<typeof prepareSurface>, count: number): void {
+  for (let index = 0; index < count; index++) {
+    const [u, v] = evaluateSurface(points[index], pose, surface, stance);
     map[index * 2] = layout.left + u * layout.width;
     map[index * 2 + 1] = layout.top + v * layout.height;
   }
 }
 
 function transfer(source: ImageData, result: ImageData, map: Float32Array, left: number, top: number,
-  width: number, height: number): void {
+  width: number, height: number, gridHeight: number, clip?: PixelRect): void {
   const { width: pitch, data: input } = source;
   const { data: output } = result;
   const inputPixels = new Uint32Array(input.buffer), outputPixels = new Uint32Array(output.buffer);
-  for (let row = 0; row < height; row++) {
-    const gridRow = row * rows / height;
+  const span = width / columns;
+  const x0Clip = clip ? Math.max(0, clip.left - left) : 0, y0Clip = clip ? Math.max(0, clip.top - top) : 0;
+  const x1Clip = clip ? Math.min(width, clip.left + clip.width - left) : width;
+  const y1Clip = clip ? Math.min(height, clip.top + clip.height - top) : height;
+  const firstColumn = Math.floor(x0Clip / span), lastColumn = Math.ceil(x1Clip / span);
+  for (let row = y0Clip; row < y1Clip; row++) {
+    const gridRow = row * rows / gridHeight;
     const floorRow = Math.floor(gridRow), rowMix = gridRow - floorRow;
     const rowStart = floorRow * (columns + 1) * 2;
     const rowNext = rowStart + (columns + 1) * 2;
-    for (let column = 0; column < columns; column++) {
+    const screenY = top + row, rowPixel = screenY * pitch + left;
+    let copyFrom = -1;
+    for (let column = firstColumn; column < lastColumn; column++) {
       const a = rowStart + column * 2, b = rowNext + column * 2;
       const x0 = map[a] + (map[b] - map[a]) * rowMix, y0 = map[a + 1] + (map[b + 1] - map[a + 1]) * rowMix;
       const x1 = map[a + 2] + (map[b + 2] - map[a + 2]) * rowMix;
       const y1 = map[a + 3] + (map[b + 3] - map[a + 3]) * rowMix;
-      const span = width / columns;
-      for (let col = Math.ceil(column * span); col < Math.ceil((column + 1) * span); col++) {
-        const t = (col - column * span) / span;
+      const cell = column * span, from = Math.max(x0Clip, Math.ceil(cell));
+      const to = Math.min(x1Clip, Math.ceil((column + 1) * span));
+      if (Math.abs(x0 - left - cell) < .0001 && Math.abs(x1 - left - cell - span) < .0001
+        && Math.abs(y0 - screenY) < .0001 && Math.abs(y1 - screenY) < .0001) {
+        if (copyFrom < 0) copyFrom = from;
+        continue;
+      }
+      if (copyFrom >= 0) {
+        outputPixels.set(inputPixels.subarray(rowPixel + copyFrom, rowPixel + from), rowPixel + copyFrom);
+        copyFrom = -1;
+      }
+      for (let col = from; col < to; col++) {
+        const t = (col - cell) / span;
         const x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
-        const pixel = (top + row) * pitch + left + col;
-        if (Math.abs(x - left - col) < .0001 && Math.abs(y - top - row) < .0001) {
+        const pixel = rowPixel + col;
+        if (Math.abs(x - left - col) < .0001 && Math.abs(y - screenY) < .0001) {
           outputPixels[pixel] = inputPixels[pixel];
           continue;
         }
@@ -290,12 +357,14 @@ function transfer(source: ImageData, result: ImageData, map: Float32Array, left:
         }
       }
     }
+    if (copyFrom >= 0) outputPixels.set(inputPixels.subarray(rowPixel + copyFrom, rowPixel + x1Clip), rowPixel + copyFrom);
   }
 }
 
 export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement) {
   const artwork = prepareDragonArtwork(image);
   const face = createOriginalDragonFace(artwork);
+  const upperArt = createWhiteDragonPerformanceUpperArt(artwork);
   const scaled = document.createElement('canvas');
   const source = scaled.getContext('2d', { willReadFrequently: true });
   const output = canvas.getContext('2d', { willReadFrequently: true });
@@ -304,28 +373,34 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
   let baseline: ImageData | undefined;
   let raster: ImageData | undefined;
   let stanceRaster: ImageData | undefined;
+  let cachedStance: { pose: PerformancePose; source: ImageData } | undefined;
   let stanceArt: ImageData | undefined;
   let result: ImageData | undefined;
+  let upperRaster: ImageData | undefined, wingRaster: ImageData | undefined, wingResult: ImageData | undefined;
   let faceRect: PixelRect | undefined;
   let activeRect: PixelRect | undefined;
   let tailRect: PixelRect | undefined;
-  let activeBinding: Binding[] = [];
-  let tailMapBinding: Binding[] = [];
+  let wingRect: PixelRect | undefined;
+  let surfaceBinding: Binding[] = [];
   let faceWasActive = false;
   let tailWasActive = false;
   let stanceWasActive = false;
   let previous: PerformancePose | undefined;
   let previousMouth = 0;
+  let previousAt = 0;
+  let materialWasActive = false;
   let displayed: ImageData | undefined;
   let previousSize: { width: number; height: number; scale: number; desktop: boolean } | undefined;
   let disposed = false;
+  const materialMotion = createWhiteDragonMaterialMotion();
+  const frameCosts = { faceMs: 0, stanceMs: 0, mapMs: 0, pixelsMs: 0, commitMs: 0 };
   const map = new Float32Array((columns + 1) * (rows + 1) * 2);
   const neutralFace = { eyeX: 0, eyeY: 0, leftBlink: 0, rightBlink: 0, blush: 0, mouth: 0 };
 
-  function paintSource(): void {
+  function paintSource(layer = artwork): void {
     if (!layout) return;
     source!.clearRect(0, 0, scaled.width, scaled.height);
-    source!.drawImage(artwork, layout.left, layout.top, layout.width, layout.height);
+    source!.drawImage(layer, layout.left, layout.top, layout.width, layout.height);
   }
 
   // The face compositor writes a small patch on the original-size art. Only
@@ -341,28 +416,41 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
     const update = source!.getImageData(left, top, width, height).data;
     for (let row = 0; row < height; row++) {
       const offset = row * width * 4;
-      destination.data.set(update.subarray(offset, offset + width * 4), ((top + row) * scaled.width + left) * 4);
+      const span = update.subarray(offset, offset + width * 4);
+      const start = ((top + row) * scaled.width + left) * 4;
+      destination.data.set(span, start);
+      upperRaster?.data.set(span, start);
+      stanceRaster?.data.set(span, start);
     }
   }
 
-  function draw(pose?: PerformancePose, mouth = 0): void {
+  function draw(pose?: PerformancePose, mouth = 0, at = performance.now() / 1000): void {
     if (disposed || !layout || !baseline || !raster || !result || !faceRect || !activeRect || !tailRect) return;
+    frameCosts.faceMs = frameCosts.stanceMs = frameCosts.mapMs = frameCosts.pixelsMs = frameCosts.commitMs = 0;
+    if (!pose) materialMotion.reset();
+    const materials = materialMotion.sample(pose ?? {}, at);
     const opening = Number.isFinite(mouth) && mouth > .01 ? Math.min(1, mouth) : 0;
-    if (displayed && opening === previousMouth && (previous === pose
+    if (displayed && !materials.active && !materialWasActive && opening === previousMouth && (previous === pose
       || previous && pose && Object.keys(pose).every(key => pose[key as keyof typeof pose] === previous?.[key as keyof typeof pose]))) return;
     previous = pose;
     previousMouth = opening;
+    previousAt = at;
+    materialWasActive = materials.active;
     const { gazeX = 0, gazeY = 0, leftBlink = 0, rightBlink = 0, blush = 0 } = pose ?? {};
     const hasFace = Boolean(gazeX || gazeY || leftBlink || rightBlink || blush || opening);
     if (hasFace || faceWasActive) {
+      const faceStart = performance.now();
       face.apply({ eyeX: gazeX, eyeY: gazeY, leftBlink, rightBlink, blush, mouth: opening });
       refreshFace(faceRect, raster);
       faceWasActive = hasFace;
+      frameCosts.faceMs = performance.now() - faceStart;
     }
     const stance = sampleWhiteDragonStance(pose ?? {});
-    const hasBody = pose && Boolean(pose.lean || pose.turn || pose.bow || pose.headTilt || pose.headTurn || pose.shrug
-      || pose.breath || pose.settle || pose.upperArm || pose.forearm || pose.wrist || pose.wing || pose.tail || stance.active);
-    if (!hasBody) {
+    const hasBody = pose && Boolean(pose.lean || pose.turn || pose.spineFlex || pose.bow || pose.headPitch || pose.headRoll
+      || pose.headYaw || pose.headTilt || pose.headTurn || pose.shrug || pose.breath || pose.upperArm || pose.forearm
+      || pose.wrist || pose.wing || stance.active || materials.active);
+    if (!pose || !hasBody) {
+      const commitStart = performance.now();
       if (displayed !== baseline && displayed !== raster) output!.putImageData(baseline, 0, 0);
       if (hasFace || displayed === raster) {
         const { left, top, width, height } = faceRect;
@@ -371,21 +459,52 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       displayed = hasFace ? raster : baseline;
       tailWasActive = false;
       stanceWasActive = false;
+      frameCosts.commitMs = performance.now() - commitStart;
       return;
     }
     const standing = Boolean(stance.active && stanceArt);
-    if (standing && stanceArt) {
+    const sleeve = materials.sleeve;
+    const separateWing = Boolean(pose.upperArm || pose.forearm || pose.wrist || sleeve.mid[0] || sleeve.mid[1] || sleeve.tip[0] || sleeve.tip[1]);
+    const bodyRaster = separateWing && upperRaster ? upperRaster : raster;
+    const lastStance = cachedStance?.pose;
+    if (standing && stanceArt && (cachedStance?.source !== bodyRaster || !lastStance
+      || lastStance.hipShift !== pose.hipShift || lastStance.hipTurn !== pose.hipTurn
+      || lastStance.nearKnee !== pose.nearKnee || lastStance.farKnee !== pose.farKnee
+      || lastStance.nearAnkle !== pose.nearAnkle || lastStance.farAnkle !== pose.farAnkle)) {
+      const stanceStart = performance.now();
       stanceRaster ??= source!.createImageData(raster.width, raster.height);
-      stanceRaster.data.set(raster.data);
+      stanceRaster.data.set(bodyRaster.data);
       paintWhiteDragonStance(stanceRaster, stanceArt, layout, stance);
+      cachedStance = { pose, source: bodyRaster };
+      frameCosts.stanceMs = performance.now() - stanceStart;
     }
-    const usesLower = Boolean(pose.tail || tailWasActive || standing || stanceWasActive);
+    const movingTail = Boolean(materials.tail.mid || materials.tail.tip);
+    const usesLower = movingTail || tailWasActive || standing || stanceWasActive;
     const { left, top, width, height } = usesLower ? tailRect : activeRect;
-    prepareMap(pose, layout, usesLower ? tailMapBinding : activeBinding, map, stance);
-    transfer(standing && stanceRaster ? stanceRaster : raster, result, map, left, top, width, height);
+    const mapStart = performance.now();
+    // One lattice for every action. Extending the dirty region must never
+    // change the samples used to draw the face, arm or shoulder.
+    const gridRows = Math.min(rows, Math.ceil(rows * height / tailRect.height)) + 1;
+    const count = gridRows * (columns + 1);
+    const surface = prepareSurface(pose, materials, separateWing);
+    prepareMap(pose, layout, surfaceBinding, map, stance, surface, count);
+    const pixelsStart = performance.now();
+    transfer(standing && stanceRaster ? stanceRaster : bodyRaster, result, map, left, top, width, height, tailRect.height);
+    let extraMapMs = 0;
+    if (separateWing && wingRaster && wingResult && wingRect) {
+      const wingMapStart = performance.now();
+      prepareMap(pose, layout, surfaceBinding, map, stance, { ...surface, arm: undefined, withSleeve: false }, count);
+      extraMapMs = performance.now() - wingMapStart;
+      transfer(wingRaster, wingResult, map, left, top, width, height, tailRect.height, wingRect);
+      blendWhiteDragonWingBehind(result, wingResult, layout);
+    }
+    const commitStart = performance.now();
     output!.putImageData(result, 0, 0, left, top, width, height);
+    frameCosts.mapMs = pixelsStart - mapStart + extraMapMs;
+    frameCosts.pixelsMs = commitStart - pixelsStart - extraMapMs;
+    frameCosts.commitMs = performance.now() - commitStart;
     displayed = result;
-    tailWasActive = Boolean(pose.tail);
+    tailWasActive = movingTail;
     stanceWasActive = standing;
   }
 
@@ -404,7 +523,7 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       canvas.dataset.stanceReady = 'true';
       const latest = previous;
       previous = undefined;
-      draw(latest, previousMouth);
+      draw(latest, previousMouth, previousAt);
     } catch { canvas.dataset.stanceReady = 'false'; }
   };
   stanceImage.onerror = () => { canvas.dataset.stanceReady = 'false'; };
@@ -434,6 +553,12 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       tailWasActive = false;
       stanceWasActive = false;
       stanceRaster = undefined;
+      cachedStance = undefined;
+      paintSource(upperArt.body);
+      upperRaster = source!.getImageData(0, 0, scaled.width, scaled.height);
+      paintSource(upperArt.wing);
+      wingRaster = source!.getImageData(0, 0, scaled.width, scaled.height);
+      wingResult = source!.createImageData(scaled.width, scaled.height);
       paintSource();
       baseline = source!.getImageData(0, 0, scaled.width, scaled.height);
       raster = source!.createImageData(scaled.width, scaled.height);
@@ -451,12 +576,13 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       faceRect = area(.375, .088, .555, .185);
       activeRect = area(-.075, -.025, 1.075, lowerLimit + .008);
       tailRect = area(-.075, -.025, 1.075, tailLimit);
-      activeBinding = bindMap(layout, activeRect);
-      tailMapBinding = bindMap(layout, tailRect);
-      draw(previous, previousMouth);
+      wingRect = area(530 / artWidth, 380 / artHeight, 890 / artWidth, 825 / artHeight);
+      surfaceBinding = bindMap(layout, tailRect);
+      draw(previous, previousMouth, previousAt);
       return true;
     },
     draw,
+    frameCosts,
     hitTest(clientX: number, clientY: number): boolean {
       if (!displayed || !Number.isFinite(clientX) || !Number.isFinite(clientY)) return false;
       const bounds = canvas.getBoundingClientRect();
@@ -469,8 +595,10 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       disposed = true;
       layout = null;
       baseline = raster = result = displayed = stanceRaster = stanceArt = undefined;
+      cachedStance = undefined;
+      upperRaster = wingRaster = wingResult = undefined;
       stanceImage.onload = stanceImage.onerror = null;
-      activeBinding = tailMapBinding = [];
+      surfaceBinding = [];
       scaled.width = scaled.height = 1;
     },
   };

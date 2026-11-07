@@ -124,6 +124,7 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef }: Props)
       const elapsed = Math.min(.12, (now - previous) / 1000);
       previous = now;
       const at = now / 1000, intensity = motionIntensity(profile);
+      const poseStarted = performance.now();
       const busy = Boolean(active && generationSession.isBusy() && !active.stopping && !active.invalidated);
       const requestId = active && generationSession.accepts(active.request_id) ? active.request_id : null;
       if (windowRef.current.chatOpen !== panelOpen) {
@@ -152,8 +153,7 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef }: Props)
       }
       const sampled = controller.sample(at, intensity);
       const action = controller.getAction(at);
-      if (activity !== 'idle') blinkOrigin = at;
-      const blink = activity === 'idle' && intensity ? dragonBlink(at - blinkOrigin) : 0;
+      const blink = intensity ? dragonBlink(at - blinkOrigin) : 0;
       const idle = activity === 'idle' && action === 'none';
       const pose: Readonly<WhiteDragonPerformancePose> = idle || blink ? {
         ...sampled, leftBlink: Math.max(blink, sampled.leftBlink), rightBlink: Math.max(blink, sampled.rightBlink),
@@ -166,7 +166,7 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef }: Props)
       if (mouth < .009 && !target) mouth = 0;
       const drawStarted = performance.now();
       try {
-        drawing?.draw(pose, mouth);
+        drawing?.draw(intensity ? pose : undefined, mouth, at);
         safeDrawing?.draw({ ...neutralWhiteDragonOriginalPose, eyeX: pose.gazeX, eyeY: pose.gazeY,
           leftBlink: pose.leftBlink, rightBlink: pose.rightBlink, blush: pose.blush, mouth });
       } catch {
@@ -181,6 +181,10 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef }: Props)
       mark('mouth', mouth > .009 ? mouth.toFixed(3) : '0');
       mark('arm', pose.forearm.toFixed(2));
       mark('tail', pose.tail.toFixed(2));
+      if (canvas.hasAttribute('data-measure-animation') && drawing) {
+        canvas.dataset.animationCosts = JSON.stringify({ at: now, poseMs: drawStarted - poseStarted, ...drawing.frameCosts });
+        canvas.dataset.playbackMotion = cue?.source === 'audio' ? cue.state : '';
+      }
     };
     const observer = new ResizeObserver(() => {
       try { resize(); } catch { if (!useSafeDrawing()) setFallback(image.src); }
