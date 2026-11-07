@@ -132,8 +132,8 @@ test('SDK native gesture bindings are skipped only for the owned React canvas', 
     const gl={getParameter:()=>({}),enable(){},blendFunc(){}};
     const {LAppDelegate}=load('../src/renderer/WebSDK/src/lappdelegate.ts',{
       './lappdefine':{CanvasSize:{width:320,height:460}},'./lappglmanager':{canvas,gl},
-    },{window:{addEventListener(){}}});
-    const delegate=Object.create(LAppDelegate.prototype);delegate._view={initialize(){}};delegate.initializeCubism=()=>{};
+    },{window:{addEventListener(){},removeEventListener(){}},cancelAnimationFrame(){}});
+    const delegate=Object.create(LAppDelegate.prototype);delegate._view={initialize(){},release(){}};delegate.initializeCubism=()=>{};
     assert.equal(delegate.initialize(),true);
     assert.deepEqual(bindings,owned?[]:['mousedown','mousemove','mouseup']);
   }

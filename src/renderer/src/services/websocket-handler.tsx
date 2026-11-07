@@ -26,6 +26,7 @@ import { sessionMemoryControls } from '@/utils/session-memory';
 import { historyNavigation, readActiveHistory, rememberActiveHistory, startupHistoryUid } from '@/utils/history-navigation';
 import { dismissAutoMemoryNotices, notifyAutoMemorySaved } from '@/utils/auto-memory-notification';
 import { whiteDragonReactions } from '@/utils/white-dragon-reactions';
+import { whiteDragonDialogueCues } from '@/utils/white-dragon-dialogue-cues';
 
 const errorsWithGenerationOutcome = new Set([
   'GENERATION_TIMEOUT', 'CONTEXT_BUDGET_EXCEEDED', 'ACTUAL_INPUT_BUDGET_EXCEEDED',
@@ -339,6 +340,7 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         break;
       case 'user-input-transcription':
         if (message.text) {
+          whiteDragonDialogueCues.observeUser(message.request_id, message.text);
           appendHumanMessage(message.text);
         }
         break;

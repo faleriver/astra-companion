@@ -1,12 +1,12 @@
 /* eslint-disable no-shadow */
 /* eslint-disable no-underscore-dangle */
 /* eslint-disable @typescript-eslint/ban-ts-comment */
-import { memo, useRef, useEffect, useSyncExternalStore } from "react";
-import { useLive2DConfig } from "@/context/live2d-config-context";
+import { memo, useMemo, useRef, useEffect, useState, useSyncExternalStore } from "react";
+import { useLive2DConfig, type ModelInfo } from "@/context/live2d-config-context";
 import { useIpcHandlers } from "@/hooks/utils/use-ipc-handlers";
 import { useInterrupt } from "@/hooks/utils/use-interrupt";
 import { useAudioTask } from "@/hooks/utils/use-audio-task";
-import { useLive2DModel } from "@/hooks/canvas/use-live2d-model";
+import { hitPetModelTriangles, useLive2DModel } from "@/hooks/canvas/use-live2d-model";
 import { useLive2DResize } from "@/hooks/canvas/use-live2d-resize";
 import { useAiState, AiStateEnum } from "@/context/ai-state-context";
 import { useLive2DExpression } from "@/hooks/canvas/use-live2d-expression";
@@ -16,6 +16,8 @@ import { useCharacterBehavior } from '@/hooks/canvas/use-character-behavior';
 import { characterModelPreferences } from '@/utils/character-model';
 import { whiteDragonVariant } from '@/utils/white-dragon-variant';
 import WhiteDragonOriginal, { type WhiteDragonAttention } from './white-dragon-original';
+import { approvedAstraCubism, astraCubismPreference } from '@/utils/astra-cubism-release';
+import { createWhiteDragonCubismAdapter } from '@/utils/white-dragon-cubism-adapter';
 
 interface Live2DProps {
   showSidebar?: boolean;
@@ -24,7 +26,7 @@ interface Live2DProps {
 export const Live2D = memo(
   ({ showSidebar }: Live2DProps): JSX.Element => {
     const { forceIgnoreMouse } = useForceIgnoreMouse();
-    const { modelInfo } = useLive2DConfig();
+    const { modelInfo: configuredModel } = useLive2DConfig();
     const { mode } = useMode();
     const internalContainerRef = useRef<HTMLDivElement>(null);
     const { aiState } = useAiState();
@@ -41,6 +43,21 @@ export const Live2D = memo(
       tap: () => dragonAttention.current?.tap(),
     });
     const wantsDragon = preference.model === 'white-dragon';
+    const wantsOriginal = useSyncExternalStore(astraCubismPreference.subscribe, astraCubismPreference.getSnapshot);
+    const [cubismFailed, setCubismFailed] = useState(false);
+    const [cubismReady, setCubismReady] = useState(false);
+    const wantsOfficial = wantsDragon && approvedAstraCubism !== null && !wantsOriginal;
+    const modelInfo = useMemo<ModelInfo | undefined>(() => {
+      if (!approvedAstraCubism || !wantsOfficial || cubismFailed) return configuredModel;
+      return {
+        name: 'Astra',
+        url: new URL(`./characters/astra-cubism/${approvedAstraCubism.model}`, document.baseURI).href,
+        kScale: 1, initialXshift: 0, initialYshift: 0, emotionMap: {}, defaultEmotion: 'neutral', pointerInteractive: false,
+      };
+    }, [configuredModel, cubismFailed, wantsOfficial]);
+    const modelUrl = modelInfo?.url;
+    const tryingCubism = wantsOfficial && !cubismFailed;
+    const showCubism = tryingCubism && cubismReady;
 
     // Get canvasRef from useLive2DResize
     const { canvasRef } = useLive2DResize({
@@ -61,6 +78,59 @@ export const Live2D = memo(
     useInterrupt();
     useAudioTask();
     useCharacterBehavior();
+
+    useEffect(() => {
+      if (!wantsOfficial) setCubismFailed(false);
+    }, [wantsOfficial]);
+    useEffect(() => {
+      setCubismReady(false);
+      const manifest = approvedAstraCubism;
+      if (!tryingCubism || !manifest || !modelUrl || !canvasRef.current) return;
+      const canvas = canvasRef.current;
+      const dir = new URL('./', modelUrl).href;
+      let adapter: ReturnType<typeof createWhiteDragonCubismAdapter> | undefined;
+      let detached = false;
+      const fail = (error: Error) => {
+        if (detached) return;
+        console.warn('Astra Cubism returned to the original renderer.', error.message);
+        setCubismFailed(true);
+      };
+      const lost = () => fail(new Error('ASTRA_CUBISM_CONTEXT_LOST'));
+      const timeout = window.setTimeout(() => fail(new Error('ASTRA_CUBISM_FIRST_FRAME_TIMEOUT')), 12000);
+      const attach = window.setInterval(() => {
+        // The existing SDK singleton replaces its model on configuration
+        // changes. Match the exact package path before touching its driver.
+        const model = (window as any).getLive2DManager?.()?.getModel(0);
+        if (!model || model._modelHomeDir !== dir) return;
+        window.clearInterval(attach);
+        try {
+          adapter = createWhiteDragonCubismAdapter(model, manifest, {
+            onReady: () => {
+              if (detached || !adapter) return;
+              window.clearTimeout(timeout);
+              dragonHitTest.current = (x, y) => hitPetModelTriangles(canvas, model, x, y);
+              dragonAttention.current = adapter;
+              setCubismReady(true);
+            },
+            onError: fail,
+          });
+        } catch (error) {
+          fail(error instanceof Error ? error : new Error('ASTRA_CUBISM_DRIVER_FAILED'));
+        }
+      }, 40);
+      canvas.addEventListener('webglcontextlost', lost);
+      return () => {
+        detached = true;
+        window.clearInterval(attach);
+        window.clearTimeout(timeout);
+        canvas.removeEventListener('webglcontextlost', lost);
+        if (adapter && dragonAttention.current === adapter) {
+          dragonAttention.current = null;
+          dragonHitTest.current = null;
+        }
+        adapter?.dispose();
+      };
+    }, [tryingCubism, modelUrl, canvasRef]);
 
     // Let a sentence-final expression remain visible after silent replies.
     // A stop still resets immediately; subsequent activity cancels this timer.
@@ -119,7 +189,7 @@ export const Live2D = memo(
         id="live2d-internal-wrapper"
         data-character-model={wantsDragon ? 'white-dragon' : 'mao'}
         data-character-variant={wantsDragon ? whiteDragonVariant : undefined}
-        data-character-renderer={wantsDragon ? 'performance' : 'cubism'}
+        data-character-renderer={showCubism ? 'astra-cubism' : wantsDragon ? 'performance' : 'cubism'}
         style={{
           width: "100%",
           height: "100%",
@@ -134,18 +204,20 @@ export const Live2D = memo(
         <canvas
           id="canvas"
           data-astra-gesture-owner="react"
+          data-astra-cubism-candidate={tryingCubism ? 'true' : undefined}
           ref={canvasRef}
-          aria-hidden={wantsDragon}
+          aria-hidden={wantsDragon && !showCubism}
           style={{
             width: "100%",
             height: "100%",
-            opacity: wantsDragon ? 0 : 1,
+            opacity: wantsDragon && !showCubism ? 0 : 1,
             pointerEvents: wantsDragon || (isPet && forceIgnoreMouse) ? "none" : "auto",
             display: "block",
             cursor: isDragging ? "grabbing" : "default",
           }}
         />
-        {wantsDragon && <WhiteDragonOriginal hitTestRef={dragonHitTest} attentionRef={dragonAttention} />}
+        {wantsDragon && !showCubism && <WhiteDragonOriginal hitTestRef={dragonHitTest}
+          attentionRef={dragonAttention} still={tryingCubism} />}
       </div>
     );
   },

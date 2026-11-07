@@ -42,6 +42,7 @@ import { LAppWavFileHandler } from "./lappwavfilehandler";
 import { CubismMoc } from "@framework/model/cubismmoc";
 import { CompanionMotionController, companionMotionRuntime, neutralIdleMotion } from './companionmotion';
 import { CompanionAppearanceController, companionAppearanceRuntime } from './companionappearance';
+import type { WhiteDragonCubismDriver } from '../../src/utils/white-dragon-cubism-adapter';
 
 enum LoadStep {
   LoadAssets,
@@ -80,6 +81,56 @@ export class LAppModel extends CubismUserModel {
   private _companionIdleActive = true;
   private _companionPreviewRevision = companionMotionRuntime.getPreviewRevision();
   private _companionCancelRevision = companionMotionRuntime.getCancelRevision();
+  private _astraExport = false;
+  private _astraBound = false;
+  private _astraFrameReported = false;
+  private _astraDriverFailed = false;
+  private _astraDriverError: unknown;
+  private _astraDriver: WhiteDragonCubismDriver | undefined;
+  private _released = false;
+
+  public setAstraCubismDriver(driver: WhiteDragonCubismDriver): void {
+    this._astraDriver?.released();
+    this._astraDriver = driver;
+    this._astraBound = false;
+    this._astraFrameReported = false;
+    if (this._astraDriverFailed) driver.fail(this._astraDriverError);
+  }
+
+  public clearAstraCubismDriver(driver: WhiteDragonCubismDriver): void {
+    if (this._astraDriver !== driver) return;
+    this._astraDriver.released();
+    this._astraDriver = undefined;
+    this._astraBound = false;
+    this._astraFrameReported = false;
+    this.stopAstraCubismMotions();
+  }
+
+  public usesAstraCubismDriver(): boolean { return this._astraExport || Boolean(this._astraDriver); }
+  public isAstraCubismReady(): boolean { return Boolean(this._astraDriver) && this._astraFrameReported && !this._astraDriverFailed && !this._released; }
+
+  public hasAstraCubismMotion(group: string, index: number): boolean {
+    return Boolean(this._motions.getValue(`${group}_${index}`));
+  }
+
+  public startAstraCubismMotion(group: string, index: number, loop = false): boolean {
+    const motion = this._motions.getValue(`${group}_${index}`) as CubismMotion;
+    if (this._released || !motion) return false;
+    motion.setIsLoop(loop);
+    if (loop) motion.setIsLoopFadeIn(false);
+    return this.startMotion(group, index, LAppDefine.PriorityForce) !== InvalidMotionQueueEntryHandleValue;
+  }
+
+  public isAstraCubismMotionFinished(): boolean { return !this._motionManager || this._motionManager.isFinished(); }
+  public stopAstraCubismMotions(): void { this._motionManager?.stopAllMotions(); }
+
+  public release(): void {
+    if (this._released) return;
+    this._released = true;
+    this._astraDriver?.released();
+    this._astraDriver = undefined;
+    super.release();
+  }
 
   public setCompanionPointer(x: number, y: number): void { this._companionMotion.point(x, y); }
   public clearCompanionPointer(): void { this._companionMotion.releasePointer(); }
@@ -92,10 +143,16 @@ export class LAppModel extends CubismUserModel {
    */
   public loadAssets(dir: string, fileName: string): void {
     this._modelHomeDir = dir;
+    this._astraExport = fileName === 'Astra.model3.json';
+    if (this._astraExport) this._mocConsistency = true;
 
     fetch(`${this._modelHomeDir}${fileName}`)
-      .then((response) => response.arrayBuffer())
+      .then((response) => {
+        if (!response.ok && this._astraExport) throw new Error(`ASTRA_CUBISM_MODEL_HTTP:${response.status}`);
+        return response.arrayBuffer();
+      })
       .then((arrayBuffer) => {
+        if (this._released) return;
         const setting: ICubismModelSetting = new CubismModelSettingJson(
           arrayBuffer,
           arrayBuffer.byteLength
@@ -108,6 +165,7 @@ export class LAppModel extends CubismUserModel {
         this.setupModel(setting);
       })
       .catch((error) => {
+        if (this._astraExport && !this._released) this.failAstraDriver(error);
         // model3.json読み込みでエラーが発生した時点で描画は不可能なので、setupせずエラーをcatchして何もしない
         CubismLogError(`Failed to load file ${this._modelHomeDir}${fileName}`);
       });
@@ -145,11 +203,16 @@ export class LAppModel extends CubismUserModel {
           }
         })
         .then((arrayBuffer) => {
+          if (this._released) return;
           this.loadModel(arrayBuffer, this._mocConsistency, LAppDefine.CurrentKScale);
+          if (this._astraExport && !this._model) throw new Error('ASTRA_CUBISM_MOC_LOAD_FAILED');
           this._state = LoadStep.LoadExpression;
 
           // callback
           loadCubismExpression();
+        }).catch(error => {
+          if (this._astraExport && !this._released) this.failAstraDriver(error);
+          else CubismLogError(`Failed to load model ${this._modelHomeDir}${modelFileName}`);
         });
 
       this._state = LoadStep.WaitLoadModel;
@@ -180,6 +243,7 @@ export class LAppModel extends CubismUserModel {
               }
             })
             .then((arrayBuffer) => {
+              if (this._released) return;
               const motion: ACubismMotion = this.loadExpression(
                 arrayBuffer,
                 arrayBuffer.byteLength,
@@ -231,6 +295,7 @@ export class LAppModel extends CubismUserModel {
             }
           })
           .then((arrayBuffer) => {
+            if (this._released) return;
             this.loadPhysics(arrayBuffer, arrayBuffer.byteLength);
 
             this._state = LoadStep.LoadPose;
@@ -264,6 +329,7 @@ export class LAppModel extends CubismUserModel {
             }
           })
           .then((arrayBuffer) => {
+            if (this._released) return;
             this.loadPose(arrayBuffer, arrayBuffer.byteLength);
 
             this._state = LoadStep.SetupEyeBlink;
@@ -321,6 +387,7 @@ export class LAppModel extends CubismUserModel {
             }
           })
           .then((arrayBuffer) => {
+            if (this._released) return;
             this.loadUserData(arrayBuffer, arrayBuffer.byteLength);
 
             this._state = LoadStep.SetupEyeBlinkIds;
@@ -493,6 +560,7 @@ export class LAppModel extends CubismUserModel {
 
         // ロード完了時に呼び出すコールバック関数
         const onLoad = (textureInfo: TextureInfo): void => {
+          if (this._released) return;
           this.getRenderer().bindTexture(modelTextureNumber, textureInfo.id);
 
           this._textureCount++;
@@ -527,11 +595,16 @@ export class LAppModel extends CubismUserModel {
    * 更新
    */
   public update(): void {
-    if (this._state != LoadStep.CompleteSetup) return;
+    if (this._released || this._state != LoadStep.CompleteSetup) return;
 
     const rawDelta: number = LAppPal.getDeltaTime();
     const deltaTimeSeconds = Number.isFinite(rawDelta) ? Math.max(0, Math.min(.1, rawDelta)) : 0;
     this._userTimeSeconds += deltaTimeSeconds;
+
+    if (this._astraExport || this._astraDriver) {
+      this.updateAstraDriver(deltaTimeSeconds);
+      return;
+    }
 
     this._dragManager.update(deltaTimeSeconds);
     this._dragX = this._dragManager.getX();
@@ -627,6 +700,35 @@ export class LAppModel extends CubismUserModel {
     this._model.update();
   }
 
+  private failAstraDriver(error: unknown): void {
+    this._astraDriverFailed = true;
+    this._astraDriverError = error;
+    this._astraDriver?.fail(error);
+  }
+
+  private updateAstraDriver(delta: number): void {
+    const driver = this._astraDriver;
+    if (!driver || this._astraDriverFailed || document.visibilityState === 'hidden') return;
+    try {
+      if (!gl || gl.isContextLost()) throw new Error('ASTRA_CUBISM_CONTEXT_LOST');
+      if (!this._astraBound) {
+        driver.bind(this._model, this._modelSetting);
+        this._astraBound = true;
+      }
+      this._model.loadParameters();
+      const motionDelta = driver.beforeMotion(delta);
+      if (!this._motionManager.isFinished()) this._motionManager.updateMotion(this._model, motionDelta);
+      this._model.saveParameters();
+      driver.afterMotion();
+      this._expressionManager?.updateMotion(this._model, delta);
+      driver.afterExpression(delta);
+      this._physics?.evaluate(this._model, delta);
+      driver.afterPhysics();
+      this._pose?.updateParameters(this._model, delta);
+      this._model.update();
+    } catch (error) { this.failAstraDriver(error); }
+  }
+
   /**
    * 引数で指定したモーションの再生を開始する
    * @param group モーショングループ名
@@ -678,7 +780,8 @@ export class LAppModel extends CubismUserModel {
           }
         })
         .then((arrayBuffer) => {
-          if (group === LAppDefine.MotionGroupIdle) arrayBuffer = neutralIdleMotion(arrayBuffer);
+          if (this._released) return;
+          if (!this._astraExport && group === LAppDefine.MotionGroupIdle) arrayBuffer = neutralIdleMotion(arrayBuffer);
           motion = this.loadMotion(
             arrayBuffer,
             arrayBuffer.byteLength,
@@ -933,6 +1036,7 @@ export class LAppModel extends CubismUserModel {
           }
         })
         .then((arrayBuffer) => {
+          if (this._released) return;
           // Add null check before loading motion
           if (!arrayBuffer) {
             // If buffer is null, reduce motion count and return
@@ -940,7 +1044,7 @@ export class LAppModel extends CubismUserModel {
             return;
           }
 
-          if (group === LAppDefine.MotionGroupIdle) arrayBuffer = neutralIdleMotion(arrayBuffer);
+          if (!this._astraExport && group === LAppDefine.MotionGroupIdle) arrayBuffer = neutralIdleMotion(arrayBuffer);
           const tmpMotion: CubismMotion = this.loadMotion(
             arrayBuffer,
             arrayBuffer.byteLength,
@@ -1020,7 +1124,14 @@ export class LAppModel extends CubismUserModel {
 
     this.getRenderer().setRenderState(frameBuffer, viewport);
     this.getRenderer().drawModel();
-    if (!this._ac1FrameReported && gl && !gl.isContextLost() && gl.getError() === gl.NO_ERROR && canvas.width > 0 && canvas.height > 0) {
+    const reportAstra = this._astraBound && !this._astraFrameReported && this._astraDriver;
+    if ((!this._ac1FrameReported || reportAstra) && gl && !gl.isContextLost() && gl.getError() === gl.NO_ERROR
+      && canvas.width > 0 && canvas.height > 0) {
+      if (reportAstra) {
+        this._astraFrameReported = true;
+        this._astraDriver.drawn();
+      }
+      if (this._ac1FrameReported) return;
       this._ac1FrameReported = true;
       void window.astra?.reportLive2DFrame({ width: canvas.width, height: canvas.height, webgl: true });
       window.dispatchEvent(new Event('astra-live2d-ready'));
@@ -1031,7 +1142,8 @@ export class LAppModel extends CubismUserModel {
    * モデルを描画する処理。モデルを描画する空間のView-Projection行列を渡す。
    */
   public draw(matrix: CubismMatrix44): void {
-    if (this._model == null) {
+    if (this._released || this._model == null || this._astraDriverFailed
+      || (this._astraExport || this._astraDriver) && (!this._astraBound || document.visibilityState === 'hidden')) {
       return;
     }
 
@@ -1041,7 +1153,11 @@ export class LAppModel extends CubismUserModel {
 
       this.getRenderer().setMvpMatrix(matrix);
 
-      this.doDraw();
+      try { this.doDraw(); }
+      catch (error) {
+        if (!this._astraExport && !this._astraDriver) throw error;
+        this.failAstraDriver(error);
+      }
     }
   }
 

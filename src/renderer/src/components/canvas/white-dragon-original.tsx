@@ -23,13 +23,14 @@ export interface WhiteDragonAttention {
 interface Props {
   hitTestRef: MutableRefObject<((clientX: number, clientY: number) => boolean) | null>;
   attentionRef: MutableRefObject<WhiteDragonAttention | null>;
+  still?: boolean;
 }
 
 const actions = new Set(whiteDragonPerformanceActions.map(action => action.id));
 const clock = () => performance.now() / 1000;
 const coarseAxis = (value: number) => value < -.34 ? -.58 : value > .34 ? .58 : 0;
 
-export default function WhiteDragonOriginal({ hitTestRef, attentionRef }: Props): JSX.Element {
+export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = false }: Props): JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const resizeRef = useRef<(() => void) | null>(null);
   const { mode, chatOpen } = useMode();
@@ -200,6 +201,10 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef }: Props)
     observer.observe(canvas);
     image.onload = () => {
       if (!alive) return;
+      if (still) {
+        if (!useSafeDrawing()) setFallback(image.src);
+        return;
+      }
       try {
         drawing = createWhiteDragonPerformanceRenderer(canvas, image);
         hitTestRef.current = drawing.hitTest;
@@ -230,7 +235,7 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef }: Props)
       safeDrawing?.dispose();
       resizeRef.current = null;
     };
-  }, [hitTestRef, attentionRef]);
+  }, [hitTestRef, attentionRef, still]);
   useEffect(() => { resizeRef.current?.(); }, [mode]);
 
   return <>

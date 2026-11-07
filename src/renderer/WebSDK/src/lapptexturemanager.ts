@@ -26,12 +26,13 @@ export class LAppTextureManager {
    * 解放する。
    */
   public release(): void {
+    if (!this._textures) return;
     for (
       let ite: iterator<TextureInfo> = this._textures.begin();
       ite.notEqual(this._textures.end());
       ite.preIncrement()
     ) {
-      gl.deleteTexture(ite.ptr().id);
+      gl?.deleteTexture(ite.ptr().id);
     }
     this._textures = null;
   }
@@ -48,6 +49,7 @@ export class LAppTextureManager {
     usePremultiply: boolean,
     callback: (textureInfo: TextureInfo) => void
   ): void {
+    if (!this._textures) return;
     // search loaded texture already
     for (
       let ite: iterator<TextureInfo> = this._textures.begin();
@@ -64,7 +66,7 @@ export class LAppTextureManager {
         ite.ptr().img = new Image();
         ite
           .ptr()
-          .img.addEventListener("load", (): void => callback(ite.ptr()), {
+          .img.addEventListener("load", (): void => { if (this._textures) callback(ite.ptr()); }, {
             passive: true,
           });
         ite.ptr().img.src = fileName;
@@ -78,6 +80,7 @@ export class LAppTextureManager {
     img.addEventListener(
       "load",
       (): void => {
+        if (!this._textures || !gl || gl.isContextLost()) return;
         // テクスチャオブジェクトの作成
         const tex: WebGLTexture = gl.createTexture();
 
@@ -93,9 +96,7 @@ export class LAppTextureManager {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
 
         // Premult処理を行わせる
-        if (usePremultiply) {
-          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1);
-        }
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, usePremultiply ? 1 : 0);
 
         // テクスチャにピクセルを書き込む
         gl.texImage2D(

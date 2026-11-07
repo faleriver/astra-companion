@@ -148,6 +148,7 @@ function restorationFixture() {
     '@/utils/history-navigation': { ...restore, historyNavigation: nav },
     '@/utils/auto-memory-notification': { dismissAutoMemoryNotices: noop },
     '@/utils/white-dragon-reactions': { whiteDragonReactions: { reset: noop } },
+    '@/utils/white-dragon-dialogue-cues': { whiteDragonDialogueCues: { observeUser: noop } },
   }, { window: events, Event, CustomEvent });
   Handler({});
   const emit = message => receive(message);

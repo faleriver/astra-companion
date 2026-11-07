@@ -16,6 +16,59 @@ function load(source) {
 const { WhiteDragonPerformanceController: Controller } = load(
   new URL('../src/renderer/src/utils/white-dragon-performance-controller.ts', import.meta.url),
 );
+const { WhiteDragonDialogueCues: Cues, classifyWhiteDragonReply: classify } = load(
+  new URL('../src/renderer/src/utils/white-dragon-dialogue-cues.ts', import.meta.url),
+);
+
+test('delivered replies favor relational meaning and discard quoted animation examples', () => {
+  assert.equal(classify('我在这儿听，你慢慢讲。'), 'listen');
+  assert.equal(classify('被你这么一夸，我都脸红了。'), 'shy');
+  assert.equal(classify('我转过头看一眼。'), 'glance');
+  assert.equal(classify('你看这样行吗？', ['shy']), 'shy');
+  assert.equal(classify('> 我害羞了。\n\n首先看重试逻辑。'), 'explain');
+  assert.equal(classify('`我在听`'), null);
+  assert.equal(classify('听起来确实不容易。', ['happy']), 'concern');
+});
+
+test('the user cue is scoped to one accepted request and one reply segment', () => {
+  let active = 'one';
+  const cues = new Cues(id => id === active);
+  cues.observeUser('one', '你笑起来真可爱。');
+  assert.equal(cues.start('one', '谢谢你。', ['warm']).intent, 'shy');
+  assert.equal(cues.start('one', '收到。').intent, 'confirm');
+  active = 'two';
+  cues.observeUser('two', '我想跟你聊点事。');
+  cues.discardStale();
+  cues.stop();
+  active = 'three';
+  assert.equal(cues.start('three', '好的。').intent, 'confirm');
+  assert.equal(cues.start('two', '我在听。'), null);
+});
+
+test('short speech can play a small shy, listening or turning accent and hand off from the current pose', () => {
+  for (const [intent, action, emphasis] of [['shy', 'shy', .49], ['listen', 'listen', .49], ['glance', 'look-around', .48]]) {
+    const actor = new Controller();
+    const duration = 1.86, position = duration * emphasis;
+    const cue = { source: 'audio', requestId: intent, segmentId: 'one', playbackEpoch: 1,
+      state: 'playing', position: 0, duration, intent, emphasis };
+    assert.ok(actor.setState('speaking', .1, cue.requestId));
+    assert.ok(actor.playback(cue, 1));
+    assert.ok(actor.playback({ ...cue, position }, 1 + position));
+    const before = actor.sample(1 + position);
+    assert.equal(actor.getAction(), action);
+    assert.equal(before.nearKnee, 0);
+    assert.equal(before.spineFlex, 0);
+    assert.equal(before.forearm, 0);
+    assert.ok(actor.interrupt(1 + position, cue.requestId));
+    const stopped = actor.sample(1 + position);
+    for (const key of ['headPitch', 'headYaw', 'headRoll', 'gazeX', 'gazeY', 'blush']) {
+      assert.ok(Math.abs(before[key] - stopped[key]) < .001, `${action} ${key}`);
+    }
+    assert.equal(actor.getActivity(), 'listening');
+    assert.equal(actor.playback({ ...cue, position: position + .1 }, 1 + position + .1), false);
+    assert.equal(actor.getAction(1.7 + position), 'none');
+  }
+});
 
 function confirmation(duration) {
   const actor = new Controller();

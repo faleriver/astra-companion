@@ -8,6 +8,7 @@ import { wsService } from '@/services/websocket-service';
 import { toaster } from '@/components/ui/toaster';
 import { sessionMemoryControls } from '@/utils/session-memory';
 import { historyNavigation } from '@/utils/history-navigation';
+import { whiteDragonDialogueCues } from '@/utils/white-dragon-dialogue-cues';
 
 export function useTextInput() {
   const [inputText, setInputText] = useState('');
@@ -57,6 +58,7 @@ export function useTextInput() {
       request_id:request.request_id,
     });
     if(!sent){generationSession.failed('BACKEND_OFFLINE');return;}
+    whiteDragonDialogueCues.observeUser(request.request_id, inputText);
     appendHumanMessage(inputText.trim());
 
     setAiState('thinking-speaking');

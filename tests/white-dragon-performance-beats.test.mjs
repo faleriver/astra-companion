@@ -17,6 +17,7 @@ function load(source) {
 const { whiteDragonPerformanceActions: actions, whiteDragonPerformanceBeats: beats,
   whiteDragonPerformanceChannels: channels, sampleWhiteDragonPerformance: sample,
   sampleWhiteDragonPerformanceEdit: edit, neutralWhiteDragonPerformancePose: neutral } = load(utility('white-dragon-performance-motion'));
+const { whiteDragonLocalPerformancePoses: localPoses } = load(utility('white-dragon-local-performance-poses'));
 
 test('all gestures expose ordered visible keys and breakdowns with a whole-body intent', () => {
   assert.equal(Object.keys(beats).length, actions.length);
@@ -84,6 +85,31 @@ test('pose correction is local, continuous at adjacent marks, and leaves the bas
   }
   assert.equal(edit('greet', key.seconds, offsets).hipShift, sample('greet', key.seconds).hipShift);
   assert.ok(Math.abs(edit('greet', key.seconds, offsets).nearKnee - sample('greet', key.seconds).nearKnee + .06) < 1e-10);
+});
+
+test('local acting poses keep feet separate and give shy and listening different readable beats', () => {
+  for (const [action, keys] of Object.entries(localPoses)) {
+    for (const { seconds, offsets } of keys) {
+      assert.ok(beats[action].some(beat => beat.seconds === seconds), `${action} ${seconds}`);
+      for (const channel of ['hipShift', 'hipTurn', 'nearKnee', 'farKnee', 'nearAnkle', 'farAnkle']) {
+        assert.equal(offsets[channel], undefined, channel);
+      }
+    }
+  }
+
+  const shyLead = sample('shy', .24), shyHold = sample('shy', 1.28), glance = sample('shy', 2.24);
+  assert.ok(shyLead.gazeX < -.60 && shyLead.gazeY < -.40 && shyLead.headPitch < .08);
+  assert.ok(shyHold.headPitch > .60 && shyHold.gazeY < -.60 && Math.abs(shyHold.headYaw) < .30);
+  assert.ok(glance.gazeX > .45 && glance.gazeY > .04 && glance.headPitch > .15);
+
+  const listenLead = sample('listen', .20), listenHold = sample('listen', .98);
+  const blink = sample('listen', 1.41), reopen = sample('listen', 1.71), acknowledge = sample('listen', 2.28);
+  assert.ok(listenLead.gazeX > .39 && listenLead.lean < .02);
+  for (const pose of [listenHold, blink, reopen]) {
+    assert.ok(pose.gazeX > .36 && pose.lean < .13 && pose.spineFlex < .03);
+  }
+  assert.ok(blink.leftBlink > .8 && blink.rightBlink > .8 && reopen.leftBlink < .05);
+  assert.ok(acknowledge.headPitch > .30 && acknowledge.headPitch < .35 && acknowledge.spineFlex < .03);
 });
 
 test('edits preserve neutral endpoints and ignore out-of-range marks and non-editable channels', () => {

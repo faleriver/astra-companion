@@ -4,11 +4,11 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 
-function load(file, dependencies = {}) {
+function load(file, dependencies = {}, globals = {}) {
   const exports = {};
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL(file, import.meta.url), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
-  }).outputText, { exports, require: name => {
+  }).outputText, { ...globals, exports, require: name => {
     assert.ok(name in dependencies, `Unexpected dependency: ${name}`);
     return dependencies[name];
   } });
@@ -72,13 +72,14 @@ test('the original uses one CPU context, draws on viewport change and cannot hit
   assert.equal(fallback.hitTest(x, y), false);
 });
 
-function renderCharacter(model, mode) {
+function renderCharacter(model, mode, manifest = null, fallback = false) {
   const jsx = (type, props) => ({ type, props });
   const hooks = [];
   const noop = () => {};
   let appearance;
   const { Live2D } = load('../src/renderer/src/components/canvas/live2d.tsx', {
     react: { memo: fn => fn, useRef: initial => ({ current: initial }), useEffect: noop,
+      useMemo: fn => fn(), useState: initial => [initial, noop],
       useSyncExternalStore: (_subscribe, snapshot) => snapshot() },
     'react/jsx-runtime': { jsx, jsxs: jsx },
     '@/context/live2d-config-context': { useLive2DConfig: () => ({}) },
@@ -96,8 +97,11 @@ function renderCharacter(model, mode) {
     '@/hooks/canvas/use-character-behavior': { useCharacterBehavior: () => hooks.push('behavior') },
     '@/utils/character-model': { characterModelPreferences: { subscribe: noop, getSnapshot: () => ({ model }) } },
     '@/utils/white-dragon-variant': { whiteDragonVariant: 'original' },
+    '@/utils/astra-cubism-release': { approvedAstraCubism: manifest,
+      astraCubismPreference: { subscribe: noop, getSnapshot: () => fallback } },
+    '@/utils/white-dragon-cubism-adapter': {},
     './white-dragon-original': { default: 'original-image' },
-  });
+  }, { URL, document: { baseURI: 'file:///app/out/renderer/index.html' } });
   return { tree: Live2D({}), getAppearance: () => appearance, hooks };
 }
 
@@ -113,6 +117,17 @@ test('the formal White Dragon route only mounts the original and keeps chat, sto
     assert.equal(fixture.getAppearance().hitTest(10, 30), false);
     assert.deepEqual(fixture.hooks, ['ipc', 'stop', 'audio', 'behavior']);
   }
+});
+
+test('a verified export retains the original until its first draw, and selecting fallback skips the candidate', () => {
+  const manifest = { model: 'Astra.model3.json' };
+  const children = renderCharacter('white-dragon', 'pet', manifest).tree.props.children;
+  assert.equal(children[0].props['data-astra-cubism-candidate'], 'true');
+  assert.equal(children[0].props.style.opacity, 0);
+  assert.equal(children[1].props.still, true);
+  const reverted = renderCharacter('white-dragon', 'pet', manifest, true).tree.props.children;
+  assert.equal(reverted[0].props['data-astra-cubism-candidate'], undefined);
+  assert.equal(reverted[1].props.still, false);
 });
 
 test('Mao only renders on an explicit independent character selection', () => {

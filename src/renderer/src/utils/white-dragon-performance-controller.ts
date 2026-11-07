@@ -8,7 +8,8 @@ type Channel = keyof WhiteDragonPerformancePose;
 type Motion = WhiteDragonPerformanceAction | 'explain';
 type Choice = { motion: Motion; gain: number };
 type Gesture = Choice & { at: number };
-type VoiceClip = Choice & { start: number; length: number; short: boolean };
+type VoiceWindow = { from: number; length: number; peak: number; attack: number; release: number; faceOnly?: boolean };
+type VoiceClip = Choice & { start: number; length: number; window?: VoiceWindow };
 type Clock = {
   cue: Readonly<WhiteDragonPlaybackCue>; at: number; position: number; rate: number; choice: Choice | null;
   // Undefined waits for duration metadata. Null never starts a stroke for this segment.
@@ -35,15 +36,30 @@ const profiles: Readonly<Record<WhiteDragonPerformanceActivity, Readonly<Partial
 };
 
 const intentMotion = { greet: 'greet', confirm: 'nod', question: 'curious', concern: 'warm', happy: 'delight',
-  explain: 'explain', shy: 'shy', proud: 'proud', warm: 'warm' } as const satisfies Record<WhiteDragonDialogueIntent, Motion>;
+  explain: 'explain', shy: 'shy', proud: 'proud', warm: 'warm', listen: 'listen', glance: 'look-around',
+} as const satisfies Record<WhiteDragonDialogueIntent, Motion>;
 const intentGain = { greet: .88, confirm: .66, question: .62, concern: .44, happy: .70, explain: .91,
-  shy: .66, proud: .63, warm: .55 } as const;
+  shy: .66, proud: .63, warm: .55, listen: .56, glance: .70 } as const;
 const strokePeak = { greet: 1.20, nod: .33, curious: .92, 'look-around': .75, wink: .36, shy: 1.35,
   delight: .50, proud: 1.14, listen: .98, ponder: 1.25, warm: 1.05, surprised: .31,
   explain: explainDuration * .47 } as const satisfies Record<Motion, number>;
-const shortNodDuration = .86;
 const voiceAnchorTolerance = .20;
-const shortNodChannels = new Set<Channel>(['headPitch', 'headYaw', 'headRoll', 'gazeX', 'gazeY', 'leftBlink', 'rightBlink']);
+const voiceFaceChannels = new Set<Channel>(['headPitch', 'headYaw', 'headRoll', 'gazeX', 'gazeY', 'leftBlink', 'rightBlink', 'blush']);
+const shortNod: VoiceWindow = { from: 0, length: .86, peak: .33, attack: 0, release: .33, faceOnly: true };
+const voiceWindows: Partial<Record<Motion, readonly VoiceWindow[]>> = {
+  shy: [
+    { from: .39, length: 1.43, peak: .82, attack: .25, release: .46, faceOnly: true },
+    { from: .32, length: .79, peak: .44, attack: .17, release: .24, faceOnly: true },
+  ],
+  listen: [
+    { from: 0, length: 1.24, peak: .57, attack: 0, release: .36, faceOnly: true },
+    { from: .13, length: .78, peak: .40, attack: .14, release: .25, faceOnly: true },
+  ],
+  'look-around': [
+    { from: 0, length: 1.41, peak: .75, attack: 0, release: .38, faceOnly: true },
+    { from: .13, length: .86, peak: .48, attack: .15, release: .27, faceOnly: true },
+  ],
+};
 
 const carryDuration: Partial<Record<Channel, number>> = {
   gazeX: .15, gazeY: .15, leftBlink: .12, rightBlink: .12, headRoll: .26, headYaw: .27, headPitch: .27, blush: .22, breath: .33,
@@ -111,22 +127,28 @@ function planVoice(choice: Choice | null, cue: WhiteDragonPlaybackCue): VoiceCli
   const emphasis = Number.isFinite(cue.emphasis) ? clamp(cue.emphasis, .26, .74) : .47;
   const anchor = emphasis * length;
   if (anchor <= cue.position) return null;
-  const fit = (motion: Motion, clipLength: number, gain: number, short = false): VoiceClip | null => {
+  const fit = (motion: Motion, gain: number, window?: VoiceWindow): VoiceClip | null => {
+    const clipLength = window?.length ?? duration(motion);
     const latest = length - clipLength;
     if (latest < cue.position) return null;
-    const desired = anchor - strokePeak[motion];
+    const desired = anchor - (window?.peak ?? strokePeak[motion]);
     const start = clamp(desired, cue.position, latest);
-    return Math.abs(start - desired) <= voiceAnchorTolerance ? { motion, gain, start, length: clipLength, short } : null;
+    return Math.abs(start - desired) <= voiceAnchorTolerance ? { motion, gain, start, length: clipLength, window } : null;
   };
-  const full = fit(choice.motion, duration(choice.motion), choice.gain);
-  if (full || !['greet', 'nod', 'curious', 'listen'].includes(choice.motion)) return full;
+  const full = fit(choice.motion, choice.gain);
+  if (full) return full;
+  for (const window of voiceWindows[choice.motion] ?? []) {
+    const accent = fit(choice.motion, choice.gain, window);
+    if (accent) return accent;
+  }
+  if (!['greet', 'nod', 'curious', 'listen'].includes(choice.motion)) return null;
   if (choice.motion !== 'nod') {
-    const nod = fit('nod', duration('nod'), choice.gain * .75);
+    const nod = fit('nod', choice.gain * .75);
     if (nod) return nod;
   }
   // The short acknowledgement uses the same nod stroke at 1x, then opens
   // the eyelids and returns the neck earlier instead of compressing the clip.
-  return fit('nod', shortNodDuration, choice.gain, true);
+  return fit('nod', choice.gain, shortNod);
 }
 
 function addVoiceClip(target: WhiteDragonPerformancePose, clip: VoiceClip, seconds: number, eyelids: number): void {
@@ -134,10 +156,13 @@ function addVoiceClip(target: WhiteDragonPerformancePose, clip: VoiceClip, secon
     emphasize(target, seconds / explainDuration, .47, clip.gain);
     return;
   }
-  const action = sampleWhiteDragonPerformance(clip.motion, seconds);
-  const gain = clip.short ? clip.gain * (1 - smooth((seconds - .53) / (shortNodDuration - .53))) : clip.gain;
+  const { window } = clip;
+  const action = sampleWhiteDragonPerformance(clip.motion, seconds + (window?.from ?? 0));
+  const arrival = window?.attack ? smooth(seconds / window.attack) : 1;
+  const release = window ? smooth((window.length - seconds) / window.release) : 1;
+  const gain = clip.gain * arrival * release;
   for (const channel of channels) {
-    if (clip.short && !shortNodChannels.has(channel)) continue;
+    if (window?.faceOnly && !voiceFaceChannels.has(channel)) continue;
     const weight = channel === 'leftBlink' || channel === 'rightBlink' ? eyelids : 1;
     target[channel] += action[channel] * gain * weight;
   }
@@ -278,7 +303,7 @@ export class WhiteDragonPerformanceController {
     let blinkReleaseAt = same ? prior.blinkReleaseAt : null;
     if (same && !moving && prior.cue.state === 'playing' && blinkReleaseAt === null
       && prior.clip && prior.clip.motion !== 'explain') {
-      const lids = sampleWhiteDragonPerformance(prior.clip.motion, position - prior.clip.start);
+      const lids = sampleWhiteDragonPerformance(prior.clip.motion, position - prior.clip.start + (prior.clip.window?.from ?? 0));
       if (lids.leftBlink > .015 || lids.rightBlink > .015) blinkReleaseAt = at;
     }
     const next: Clock = { cue: { ...cue }, at, position, rate, choice, clip, seeking, blinkReleaseAt };
@@ -363,7 +388,8 @@ export class WhiteDragonPerformanceController {
     const intent = value as WhiteDragonDialogueIntent;
     const repeated = intent === this.lastIntent && at - this.lastActionAt < 4;
     const draw = this.random();
-    if (intent !== 'explain' && this.lastIntent && draw < (repeated ? .44 : .13)) return null;
+    const distinct = intent === 'shy' || intent === 'listen' || intent === 'glance';
+    if (intent !== 'explain' && this.lastIntent && draw < (repeated ? .44 : distinct ? 0 : .13)) return null;
     this.lastActionAt = at;
     this.lastIntent = intent;
     const motion = intent === 'question' && draw > .77 ? 'listen'

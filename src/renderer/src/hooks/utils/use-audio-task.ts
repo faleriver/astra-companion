@@ -35,6 +35,7 @@ export const useAudioTask = () => {
       if (!forwarded) sendMessage({ type: 'audio-play-start', display_text: displayText, forwarded: true });
     }
     const adapter = (window as any).getLAppAdapter?.();
+    const model = (window as any).getLive2DManager?.()?.getModel(0);
     const expression = expressions?.[expressions.length - 1];
     const namedEmotions = Array.isArray(options.emotions) ? options.emotions.slice(0, 8)
       .filter(value => typeof value === 'string' && /^(warm|shy|happy|proud|curious|concerned|focused)$/.test(value)) : [];
@@ -42,7 +43,9 @@ export const useAudioTask = () => {
     // Preserve the specific reaction, and never let a happy tag erase concern.
     const emotion = namedEmotions.includes('concerned') ? 'concerned'
       : namedEmotions.reverse().find(value => value !== 'warm') ?? namedEmotions[0];
-    if (adapter && expression !== undefined) setExpression(expression, adapter);
+    if (model?.usesAstraCubismDriver?.()) {
+      if (!forwarded && emotion) model.setExpression(emotion);
+    } else if (adapter && expression !== undefined) setExpression(expression, adapter);
     if (options.requestId && !forwarded && (expression !== undefined || emotion !== undefined)) {
       if (emotion) whiteDragonReactions.receiveReply(options.requestId, expression, options.expressionModel, emotion);
       else whiteDragonReactions.receiveReply(options.requestId, expression, options.expressionModel);
@@ -55,14 +58,19 @@ export const useAudioTask = () => {
     // Expressions are independent of speech, including a trailing action-only
     // frame. Keep empty action frames out of chat and leave the last subtitle.
     if (!audioBase64) return;
-    const model = (window as any).getLive2DManager?.()?.getModel(0);
     await localAudioPlayback.play(audioBase64, {
       enabled: () => voiceOutputEnabled() && (!options.requestId || generationSession.accepts(options.requestId)),
       report: reportAudioDiagnostic,
       onClock: segment ? (clock, readClock) => whiteDragonDialogueCues.audio(segment, clock, readClock) : undefined,
-      onPlaying: (buffer) => Boolean(model?._wavFileHandler?.startBuffer(buffer))
+      onPlaying: (buffer) => (model?.usesAstraCubismDriver?.()
+        ? model.isAstraCubismReady()
+        : Boolean(model?._wavFileHandler?.startBuffer(buffer)))
         || Boolean(document.querySelector('.white-dragon-static[data-ready="true"]')),
-      onStop: () => { model?._wavFileHandler?.releasePcmData(); if (model?._wavFileHandler) model._wavFileHandler._lastRms = 0; },
+      onStop: () => {
+        if (model?.usesAstraCubismDriver?.() || !model?._wavFileHandler) return;
+        model._wavFileHandler.releasePcmData();
+        model._wavFileHandler._lastRms = 0;
+      },
       onError: (code) => toaster.create({ title: `本地语音播放失败（${code}）`, type: 'error', duration: 8000 }),
     });
   };

@@ -175,20 +175,19 @@ export const useLive2DModel = ({
                          (sdkScale !== undefined && modelScale !== undefined && sdkScale !== modelScale));
 
     if (needsUpdate) {
-      prevModelUrlRef.current = currentUrl;
-
       try {
         const { baseUrl, modelDir, modelFileName } = parseModelUrl(currentUrl);
 
         if (baseUrl && modelDir) {
-          updateModelConfig(baseUrl, modelDir, modelFileName, Number(modelInfo.kScale));
-
-          setTimeout(() => {
+          const timer = setTimeout(() => {
+            prevModelUrlRef.current = currentUrl;
+            updateModelConfig(baseUrl, modelDir, modelFileName, Number(modelInfo.kScale));
             if ((window as any).LAppLive2DManager?.releaseInstance) {
               (window as any).LAppLive2DManager.releaseInstance();
             }
             initializeLive2D();
           }, 500);
+          return () => clearTimeout(timer);
         }
       } catch (error) {
         console.error('Error processing model URL:', error);

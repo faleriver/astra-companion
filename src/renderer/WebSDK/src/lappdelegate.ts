@@ -63,6 +63,11 @@ export class LAppDelegate {
    * Initialize the application.
    */
   public initialize(): boolean {
+    this.stopRendering();
+    if (this._initialized) {
+      this._textureManager?.release();
+      this._textureManager = new LAppTextureManager();
+    }
     // Comment out the following code since canvas already exists in DOM
     // let parent = document.getElementById('live2d');
     // if (parent) {
@@ -114,6 +119,7 @@ export class LAppDelegate {
 
     // Cubism SDKの初期化
     this.initializeCubism();
+    this._initialized = true;
 
     return true;
   }
@@ -153,10 +159,11 @@ export class LAppDelegate {
    * 解放する。
    */
   public release(): void {
-    this._textureManager!.release();
+    this.stopRendering();
+    this._textureManager?.release();
     this._textureManager = null;
 
-    this._view!.release();
+    this._view?.release();
     this._view = null;
 
     // リソースを解放
@@ -171,31 +178,34 @@ export class LAppDelegate {
    * 执行处理。
    */
   public run(): void {
+    if (this._frameRequest !== null) return;
     // メインループ
     // 主循环
     let lastFrame = 0;
     let meterSince = performance.now();
     let meterFrames = 0;
     let focusMode = 'off';
-    window.addEventListener('astra-focus', ((event: CustomEvent<string>) => {
+    this._focusListener = ((event: CustomEvent<string>) => {
       if (focusMode !== event.detail) { focusMode = event.detail; meterFrames = 0; meterSince = performance.now(); }
-    }) as EventListener);
+    }) as EventListener;
+    window.addEventListener('astra-focus', this._focusListener);
+    const schedule = () => { this._frameRequest = requestAnimationFrame(loop); };
     const loop = (): void => {
-      const now = performance.now();
-      const fps = focusMode === 'work' ? 15 : 30;
-      if (now - lastFrame < 1000 / fps) { requestAnimationFrame(loop); return; }
-      lastFrame = now;
-      // インスタンスの有無の確認
-      // 检查实例是否存在
-      if (s_instance == null) {
+      if (s_instance !== this || !this._view || !gl || gl.isContextLost()) {
+        this.stopRendering();
         return;
       }
+      const now = performance.now();
+      const astraModel = canvas?.dataset?.astraCubismCandidate === 'true';
+      const fps = focusMode === 'work' ? 15 : astraModel ? 60 : 30;
+      if (now - lastFrame < 1000 / fps - 1.5) { schedule(); return; }
+      lastFrame = now;
 
       // 時間更新
-      if (LAppDefine.ENABLE_LIMITED_FRAME_RATE) {
+      if (!astraModel && LAppDefine.ENABLE_LIMITED_FRAME_RATE) {
         LAppPal.updateTime(false);
         if (LAppPal.getDeltaTime() < 1 / LAppDefine.LIMITED_FRAME_RATE) {
-          requestAnimationFrame(loop);
+          schedule();
           return;
         }
       }
@@ -236,9 +246,16 @@ export class LAppDelegate {
 
       // ループのために再帰呼び出し
       // 递归调用以进行循环
-      requestAnimationFrame(loop);
+      schedule();
     };
-    loop();
+    schedule();
+  }
+
+  private stopRendering(): void {
+    if (this._frameRequest != null) cancelAnimationFrame(this._frameRequest);
+    if (this._focusListener) window.removeEventListener('astra-focus', this._focusListener);
+    this._frameRequest = null;
+    this._focusListener = null;
   }
 
   /**
@@ -375,6 +392,9 @@ export class LAppDelegate {
   _mouseY: number; // マウスY座標 // 鼠标Y坐标
   _isEnd: boolean; // APP終了しているか // APP是否已结束
   _textureManager: LAppTextureManager | null; // テクスチャマネージャー // 纹理管理器
+  private _frameRequest: number | null = null;
+  private _focusListener: EventListener | null = null;
+  private _initialized = false;
 }
 
 /**

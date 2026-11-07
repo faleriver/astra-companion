@@ -2,6 +2,7 @@ import { createOriginalDragonFace } from './white-dragon-original-face';
 import { createWhiteDragonGpuWarp, sampleWhiteDragonWarpAlpha, type WhiteDragonWarpFrame } from './white-dragon-gpu-warp';
 import { armTorsoArt, type Point } from './white-dragon-arm-torso-art';
 import { bindWhiteDragonHead, prepareWhiteDragonHead, whiteDragonHeadSource } from './white-dragon-head-keyforms';
+import { createWhiteDragonTurnArt } from './white-dragon-head-yaw-plate';
 import { createWhiteDragonMaterialMotion, type WhiteDragonMaterialMotionSample } from './white-dragon-material-motion';
 import { blendWhiteDragonUpperBacking, createWhiteDragonPerformanceUpperArt, whiteDragonRightWingMatte, whiteDragonUpperBackingBounds } from './white-dragon-performance-upper-art';
 import type { WhiteDragonPerformancePose } from './white-dragon-performance-motion';
@@ -192,7 +193,8 @@ function moveArm(x: number, y: number, bind: Binding, inverse: InverseArm, clear
   return [tx / artWidth, ty / artHeight];
 }
 
-function prepareSurface(pose: PerformancePose, materials: WhiteDragonMaterialMotionSample, separated = false) {
+function prepareSurface(pose: PerformancePose, materials: WhiteDragonMaterialMotionSample, separated = false,
+  localTurn = false) {
   const jewelry = (angle: number) => [Math.cos(angle) - 1, -Math.sin(angle)] as const;
   const [[earCos, earSin], [pendantCos, pendantSin]] = [jewelry(materials.earring.angle), jewelry(materials.pendant.angle)];
   const { sag } = materials.waistChain, { angle } = materials.pendant;
@@ -202,7 +204,7 @@ function prepareSurface(pose: PerformancePose, materials: WhiteDragonMaterialMot
     bow: pose.spineFlex || pose.bow,
     head: prepareWhiteDragonHead({
       headPitch: pose.headPitch,
-      headYaw: pose.headYaw || pose.headTurn,
+      headYaw: localTurn ? 0 : pose.headYaw || pose.headTurn,
       headRoll: pose.headRoll || pose.headTilt,
     }),
     arm: inverseArm(pose),
@@ -370,6 +372,7 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
   { mode = 'auto' }: { mode?: 'auto' | 'canvas2d' | 'webgl2' } = {}) {
   const artwork = prepareDragonArtwork(image);
   const face = createOriginalDragonFace(artwork);
+  const turnArt = createWhiteDragonTurnArt(artwork);
   const upperArt = createWhiteDragonPerformanceUpperArt(artwork);
   const scaled = document.createElement('canvas');
   const source = scaled.getContext('2d', { willReadFrequently: true });
@@ -384,12 +387,12 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
   let result: ImageData | undefined;
   let upperRaster: ImageData | undefined, backingRaster: ImageData | undefined, backingResult: ImageData | undefined;
   let faceRect: PixelRect | undefined;
+  let headRect: PixelRect | undefined;
   let activeRect: PixelRect | undefined;
   let tailRect: PixelRect | undefined;
   let backingRect: PixelRect | undefined;
   let stanceRect: PixelRect | undefined;
   let surfaceBinding: Binding[] = [];
-  let faceWasActive = false;
   let tailWasActive = false;
   let stanceWasActive = false;
   let previous: PerformancePose | undefined;
@@ -405,6 +408,8 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
   const map = new Float32Array((columns + 1) * (rows + 1) * 2);
   const backingMap = new Float32Array(map.length);
   const neutralFace = { eyeX: 0, eyeY: 0, leftBlink: 0, rightBlink: 0, blush: 0, mouth: 0 };
+  let previousFace = neutralFace;
+  let previousYaw = 0;
   let gpu: ReturnType<typeof createWhiteDragonGpuWarp>;
   if (mode !== 'canvas2d') {
     try { gpu = createWhiteDragonGpuWarp(columns, rows, mode === 'webgl2', onGpuLost); }
@@ -458,7 +463,7 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
   }
 
   function draw(pose?: PerformancePose, mouth = 0, at = performance.now() / 1000): void {
-    if (disposed || !layout || !baseline || !raster || !result || !faceRect || !activeRect || !tailRect) return;
+    if (disposed || !layout || !baseline || !raster || !result || !faceRect || !headRect || !activeRect || !tailRect) return;
     frameCosts.faceMs = frameCosts.stanceMs = frameCosts.mapMs = frameCosts.uploadMs = frameCosts.pixelsMs = frameCosts.commitMs = 0;
     if (!pose) materialMotion.reset();
     const materials = materialMotion.sample(pose ?? {}, at);
@@ -471,11 +476,20 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
     materialWasActive = materials.active;
     const { gazeX = 0, gazeY = 0, leftBlink = 0, rightBlink = 0, blush = 0 } = pose ?? {};
     const hasFace = Boolean(gazeX || gazeY || leftBlink || rightBlink || blush || opening);
-    if (hasFace || faceWasActive) {
+    const turn = bounded(pose?.headYaw || pose?.headTurn);
+    const yaw = Math.abs(turn) > .001 ? turn : 0;
+    if (yaw !== previousYaw || gazeX !== previousFace.eyeX || gazeY !== previousFace.eyeY
+      || leftBlink !== previousFace.leftBlink || rightBlink !== previousFace.rightBlink
+      || blush !== previousFace.blush || opening !== previousFace.mouth) {
       const faceStart = performance.now();
-      face.apply({ eyeX: gazeX, eyeY: gazeY, leftBlink, rightBlink, blush, mouth: opening });
-      refreshFace(faceRect, raster);
-      faceWasActive = hasFace;
+      // The neutral face compositor supplies live lids, gaze and PCM lips.
+      // The authored left/right shapes carry those pixels into the new view.
+      const restored = turnArt.restore();
+      previousFace = { eyeX: gazeX, eyeY: gazeY, leftBlink, rightBlink, blush, mouth: opening };
+      face.apply(previousFace);
+      const turned = turnArt.apply(yaw);
+      refreshFace(restored || turned ? headRect : faceRect, raster);
+      previousYaw = yaw;
       frameCosts.faceMs = performance.now() - faceStart - frameCosts.uploadMs;
     }
     const stance = sampleWhiteDragonStance(pose ?? {});
@@ -532,7 +546,7 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
     // change the samples used to draw the face, arm or shoulder.
     const gridRows = Math.min(rows, Math.ceil(rows * height / tailRect.height)) + 1;
     const count = gridRows * (columns + 1);
-    const surface = prepareSurface(pose, materials, separateUpper);
+    const surface = prepareSurface(pose, materials, separateUpper, Boolean(yaw));
     prepareMap(pose, layout, surfaceBinding, map, stance, surface, count);
     const backing = separateUpper && backingRaster && backingRect ? { source: backingRaster, map: backingMap, clip: backingRect } : undefined;
     if (backing) prepareMap(pose, layout, surfaceBinding, backingMap, stance, { ...surface, arm: undefined, withSleeve: false }, count);
@@ -638,8 +652,10 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       layout = { left: placement.left * scale, top: placement.top * scale, width: placement.width * scale, height: placement.height * scale };
       source!.imageSmoothingEnabled = true;
       source!.imageSmoothingQuality = 'high';
+      turnArt.restore();
       face.apply(neutralFace);
-      faceWasActive = false;
+      previousFace = neutralFace;
+      previousYaw = 0;
       tailWasActive = false;
       stanceWasActive = false;
       stanceRaster = undefined;
@@ -666,6 +682,9 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
           height: Math.min(scaled.height, Math.ceil(layout!.top + layout!.height * bottom)) - top };
       };
       faceRect = area(.375, .088, .555, .185);
+      const { left: headLeft, top: headTop, width: headWidth, height: headHeight } = turnArt.rect;
+      headRect = area((headLeft - 3) / artWidth, (headTop - 3) / artHeight,
+        (headLeft + headWidth + 3) / artWidth, (headTop + headHeight + 3) / artHeight);
       activeRect = area(-.075, -.025, 1.075, lowerLimit + .008);
       tailRect = area(-.075, -.025, 1.075, tailLimit);
       const backing = whiteDragonUpperBackingBounds;

@@ -1,3 +1,4 @@
+import { whiteDragonLocalPerformancePoses } from './white-dragon-local-performance-poses';
 import type { WhiteDragonOriginalAction } from './white-dragon-original-motion';
 import { whiteDragonPerformanceBeats, whiteDragonPerformanceChannels } from './white-dragon-performance-beats';
 
@@ -367,14 +368,19 @@ export function sampleWhiteDragonPerformance(id: WhiteDragonPerformanceAction, s
     const track = tracks[channel];
     if (track) pose[channel] = sampleTrack(track, seconds, endKey);
   }
-  return pose;
+  const edits = whiteDragonLocalPerformancePoses[id];
+  return edits ? applyPoseEdits(id, seconds, pose, edits) : pose;
 }
 
 // Add a local, non-overshooting pose correction without replacing the source
 // tracks. Unedited neighboring marks keep their original poses and velocities.
 export function sampleWhiteDragonPerformanceEdit(id: WhiteDragonPerformanceAction, seconds: number,
   edits: WhiteDragonPerformanceEdits): Readonly<WhiteDragonPerformancePose> {
-  const base = sampleWhiteDragonPerformance(id, seconds);
+  return applyPoseEdits(id, seconds, sampleWhiteDragonPerformance(id, seconds), edits);
+}
+
+function applyPoseEdits(id: WhiteDragonPerformanceAction, seconds: number, base: Readonly<WhiteDragonPerformancePose>,
+  edits: WhiteDragonPerformanceEdits): Readonly<WhiteDragonPerformancePose> {
   if (edits.length === 0 || base === neutralWhiteDragonPerformancePose) return base;
 
   const beats = whiteDragonPerformanceBeats[id];

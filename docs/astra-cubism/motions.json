@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 1,
+  "classification": "editor-production-specification",
+  "motionExport": "pending",
+  "timeUnit": "seconds",
+  "timingSource": "The 12 legacy daily gesture durations and response anchors are authoring references. Cubism key shapes and seven additional action timings are proposed, pending Editor review.",
+  "motionIds": {
+    "greet": {
+      "label": "低位致意",
+      "time": { "prepare": 0, "expressionStart": 0.68, "peak": 1.20, "expressionEnd": 1.48, "hold": [1.10, 1.40], "release": 1.72, "end": 2.98 },
+      "roles": ["headPitch", "headYaw", "spineFlex", "bodyLean", "bodyTurn", "upperArm", "forearm", "wrist", "hipShift", "hipTurn", "nearKnee", "farKnee", "nearAnkle", "farAnkle"],
+      "poses": "0.23s 先对上目光。0.44s 骨盆到画面右侧支撑腿，随后近膝柔化、胸口欠身、低位手势。1.72s 先抬胸，骨盆仍承重，随后抬眼并收势。",
+      "constraints": "两鞋接地，胸衣领口随胸椎，裙衩、内里随近膝变化；袖摆不带翅膀。"
+    },
+    "nod": {
+      "label": "点头回应",
+      "time": { "prepare": 0, "expressionStart": 0.13, "peak": 0.33, "expressionEnd": 0.41, "hold": [0.33, 0.38], "release": 0.51, "end": 1.38 },
+      "roles": ["headPitch", "headRoll"],
+      "poses": "视线微垂，头颈先轻抬预备再点下；0.65s 下巴轻微回弹。",
+      "constraints": "胸口、肩臂和双脚固定；点头时视线继续追踪。"
+    },
+    "curious": {
+      "label": "好奇探看",
+      "time": { "prepare": 0, "expressionStart": 0.23, "peak": 0.92, "expressionEnd": 1.62, "hold": [1.08, 1.54], "release": 1.71, "end": 2.78 },
+      "roles": ["gazeX", "gazeY", "headYaw", "headRoll", "headPitch", "bodyLean", "bodyTurn"],
+      "poses": "眼先找到侧方目标，头随后轻侧，胸腰跟半拍并停住观察。返回时目光先于胸肩。",
+      "constraints": "给定注意力目标才临时接管眼球，不让睫毛穿过眼白遮罩。"
+    },
+    "look-around": {
+      "label": "环顾",
+      "time": { "prepare": 0, "expressionStart": 0.23, "peak": 0.75, "expressionEnd": 2.23, "hold": [0.81, 1.04], "release": 2.50, "end": 3.28 },
+      "roles": ["gazeX", "gazeY", "headYaw", "headRoll", "bodyTurn", "bodyLean", "leftEyeOpen", "rightEyeOpen"],
+      "poses": "目光、头、胸依次到左侧；1.18s 闭睑换向，1.99–2.23s 稳在右侧，随后目光先回中。",
+      "constraints": "左右脸透视分别检查，眨眼为短暂眼睑租约。"
+    },
+    "wink": {
+      "label": "俏皮单眨",
+      "time": { "prepare": 0, "expressionStart": 0.23, "peak": 0.36, "expressionEnd": 0.43, "hold": [0.34, 0.42], "release": 0.43, "end": 1.28 },
+      "roles": ["rightEyeOpen", "headRoll"],
+      "poses": "留住目光，单眼沿睫毛弧闭合，另一眼保持自然看人；复睁后头回到对话方向。",
+      "constraints": "选定角色解剖右眼；动作只租用右眼开合，禁双眼整脸压扁。"
+    },
+    "shy": {
+      "label": "低眼害羞",
+      "time": { "prepare": 0, "expressionStart": 0.24, "peak": 1.35, "expressionEnd": 2.24, "hold": [1.28, 1.60], "release": 2.68, "end": 3.42 },
+      "roles": ["gazeX", "gazeY", "headYaw", "headPitch", "headRoll", "spineFlex", "bodyLean", "shoulder", "blush", "leftEyeOpen", "rightEyeOpen"],
+      "poses": "0.24s 眼睛先避开；0.53s 头肩才收，1.28s 留含羞轮廓；1.98s 眨眼，2.24s 先回看、下巴仍低，最后松肩。",
+      "constraints": "红晕是贴脸层；肩袖收势与尾翼响应分开，不靠全身同时移动。"
+    },
+    "delight": {
+      "label": "开心雀跃",
+      "time": { "prepare": 0, "expressionStart": 0.18, "peak": 0.50, "expressionEnd": 1.12, "hold": [0.46, 0.54], "release": 1.24, "end": 2.18 },
+      "roles": ["mouthForm", "headPitch", "headRoll", "spineFlex", "shoulder", "nearKnee", "farKnee"],
+      "poses": "膝与胸预收，0.46s 先笑并舒展；0.68s 缓冲，0.96s 睁眼歪头，第二拍胸肩更轻。尾翼沿第一拍余势收住。",
+      "constraints": "足底不离地；开心尾可单独选用且有自己的时间，嘴角保持音频开合自由。"
+    },
+    "proud": {
+      "label": "抬下巴得意",
+      "time": { "prepare": 0, "expressionStart": 0.37, "peak": 1.14, "expressionEnd": 1.76, "hold": [1.10, 1.68], "release": 2.12, "end": 2.86 },
+      "roles": ["headPitch", "headYaw", "headRoll", "spineFlex", "shoulder", "hipShift", "leftBrowForm", "rightBrowForm"],
+      "poses": "站稳再抬下巴与胸口；稳住偏侧视线一拍，先松眉眼再回胸腰。",
+      "constraints": "领口有服帖折形，保持双鞋和裙衩的遮挡，避免过度挺胸。"
+    },
+    "listen": {
+      "label": "专注倾听",
+      "time": { "prepare": 0, "expressionStart": 0.20, "peak": 0.98, "expressionEnd": 2.28, "hold": [0.98, 2.03], "release": 2.63, "end": 3.04 },
+      "roles": ["headYaw", "headRoll", "headPitch", "shoulder"],
+      "poses": "注意力先移向说话人，胸腰安静。1.41s 保持注视方向眨眼，1.71s 重开，2.28s 仅在完成语义时轻点。",
+      "constraints": "等待期间可延续自然倾听；不循环点头，常规眨眼保有眼睑控制。"
+    },
+    "ponder": {
+      "label": "抬眼思考",
+      "time": { "prepare": 0, "expressionStart": 0.27, "peak": 1.25, "expressionEnd": 2.18, "hold": [1.17, 2.16], "release": 2.40, "end": 3.36 },
+      "roles": ["gazeX", "gazeY", "headYaw", "headRoll", "headPitch"],
+      "poses": "眼先到斜上，头跟随而手保持；思考时留稳姿势，2.40s 眨后把目光交回。",
+      "constraints": "实际等待可以停留在思考姿势；不依赖定时器推动循环手势。"
+    },
+    "warm": {
+      "label": "温柔回应",
+      "time": { "prepare": 0, "expressionStart": 0.52, "peak": 1.05, "expressionEnd": 1.86, "hold": [1.32, 1.86], "release": 2.10, "end": 2.74 },
+      "roles": ["headPitch", "headRoll", "mouthForm", "shoulder", "leftEyeOpen", "rightEyeOpen"],
+      "poses": "先松肩，稍收下巴、慢眨，随后睁眼保持柔和视线。",
+      "constraints": "微笑只写嘴形，不锁住 RMS 开合；不要叠加额外欠身。"
+    },
+    "surprised": {
+      "label": "突然一愣",
+      "time": { "prepare": 0, "expressionStart": 0.12, "peak": 0.31, "expressionEnd": 0.54, "hold": [0.31, 0.51], "release": 0.74, "end": 1.72 },
+      "roles": ["headPitch", "headRoll", "spineFlex", "shoulder", "leftBrowHeight", "rightBrowHeight"],
+      "poses": "目光和眉先抬，缩肩微退后停一拍，眨眼后回神并收住身体。",
+      "constraints": "保留足底与拖尾接地，无离地动作，不重复弹跳。"
+    },
+    "explain-hold": {
+      "label": "解释保持",
+      "time": { "prepare": 0, "expressionStart": 0.10, "peak": 0.44, "expressionEnd": 0.82, "hold": [0.48, 0.82], "release": 0.82, "end": 1.10 },
+      "roles": ["upperArm", "forearm", "wrist", "shoulder"],
+      "poses": "从当前舒适姿势建立低位解释手形，达到保持标记后由当前句段持续，最后从显示中的姿态收回。",
+      "constraints": "保持区受对话状态控制，不重新启动整条动作；接续强调只覆盖其短暂参数租约。"
+    },
+    "explain-accent": {
+      "label": "解释轻强调",
+      "time": { "prepare": 0, "expressionStart": 0.27, "peak": 0.53, "expressionEnd": 0.78, "hold": [0.50, 0.56], "release": 0.80, "end": 1.13 },
+      "roles": ["forearm", "wrist", "headPitch"],
+      "poses": "从解释保持出发，肘先启动，手腕稍晚到达重音；完成后接回当前保持姿势。",
+      "constraints": "锚点无法容纳时略过，避免拉伸；口型、眼球以及袖摆实时物理不烘进重音。"
+    },
+    "tail-idle": {
+      "label": "自然摆尾",
+      "time": { "prepare": 0, "expressionStart": 0.30, "peak": 1.10, "expressionEnd": 1.52, "hold": [1.05, 1.18], "release": 1.56, "end": 2.40 },
+      "roles": ["tailDrive"],
+      "poses": "固定尾根，尾中送出一个短弧，尾尖略晚到；安静等待中允许偶发单次。",
+      "constraints": "不拖动胸肩、裙边或鞋。"
+    },
+    "tail-happy": {
+      "label": "开心摆尾",
+      "time": { "prepare": 0, "expressionStart": 0.18, "peak": 0.72, "expressionEnd": 0.92, "hold": [0.70, 0.79], "release": 1.00, "end": 1.80 },
+      "roles": ["tailDrive"],
+      "poses": "先笑再给尾根一个单向主动表达，尾尖向外舒展后顺势回卷。",
+      "constraints": "尾中和尾尖的滞后由物理负责，肩和翼不写键。"
+    },
+    "tail-excited": {
+      "label": "兴奋摆尾",
+      "time": { "prepare": 0, "expressionStart": 0.16, "peak": 0.60, "expressionEnd": 1.16, "hold": [0.56, 0.65], "release": 1.24, "end": 2.10 },
+      "roles": ["tailDrive"],
+      "poses": "短促起势，沿更宽的 S 形行进；1.02s 有较轻反向余势，尾尖最后归位。",
+      "constraints": "保住卷尾内外两层遮挡，出现裙尾穿插时先修形，不提高振幅掩饰。"
+    },
+    "wing-open": {
+      "label": "微展翼",
+      "time": { "prepare": 0, "expressionStart": 0.20, "peak": 0.62, "expressionEnd": 0.86, "hold": [0.62, 0.86], "release": 0.86, "end": 1.05 },
+      "roles": ["wingOpen"],
+      "poses": "翼根从背部展开，翼肋先受力，翼膜和翼尖后到。末端交给展翼保持或收翼。",
+      "constraints": "两翼受各自遮挡，手臂与袖子不写该轨。"
+    },
+    "wing-close": {
+      "label": "自然收翼",
+      "time": { "prepare": 0, "expressionStart": 0.12, "peak": 0.48, "expressionEnd": 0.76, "hold": [0.74, 0.82], "release": 0.82, "end": 1.04 },
+      "roles": ["wingOpen"],
+      "poses": "接当前翼角收翼，先收翼根再松翼膜，尾端自然落下。",
+      "constraints": "从当前展开量开始，缩短恢复过渡时仍保留翼尖跟随。"
+    }
+  },
+  "bindings": {
+    "voiceOrTextIntent": { "greet": "greet", "confirm": "nod", "question": "curious", "glance": "look-around", "shy": "shy", "happy": "delight", "proud": "proud", "listen": "listen", "concern": "warm", "warm": "warm", "explain": ["explain-hold", "explain-accent"] },
+    "attentionState": { "thinking": "ponder", "listening": "listen" },
+    "explicitPreview": ["wink", "surprised", "tail-idle", "tail-happy", "tail-excited", "wing-open", "wing-close"],
+    "secondaryCandidate": { "idle": "tail-idle", "happy": "tail-happy", "rareStrongHappy": "tail-excited", "deliberateWingPair": ["wing-open", "wing-close"] }
+  }
+}

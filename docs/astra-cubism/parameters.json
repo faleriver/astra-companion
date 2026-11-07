@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "classification": "editor-production-specification",
+  "modelExport": "pending",
+  "original": {
+    "repositoryPath": "apps/desktop/src/renderer/public/characters/white-dragon.png",
+    "sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+    "crop": { "left": 0, "top": 21, "width": 903, "height": 1379 }
+  },
+  "axes": {
+    "gazeX": "+screen-right",
+    "gazeY": "+screen-up",
+    "headYaw": "+screen-right",
+    "headPitch": "+chin-down",
+    "headRoll": "+clockwise",
+    "eyeOpen": "0=closed;1=authored-open"
+  },
+  "parameters": {
+    "headYaw": { "idProposal": "ParamAngleX", "manifest": "required", "driver": "attention with gesture handoff", "keys": [-18, 0, 18], "shape": "近远眼分别透视，鼻口下颌和颈部随头颅深度转动，前发分组保住发际线" },
+    "headPitch": { "idProposal": "ParamAngleY", "manifest": "required", "driver": "gesture; invert positive-down input", "keys": [-15, 0, 12], "shape": "俯仰改变下颌、眼睑和发际遮挡，保住头颈接点，胸腰保持独立" },
+    "headRoll": { "idProposal": "ParamAngleZ", "manifest": "required", "driver": "attention with gesture handoff", "keys": [-12, 0, 12], "shape": "绕头颈侧倾，耳饰挂点跟头，前后发各自压叠" },
+    "gazeX": { "idProposal": "ParamEyeBallX", "manifest": "required", "driver": "attention; explicit gaze target lease", "keys": [-1, 0, 1], "shape": "双虹膜独立在眼白遮罩内移动，远眼保住透视宽度" },
+    "gazeY": { "idProposal": "ParamEyeBallY", "manifest": "required", "driver": "attention; explicit gaze target lease", "keys": [-1, 0, 1], "shape": "虹膜沿上下眼睑开合边界移动，避免露出遮罩外" },
+    "leftEyeOpen": { "idProposal": "ParamEyeLOpen", "manifest": "required", "driver": "blink/gesture arbitration", "keys": [0, 0.42, 1], "shape": "上睑落在下睑弧线上，独眼闭合不牵另一眼，睫毛和眼白边缘连续" },
+    "rightEyeOpen": { "idProposal": "ParamEyeROpen", "manifest": "required", "driver": "blink/gesture arbitration", "keys": [0, 0.42, 1], "shape": "独立近远眼闭合，侧视仍可自然眨眼，禁止上下睑相穿" },
+    "mouthOpen": { "idProposal": "ParamMouthOpenY", "manifest": "required", "driver": "audio RMS only", "keys": [0, 0.34, 0.68, 1], "shape": "闭唇、窄开、中开和宽开有自己的唇形与口腔；保持下巴轮廓" },
+    "mouthForm": { "idProposal": "ParamMouthForm", "manifest": "optional", "driver": "expression", "keys": [-1, 0, 1], "shape": "嘴角与唇线分别制作收紧、原画和微笑；对照闭口与中开组合" },
+    "leftBrowForm": { "idProposal": "ParamBrowLForm", "manifest": "optional", "driver": "expression", "keys": [-1, 0, 1], "shape": "内眉收、原形和眉峰放松，保住被刘海遮住的关系" },
+    "rightBrowForm": { "idProposal": "ParamBrowRForm", "manifest": "optional", "driver": "expression", "keys": [-1, 0, 1], "shape": "独立眉形，核对惊讶与温柔时的不对称表情" },
+    "leftBrowHeight": { "idProposal": "ParamBrowLY", "manifest": "optional", "driver": "expression", "keys": [-1, 0, 1], "shape": "内外眉保持连续轮廓，与眼睑和刘海检查组合" },
+    "rightBrowHeight": { "idProposal": "ParamBrowRY", "manifest": "optional", "driver": "expression", "keys": [-1, 0, 1], "shape": "独立提眉；不可替代眼球和眼睑开合" },
+    "blush": { "idProposal": "ParamCheek", "manifest": "optional", "driver": "expression", "keys": [0, 0.5, 1], "shape": "贴合脸颊层、受前发遮挡，肤色由原画过渡" },
+    "breath": { "idProposal": "ParamBreath", "manifest": "optional", "driver": "base", "keys": [0, 0.5, 1], "shape": "胸廓与领口微动；腰链不随呼吸重复平移，双鞋固定" },
+    "spineFlex": { "idProposal": "ParamAstraSpineFlex", "manifest": "motion-only", "driver": "gesture", "keys": [-1, 0, 1], "shape": "胸椎欠身、腰部反向补偿，胸衣领口服帖，肩肘连续" },
+    "bodyLean": { "idProposal": "ParamAstraBodyLean", "manifest": "motion-only", "driver": "gesture", "keys": [-1, 0, 1], "shape": "胸腰小幅侧移，裙腰随骨盆、裙褶不作等比拉扯" },
+    "bodyTurn": { "idProposal": "ParamBodyAngleX", "manifest": "motion-only", "driver": "gesture", "keys": [-8, 0, 8], "shape": "胸背与领口轻转，左右肩和胸衣体积分别修正" },
+    "shoulder": { "idProposal": "ParamAstraShoulder", "manifest": "motion-only", "driver": "gesture", "keys": [-1, 0, 1], "shape": "分别检查近远肩与腋下补绘，含羞收肩与惊讶提肩用不同关键形状" },
+    "upperArm": { "idProposal": "ParamAstraUpperArm", "manifest": "motion-only", "driver": "gesture", "keys": [-1, 0, 1], "shape": "肩根与胸衣共同变形，低位致意始终保持手臂和躯干相连" },
+    "forearm": { "idProposal": "ParamAstraForearm", "manifest": "motion-only", "driver": "gesture", "keys": [-1, 0, 1], "shape": "肘窝补绘，前臂与手腕在弯肘时保持连续；袖根跟上臂" },
+    "wrist": { "idProposal": "ParamAstraWrist", "manifest": "motion-only", "driver": "gesture", "keys": [-1, 0, 1], "shape": "腕环刚性，手掌与手背另做局部形状；流苏只继承挂点" },
+    "hipShift": { "idProposal": "ParamAstraHipShift", "manifest": "motion-only", "driver": "gesture", "keys": [-1, 0, 1], "shape": "重心换到支撑腿，裙腰和两腿根相连，双鞋接地" },
+    "hipTurn": { "idProposal": "ParamAstraHipTurn", "manifest": "motion-only", "driver": "gesture", "keys": [-1, 0, 1], "shape": "近远髋有独立投影；腰链两端跟裙腰，尾根跟骶尾区" },
+    "nearKnee": { "idProposal": "ParamAstraNearKnee", "manifest": "motion-only", "driver": "gesture", "keys": [0, 0.45, 1], "shape": "近侧膝内侧无细缝，大腿膝盖小腿轮廓连续；裙衩局部让位" },
+    "farKnee": { "idProposal": "ParamAstraFarKnee", "manifest": "motion-only", "driver": "gesture", "keys": [0, 0.45, 1], "shape": "独立支撑腿缓冲，补足被裙里遮挡的体积" },
+    "nearAnkle": { "idProposal": "ParamAstraNearAnkle", "manifest": "motion-only", "driver": "gesture", "keys": [-1, 0, 1], "shape": "前景踝改变胫骨末端切线；鞋口与鞋底约束在固定地面" },
+    "farAnkle": { "idProposal": "ParamAstraFarAnkle", "manifest": "motion-only", "driver": "gesture", "keys": [-1, 0, 1], "shape": "后景踝独立松紧；脚跟与前掌按原画透视各自固定" },
+    "tailDrive": { "idProposal": "ParamAstraTailDrive", "manifest": "motion-only", "driver": "tail", "keys": [-1, 0, 1], "shape": "尾根附着，尾中弧和尾尖有弹性；裙边不能被拉走" },
+    "wingOpen": { "idProposal": "ParamAstraWingOpen", "manifest": "motion-only", "driver": "wing", "keys": [-1, 0, 1], "shape": "翼根跟背部，左右膜与翼肋保持独立叠层，不跟手腕运动" }
+  },
+  "referenceContacts": {
+    "coordinateSpace": "903 × 1379 source crop, top-left origin; production anchors require Editor registration",
+    "near": { "hipEstimate": [378, 559], "kneeEstimate": [374, 853], "ankleEstimate": [396, 1168], "heelBallToeReference": [[391, 1320], [408, 1332], [411, 1347]] },
+    "far": { "hipEstimate": [450, 562], "kneeEstimate": [466, 884], "ankleEstimate": [476, 1218], "heelBallToeReference": [[508, 1256], [454, 1287], [441, 1293]] },
+    "constraint": "日常有地面支撑的动作锁定两鞋可见鞋跟和前掌接触，不将两鞋的参考像素拉到同一水平线"
+  }
+}

@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { cpSync } from 'node:fs';
+import { cpSync, mkdirSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
+import { astraCubismDirectory, astraCubismManifest, readAstraCubismPackage } from './astra-cubism-package.mjs';
 
 export const originalCharacterAsset = 'white-dragon.png';
+const virtualId = 'virtual:astra-cubism-package';
 
 export function verifyOriginalCharacterAsset(png) {
   assert.equal(
@@ -16,19 +18,36 @@ export function verifyOriginalCharacterAsset(png) {
 /** @returns {import('vite').Plugin} */
 export function productionRendererAssets() {
   let publicDir;
+  let verified;
+  const packageRoot = () => join(publicDir, 'characters', astraCubismDirectory);
+  const packageManifest = () => verified ??= readAstraCubismPackage(packageRoot());
   return {
     name: 'astra:production-renderer-assets',
-    apply: 'build',
     // Keep publicDir available for Vite resolution and development previews.
-    config: () => ({ build: { copyPublicDir: false } }),
+    config: (_, env) => env.command === 'build' ? { build: { copyPublicDir: false } } : undefined,
     configResolved(config) { publicDir = config.publicDir; },
-    writeBundle({ dir }) {
+    resolveId(id) { if (id === virtualId) return '\0' + virtualId; },
+    async load(id) {
+      if (id !== '\0' + virtualId) return;
+      if (!publicDir) return 'export default null;';
+      return `export default ${JSON.stringify(await packageManifest())};`;
+    },
+    async writeBundle({ dir }) {
       if (!publicDir || !dir) throw new Error('Missing renderer asset source or output directory');
+      const manifest = await packageManifest();
       const characters = join(publicDir, 'characters');
       cpSync(publicDir, dir, {
         recursive: true,
         filter: source => dirname(source) !== characters || basename(source) === originalCharacterAsset,
       });
+      if (manifest) {
+        const destination = join(dir, 'characters', astraCubismDirectory);
+        for (const name of [astraCubismManifest, ...Object.keys(manifest.files)]) {
+          const file = join(destination, name);
+          mkdirSync(dirname(file), { recursive: true });
+          cpSync(join(packageRoot(), name), file);
+        }
+      }
     },
   };
 }

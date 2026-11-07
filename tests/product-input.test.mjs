@@ -73,6 +73,7 @@ function harness(kind = 'text') {
     '@/components/ui/toaster': { toaster: { create: value => calls.toast.push(value) } },
     '@/utils/session-memory': { sessionMemoryControls: { getSnapshot: () => ({ blocked: policy.memoryBlocked }) } },
     '@/utils/history-navigation': { historyNavigation: history },
+    '@/utils/white-dragon-dialogue-cues': { whiteDragonDialogueCues: { observeUser() {} } },
   };
   const globals = {
     window, Event, CustomEvent,

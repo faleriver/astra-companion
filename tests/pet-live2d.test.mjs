@@ -182,7 +182,7 @@ test('each rendered frame clears color to zero alpha so desktop pixels and previ
   const gl = {
     COLOR_BUFFER_BIT: 0x4000, DEPTH_BUFFER_BIT: 0x100, DEPTH_TEST: 0xb71, LEQUAL: 0x203, BLEND: 0xbe2,
     SRC_ALPHA: 0x302, ONE_MINUS_SRC_ALPHA: 0x303,
-    clearColor: (...value) => colors.push(value), clearDepth() {}, enable() {}, depthFunc() {}, blendFunc() {},
+    clearColor: (...value) => colors.push(value), clearDepth() {}, enable() {}, depthFunc() {}, blendFunc() {}, isContextLost: () => false,
     clear(mask) { clearMasks.push(mask); if (mask & this.COLOR_BUFFER_BIT) pixels.clear(); },
   };
   const { LAppDelegate } = load('../src/renderer/WebSDK/src/lappdelegate.ts', {
@@ -192,7 +192,10 @@ test('each rendered frame clears color to zero alpha so desktop pixels and previ
     './lapptexturemanager': { LAppTextureManager: class {} },
     './lappview': { LAppView: class { render() { pixels.add(++pose); } } }, './lappglmanager': { gl },
   }, { window: { addEventListener() {} }, performance: { now: () => now }, requestAnimationFrame: (callback) => frames.push(callback) });
-  LAppDelegate.getInstance().run(); assert.deepEqual([...pixels], [1]);
+  const delegate = LAppDelegate.getInstance();
+  delegate.run(); delegate.run();
+  assert.equal(frames.length, 1);
+  frames.shift()(); assert.deepEqual([...pixels], [1]);
   now = 200; frames.shift()(); assert.deepEqual([...pixels], [2]);
   assert.deepEqual(colors, [[0, 0, 0, 0], [0, 0, 0, 0]]);
   assert.deepEqual(clearMasks, [0x4100, 0x4100]);

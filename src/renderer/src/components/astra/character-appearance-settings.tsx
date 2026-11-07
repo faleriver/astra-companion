@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { useCharacterAppearance } from '@/hooks/utils/use-character-appearance';
 import { characterAppearancePreferences, type CharacterAppearanceStyle } from '@/utils/character-appearance';
 import { characterModelPreferences, type CharacterModel } from '@/utils/character-model';
+import { approvedAstraCubism, astraCubismPreference } from '@/utils/astra-cubism-release';
 import './character-appearance-settings.css';
 
 const models: { value: CharacterModel; label: string; detail: string }[] = [
@@ -16,6 +17,7 @@ const styles: { value: CharacterAppearanceStyle; label: string; detail: string }
 export default function CharacterAppearanceSettings(): JSX.Element {
   const { style } = useCharacterAppearance();
   const { model } = useSyncExternalStore(characterModelPreferences.subscribe, characterModelPreferences.getSnapshot);
+  const usesOriginal = useSyncExternalStore(astraCubismPreference.subscribe, astraCubismPreference.getSnapshot);
   return <section className="character-appearance-settings" aria-labelledby="character-appearance-title">
     <div className="character-appearance-heading"><div><h3 id="character-appearance-title">角色外观</h3><p>选择普通窗口和透明桌宠显示的角色。</p></div><span className="character-appearance-local">本机外观</span></div>
     <div className="character-appearance-options character-model-options" role="group" aria-label="角色外观">
@@ -26,6 +28,17 @@ export default function CharacterAppearanceSettings(): JSX.Element {
       </button>)}
     </div>
     {model === 'white-dragon' && <small>站姿和服装沿用你选定的白龙原画。</small>}
+    {model === 'white-dragon' && approvedAstraCubism && <>
+      <h4>白龙播放方式</h4>
+      <div className="character-appearance-options" role="group" aria-label="白龙播放方式">
+        <button type="button" aria-pressed={!usesOriginal} onClick={() => astraCubismPreference.setFallback(false)}>
+          <strong>Cubism</strong><span>使用已验证的模型与动作，加载失败时恢复原画。</span>
+        </button>
+        <button type="button" aria-pressed={usesOriginal} onClick={() => astraCubismPreference.setFallback(true)}>
+          <strong>原画播放</strong><span>立即切回原画，继续当前对话。</span>
+        </button>
+      </div>
+    </>}
     {model === 'mao' && <>
       <h4>表情风格</h4>
       <div className="character-appearance-options" role="group" aria-label="魔女表情风格">

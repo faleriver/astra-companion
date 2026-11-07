@@ -41,9 +41,11 @@ export const whiteDragonPerformanceBeats: Readonly<Record<WhiteDragonPerformance
   ],
   shy: [
     beat(.24, 'breakdown', '避开目光', '视线先滑向斜下方，头和肩晚一点跟随。'),
+    beat(.53, 'breakdown', '目光先落下', '目光已经落低，头和肩才开始收。'),
     beat(1.28, 'key', '含羞收肩', '头低下来、肩往内收，承重偏向另一侧，脸颊颜色到位。'),
     beat(1.98, 'breakdown', '眨眼再偷看', '眨眼衔接抬头，脸颊还暖，翅膀继续自然收拢。'),
-    beat(2.24, 'key', '偷偷抬眼', '目光先回来，头抬到一半，身体还保留一点收拢感。'),
+    beat(2.24, 'key', '偷偷抬眼', '眼睛先回到你身上，下巴还微低，肩部延续收拢姿态。'),
+    beat(2.68, 'breakdown', '确认目光后再松开', '抬头确认目光，肩部和衣物随后收势。'),
   ],
   delight: [
     beat(.18, 'breakdown', '含住第一口气', '膝和胸同时收住，视线下沉，翼根准备展开。'),
@@ -60,9 +62,12 @@ export const whiteDragonPerformanceBeats: Readonly<Record<WhiteDragonPerformance
   ],
   listen: [
     beat(.20, 'breakdown', '立即看向说话人', '眼睛先对齐，头、胸和承重随后向同一方向安定。'),
+    beat(.50, 'breakdown', '头跟上视线', '视线固定，侧头跟上，胸腰保持安静。'),
     beat(.98, 'key', '稳稳听着', '头略侧，肩放低，双脚接地。保留姿态，等说话人说完。'),
     beat(1.41, 'breakdown', '保持姿态眨眼', '眼睑短暂闭合，头、胸和下半身继续保持倾听。'),
+    beat(1.71, 'breakdown', '睁眼后继续听', '睁眼后立刻回到刚才的注视，肩与胸腰保留倾听姿态。'),
     beat(2.28, 'key', '轻点表示听到', '下巴给出一次短回应，胸腰仍延续倾听姿态。'),
+    beat(2.63, 'breakdown', '轻点后复位', '下巴收回，眼睛继续朝着说话人。'),
   ],
   ponder: [
     beat(.27, 'breakdown', '先抬目光', '眼睛抬向斜上方，脸、胸稍晚移动。'),
