@@ -188,10 +188,14 @@ export function paintWhiteDragonStance(output: ImageData, atlas: ImageData, layo
   const gain = smooth(0, .19, stance.active);
   if (!gain) return;
   const sx = layout.width / artWidth, sy = layout.height / artHeight;
+  // Both inverse leg maps are already identity below the lower ankle. Blend
+  // into the original before that line so a fixed shoe is never re-filtered
+  // through the atlas or tinted as the stance gain changes.
+  const ankleLimit = Math.max(stance.near.ankle[1], stance.far.ankle[1]);
   const x0 = Math.max(0, Math.floor(layout.left + left * sx));
   const y0 = Math.max(0, Math.floor(layout.top + top * sy));
   const x1 = Math.min(output.width, Math.ceil(layout.left + (left + width) * sx));
-  const y1 = Math.min(output.height, Math.ceil(layout.top + (top + height) * sy));
+  const y1 = Math.min(output.height, Math.ceil(layout.top + ankleLimit * sy));
   if (x0 >= x1 || y0 >= y1) return;
   const bounds = atlasBounds(atlas), sample = atlasSampler(atlas, bounds);
   const sourceX = new Float64Array(x1 - x0), edgeX = new Float64Array(sourceX.length), openings = new Float64Array(sourceX.length);
@@ -209,7 +213,7 @@ export function paintWhiteDragonStance(output: ImageData, atlas: ImageData, layo
   const pixels = output.data;
   for (let row = y0; row < y1; row++) {
     const y = (row + .5 - layout.top) / sy;
-    const edgeY = smooth(top + 4, top + 53, y) * (1 - smooth(top + height - 44, top + height - 3, y));
+    const edgeY = smooth(top + 4, top + 53, y) * (1 - smooth(ankleLimit - 34, ankleLimit, y));
     if (edgeY <= .001) continue;
     const hang = 1 - smooth(688, 1045, y);
     const kneeBand = contact * (smooth(704, 824, y) * (1 - smooth(916, 1060, y)));

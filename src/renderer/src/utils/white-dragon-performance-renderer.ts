@@ -2,7 +2,7 @@ import { createOriginalDragonFace } from './white-dragon-original-face';
 import { armTorsoArt, type Point } from './white-dragon-arm-torso-art';
 import { bindWhiteDragonHead, prepareWhiteDragonHead, whiteDragonHeadSource } from './white-dragon-head-keyforms';
 import { createWhiteDragonMaterialMotion, type WhiteDragonMaterialMotionSample } from './white-dragon-material-motion';
-import { blendWhiteDragonWingBehind, createWhiteDragonPerformanceUpperArt, whiteDragonRightWingMatte } from './white-dragon-performance-upper-art';
+import { blendWhiteDragonUpperBacking, createWhiteDragonPerformanceUpperArt, whiteDragonRightWingMatte, whiteDragonUpperBackingBounds } from './white-dragon-performance-upper-art';
 import type { WhiteDragonPerformancePose } from './white-dragon-performance-motion';
 import { prepareDragonArtwork } from './white-dragon-renderer';
 import { dragonArtworkCrop, dragonLandmarks, fitDragon, type DragonLayout } from './white-dragon-rig';
@@ -115,7 +115,10 @@ function tailBinding(x: number, y: number) {
     normalY -= dx / span * weight;
   }
   if (!total) return;
-  return { strength, arc: progress / total, nx: normalX / total, ny: normalY / total };
+  // The tail root plate owns the exposed scales near the sleeve. Its lower
+  // join has full shared motion before the split texture ends.
+  const rootIsolation = x >= 601 ? 1 - smooth(744, 806, y) : 0;
+  return { strength, arc: progress / total, nx: normalX / total, ny: normalY / total, rootIsolation };
 }
 
 function bindPoint(x: number, y: number) {
@@ -243,9 +246,10 @@ function evaluateSurface(bind: Binding, pose: PerformancePose, surface: ReturnTy
     materialY -= ear * (surface.earSin * earX + surface.earCos * earY)
       + pendant * (surface.pendantSin * pendantX + surface.pendantCos * pendantY - surface.pendantDrop);
     if (bind.tail) {
-      const { arc, strength, nx, ny } = bind.tail;
+      const { arc, strength, nx, ny, rootIsolation } = bind.tail;
+      const influence = surface.separated && surface.withSleeve ? 1 - rootIsolation : 1;
       const drive = (arc < .56 ? mix(materials.tail.root, materials.tail.mid, smooth(0, .56, arc))
-        : mix(materials.tail.mid, materials.tail.tip, smooth(.56, 1, arc))) * strength;
+        : mix(materials.tail.mid, materials.tail.tip, smooth(.56, 1, arc))) * strength * influence;
       materialX += drive * 17 * nx;
       materialY += drive * (-9 - 9 * Math.abs(ny));
     }
@@ -376,11 +380,11 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
   let cachedStance: { pose: PerformancePose; source: ImageData } | undefined;
   let stanceArt: ImageData | undefined;
   let result: ImageData | undefined;
-  let upperRaster: ImageData | undefined, wingRaster: ImageData | undefined, wingResult: ImageData | undefined;
+  let upperRaster: ImageData | undefined, backingRaster: ImageData | undefined, backingResult: ImageData | undefined;
   let faceRect: PixelRect | undefined;
   let activeRect: PixelRect | undefined;
   let tailRect: PixelRect | undefined;
-  let wingRect: PixelRect | undefined;
+  let backingRect: PixelRect | undefined;
   let surfaceBinding: Binding[] = [];
   let faceWasActive = false;
   let tailWasActive = false;
@@ -464,8 +468,10 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
     }
     const standing = Boolean(stance.active && stanceArt);
     const sleeve = materials.sleeve;
-    const separateWing = Boolean(pose.upperArm || pose.forearm || pose.wrist || sleeve.mid[0] || sleeve.mid[1] || sleeve.tip[0] || sleeve.tip[1]);
-    const bodyRaster = separateWing && upperRaster ? upperRaster : raster;
+    const movingTail = Boolean(materials.tail.mid || materials.tail.tip);
+    const separateUpper = Boolean(pose.upperArm || pose.forearm || pose.wrist || materials.tail.mid
+      || sleeve.mid[0] || sleeve.mid[1] || sleeve.tip[0] || sleeve.tip[1]);
+    const bodyRaster = separateUpper && upperRaster ? upperRaster : raster;
     const lastStance = cachedStance?.pose;
     if (standing && stanceArt && (cachedStance?.source !== bodyRaster || !lastStance
       || lastStance.hipShift !== pose.hipShift || lastStance.hipTurn !== pose.hipTurn
@@ -478,7 +484,6 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       cachedStance = { pose, source: bodyRaster };
       frameCosts.stanceMs = performance.now() - stanceStart;
     }
-    const movingTail = Boolean(materials.tail.mid || materials.tail.tip);
     const usesLower = movingTail || tailWasActive || standing || stanceWasActive;
     const { left, top, width, height } = usesLower ? tailRect : activeRect;
     const mapStart = performance.now();
@@ -486,17 +491,25 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
     // change the samples used to draw the face, arm or shoulder.
     const gridRows = Math.min(rows, Math.ceil(rows * height / tailRect.height)) + 1;
     const count = gridRows * (columns + 1);
-    const surface = prepareSurface(pose, materials, separateWing);
+    const surface = prepareSurface(pose, materials, separateUpper);
     prepareMap(pose, layout, surfaceBinding, map, stance, surface, count);
     const pixelsStart = performance.now();
     transfer(standing && stanceRaster ? stanceRaster : bodyRaster, result, map, left, top, width, height, tailRect.height);
     let extraMapMs = 0;
-    if (separateWing && wingRaster && wingResult && wingRect) {
-      const wingMapStart = performance.now();
+    if (separateUpper && backingRaster && backingResult && backingRect) {
+      const backingMapStart = performance.now();
       prepareMap(pose, layout, surfaceBinding, map, stance, { ...surface, arm: undefined, withSleeve: false }, count);
-      extraMapMs = performance.now() - wingMapStart;
-      transfer(wingRaster, wingResult, map, left, top, width, height, tailRect.height, wingRect);
-      blendWhiteDragonWingBehind(result, wingResult, layout);
+      extraMapMs = performance.now() - backingMapStart;
+      transfer(backingRaster, backingResult, map, left, top, width, height, tailRect.height, backingRect);
+      blendWhiteDragonUpperBacking(result, backingResult, layout, top + height);
+    }
+    if (usesLower && !movingTail && !standing) {
+      // The expanded dirty area gets one final update when lower motion
+      // ends. Restore the unsplit art below the upper area so a held arm
+      // cannot leave lower-tail pixels from its split sampling path behind.
+      const from = (activeRect.top + activeRect.height) * result.width * 4;
+      const to = (top + height) * result.width * 4;
+      result.data.set(raster.data.subarray(from, to), from);
     }
     const commitStart = performance.now();
     output!.putImageData(result, 0, 0, left, top, width, height);
@@ -556,9 +569,9 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       cachedStance = undefined;
       paintSource(upperArt.body);
       upperRaster = source!.getImageData(0, 0, scaled.width, scaled.height);
-      paintSource(upperArt.wing);
-      wingRaster = source!.getImageData(0, 0, scaled.width, scaled.height);
-      wingResult = source!.createImageData(scaled.width, scaled.height);
+      paintSource(upperArt.backing);
+      backingRaster = source!.getImageData(0, 0, scaled.width, scaled.height);
+      backingResult = source!.createImageData(scaled.width, scaled.height);
       paintSource();
       baseline = source!.getImageData(0, 0, scaled.width, scaled.height);
       raster = source!.createImageData(scaled.width, scaled.height);
@@ -576,7 +589,8 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       faceRect = area(.375, .088, .555, .185);
       activeRect = area(-.075, -.025, 1.075, lowerLimit + .008);
       tailRect = area(-.075, -.025, 1.075, tailLimit);
-      wingRect = area(530 / artWidth, 380 / artHeight, 890 / artWidth, 825 / artHeight);
+      const backing = whiteDragonUpperBackingBounds;
+      backingRect = area(backing.left / artWidth, backing.top / artHeight, backing.right / artWidth, backing.bottom / artHeight);
       surfaceBinding = bindMap(layout, tailRect);
       draw(previous, previousMouth, previousAt);
       return true;
@@ -596,7 +610,7 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       layout = null;
       baseline = raster = result = displayed = stanceRaster = stanceArt = undefined;
       cachedStance = undefined;
-      upperRaster = wingRaster = wingResult = undefined;
+      upperRaster = backingRaster = backingResult = undefined;
       stanceImage.onload = stanceImage.onerror = null;
       surfaceBinding = [];
       scaled.width = scaled.height = 1;

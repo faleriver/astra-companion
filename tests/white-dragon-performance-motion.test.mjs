@@ -21,7 +21,7 @@ const { whiteDragonPerformanceActions: actions, sampleWhiteDragonPerformance: sa
 const { sampleWhiteDragonPerformanceSurface: surface } = load(utility('white-dragon-performance-renderer'));
 const { sampleWhiteDragonDialogue: dialogue } = load(new URL('../performance-lab/dialogue.ts', import.meta.url));
 const { WhiteDragonPerformanceController: Controller } = load(utility('white-dragon-performance-controller'));
-const { sampleWhiteDragonStance: stance } = load(utility('white-dragon-stance'));
+const { sampleWhiteDragonStance: stance, paintWhiteDragonStance, stancePlate } = load(utility('white-dragon-stance'));
 const { bindWhiteDragonHead, prepareWhiteDragonHead, whiteDragonHeadSource,
   whiteDragonHeadLandmarks: landmarks } = load(utility('white-dragon-head-keyforms'));
 const { dragonArtworkCrop: { width: artWidth, height: artHeight } } = load(utility('white-dragon-rig'));
@@ -154,6 +154,20 @@ test('a planted bow moves the pelvis and both knees, with fixed ankle and sole c
   assert.ok(apex.dx > 10 && apex.roll > .008 && kneeTravel > 6);
   assert.ok(apex.far.knee[0] > rest.far.knee[0] && apex.near.ankleFlex > apex.far.ankleFlex);
   assert.deepEqual(stance(sample('greet', 2.98)), rest);
+});
+
+test('the stance compositor fades into the source and preserves shoe contact pixels', () => {
+  const imageData = (width, height, fill) => ({
+    width, height, data: new Uint8ClampedArray(width * height * 4).fill(fill),
+  });
+  const original = imageData(190, artHeight, 255);
+  const atlas = imageData(stancePlate.width * stancePlate.layers, stancePlate.height, 175);
+  const pose = stance(sample('greet', 1.24));
+  paintWhiteDragonStance(original, atlas, { left: -350, top: 0, width: artWidth, height: artHeight }, pose);
+  const pixel = y => original.data[(y * original.width + 65) * 4];
+  assert.ok(pixel(1182) < pixel(1206) && pixel(1206) < 255);
+  const lowerAnkle = Math.max(pose.near.ankle[1], pose.far.ankle[1]);
+  assert.ok(original.data.subarray(lowerAnkle * original.width * 4).every(value => value === 255));
 });
 
 test('scripted and live interruptions preserve the current pose and suppress the next emphasis', () => {

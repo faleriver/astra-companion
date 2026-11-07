@@ -22,14 +22,31 @@ const channels = ['hipShift', 'hipTurn', 'nearKnee', 'farKnee', 'nearAnkle', 'fa
 
 test('bow transfers weight first, then softens the near knee against the far support leg', () => {
   const ready = sample('greet', .20);
-  assert.ok(ready.hipShift > .14 && Math.abs(ready.spineFlex) < .05);
+  assert.ok(ready.hipShift > .10 && ready.spineFlex === 0 && ready.nearKnee === 0);
   assert.ok(ready.hipShift > ready.hipTurn && ready.hipTurn > ready.nearAnkle);
 
+  const loading = sample('greet', .44);
+  assert.ok(loading.hipShift > .35 && loading.spineFlex === 0 && loading.nearKnee < .06);
+  const planted = sample('greet', .68);
+  assert.ok(planted.hipShift > .54 && planted.spineFlex < .3 && planted.nearKnee < .26);
+
   const hold = sample('greet', 1.24);
-  assert.ok(hold.hipShift > .5 && hold.hipTurn > .25);
+  assert.ok(hold.hipShift > .56 && hold.hipTurn > .25);
   assert.ok(hold.nearKnee > .44 && hold.farKnee > .15 && hold.farKnee < .23);
   assert.ok(hold.nearAnkle > .17 && hold.farAnkle > .08 && hold.farAnkle < .13);
   for (const key of channels) assert.equal(sample('greet', 2.98)[key], 0);
+});
+
+test('bow rises over the support foot before returning the pelvis and ankle to rest', () => {
+  const hold = sample('greet', 1.24);
+  const rise = sample('greet', 1.60);
+  assert.ok(rise.spineFlex < .85 && rise.nearKnee > .43);
+  assert.equal(rise.hipShift, hold.hipShift);
+  const transferBack = sample('greet', 2.22);
+  assert.ok(transferBack.spineFlex < .025 && transferBack.nearKnee < .10);
+  assert.ok(transferBack.hipShift > .20 && transferBack.nearAnkle > .035);
+  assert.ok(sample('greet', 2.49).hipShift < .07);
+  for (const key of channels) assert.equal(sample('greet', 2.83)[key], 0);
 });
 
 test('joint constraints preserve independent ankle control and discourage bending the loaded leg', () => {
