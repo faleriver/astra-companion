@@ -3,13 +3,14 @@ import { armTorsoArt, type Point } from './white-dragon-arm-torso-art';
 import type { WhiteDragonPerformancePose } from './white-dragon-performance-motion';
 import { prepareDragonArtwork } from './white-dragon-renderer';
 import { dragonArtworkCrop, dragonLandmarks, fitDragon, type DragonLayout } from './white-dragon-rig';
+import { paintWhiteDragonStance, sampleWhiteDragonStance, stancePlate, stanceWaistSource } from './white-dragon-stance';
 
 const { width: artWidth, height: artHeight } = dragonArtworkCrop;
 const { neck, hips, leftArm, rightArm } = dragonLandmarks;
 const columns = 52;
 const rows = 48;
 const lowerLimit = .61;
-const tailLimit = .923;
+const tailLimit = .955;
 type PixelRect = { left: number; top: number; width: number; height: number };
 type ArmChannels = Partial<Record<'upperArm' | 'forearm' | 'wrist', number>>;
 type AppendageChannels = ArmChannels & Partial<Record<'wing' | 'tail', number>>;
@@ -163,7 +164,8 @@ function moveArm(x: number, y: number, bind: Binding, inverse: InverseArm): Poin
   return [tx / artWidth, ty / artHeight];
 }
 
-function evaluateSurface(bind: Binding, pose: PerformancePose, armMap: InverseArm | undefined) {
+function evaluateSurface(bind: Binding, pose: PerformancePose, armMap: InverseArm | undefined,
+  stance: ReturnType<typeof sampleWhiteDragonStance>) {
   const { x, y } = bind;
   const { lean, turn, bow, headTilt, headTurn, shrug, breath, settle } = pose;
   const wing = smooth(.29, .36, y) * (1 - smooth(.51, .59, y)) * Math.max(
@@ -204,14 +206,15 @@ function evaluateSurface(bind: Binding, pose: PerformancePose, armMap: InverseAr
   const tailWeight = bind.tail ? smooth(0, 1, bind.tail.arc) * bind.tail.strength : 0;
   const tailX = bind.tail ? tailDrive * tailWeight * (17 * bind.tail.nx + 5 * settle) : 0;
   const tailY = bind.tail ? tailDrive * tailWeight * (-9 - 9 * Math.abs(bind.tail.ny)) : 0;
-  const u = x + (localX - sway - yaw - 15 * breath * (x - hips[0]) * ribs - ripple - wingX - tailX) / artWidth;
-  const v = y + (localY - vertical - shoulderRoll - wingY - tailY) / artHeight;
+  const [baseX, baseY] = stanceWaistSource(x, y, stance);
+  const u = baseX + (localX - sway - yaw - 15 * breath * (x - hips[0]) * ribs - ripple - wingX - tailX) / artWidth;
+  const v = baseY + (localY - vertical - shoulderRoll - wingY - tailY) / artHeight;
   return armMap && (bind.upper || bind.forearm) ? moveArm(u, v, bind, armMap) : [u, v] as const;
 }
 
 /** Continuous source warp; shoes, hem and the exposed front knee retain their artwork. */
 export function sampleWhiteDragonPerformanceSurface(x: number, y: number, pose: PerformancePose) {
-  return evaluateSurface(bindPoint(x, y), pose, inverseArm(pose));
+  return evaluateSurface(bindPoint(x, y), pose, inverseArm(pose), sampleWhiteDragonStance(pose));
 }
 
 function bindMap(layout: DragonLayout, { left, top, width, height }: PixelRect): Binding[] {
@@ -223,10 +226,11 @@ function bindMap(layout: DragonLayout, { left, top, width, height }: PixelRect):
   return points;
 }
 
-function prepareMap(pose: PerformancePose, layout: DragonLayout, points: readonly Binding[], map: Float32Array): void {
+function prepareMap(pose: PerformancePose, layout: DragonLayout, points: readonly Binding[], map: Float32Array,
+  stance: ReturnType<typeof sampleWhiteDragonStance>): void {
   const armMap = inverseArm(pose);
   for (let index = 0; index < points.length; index++) {
-    const [u, v] = evaluateSurface(points[index], pose, armMap);
+    const [u, v] = evaluateSurface(points[index], pose, armMap, stance);
     map[index * 2] = layout.left + u * layout.width;
     map[index * 2 + 1] = layout.top + v * layout.height;
   }
@@ -299,6 +303,8 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
   let layout: DragonLayout | null = null;
   let baseline: ImageData | undefined;
   let raster: ImageData | undefined;
+  let stanceRaster: ImageData | undefined;
+  let stanceArt: ImageData | undefined;
   let result: ImageData | undefined;
   let faceRect: PixelRect | undefined;
   let activeRect: PixelRect | undefined;
@@ -307,6 +313,7 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
   let tailMapBinding: Binding[] = [];
   let faceWasActive = false;
   let tailWasActive = false;
+  let stanceWasActive = false;
   let previous: PerformancePose | undefined;
   let previousMouth = 0;
   let displayed: ImageData | undefined;
@@ -352,8 +359,9 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       refreshFace(faceRect, raster);
       faceWasActive = hasFace;
     }
+    const stance = sampleWhiteDragonStance(pose ?? {});
     const hasBody = pose && Boolean(pose.lean || pose.turn || pose.bow || pose.headTilt || pose.headTurn || pose.shrug
-      || pose.breath || pose.settle || pose.upperArm || pose.forearm || pose.wrist || pose.wing || pose.tail);
+      || pose.breath || pose.settle || pose.upperArm || pose.forearm || pose.wrist || pose.wing || pose.tail || stance.active);
     if (!hasBody) {
       if (displayed !== baseline && displayed !== raster) output!.putImageData(baseline, 0, 0);
       if (hasFace || displayed === raster) {
@@ -362,16 +370,45 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       }
       displayed = hasFace ? raster : baseline;
       tailWasActive = false;
+      stanceWasActive = false;
       return;
     }
-    const usesTail = Boolean(pose.tail || tailWasActive);
-    const { left, top, width, height } = usesTail ? tailRect : activeRect;
-    prepareMap(pose, layout, usesTail ? tailMapBinding : activeBinding, map);
-    transfer(raster, result, map, left, top, width, height);
+    const standing = Boolean(stance.active && stanceArt);
+    if (standing && stanceArt) {
+      stanceRaster ??= source!.createImageData(raster.width, raster.height);
+      stanceRaster.data.set(raster.data);
+      paintWhiteDragonStance(stanceRaster, stanceArt, layout, stance);
+    }
+    const usesLower = Boolean(pose.tail || tailWasActive || standing || stanceWasActive);
+    const { left, top, width, height } = usesLower ? tailRect : activeRect;
+    prepareMap(pose, layout, usesLower ? tailMapBinding : activeBinding, map, stance);
+    transfer(standing && stanceRaster ? stanceRaster : raster, result, map, left, top, width, height);
     output!.putImageData(result, 0, 0, left, top, width, height);
     displayed = result;
     tailWasActive = Boolean(pose.tail);
+    stanceWasActive = standing;
   }
+
+  const stanceImage = new Image();
+  stanceImage.onload = () => {
+    if (disposed || stanceImage.naturalWidth !== stancePlate.width * stancePlate.layers
+      || stanceImage.naturalHeight !== stancePlate.height) return;
+    try {
+      const surface = document.createElement('canvas');
+      surface.width = stanceImage.naturalWidth;
+      surface.height = stanceImage.naturalHeight;
+      const layerContext = surface.getContext('2d', { willReadFrequently: true });
+      if (!layerContext) return;
+      layerContext.drawImage(stanceImage, 0, 0);
+      stanceArt = layerContext.getImageData(0, 0, surface.width, surface.height);
+      canvas.dataset.stanceReady = 'true';
+      const latest = previous;
+      previous = undefined;
+      draw(latest, previousMouth);
+    } catch { canvas.dataset.stanceReady = 'false'; }
+  };
+  stanceImage.onerror = () => { canvas.dataset.stanceReady = 'false'; };
+  stanceImage.src = new URL('../assets/white-dragon-stance.png', import.meta.url).href;
 
   return {
     resize(dpr: number, desktop = true): boolean {
@@ -395,6 +432,8 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       face.apply(neutralFace);
       faceWasActive = false;
       tailWasActive = false;
+      stanceWasActive = false;
+      stanceRaster = undefined;
       paintSource();
       baseline = source!.getImageData(0, 0, scaled.width, scaled.height);
       raster = source!.createImageData(scaled.width, scaled.height);
@@ -429,7 +468,8 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
     dispose(): void {
       disposed = true;
       layout = null;
-      baseline = raster = result = displayed = undefined;
+      baseline = raster = result = displayed = stanceRaster = stanceArt = undefined;
+      stanceImage.onload = stanceImage.onerror = null;
       activeBinding = tailMapBinding = [];
       scaled.width = scaled.height = 1;
     },

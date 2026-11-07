@@ -24,7 +24,8 @@ const id = (value: unknown): value is string => typeof value === 'string' && /^[
 const profiles: Readonly<Record<WhiteDragonPerformanceActivity, Readonly<Partial<WhiteDragonPerformancePose>>>> = {
   idle: {},
   attention: { gazeX: .10, gazeY: .07, headTilt: .07, headTurn: .07, bow: .06 },
-  listening: { gazeX: .12, gazeY: .05, headTilt: .17, headTurn: .06, lean: .05, bow: .11, shrug: -.07 },
+  listening: { gazeX: .12, gazeY: .05, headTilt: .17, headTurn: .06, lean: .05, bow: .11, shrug: -.07,
+    hipShift: .045, nearKnee: .03, farKnee: .015 },
   thinking: { headTilt: -.12, bow: -.035, lean: -.06, shrug: -.08 },
   text: { gazeX: .09, headTilt: .07, bow: .05 },
   speaking: { gazeX: .09, gazeY: .035, headTilt: .08, lean: .06, bow: .075 },
@@ -41,6 +42,7 @@ const carryDuration: Partial<Record<Channel, number>> = {
   gazeX: .15, gazeY: .15, leftBlink: .12, rightBlink: .12, headTilt: .26, headTurn: .27, blush: .22, breath: .33,
   lean: .42, turn: .42, bow: .42, shrug: .40, upperArm: .46, forearm: .46, wrist: .38,
   settle: .50, wing: .46, tail: .56,
+  hipShift: .49, hipTurn: .47, nearKnee: .52, farKnee: .52, nearAnkle: .53, farAnkle: .53,
 };
 
 /** Limits compatible combinations before the renderer sees joint targets. */
@@ -60,6 +62,13 @@ export function constrainWhiteDragonPerformance(pose: WhiteDragonPerformancePose
   }
   pose.wing = clamp(pose.wing, -.44, .54 - .13 * bow - .09 * Math.abs(pose.upperArm));
   pose.tail = clamp(pose.tail, -.57, .82 - .09 * turn);
+  pose.hipShift = clamp(pose.hipShift, -.68, .68);
+  pose.hipTurn = clamp(pose.hipTurn, -.45, .45);
+  // The loaded leg stays straighter. Ankles retain their own authored articulation.
+  pose.nearKnee = clamp(pose.nearKnee, 0, .59 - .20 * Math.max(0, -pose.hipShift));
+  pose.farKnee = clamp(pose.farKnee, 0, .48 - .20 * Math.max(0, pose.hipShift));
+  pose.nearAnkle = clamp(pose.nearAnkle, -.22, .30);
+  pose.farAnkle = clamp(pose.farAnkle, -.22, .26);
   pose.leftBlink = clamp(pose.leftBlink);
   pose.rightBlink = clamp(pose.rightBlink);
   pose.blush = clamp(pose.blush);
@@ -337,6 +346,10 @@ export class WhiteDragonPerformanceController {
       pose.wrist += .09 * gain;
       pose.turn += .12 * gain;
       pose.lean += .10 * gain;
+      pose.hipShift += .09 * gain;
+      pose.hipTurn += .045 * gain;
+      pose.nearKnee += .045 * gain;
+      pose.farKnee += .025 * gain;
     }
     const gesture = this.gesture;
     if (gesture && at >= gesture.at && at < gesture.at + duration(gesture.motion)) {

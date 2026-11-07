@@ -10,7 +10,8 @@ function load(source) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   });
   const exports = {};
-  vm.runInNewContext(outputText, { exports, require: path => load(new URL(`${path}.ts`, source)) }, { filename: source.pathname });
+  vm.runInNewContext(outputText.replaceAll('import.meta.url', JSON.stringify(source.href)),
+    { exports, require: path => load(new URL(`${path}.ts`, source)) }, { filename: source.pathname });
   return exports;
 }
 
@@ -20,6 +21,7 @@ const { whiteDragonPerformanceActions: actions, sampleWhiteDragonPerformance: sa
 const { sampleWhiteDragonPerformanceSurface: surface } = load(utility('white-dragon-performance-renderer'));
 const { sampleWhiteDragonDialogue: dialogue } = load(new URL('../performance-lab/dialogue.ts', import.meta.url));
 const { WhiteDragonPerformanceController: Controller } = load(utility('white-dragon-performance-controller'));
+const { sampleWhiteDragonStance: stance } = load(utility('white-dragon-stance'));
 
 test('all original actions expose bounded tracks and return exactly to the source pose', () => {
   assert.deepEqual(Array.from(actions, action => action.id), Array.from(whiteDragonOriginalActions, action => action.id));
@@ -67,8 +69,8 @@ test('other reactions use distinct timing, asymmetry and attention beats', () =>
   assert.ok(sample('surprised', .29).shrug > .75 && sample('surprised', .74).rightBlink > .8);
 });
 
-test('visible knee, shoes and hem stay anchored and the sampled upper surface does not fold', () => {
-  const anchors = [[.41, .64], [.44, .97], [.52, .93], [.91, .94]];
+test('shoes and hem stay anchored and the sampled upper surface does not fold', () => {
+  const anchors = [[.44, .97], [.52, .93], [.91, .94]];
   for (const { id, duration } of actions) for (let index = 0; index <= Math.ceil(duration * 30); index++) {
     const pose = sample(id, index / 30);
     for (const [x, y] of anchors) assert.deepEqual(Array.from(surface(x, y, pose)), [x, y], id);
@@ -79,6 +81,23 @@ test('visible knee, shoes and hem stay anchored and the sampled upper surface do
       assert.ok(((a - u) * (d - v) - (b - v) * (c - u)) * 1e6 > .40, `${id} at ${x},${y}`);
     }
   }
+});
+
+test('a planted bow moves the pelvis and both knees, with fixed ankle and sole coordinates', () => {
+  const rest = stance(neutral);
+  let kneeTravel = 0;
+  for (let frame = 0; frame <= 179; frame++) {
+    const pose = stance(sample('greet', frame / 60));
+    assert.deepEqual(pose.near.ankle, rest.near.ankle);
+    assert.deepEqual(pose.far.ankle, rest.far.ankle);
+    assert.deepEqual(pose.near.sole, rest.near.sole);
+    assert.deepEqual(pose.far.sole, rest.far.sole);
+    kneeTravel = Math.max(kneeTravel, Math.hypot(pose.near.knee[0] - rest.near.knee[0], pose.near.knee[1] - rest.near.knee[1]));
+  }
+  const apex = stance(sample('greet', 1.24));
+  assert.ok(apex.dx > 10 && apex.roll > .008 && kneeTravel > 6);
+  assert.ok(apex.far.knee[0] > rest.far.knee[0] && apex.near.ankleFlex > apex.far.ankleFlex);
+  assert.deepEqual(stance(sample('greet', 2.98)), rest);
 });
 
 test('scripted and live interruptions preserve the current pose and suppress the next emphasis', () => {
