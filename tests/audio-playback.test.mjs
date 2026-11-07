@@ -11,6 +11,9 @@ const { parseWavPCM } = load('../src/renderer/src/utils/wav-pcm.ts');
 const { AudioPlaybackController } = load('../src/renderer/src/utils/audio-playback.ts', (name) => {
   assert.equal(name, './wav-pcm'); return { parseWavPCM };
 });
+const { classifyWhiteDragonReply, WhiteDragonDialogueCues } = load('../src/renderer/src/utils/white-dragon-dialogue-cues.ts', (name) => {
+  assert.equal(name, './generation-session'); return { generationSession: { subscribe() {} } };
+});
 const { TaskQueue } = load('../src/renderer/src/utils/task-queue.ts');
 const { LAppWavFileHandler } = load('../src/renderer/WebSDK/src/lappwavfilehandler.ts', (name) => { assert.match(name, /wav-pcm/); return { parseWavPCM }; });
 function wav(samples = [0, 16384, -32768, 32767], channels = 1, rate = 16000) {
@@ -25,7 +28,7 @@ const turn = () => new Promise((r) => setTimeout(r, 5));
 function setup(rejection, expectedBytes = 52) {
   const elements = []; const reports = []; const errors = []; const revoked = []; let lips = 0; let stops = 0; let enabled = true;
   class Audio extends EventTarget {
-    constructor() { super(); this.src = ''; this.duration = 0.25; this.error = null; this.playCalls = 0; this.pauseCalls = 0; this.paused = true; this.currentTime = 0; }
+    constructor() { super(); this.src = ''; this.duration = 0.25; this.error = null; this.playCalls = 0; this.pauseCalls = 0; this.paused = true; this.currentTime = 0; this.HAVE_FUTURE_DATA = 3; this.readyState = 4; }
     play() { this.playCalls += 1; this.paused = false; return rejection ? Promise.reject(rejection) : Promise.resolve(); }
     pause() { this.pauseCalls += 1; this.paused = true; }
     removeAttribute() { this.src = ''; this.dispatchEvent(new Event('abort')); }
@@ -79,6 +82,78 @@ test('lip amplitude follows the actual stereo playback clock and clears on stop 
     await playback;
     assert.equal(h.controller.getRms(), 0);
   }
+});
+test('semantic clock starts with audible playback and holds through buffering, pause and seek', async () => {
+  const h = setup();
+  const clocks = [];
+  let readClock;
+  const playback = h.controller.play(base64, { ...h.options, onClock: (clock, read) => { clocks.push(clock); readClock = read; } });
+  const audio = h.elements[0];
+  audio.dispatchEvent(new Event('waiting'));
+  assert.equal(clocks.length, 0);
+  audio.dispatchEvent(new Event('playing'));
+  audio.currentTime = .1;
+  assert.equal(readClock().position, .1);
+  audio.dispatchEvent(new Event('waiting'));
+  audio.currentTime = .13;
+  assert.equal(readClock().state, 'waiting');
+  assert.equal(readClock().position, .1);
+  audio.dispatchEvent(new Event('playing'));
+  assert.equal(h.counts().lips, 1);
+  audio.pause();
+  audio.dispatchEvent(new Event('pause'));
+  audio.currentTime = .20;
+  audio.dispatchEvent(new Event('seeking'));
+  assert.equal(readClock().state, 'seeking');
+  audio.currentTime = .21;
+  assert.equal(readClock().position, .20);
+  audio.dispatchEvent(new Event('seeked'));
+  assert.equal(readClock().state, 'paused');
+  assert.equal(readClock().position, .21);
+  audio.paused = false;
+  audio.dispatchEvent(new Event('playing'));
+  audio.currentTime = .25;
+  audio.dispatchEvent(new Event('ended'));
+  await playback;
+  assert.deepEqual(clocks.map(clock => clock.state), ['playing','waiting','playing','paused','seeking','paused','playing','ended']);
+  assert.equal(readClock().position, .25);
+  assert.equal(readClock().duration, .25);
+});
+test('reply intent is bounded and silent text never acquires a speech clock', () => {
+  assert.equal(classifyWhiteDragonReply('你好，见到你很高兴。'), 'greet');
+  assert.equal(classifyWhiteDragonReply('第一，确定问题。'), 'explain');
+  assert.equal(classifyWhiteDragonReply('你想先看哪个例子？'), 'question');
+  assert.equal(classifyWhiteDragonReply('明白了。'), 'confirm');
+  assert.equal(classifyWhiteDragonReply('这段时间确实不容易。', ['happy', 'concerned']), 'concern');
+  assert.equal(classifyWhiteDragonReply('太棒了！'), 'happy');
+  assert.equal(classifyWhiteDragonReply('```bash\nsudo rm whatever\n```', ['happy']), null);
+  assert.equal(classifyWhiteDragonReply('！？'), null);
+  let accepted = 'first';
+  const cues = new WhiteDragonDialogueCues(id => id === accepted);
+  const first = cues.start('first', '第一，确定问题。');
+  cues.text(first);
+  assert.equal(cues.sample().source, 'text');
+  assert.equal(cues.sample().intent, 'explain');
+  assert.equal(Object.hasOwn(cues.sample(), 'position'), false);
+  assert.equal(JSON.stringify(cues.sample()).includes('确定问题'), false);
+  const second = cues.start('first', '第二，先用小例子。');
+  assert.ok(second.playbackEpoch > first.playbackEpoch);
+  const live = { state: 'playing', position: .2, duration: 2 };
+  cues.audio(second, live, () => ({ ...live }));
+  live.position = .7;
+  assert.equal(cues.getSnapshot().position, .2);
+  assert.equal(cues.sample().position, .7);
+  cues.audio(first, { ...live, state: 'ended' }, () => live);
+  assert.equal(cues.sample().segmentId, second.segmentId);
+  accepted = 'other';
+  cues.discardStale();
+  assert.equal(cues.sample(), null);
+  const third = cues.start('other', '好的。');
+  cues.text(third);
+  cues.stop();
+  cues.audio(third, live, () => live);
+  assert.equal(cues.sample(), null);
+  assert.equal(cues.start('other', '迟到的回复。'), null);
 });
 test('unsupported RMS data does not interrupt media element playback', async () => {
   const bytes = Buffer.from('unsupported PCM');

@@ -4,29 +4,36 @@ import { createStaticDragon } from '@/utils/white-dragon-fallback';
 import { companionMotionRuntime, motionIntensity } from '@cubismsdksamples/companionmotion';
 import { dragonBlink, dragonMouth } from '@/utils/white-dragon-rig';
 import { localAudioPlayback } from '@/utils/audio-playback';
-import { neutralWhiteDragonOriginalPose, sampleWhiteDragonOriginalAction, whiteDragonOriginalActionForActivity,
-  whiteDragonOriginalActions, type WhiteDragonOriginalAction, type WhiteDragonOriginalPose } from '@/utils/white-dragon-original-motion';
+import { generationSession } from '@/utils/generation-session';
+import { whiteDragonDialogueCues } from '@/utils/white-dragon-dialogue-cues';
+import { neutralWhiteDragonOriginalPose } from '@/utils/white-dragon-original-motion';
+import { WhiteDragonPerformanceController } from '@/utils/white-dragon-performance-controller';
+import { whiteDragonPerformanceActions, type WhiteDragonPerformanceAction,
+  type WhiteDragonPerformancePose } from '@/utils/white-dragon-performance-motion';
+import { createWhiteDragonPerformanceRenderer } from '@/utils/white-dragon-performance-renderer';
+
+export interface WhiteDragonAttention {
+  point(x: number, y: number): void;
+  leave(): void;
+  interact(active: boolean): void;
+  tap(): void;
+}
 
 interface Props {
   hitTestRef: MutableRefObject<((clientX: number, clientY: number) => boolean) | null>;
+  attentionRef: MutableRefObject<WhiteDragonAttention | null>;
 }
 
-const duration = new Map(whiteDragonOriginalActions.map(action => [action.id, action.duration]));
-const channels = Object.keys(neutralWhiteDragonOriginalPose) as (keyof WhiteDragonOriginalPose)[];
-function mix(from: Readonly<WhiteDragonOriginalPose>, to: Readonly<WhiteDragonOriginalPose>, t: number): Readonly<WhiteDragonOriginalPose> {
-  if (t <= 0) return from;
-  if (t >= 1) return to;
-  const weight = t * t * (3 - 2 * t), pose = { ...to };
-  for (const channel of channels) pose[channel] = from[channel] + (to[channel] - from[channel]) * weight;
-  return pose;
-}
+const actions = new Set(whiteDragonPerformanceActions.map(action => action.id));
+const clock = () => performance.now() / 1000;
+const coarseAxis = (value: number) => value < -.34 ? -.58 : value > .34 ? .58 : 0;
 
-export default function WhiteDragonOriginal({ hitTestRef }: Props): JSX.Element {
+export default function WhiteDragonOriginal({ hitTestRef, attentionRef }: Props): JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const drawingRef = useRef<ReturnType<typeof createStaticDragon> | null>(null);
-  const { mode } = useMode();
-  const desktopRef = useRef(mode === 'pet');
-  desktopRef.current = mode === 'pet';
+  const resizeRef = useRef<(() => void) | null>(null);
+  const { mode, chatOpen } = useMode();
+  const windowRef = useRef({ desktop: mode === 'pet', chatOpen });
+  windowRef.current = { desktop: mode === 'pet', chatOpen };
   const [fallback, setFallback] = useState<string | null>(null);
   const [unavailable, setUnavailable] = useState(false);
 
@@ -35,102 +42,184 @@ export default function WhiteDragonOriginal({ hitTestRef }: Props): JSX.Element 
     if (!canvas) return;
     let alive = true;
     const image = new Image();
+    const controller = new WhiteDragonPerformanceController();
+    let drawing: ReturnType<typeof createWhiteDragonPerformanceRenderer> | null = null;
+    let safeDrawing: ReturnType<typeof createStaticDragon> | null = null;
     let reported = false;
-    let request = 0, start = 0, previous = 0, mouth = 0;
-    let activity = companionMotionRuntime.getProfile().activity;
-    let pose = neutralWhiteDragonOriginalPose;
-    let action: { id: WhiteDragonOriginalAction; started: number; from: Readonly<WhiteDragonOriginalPose> } | null = null;
-    let returnToRest: { started: number; from: Readonly<WhiteDragonOriginalPose> } | null = null;
-    const begin = (id: WhiteDragonOriginalAction, now: number) => {
-      returnToRest = null;
-      action = { id, started: now, from: pose };
+    let request = 0, previous = 0, lastDrawCost = 0, mouth = 0;
+    let listeningUntil = 0, attentionUntil = 0, blinkOrigin = clock();
+    let panelOpen = windowRef.current.chatOpen, dragging = false;
+    let pointer: { x: number; y: number; since: number; applied: boolean } | null = null;
+    let lastTextSegment = '';
+    const mark = (key: string, value: string) => {
+      if (canvas.dataset[key] !== value) canvas.dataset[key] = value;
     };
     const preview = (event: Event) => {
-      const id = (event as CustomEvent<WhiteDragonOriginalAction>).detail;
-      if (duration.has(id) && motionIntensity(companionMotionRuntime.getProfile()) > 0) begin(id, performance.now());
+      const id = (event as CustomEvent<WhiteDragonPerformanceAction>).detail;
+      if (actions.has(id) && motionIntensity(companionMotionRuntime.getProfile()) > 0) controller.preview(id, clock());
     };
-    const stop = () => {
-      if (action) returnToRest = { started: performance.now(), from: pose };
-      action = null;
+    const stop = (event: Event) => {
+      const at = clock();
+      if ((event as CustomEvent<{ reason?: string }>).detail?.reason === 'new-turn') {
+        listeningUntil = 0;
+        return;
+      }
+      listeningUntil = Math.max(listeningUntil, at + 1.45);
+      controller.interrupt(at, null);
     };
-    const tick = (now: number) => {
-      if (!alive) return;
-      request = requestAnimationFrame(tick);
-      if (document.visibilityState !== 'visible' || now - previous < 1000 / 30 - 1) return;
-      const elapsed = Math.min(.12, (now - previous) / 1000);
-      previous = now;
-      const profile = companionMotionRuntime.getProfile(), intensity = motionIntensity(profile);
-      if (!intensity) { action = null; returnToRest = null; }
-      if (activity !== profile.activity) {
-        activity = profile.activity;
-        const automatic = whiteDragonOriginalActionForActivity(activity);
-        if (!action && !returnToRest && automatic && intensity > 0) begin(automatic, now);
-      }
-      pose = neutralWhiteDragonOriginalPose;
-      if (action) {
-        const age = (now - action.started) / 1000;
-        if (age >= duration.get(action.id)!) { action = null; start = now; }
-        else pose = mix(action.from, sampleWhiteDragonOriginalAction(action.id, age, intensity), age / .20);
-      } else if (returnToRest) {
-        const progress = (now - returnToRest.started) / 200;
-        pose = mix(returnToRest.from, neutralWhiteDragonOriginalPose, progress);
-        if (progress >= 1) { returnToRest = null; start = now; }
-      }
-      const blink = !action && !returnToRest && !profile.reducedMotion ? dragonBlink((now - start) / 1000) : 0;
-      const target = profile.activity === 'speaking' ? dragonMouth(localAudioPlayback.getRms()) : 0;
-      mouth += (target - mouth) * (1 - Math.exp(-elapsed / (target > mouth ? .034 : .065)));
-      if (mouth < .009 && !target) mouth = 0;
-      try {
-        drawingRef.current?.draw(pose === neutralWhiteDragonOriginalPose && !blink && !mouth ? undefined
-          : { ...pose, leftBlink: Math.max(blink, pose.leftBlink), rightBlink: Math.max(blink, pose.rightBlink), mouth });
-      } catch {
-        cancelAnimationFrame(request);
-        setFallback(image.src);
-      }
-      if (canvas.dataset.action !== (action?.id ?? 'idle')) canvas.dataset.action = action?.id ?? 'idle';
-      const mouthLevel = mouth > .009 ? mouth.toFixed(3) : '0';
-      if (canvas.dataset.mouth !== mouthLevel) canvas.dataset.mouth = mouthLevel;
+    const attention: WhiteDragonAttention = {
+      point(x, y) {
+        if (dragging || !Number.isFinite(x) || !Number.isFinite(y)) return;
+        const targetX = coarseAxis(x), targetY = coarseAxis(y);
+        if (!pointer || pointer.x !== targetX || pointer.y !== targetY) {
+          pointer = { x: targetX, y: targetY, since: clock(), applied: false };
+        }
+      },
+      leave() { pointer = null; },
+      interact(active) { dragging = active; if (active) pointer = null; },
+      tap() {
+        const at = clock();
+        attentionUntil = at + 1.25;
+        controller.attend(0, .12, at);
+      },
     };
+    attentionRef.current = attention;
+
     const resize = () => {
-      if (!drawingRef.current?.resize(desktopRef.current, window.devicePixelRatio)) return;
+      const desktop = windowRef.current.desktop;
+      const ready = drawing?.resize(window.devicePixelRatio, desktop)
+        || safeDrawing?.resize(desktop, window.devicePixelRatio);
+      if (!ready) return;
       canvas.dataset.ready = 'true';
       if (!reported) {
         reported = true;
         void window.astra?.reportOriginalDragonFrame?.({ width: canvas.width, height: canvas.height }).catch(() => {});
       }
     };
-    const observer = new ResizeObserver(resize);
+    resizeRef.current = resize;
+
+    const useSafeDrawing = () => {
+      if (safeDrawing) return false;
+      const failed = drawing;
+      drawing = null;
+      failed?.dispose();
+      try {
+        safeDrawing = createStaticDragon(canvas, image);
+        hitTestRef.current = safeDrawing.hitTest;
+        mark('renderer', 'original-fallback');
+        resize();
+        return true;
+      } catch { return false; }
+    };
+    const tick = (now: number) => {
+      if (!alive) return;
+      request = requestAnimationFrame(tick);
+      const profile = companionMotionRuntime.getProfile();
+      const active = generationSession.getSnapshot().active;
+      const cues = whiteDragonDialogueCues.sample();
+      const cue = cues && generationSession.accepts(cues.requestId) ? cues : null;
+      const voiced = cue?.source === 'audio' && !['ended', 'stopped', 'error'].includes(cue.state);
+      const fast = (voiced || profile.activity !== 'idle' || !windowRef.current.desktop) && lastDrawCost < 13;
+      if (document.visibilityState !== 'visible' || now - previous < (fast ? 1000 / 60 : 1000 / 30) - 1.5) return;
+      const elapsed = Math.min(.12, (now - previous) / 1000);
+      previous = now;
+      const at = now / 1000, intensity = motionIntensity(profile);
+      const busy = Boolean(active && generationSession.isBusy() && !active.stopping && !active.invalidated);
+      const requestId = active && generationSession.accepts(active.request_id) ? active.request_id : null;
+      if (windowRef.current.chatOpen !== panelOpen) {
+        panelOpen = windowRef.current.chatOpen;
+        if (panelOpen && !busy) attentionUntil = at + 1.15;
+      }
+      if (!busy && pointer && !pointer.applied && at - pointer.since >= .16 && !dragging && intensity > 0) {
+        pointer.applied = true;
+        attentionUntil = at + 1.35;
+        controller.attend(pointer.x, pointer.y, at);
+      }
+      const activity = profile.activity === 'listening' || (!busy && at < listeningUntil) ? 'listening'
+        : voiced || profile.activity === 'speaking' || (busy && cue?.source === 'audio') ? 'speaking'
+          : busy && (active?.state === 'answering' || cue?.source === 'text') ? 'text'
+            : busy || profile.activity === 'thinking' ? 'thinking'
+              : at < attentionUntil ? 'attention' : 'idle';
+      controller.setState(activity, at, requestId);
+      if (cue?.source === 'audio') {
+        controller.playback(cue, at);
+      } else if (cue?.source === 'text') {
+        const id = `${cue.requestId}/${cue.segmentId}`;
+        if (lastTextSegment !== id) {
+          lastTextSegment = id;
+          controller.textSegment(cue.requestId, cue.segmentId, cue.intent, at);
+        }
+      }
+      const sampled = controller.sample(at, intensity);
+      const action = controller.getAction(at);
+      if (activity !== 'idle') blinkOrigin = at;
+      const blink = activity === 'idle' && intensity ? dragonBlink(at - blinkOrigin) : 0;
+      const idle = activity === 'idle' && action === 'none';
+      const pose: Readonly<WhiteDragonPerformancePose> = idle || blink ? {
+        ...sampled, leftBlink: Math.max(blink, sampled.leftBlink), rightBlink: Math.max(blink, sampled.rightBlink),
+        // At rest, breath changes by hundredths of a screen pixel. Reuse
+        // that raster between visible changes instead of repainting at 30 Hz.
+        breath: idle ? Math.round(sampled.breath * 40) / 40 : sampled.breath,
+      } : sampled;
+      const target = dragonMouth(localAudioPlayback.getRms());
+      mouth += (target - mouth) * (1 - Math.exp(-elapsed / (target > mouth ? .034 : .065)));
+      if (mouth < .009 && !target) mouth = 0;
+      const drawStarted = performance.now();
+      try {
+        drawing?.draw(pose, mouth);
+        safeDrawing?.draw({ ...neutralWhiteDragonOriginalPose, eyeX: pose.gazeX, eyeY: pose.gazeY,
+          leftBlink: pose.leftBlink, rightBlink: pose.rightBlink, blush: pose.blush, mouth });
+      } catch {
+        if (!useSafeDrawing()) {
+          cancelAnimationFrame(request);
+          setFallback(image.src);
+        }
+      }
+      lastDrawCost += ((performance.now() - drawStarted) - lastDrawCost) * .18;
+      mark('activity', activity);
+      mark('action', action);
+      mark('mouth', mouth > .009 ? mouth.toFixed(3) : '0');
+      mark('arm', pose.forearm.toFixed(2));
+      mark('tail', pose.tail.toFixed(2));
+    };
+    const observer = new ResizeObserver(() => {
+      try { resize(); } catch { if (!useSafeDrawing()) setFallback(image.src); }
+    });
     observer.observe(canvas);
     image.onload = () => {
       if (!alive) return;
       try {
-        const drawing = createStaticDragon(canvas, image);
-        drawingRef.current = drawing;
+        drawing = createWhiteDragonPerformanceRenderer(canvas, image);
         hitTestRef.current = drawing.hitTest;
+        mark('renderer', 'performance');
         resize();
-        start = previous = performance.now();
-        request = requestAnimationFrame(tick);
-      } catch { setFallback(image.src); }
+      } catch { if (!useSafeDrawing()) { setFallback(image.src); return; } }
+      blinkOrigin = clock();
+      previous = performance.now();
+      request = requestAnimationFrame(tick);
     };
     image.onerror = () => { if (alive) setUnavailable(true); };
     image.src = new URL('./characters/white-dragon.png', document.baseURI).href;
     window.addEventListener('astra-original-dragon-action', preview);
     window.addEventListener('astra-stop-audio', stop);
+    window.addEventListener('astra-backend-offline', stop);
     return () => {
       alive = false;
       cancelAnimationFrame(request);
       window.removeEventListener('astra-original-dragon-action', preview);
       window.removeEventListener('astra-stop-audio', stop);
+      window.removeEventListener('astra-backend-offline', stop);
       image.onload = null;
       image.onerror = null;
       observer.disconnect();
-      const drawing = drawingRef.current;
-      if (drawing && hitTestRef.current === drawing.hitTest) hitTestRef.current = null;
+      if (hitTestRef.current === drawing?.hitTest || hitTestRef.current === safeDrawing?.hitTest) hitTestRef.current = null;
+      if (attentionRef.current === attention) attentionRef.current = null;
       drawing?.dispose();
-      drawingRef.current = null;
+      safeDrawing?.dispose();
+      resizeRef.current = null;
     };
-  }, [hitTestRef]);
-  useEffect(() => { drawingRef.current?.resize(mode === 'pet', window.devicePixelRatio); }, [mode]);
+  }, [hitTestRef, attentionRef]);
+  useEffect(() => { resizeRef.current?.(); }, [mode]);
 
   return <>
     <canvas ref={canvasRef} className="white-dragon-static" aria-hidden="true"

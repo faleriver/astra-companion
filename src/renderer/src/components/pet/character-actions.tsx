@@ -3,7 +3,7 @@ import { FiArrowLeft, FiCheck, FiCompass, FiFeather, FiSmile, FiX } from 'react-
 import { useCharacterMotion } from '@/hooks/utils/use-character-motion';
 import { characterModelPreferences } from '@/utils/character-model';
 import { characterMotionPreferences } from '@/utils/character-motion';
-import { whiteDragonOriginalActions } from '@/utils/white-dragon-original-motion';
+import { whiteDragonPerformanceActions } from '@/utils/white-dragon-performance-motion';
 import './character-actions.css';
 
 type Gesture = 'greet' | 'nod' | 'curious' | 'look-around';
@@ -22,7 +22,7 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
   const { mode, reducedMotion } = useCharacterMotion();
   const { model } = useSyncExternalStore(characterModelPreferences.subscribe, characterModelPreferences.getSnapshot);
   const original = model === 'white-dragon';
-  const shownActions = original ? whiteDragonOriginalActions.map(action => ({ ...action, icon: FiSmile })) : actions;
+  const shownActions = original ? whiteDragonPerformanceActions.map(action => ({ ...action, icon: FiSmile })) : actions;
   const disabled = mode === 'off' || reducedMotion;
   const close = (restoreFocus = false) => {
     focusOnOpen.current = null;
@@ -85,6 +85,7 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
         ? '系统已开启减少动态效果，增强动作暂停。'
         : '增强动作已关闭，可在角色动作设置中开启。'}</p>}
       {shownActions.map((action) => <button type="button" key={'id' in action ? action.id : action.gesture} role="menuitem" disabled={disabled}
+        data-preview-action={'id' in action ? action.id : action.gesture}
         onClick={() => {
           if (disabled) return;
           if ('id' in action) window.dispatchEvent(new CustomEvent('astra-original-dragon-action', { detail: action.id }));
@@ -96,7 +97,7 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
       <button className="pet-character-actions-settings" type="button" role="menuitem" onClick={() => {
         close(); window.dispatchEvent(new CustomEvent('astra-open-assistant', { detail: { tab: '角色' } }));
       }}>角色与语音设置 <FiArrowLeft className="pet-actions-settings-arrow" aria-hidden="true" /></button>
-      <span className="pet-character-actions-footnote">{original ? '白龙原画 · 表情与轻姿态' : '随心预览 · 聊天时也会自然回应'}</span>
+      <span className="pet-character-actions-footnote">随心预览 · 聊天时也会自然回应</span>
     </div>}
   </div>;
 }

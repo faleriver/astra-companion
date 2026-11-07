@@ -19,6 +19,7 @@ const { whiteDragonPerformanceActions: actions, sampleWhiteDragonPerformance: sa
   neutralWhiteDragonPerformancePose: neutral } = load(utility('white-dragon-performance-motion'));
 const { sampleWhiteDragonPerformanceSurface: surface } = load(utility('white-dragon-performance-renderer'));
 const { sampleWhiteDragonDialogue: dialogue } = load(new URL('../performance-lab/dialogue.ts', import.meta.url));
+const { WhiteDragonPerformanceController: Controller } = load(utility('white-dragon-performance-controller'));
 
 test('all original actions expose bounded tracks and return exactly to the source pose', () => {
   assert.deepEqual(Array.from(actions, action => action.id), Array.from(whiteDragonOriginalActions, action => action.id));
@@ -92,4 +93,34 @@ test('scripted and live interruptions preserve the current pose and suppress the
     assert.equal(dialogue(version, 3.70).secondAccent, true);
     assert.deepEqual(pose(dialogue(version, 5.2, interruption)), pose(dialogue(version, 0)));
   }
+});
+
+test('real-media segment phases keep an explanation stance and interrupted cues cannot return', () => {
+  const actor = new Controller();
+  const clip = {source:'audio', requestId:'first', segmentId:'one', playbackEpoch:1,
+    position:0, duration:2, state:'playing', intent:'explain', emphasis:.48};
+  assert.equal(actor.setState('speaking', 1, 'first'), true);
+  actor.playback(clip, 1);
+  actor.playback({...clip,position:.96}, 1.96);
+  const peak = actor.sample(1.96);
+  assert.ok(peak.forearm > .3);
+  actor.playback({...clip,position:.96,state:'waiting'}, 1.97);
+  assert.ok(actor.sample(2.52).forearm > .3);
+  actor.playback({...clip,position:2,state:'ended'}, 2.7);
+  assert.ok(actor.sample(3.17).forearm > .2);
+  const second = {...clip, segmentId:'two', playbackEpoch:2};
+  actor.playback(second, 3.18);
+  actor.playback({...second,position:.84}, 4.02);
+  const before = actor.sample(4.02);
+  assert.equal(actor.interrupt(4.02, 'first'), true);
+  assert.equal(actor.getActivity(), 'listening');
+  assert.ok(Math.abs(actor.sample(4.02).forearm - before.forearm) < .001);
+  assert.equal(actor.playback({...second,position:1.03}, 4.21), false);
+  assert.equal(actor.getAction(4.21), 'none');
+  assert.ok(Math.abs(actor.sample(4.7).forearm) < .01);
+  assert.equal(actor.setState('text', 4.8, 'next'), true);
+  assert.equal(actor.textSegment('first', 'old-text', 'greet', 4.8), false);
+  assert.equal(actor.textSegment('next', 'text', 'confirm', 4.9), true);
+  assert.equal(actor.textSegment('next', 'text', 'confirm', 4.91), false);
+  assert.equal(actor.sample(5.0, 0).forearm, 0);
 });

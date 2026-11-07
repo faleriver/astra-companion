@@ -75,7 +75,7 @@ function harness(kind = 'text') {
     '@/utils/history-navigation': { historyNavigation: history },
   };
   const globals = {
-    window, Event,
+    window, Event, CustomEvent,
     crypto: { randomUUID() { calls.ids++; return `request-${calls.ids}`; } },
     requestAnimationFrame: callback => { raf.push(callback); return raf.length; },
     document: { querySelector(selector) {

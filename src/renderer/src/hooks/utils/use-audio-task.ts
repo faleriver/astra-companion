@@ -11,6 +11,7 @@ import { localAudioPlayback } from '@/utils/audio-playback';
 import { reportAudioDiagnostic } from '@/utils/audio-diagnostics';
 import { generationSession } from '@/utils/generation-session';
 import { whiteDragonReactions } from '@/utils/white-dragon-reactions';
+import { whiteDragonDialogueCues } from '@/utils/white-dragon-dialogue-cues';
 import { toaster } from '@/components/ui/toaster';
 interface AudioTaskOptions { audioBase64: string; volumes: number[]; sliceLength: number; displayText?: DisplayText | null; expressions?: string[] | number[] | null; emotions?: string[] | null; expressionModel?: string; speaker_uid?: string; forwarded?: boolean; requestId?: string; }
 export const useAudioTask = () => {
@@ -20,7 +21,7 @@ export const useAudioTask = () => {
   const state = useRef({ aiState, setSubtitleText, appendResponse, appendAIMessage }); state.current = { aiState, setSubtitleText, appendResponse, appendAIMessage };
   const stopCurrentAudioAndLipSync = useCallback(() => localAudioPlayback.stop(), []);
   useEffect(() => {
-    const stop = () => { audioTaskQueue.clearQueue(); localAudioPlayback.stop(); };
+    const stop = () => { audioTaskQueue.clearQueue(); localAudioPlayback.stop(); whiteDragonDialogueCues.stop(); };
     const mute = () => localAudioPlayback.stop();
     window.addEventListener('astra-stop-audio', stop); window.addEventListener('astra-mute-audio', mute); window.addEventListener('astra-backend-offline', stop);
     return () => { window.removeEventListener('astra-stop-audio', stop); window.removeEventListener('astra-mute-audio', mute); window.removeEventListener('astra-backend-offline', stop); stop(); };
@@ -46,6 +47,11 @@ export const useAudioTask = () => {
       if (emotion) whiteDragonReactions.receiveReply(options.requestId, expression, options.expressionModel, emotion);
       else whiteDragonReactions.receiveReply(options.requestId, expression, options.expressionModel);
     }
+    // This is the delivered reply segment, including the server's silent
+    // display payload. Avoid re-playing a cue from the forwarded group echo.
+    const segment = !forwarded && (audioBase64 || displayText?.text || namedEmotions.length)
+      ? whiteDragonDialogueCues.start(options.requestId, displayText?.text, namedEmotions) : null;
+    if (segment && (!audioBase64 || !voiceOutputEnabled())) whiteDragonDialogueCues.text(segment);
     // Expressions are independent of speech, including a trailing action-only
     // frame. Keep empty action frames out of chat and leave the last subtitle.
     if (!audioBase64) return;
@@ -53,6 +59,7 @@ export const useAudioTask = () => {
     await localAudioPlayback.play(audioBase64, {
       enabled: () => voiceOutputEnabled() && (!options.requestId || generationSession.accepts(options.requestId)),
       report: reportAudioDiagnostic,
+      onClock: segment ? (clock, readClock) => whiteDragonDialogueCues.audio(segment, clock, readClock) : undefined,
       onPlaying: (buffer) => Boolean(model?._wavFileHandler?.startBuffer(buffer))
         || Boolean(document.querySelector('.white-dragon-static[data-ready="true"]')),
       onStop: () => { model?._wavFileHandler?.releasePcmData(); if (model?._wavFileHandler) model._wavFileHandler._lastRms = 0; },

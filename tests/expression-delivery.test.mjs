@@ -33,6 +33,7 @@ function harness() {
     '@/utils/audio-diagnostics': { reportAudioDiagnostic() {} },
     '@/utils/generation-session': { generationSession: { accepts: () => current } },
     '@/utils/white-dragon-reactions': { whiteDragonReactions: { receiveReply: (...value) => dragon.push(value), finishReply() {} } },
+    '@/utils/white-dragon-dialogue-cues': { whiteDragonDialogueCues: { start: () => null } },
     '@/components/ui/toaster': { toaster: { create() {} } },
   }, { window: { getLAppAdapter: () => ({ getExpressionName: (index) => `exp_0${index + 1}`, setExpression: (name) => expressions.push(name) }) } });
   return { text, subtitles, expressions, played, forwarded, dragon, hook: useAudioTask(),

@@ -49,7 +49,7 @@ export function useTextInput() {
   const handleSend = async () => {
     if (!inputText.trim() || !canSend()) return;
     const request=generationSession.begin(crypto.randomUUID());
-    window.dispatchEvent(new Event('astra-stop-audio'));
+    window.dispatchEvent(new CustomEvent('astra-stop-audio', { detail: { reason: 'new-turn' } }));
     const sent=wsService.sendMessage({
       type: 'text-input',
       text: inputText.trim(),
@@ -68,7 +68,7 @@ export function useTextInput() {
     if (!canSend()) return;
     const request = generationSession.beginNormalRetry(crypto.randomUUID());
     if (!request) return;
-    window.dispatchEvent(new Event('astra-stop-audio'));
+    window.dispatchEvent(new CustomEvent('astra-stop-audio', { detail: { reason: 'new-turn' } }));
     setForceNewMessage(true);
     const sent = wsService.sendMessage({
       type: 'retry-normal',

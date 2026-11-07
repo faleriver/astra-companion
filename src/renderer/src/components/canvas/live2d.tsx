@@ -15,7 +15,7 @@ import { useMode } from "@/context/mode-context";
 import { useCharacterBehavior } from '@/hooks/canvas/use-character-behavior';
 import { characterModelPreferences } from '@/utils/character-model';
 import { whiteDragonVariant } from '@/utils/white-dragon-variant';
-import WhiteDragonOriginal from './white-dragon-original';
+import WhiteDragonOriginal, { type WhiteDragonAttention } from './white-dragon-original';
 
 interface Live2DProps {
   showSidebar?: boolean;
@@ -32,9 +32,13 @@ export const Live2D = memo(
     const isPet = mode === 'pet';
     const preference = useSyncExternalStore(characterModelPreferences.subscribe, characterModelPreferences.getSnapshot);
     const dragonHitTest = useRef<((clientX: number, clientY: number) => boolean) | null>(null);
+    const dragonAttention = useRef<WhiteDragonAttention | null>(null);
     const dragonInteraction = useRef({
       hitTest: (clientX: number, clientY: number) => dragonHitTest.current?.(clientX, clientY) === true,
-      point: () => {}, leave: () => {}, interact: () => {}, tap: () => {},
+      point: (x: number, y: number) => dragonAttention.current?.point(x, y),
+      leave: () => dragonAttention.current?.leave(),
+      interact: (active: boolean) => dragonAttention.current?.interact(active),
+      tap: () => dragonAttention.current?.tap(),
     });
     const wantsDragon = preference.model === 'white-dragon';
 
@@ -115,7 +119,7 @@ export const Live2D = memo(
         id="live2d-internal-wrapper"
         data-character-model={wantsDragon ? 'white-dragon' : 'mao'}
         data-character-variant={wantsDragon ? whiteDragonVariant : undefined}
-        data-character-renderer={wantsDragon ? 'static' : 'cubism'}
+        data-character-renderer={wantsDragon ? 'performance' : 'cubism'}
         style={{
           width: "100%",
           height: "100%",
@@ -141,7 +145,7 @@ export const Live2D = memo(
             cursor: isDragging ? "grabbing" : "default",
           }}
         />
-        {wantsDragon && <WhiteDragonOriginal hitTestRef={dragonHitTest} />}
+        {wantsDragon && <WhiteDragonOriginal hitTestRef={dragonHitTest} attentionRef={dragonAttention} />}
       </div>
     );
   },
