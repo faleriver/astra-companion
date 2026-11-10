@@ -736,7 +736,8 @@ class BasicMemoryAgent(AgentInterface):
             prior_messages = self._memory.copy() if retry_source else None
             messages = self._to_messages(input_data)
             from ...ac1_companion_style import companion_note
-            messages.insert(0, {"role": "system", "content": await companion_note()})
+            note = await companion_note(desktop_authorized=bool(active_turn and active_turn.desktop_authorized))
+            messages.insert(0, {"role": "system", "content": note})
             if host_context:
                 messages.insert(0, {"role": "system", "content": host_context})
             if project_context:
