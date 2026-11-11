@@ -78,21 +78,17 @@ body[data-mode="pet"] .companion-layout[data-pet-chat-side="right"] .workspace-h
 body[data-mode="pet"] .astra-launch { display:none; }
 body[data-mode="pet"] .astra-panel { width:min(660px,calc(100vw - var(--pet-character-width,320px) - 40px)); height:calc(100vh - 40px); max-width:none; top:0; }
 body[data-mode="pet"][data-pet-chat="closed"] .astra-shell { display:none; }
-@media(max-width:800px) {
-  body[data-mode="pet"][data-pet-chat="open"] #astra-character-stage { opacity:.18; pointer-events:none; }
-  .pet-chat { right:12px; width:auto; }
-  .pet-footer { right:13px; width:auto; }
-  .companion-layout[data-pet-chat-side="right"] .pet-chat { left:12px; }
-  .companion-layout[data-pet-chat-side="right"] .pet-footer { left:13px; }
-  body[data-mode="pet"] .astra-shell { left:20px; right:20px; }
-  body[data-mode="pet"] .companion-layout[data-pet-chat-side="right"] .astra-shell { left:20px; right:20px; }
-  body[data-mode="pet"] .companion-layout .astra-shell .astra-panel.astra-settings-panel { left:12px; right:12px; width:auto; top:12px; height:calc(100vh - 24px); }
-  body[data-mode="pet"] .companion-layout[data-pet-chat-side="right"] .astra-panel.astra-settings-panel { left:12px; right:12px; width:auto; }
-  body[data-mode="pet"] .companion-layout[data-pet-chat-side="right"] .workspace-sidebar { left:13px; }
-  body[data-mode="pet"] .companion-layout[data-pet-chat-side="right"] .workspace-history-scrim { left:12px; right:12px; }
-  body[data-mode="pet"] .astra-panel { width:100%; max-width:none; }
-  body[data-mode="pet"][data-pet-chat="open"] .pet-controls { display:none; }
+.companion-layout[data-pet-chat-layout="overlay"] .pet-chat { left:12px; right:12px; width:auto; }
+.companion-layout[data-pet-chat-layout="overlay"] .pet-footer { left:13px; right:13px; width:auto; }
+body[data-mode="pet"][data-pet-chat="open"] .companion-layout[data-pet-chat-layout="overlay"] #astra-character-stage { opacity:.18; pointer-events:none; }
+body[data-mode="pet"][data-pet-chat="open"] .companion-layout[data-pet-chat-layout="overlay"] .pet-controls { display:none; }
+body[data-mode="pet"] .companion-layout[data-pet-chat-layout="overlay"] .astra-shell { left:20px; right:20px; }
+body[data-mode="pet"] .companion-layout[data-pet-chat-layout="overlay"] .astra-shell .astra-panel.astra-settings-panel {
+  left:12px; right:12px; width:auto; top:12px; height:calc(100vh - 24px);
 }
+body[data-mode="pet"] .companion-layout[data-pet-chat-layout="overlay"] .workspace-sidebar { left:13px; }
+body[data-mode="pet"] .companion-layout[data-pet-chat-layout="overlay"] .workspace-history-scrim { left:12px; right:12px; }
+body[data-mode="pet"] .companion-layout[data-pet-chat-layout="overlay"] .astra-panel { width:100%; max-width:none; }
 @media(max-width:560px) {
   .pet-chat { --composer-height:var(--astra-composer-height,214px); }
   .pet-chat-header { padding:13px 14px 10px; min-height:66px; }

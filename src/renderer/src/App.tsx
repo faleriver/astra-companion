@@ -53,7 +53,7 @@ function AppContent(): JSX.Element {
   const [commandsOpen, setCommandsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [viewportWidth, setViewportWidth] = useState(window.innerWidth);
-  const { mode, setMode, chatOpen, setChatOpen, pinned, chatSide, characterOffset } = useMode();
+  const { mode, setMode, chatOpen, setChatOpen, pinned, chatSide, characterOffset, characterSize } = useMode();
   const { handleMicToggle, micOn } = useMicToggle();
   const { interrupt } = useInterrupt();
   const companion = useCompanionStatus();
@@ -123,8 +123,11 @@ function AppContent(): JSX.Element {
   ];
   const sidebarHidden=(isPet||narrow)?!historyOpen:false;
   const dragon = model === 'white-dragon';
-  const petWidth = dragon ? 360 : 320;
-  const petHeight = dragon ? 520 : 460;
+  const petWidth = characterSize?.width ?? 360;
+  const petHeight = characterSize?.height ?? 520;
+  const stageWidth = dragon ? petWidth : Math.round(petWidth * 320 / 360);
+  const stageHeight = dragon ? petHeight : Math.round(petHeight * 460 / 520);
+  const overlayChat = viewportWidth <= 800 || viewportWidth - petWidth < 340;
   const workspaceCharacterWidth = dragon ? 300 : 260;
   const layoutStyle = {
     '--workspace-sidebar-width': sidebarExpanded ? 'var(--workspace-expanded-sidebar-width,230px)' : '72px',
@@ -134,14 +137,15 @@ function AppContent(): JSX.Element {
     '--pet-character-x': `${characterOffset?.x ?? Math.max(0, viewportWidth - petWidth)}px`,
     '--pet-character-y': `${characterOffset?.y ?? Math.max(0, window.innerHeight - petHeight)}px`,
   } as CSSProperties;
-  return <div className={`companion-layout ${!characterShown?'character-hidden':''}`} style={layoutStyle} data-pet-chat-side={chatSide ?? 'left'}>
+  return <div className={`companion-layout ${!characterShown?'character-hidden':''}`} style={layoutStyle}
+    data-pet-chat-side={chatSide ?? 'left'} data-pet-chat-layout={overlayChat ? 'overlay' : 'beside'}>
     {!isPet&&<><div className="workspace-backdrop"/>{isElectron&&<TitleBar/>}</>}
     <Subtitle collapsedPet={isPet && !chatOpen} active={isThinkingSpeaking} />
     <Box id="astra-character-stage" aria-hidden={!characterShown} position="fixed" overflow="hidden"
       bottom={isPet?undefined:64} right={isPet?undefined:0}
       left={isPet?'var(--pet-character-x)':undefined} top={isPet?'var(--pet-character-y)':undefined}
-      width={isPet ? 'min(var(--pet-character-width), 100vw)' : `${workspaceCharacterWidth}px`}
-      height={isPet ? `min(${petHeight}px, 100vh)` : 'min(520px, calc(100vh - 235px))'} zIndex={5}>
+      width={isPet ? `min(${stageWidth}px, 100vw)` : `${workspaceCharacterWidth}px`}
+      height={isPet ? `min(${stageHeight}px, 100vh)` : 'min(520px, calc(100vh - 235px))'} zIndex={5}>
       <Live2D/>
     </Box>
     {historyIsModal&&<button className="workspace-history-scrim" aria-label="关闭对话列表" onClick={()=>{setHistoryOpen(false);if(!isPet)setSidebarExpanded(false);}}/>}

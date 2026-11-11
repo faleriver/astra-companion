@@ -1,4 +1,6 @@
-import { useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
+import type { PetSize } from '../../../../shared/astra';
+import { useMode } from '@/context/mode-context';
 import { useCharacterAppearance } from '@/hooks/utils/use-character-appearance';
 import { characterAppearancePreferences, type CharacterAppearanceStyle } from '@/utils/character-appearance';
 import { characterModelPreferences, type CharacterModel } from '@/utils/character-model';
@@ -14,8 +16,13 @@ const styles: { value: CharacterAppearanceStyle; label: string; detail: string }
   { value: 'bright', label: '明快', detail: '更有精神，笑意更鲜明' },
   { value: 'original', label: '原始', detail: '恢复角色原有面容' },
 ];
+const petSizes: { value: PetSize; label: string }[] = [
+  { value: 'standard', label: '标准' }, { value: 'large', label: '大' }, { value: 'extra-large', label: '特大' },
+];
 export default function CharacterAppearanceSettings(): JSX.Element {
   const { style } = useCharacterAppearance();
+  const { size, isElectron } = useMode();
+  const [sizeError, setSizeError] = useState(false);
   const { model } = useSyncExternalStore(characterModelPreferences.subscribe, characterModelPreferences.getSnapshot);
   const usesOriginal = useSyncExternalStore(astraCubismPreference.subscribe, astraCubismPreference.getSnapshot);
   return <section className="character-appearance-settings" aria-labelledby="character-appearance-title">
@@ -27,6 +34,16 @@ export default function CharacterAppearanceSettings(): JSX.Element {
         <strong>{label}</strong><span>{detail}</span>
       </button>)}
     </div>
+    {isElectron && <>
+      <h4>桌宠大小</h4>
+      <div className="character-appearance-options" role="group" aria-label="桌宠大小">
+        {petSizes.map(({ value, label }) => <button type="button" key={value} aria-pressed={size === value}
+          onClick={() => { void window.astra?.setPetSize(value).then(result => setSizeError(!result.ok), () => setSizeError(true)); }}>
+          <strong>{label}</strong>
+        </button>)}
+      </div>
+      {sizeError && <small role="status">桌宠大小未保存，请重试。</small>}
+    </>}
     {model === 'white-dragon' && <small>站姿和服装沿用你选定的白龙原画。</small>}
     {model === 'white-dragon' && approvedAstraCubism && <>
       <h4>白龙播放方式</h4>

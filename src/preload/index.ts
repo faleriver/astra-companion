@@ -33,7 +33,7 @@ const astra: AstraAPI = {
   movePet: (delta) => call('pet-move', delta), snapPet: (corner) => call('pet-snap', corner),
   startPetRoam: (options) => call('pet-roam-start', options), stopPetRoam: () => call('pet-roam-stop'),
   petRoamState: () => call('pet-roam-state'), onPetRoamChanged: (cb) => subscribe('pet-roam-changed', cb),
-  setPetPinned: (pinned) => call('pet-pin', pinned), petMenu: () => call('pet-menu'),
+  setPetSize: (size) => call('pet-size', size), setPetPinned: (pinned) => call('pet-pin', pinned), petMenu: () => call('pet-menu'),
   onPetStateChanged: (cb) => subscribe('pet-state-changed', cb),
 };
 const noop = () => {};

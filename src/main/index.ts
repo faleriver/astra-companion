@@ -5,7 +5,7 @@ import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { join, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Result, Mode, PetState, PetCorner, PetRoamState, PetRoamDirection } from '../shared/astra';
+import type { Result, Mode, PetState, PetCorner, PetSize, PetRoamState, PetRoamDirection } from '../shared/astra';
 import { publicIpAddress, publicWebUrl, webSearchQuery } from '../shared/web-search';
 
 const runtime = join(process.env.XDG_RUNTIME_DIR || `/run/user/${process.getuid?.()}`, 'astra-companion');
@@ -16,11 +16,14 @@ let microphoneAllowed = false;
 // other applications retain their existing Wayland backend.
 const useXWayland = process.platform === 'linux' && Boolean(process.env.DISPLAY);
 if (useXWayland) app.commandLine?.appendSwitch('ozone-platform', 'x11');
-const pet: PetState = { mode: 'pet', chatOpen: false, pinned: true, corner: 'bottom-right' };
+const pet: PetState = { mode: 'pet', chatOpen: false, pinned: true, corner: 'bottom-right', size: 'standard' };
 const corners: PetCorner[] = ['bottom-right', 'bottom-left', 'top-right', 'top-left'];
-const petWindowSize = { width: 360, height: 520 };
-const petChatWindowSize = { width: 1060, height: 720 };
+const petSizeLabels: Record<PetSize, string> = { standard: '标准', large: '大', 'extra-large': '特大' };
+const standardPetSize = { width: 360, height: 520 };
+const petChatSize = { width: 700, height: 720 };
+let petSizePreference: string | undefined;
 let petAnchor: Rectangle | null = null;
+let petAtCorner = true;
 let normalBounds: Rectangle | null = null;
 let lastAppliedBounds: Rectangle | null = null;
 let previewTimer: ReturnType<typeof setTimeout> | null = null;
@@ -84,6 +87,7 @@ function startRoam(direction?: PetRoamDirection): Result<PetRoamState> {
   if (distancePx < 24) return { ok: false, error_code: 'NO_ROAM_SPACE', data: roamSnapshot() };
   const durationMs = Math.round(distancePx / 75 * 1000 + 700);
   const now = Date.now();
+  petAtCorner = false;
   roamPlan = { origin, area, targetX, startedAt: now, lastTick: now, rampMs: Math.min(700, durationMs / 3) };
   roam = { runId: roam.runId + 1, moving: true, direction: heading, durationMs, elapsedMs: 0, distancePx, progress: 0 };
   roamTimer = setInterval(stepRoam, 1000 / 60);
@@ -100,14 +104,30 @@ function clampBounds(bounds: Rectangle, area = workArea(bounds)): Rectangle {
   return { width, height, x: Math.round(Math.min(Math.max(bounds.x, area.x), area.x + area.width - width)),
     y: Math.round(Math.min(Math.max(bounds.y, area.y), area.y + area.height - height)) };
 }
+function petSizeForArea(area: Rectangle): Pick<Rectangle, 'width' | 'height'> {
+  const standard = { width: Math.min(standardPetSize.width, area.width), height: Math.min(standardPetSize.height, area.height) };
+  if (pet.size === 'standard') return standard;
+  // Invert the Figure 2 fit in the renderer. The target area is the artwork
+  // bounding rectangle, with the caption and toolbar reserve outside it.
+  const artAspect = 903 / 1379;
+  const coverage = pet.size === 'extra-large' ? .25 : .15;
+  const artHeight = Math.min(Math.sqrt(area.width * area.height * coverage / artAspect),
+    (area.height - 32 - 60) / 1.035, (area.width - 32) * .92 / artAspect);
+  return {
+    width: Math.max(standard.width, Math.ceil(artHeight * artAspect / .92)),
+    height: Math.max(standard.height, Math.ceil(artHeight * 1.035 + 60)),
+  };
+}
 function cornerBounds(corner: PetCorner, area = workArea(petAnchor)): Rectangle {
-  const width = Math.min(petWindowSize.width, area.width);
-  const height = Math.min(petWindowSize.height, area.height);
+  const { width, height } = petSizeForArea(area);
   const margin = Math.min(16, Math.max(0, (area.width - width) / 2), Math.max(0, (area.height - height) / 2));
   return clampBounds({ width, height, x: corner.endsWith('right') ? area.x + area.width - width - margin : area.x + margin,
     y: corner.startsWith('bottom') ? area.y + area.height - height - margin : area.y + margin }, area);
 }
-function petSnapshot(): PetState { return { ...pet, ...(pet.characterOffset ? { characterOffset: { ...pet.characterOffset } } : {}) }; }
+function petSnapshot(): PetState {
+  return { ...pet, ...(pet.characterOffset ? { characterOffset: { ...pet.characterOffset } } : {}),
+    ...(petAnchor ? { characterSize: { width: petAnchor.width, height: petAnchor.height } } : {}) };
+}
 function publishPet(): Result<PetState> {
   const state = petSnapshot();
   mainWindow?.webContents.send('astra:pet-state-changed', state);
@@ -149,18 +169,22 @@ function applyPresentation(): void {
   if (pet.mode === 'pet') {
     mainWindow.setMinimumSize?.(1, 1); mainWindow.setResizable?.(false);
     mainWindow.setBackgroundColor('#00000000'); mainWindow.setAlwaysOnTop?.(pet.pinned, 'floating');
-    petAnchor = clampBounds(petAnchor || cornerBounds(pet.corner));
     const area = workArea(petAnchor);
+    if (!petAnchor || petAtCorner) petAnchor = cornerBounds(pet.corner, area);
+    else {
+      const { width, height } = petSizeForArea(area);
+      petAnchor = clampBounds({ width, height, x: petAnchor.x + (petAnchor.width - width) / 2,
+        y: petAnchor.y + petAnchor.height - height }, area);
+    }
     const leftSpace = Math.max(0, petAnchor.x - area.x);
     const rightSpace = Math.max(0, area.x + area.width - petAnchor.x - petAnchor.width);
-    const preferredChatWidth = petChatWindowSize.width - petWindowSize.width;
     // Keep the character planted where the user clicked. The panel opens on
     // whichever side has room, rather than clamping a right-anchored composite.
-    pet.chatSide = leftSpace >= preferredChatWidth ? 'left' : rightSpace >= preferredChatWidth ? 'right'
+    pet.chatSide = leftSpace >= petChatSize.width ? 'left' : rightSpace >= petChatSize.width ? 'right'
       : leftSpace >= rightSpace ? 'left' : 'right';
-    const extraWidth = pet.chatOpen ? Math.min(preferredChatWidth, pet.chatSide === 'left' ? leftSpace : rightSpace) : 0;
+    const extraWidth = pet.chatOpen ? Math.min(petChatSize.width, pet.chatSide === 'left' ? leftSpace : rightSpace) : 0;
     const width = petAnchor.width + extraWidth;
-    const height = pet.chatOpen ? Math.min(petChatWindowSize.height, area.height) : petAnchor.height;
+    const height = pet.chatOpen ? Math.max(petAnchor.height, Math.min(petChatSize.height, area.height)) : petAnchor.height;
     lastAppliedBounds = clampBounds({ width, height, x: petAnchor.x - (pet.chatSide === 'left' ? extraWidth : 0),
       y: petAnchor.y + petAnchor.height - height }, area);
     pet.characterOffset = { x: petAnchor.x - lastAppliedBounds.x, y: petAnchor.y - lastAppliedBounds.y };
@@ -187,7 +211,23 @@ function setPetChat(open: boolean): Result<PetState> {
 }
 function snapPet(corner: PetCorner): Result<PetState> {
   stopRoam('interaction');
-  pet.corner = corner; petAnchor = cornerBounds(corner);
+  petAtCorner = true; pet.corner = corner; petAnchor = cornerBounds(corner);
+  applyPresentation(); return publishPet();
+}
+function isPetSize(value: unknown): value is PetSize {
+  return typeof value === 'string' && Object.hasOwn(petSizeLabels, value);
+}
+function changePetSize(size: PetSize): Result<PetState> {
+  if (pet.size === size) return { ok: true, data: petSnapshot() };
+  if (!petSizePreference) return { ok: false, error_code: 'PET_SIZE_SAVE_FAILED' };
+  try {
+    const temporary = `${petSizePreference}.${process.pid}.tmp`;
+    mkdirSync(dirname(petSizePreference), { recursive: true, mode: 0o700 });
+    writeFileSync(temporary, `${JSON.stringify({ size })}\n`, { mode: 0o600 });
+    renameSync(temporary, petSizePreference);
+  } catch { return { ok: false, error_code: 'PET_SIZE_SAVE_FAILED' }; }
+  stopRoam('presentation');
+  pet.size = size;
   applyPresentation(); return publishPet();
 }
 function showPetMenu(): void {
@@ -198,6 +238,8 @@ function showPetMenu(): void {
     { label: pet.mode === 'pet' ? '切回普通窗口' : '切换为桌宠', click: () => changeMode(pet.mode === 'pet' ? 'window' : 'pet') },
     { type: 'separator' },
     { label: '放在角落', submenu: corners.map((corner, index) => ({ label: ['右下角', '左下角', '右上角', '左上角'][index], click: () => { if (pet.mode !== 'pet') changeMode('pet'); snapPet(corner); } })) },
+    { label: '桌宠大小', submenu: (Object.keys(petSizeLabels) as PetSize[]).map(size => ({ label: petSizeLabels[size],
+      type: 'radio', checked: pet.size === size, click: () => { changePetSize(size); } })) },
     { label: '桌宠置顶', type: 'checkbox', checked: pet.pinned, click: () => { pet.pinned = !pet.pinned; applyPresentation(); publishPet(); } },
     { type: 'separator' }, { label: '退出 Astra', click: () => app.quit() },
   ]).popup({ window: mainWindow });
@@ -441,6 +483,7 @@ function setupIPC(): void {
     if (!exactKeys(delta, ['dx','dy']) || !['dx','dy'].every((key) => typeof delta[key] === 'number' && Number.isFinite(delta[key]) && Math.abs(delta[key]) <= 2000)) return { ok: false, error_code: 'INVALID_PARAMS' };
     if (pet.mode !== 'pet') return { ok: false, error_code: 'NOT_PET_MODE' };
     stopRoam('interaction');
+    petAtCorner = false;
     const anchor = petAnchor || cornerBounds(pet.corner);
     if (pet.chatOpen && lastAppliedBounds) {
       // Preserve the current character offset while dragging either chat side.
@@ -468,6 +511,10 @@ function setupIPC(): void {
     if (!corners.includes(corner)) return { ok: false, error_code: 'INVALID_PARAMS' };
     return snapPet(corner);
   });
+  handle('astra:pet-size', (size) => {
+    if (!isPetSize(size)) return { ok: false, error_code: 'INVALID_PARAMS' };
+    return changePetSize(size);
+  });
   handle('astra:pet-pin', (pinned) => {
     if (typeof pinned !== 'boolean') return { ok: false, error_code: 'INVALID_PARAMS' };
     stopRoam('presentation');
@@ -486,6 +533,14 @@ function setupIPC(): void {
   });
 }
 app.whenReady().then(() => {
+  const userData = app.getPath?.('userData');
+  if (userData) {
+    petSizePreference = join(userData, 'pet-size.json');
+    try {
+      const { size } = JSON.parse(readFileSync(petSizePreference, 'utf8'));
+      if (isPetSize(size)) pet.size = size;
+    } catch { /* Missing or invalid local preference uses the standard size. */ }
+  }
   app.setName('Astra Companion'); const s = session.defaultSession;
   s.setPermissionRequestHandler((contents, permission, callback, details) => {
     const media = (details as Electron.MediaAccessPermissionRequest).mediaTypes || [];
@@ -534,12 +589,17 @@ app.whenReady().then(() => {
     if (roam.moving) stopRoam('interaction');
     if (pet.mode === 'window' && bounds) normalBounds = bounds;
     if (pet.mode === 'pet' && bounds && petAnchor && lastAppliedBounds && (bounds.x !== lastAppliedBounds.x || bounds.y !== lastAppliedBounds.y)) {
+      petAtCorner = false;
       petAnchor = clampBounds({ ...petAnchor, x: petAnchor.x + bounds.x - lastAppliedBounds.x, y: petAnchor.y + bounds.y - lastAppliedBounds.y });
       lastAppliedBounds = bounds;
     }
     writeStatus();
   });
-  const displayChanged = () => { stopRoam('display'); if (pet.mode === 'pet') petAnchor = cornerBounds(pet.corner); applyPresentation(); publishPet(); };
+  const displayChanged = () => {
+    stopRoam('display');
+    if (pet.mode === 'pet') { petAtCorner = true; petAnchor = cornerBounds(pet.corner); }
+    applyPresentation(); publishPet();
+  };
   screen?.on('display-removed', displayChanged); screen?.on('display-metrics-changed', displayChanged);
   mainWindow.once('ready-to-show', () => { applyPresentation(); writeStatus({ ready_to_show: true }); mainWindow?.show(); publishPet(); }); setupIPC();
   if (process.env.ELECTRON_RENDERER_URL) mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL);

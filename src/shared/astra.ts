@@ -11,12 +11,15 @@ export type MemoryFields = { content: string; scope?: MemoryScope; topic_tags?: 
 export type ProposalBinding = { proposal_id: string; expected_version: number; content_hash: string };
 export type Mode = 'window' | 'pet';
 export type PetCorner = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
+export type PetSize = 'standard' | 'large' | 'extra-large';
 export type PetState = {
-  mode: Mode; chatOpen: boolean; pinned: boolean; corner: PetCorner;
+  mode: Mode; chatOpen: boolean; pinned: boolean; corner: PetCorner; size: PetSize;
   /** Side occupied by the chat panel relative to the character. */
   chatSide?: 'left' | 'right';
   /** Character top-left relative to the native window, in device-independent pixels. */
   characterOffset?: { x: number; y: number };
+  /** Collapsed pet bounds, also used when the chat panel expands the native window. */
+  characterSize?: { width: number; height: number };
 };
 export type PetRoamDirection = 'left' | 'right';
 export type PetRoamState = {
@@ -60,6 +63,7 @@ export interface AstraAPI {
   petRoamState(): Promise<Result<PetRoamState>>;
   onPetRoamChanged(callback: (state: PetRoamState) => void): () => void;
   snapPet(corner: PetCorner): Promise<Result<PetState>>;
+  setPetSize(size: PetSize): Promise<Result<PetState>>;
   setPetPinned(pinned: boolean): Promise<Result<PetState>>;
   petMenu(): Promise<Result>;
   onPetStateChanged(callback: (state: PetState) => void): () => void;
