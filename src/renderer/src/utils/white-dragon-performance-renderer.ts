@@ -226,7 +226,12 @@ function evaluateSurface(bind: Binding, pose: PerformancePose, surface: ReturnTy
   const clearance = surface.separated ? 1 : bind.wingClearance;
 
   const sway = 44 * lean * torso + 27 * turn * torso - 24 * bow * torso;
-  const vertical = 54 * bow * waist - (13 * shrug * shoulder + 7 * breath * ribs);
+  // A bow must not shorten the corset over a stationary skirt/leg mask.
+  // Keep the chest and waist on one shallow translation, then distribute
+  // its release below the bodice. The old 54px drop multiplied by `waist`
+  // compressed the inner skirt to ~63% height beside the pinned leg.
+  const bowSupport = 1 - smooth(.418, lowerLimit, y);
+  const vertical = 10 * bow * bowSupport - (13 * shrug * shoulder + 7 * breath * ribs);
   const yaw = turn * ribs * (14 + 54 * (x - hips[0]));
   const shoulderRoll = (32 * lean - 45 * turn) * (x - hips[0]) * waist;
   const [headX, headY] = whiteDragonHeadSource(bind.head, surface.head);

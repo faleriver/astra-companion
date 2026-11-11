@@ -139,6 +139,47 @@ test('shoes and hem stay anchored and the sampled upper surface does not fold', 
   }
 });
 
+test('a shallow bow preserves chest-waist height instead of crumpling above the planted legs', () => {
+  // A positive Jacobian only rules out inversion. It previously allowed the
+  // skirt slit to collapse to roughly 63% height while the soles stayed still.
+  const probes = [[415, 591, .94], [490, 565, .94], [390, 664, .90]];
+  const mapped = (x, y, pose) => {
+    const [u, v] = surface(x / artWidth, y / artHeight, pose);
+    return [u * artWidth, v * artHeight];
+  };
+  for (let frame = 0; frame <= 90; frame++) {
+    const pose = sample('greet', frame / 30);
+    for (const [x, y, minHeight] of probes) {
+      const [u, v] = mapped(x, y, pose);
+      const [a, b] = mapped(x + 1, y, pose), [c, d] = mapped(x, y + 1, pose);
+      const A = a - u, B = b - v, C = c - u, D = d - v, determinant = A * D - B * C;
+      const width = Math.hypot(D, B) / determinant, height = Math.hypot(C, A) / determinant;
+      assert.ok(determinant > 0 && width >= .92 && height >= minHeight,
+        `${frame / 30}s at ${x},${y}: displayed width=${width}, height=${height}`);
+    }
+  }
+});
+
+test('the shallow greeting keeps the visible wrist and sleeve transition from folding', () => {
+  // Regression for the visible wrist/sleeve edge missed by the broad grid.
+  // The previous combined counter-gesture inverted this source region even
+  // though it still passed the coarse whole-body determinant check.
+  const points = [[720, 659], [725, 662], [730, 665], [695, 676]];
+  const mapped = (x, y, pose) => {
+    const [u, v] = surface(x / artWidth, y / artHeight, pose);
+    return [u * artWidth, v * artHeight];
+  };
+  for (let frame = 0; frame <= 90; frame++) {
+    const pose = sample('greet', frame / 30);
+    for (const [x, y] of points) {
+      const [u, v] = mapped(x, y, pose);
+      const [a, b] = mapped(x + 1, y, pose), [c, d] = mapped(x, y + 1, pose);
+      const determinant = (a - u) * (d - v) - (b - v) * (c - u);
+      assert.ok(determinant >= .50, `${frame / 30}s at ${x},${y}: ${determinant}`);
+    }
+  }
+});
+
 test('a planted bow moves the pelvis and both knees, with fixed ankle and sole coordinates', () => {
   const rest = stance(neutral);
   let kneeTravel = 0;

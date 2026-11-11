@@ -68,9 +68,9 @@ const gestures = {
       shrug: [[.44, .08], [1.14, -.25], [1.38, -.25], [2.12, .08]],
       blush: [[1.32, .09], [2.17, .23], [2.66, .08]],
       settle: [[1.05, .20], [1.37, .03], [2.13, -.31], [2.38, .16], [2.69, -.05]],
-      upperArm: [[.47, .09], [1.13, .49], [1.48, .49], [2.30, .05]],
-      forearm: [[.57, .08], [1.17, .59], [1.51, .59], [2.36, .03]],
-      wrist: [[.67, .10], [1.25, .42], [1.58, .38], [2.47, -.05]],
+      // This shallow bow retains the original hand/forearm pose under the
+      // common body transform. A separate blended elbow counter-gesture
+      // pinched the visible sleeve edge; the authored palm-up is separate.
       wing: [[.83, -.11], [1.41, -.22], [2.22, .05]],
       tail: [[.83, -.08], [1.49, -.18], [2.23, .13], [2.66, -.04]],
     },
