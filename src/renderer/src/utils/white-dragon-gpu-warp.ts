@@ -169,7 +169,7 @@ export function createWhiteDragonGpuWarp(columns: number, rows: number, allowSof
       firstFrame = true;
       return gl.getError() === gl.NO_ERROR;
     },
-    updateFace(left: number, top: number, patch: ImageData): void {
+    updateSourcePatch(left: number, top: number, patch: ImageData): void {
       gl.activeTexture(gl.TEXTURE0);
       const layers = stanceReady ? [sources.original, sources.foreground, sources.stance] : [sources.original, sources.foreground];
       for (const texture of layers) {

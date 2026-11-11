@@ -4,6 +4,7 @@ import { useCharacterMotion } from '@/hooks/utils/use-character-motion';
 import { characterModelPreferences } from '@/utils/character-model';
 import { characterMotionPreferences } from '@/utils/character-motion';
 import { whiteDragonPerformanceActions } from '@/utils/white-dragon-performance-motion';
+import { approvedAstraCubism, astraCubismPreference } from '@/utils/astra-cubism-release';
 import './character-actions.css';
 
 type Gesture = 'greet' | 'nod' | 'curious' | 'look-around';
@@ -21,8 +22,13 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
   const focusOnOpen = useRef<'first' | 'last' | null>(null);
   const { mode, reducedMotion } = useCharacterMotion();
   const { model } = useSyncExternalStore(characterModelPreferences.subscribe, characterModelPreferences.getSnapshot);
+  const originalPlayback = useSyncExternalStore(astraCubismPreference.subscribe, astraCubismPreference.getSnapshot);
   const original = model === 'white-dragon';
-  const shownActions = original ? whiteDragonPerformanceActions.map(action => ({ ...action, icon: FiSmile })) : actions;
+  const shownActions = original ? [
+    ...(!approvedAstraCubism || originalPlayback ? [{ id: 'listen-greet', label: '倾听后轻欠礼',
+      detail: '看向你、轻轻致意，再回到原姿', icon: FiSmile }] : []),
+    ...whiteDragonPerformanceActions.map(action => ({ ...action, icon: FiSmile })),
+  ] : actions;
   const disabled = mode === 'off' || reducedMotion;
   const close = (restoreFocus = false) => {
     focusOnOpen.current = null;

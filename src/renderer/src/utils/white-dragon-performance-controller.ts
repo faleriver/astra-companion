@@ -20,6 +20,7 @@ type Carry = { at: number; offset: Partial<WhiteDragonPerformancePose>; velocity
 const channels = Object.keys(neutral) as Channel[];
 const durations = new Map(whiteDragonPerformanceActions.map(action => [action.id, action.duration]));
 const explainDuration = 1.13;
+const greetingHandoff = 1.72;
 const duration = (motion: Motion) => motion === 'explain' ? explainDuration : durations.get(motion)!;
 const clamp = (value: number, low = 0, high = 1) => Math.min(high, Math.max(low, value));
 const smooth = (value: number) => { const t = clamp(value); return t * t * (3 - 2 * t); };
@@ -184,6 +185,7 @@ export class WhiteDragonPerformanceController {
   private audioEpoch = -1;
   private audio: Clock | null = null;
   private gesture: Gesture | null = null;
+  private greetingPreview: Gesture | null = null;
   private explanation: 'audio' | 'text' | null = null;
   private point: { x: number; y: number; at: number } | null = null;
   private carry: Carry | null = null;
@@ -215,10 +217,9 @@ export class WhiteDragonPerformanceController {
     if (this.activity === next && this.requestId === requestId) return false;
     this.transition(at, () => {
       if (this.requestId !== requestId) {
-        if (this.requestId) {
-          remember(this.retiredRequests, this.requestId);
-          this.gesture = null;
-        }
+        if (this.requestId) remember(this.retiredRequests, this.requestId);
+        if (this.requestId || (this.greetingPreview && this.greetingPreview === this.gesture)) this.gesture = null;
+        this.greetingPreview = null;
         this.requestId = requestId;
         this.seenText.clear();
         this.pastAudio.clear();
@@ -332,6 +333,7 @@ export class WhiteDragonPerformanceController {
       this.listeningUntil = at + .94;
       this.closeAudio();
       this.gesture = null;
+      this.greetingPreview = null;
       this.explanation = null;
       this.questionAsked = false;
       this.point = null;
@@ -340,12 +342,21 @@ export class WhiteDragonPerformanceController {
   }
 
   preview(motion: WhiteDragonPerformanceAction, at: number): boolean {
-    if (!this.time(at) || !this.intensity || !durations.has(motion)
-      || (this.gesture?.motion === motion && at < this.gesture.at + duration(motion))) return false;
+    if (!this.time(at) || !this.intensity || !durations.has(motion)) return false;
+    this.greetingPreview = null;
+    if (this.gesture?.motion === motion && at < this.gesture.at + duration(motion)) return false;
     this.transition(at, () => {
       this.gesture = { motion, gain: 1, at };
       if (this.audio) this.audio = { ...this.audio, choice: null, clip: null };
     });
+    return true;
+  }
+
+  previewGreeting(at: number): boolean {
+    const preview = this.greetingPreview;
+    if (preview && this.gesture === preview && at < preview.at + duration(preview.motion)) return false;
+    if (!this.preview('listen', at)) return false;
+    this.greetingPreview = this.gesture;
     return true;
   }
 
@@ -357,14 +368,27 @@ export class WhiteDragonPerformanceController {
     if (!gain) {
       this.intensity = 0;
       this.gesture = null;
+      this.greetingPreview = null;
       this.explanation = null;
       this.carry = null;
       if (this.audio) this.audio = { ...this.audio, choice: null, clip: null };
       return neutral;
     }
     if (gain !== this.intensity) this.transition(at, () => { this.intensity = gain; });
+    this.advanceGreetingPreview(at);
     if (this.carry && at - this.carry.at >= .56) this.carry = null;
     return this.output(at);
+  }
+
+  private advanceGreetingPreview(at: number): void {
+    const preview = this.greetingPreview;
+    if (!preview) return;
+    if (preview !== this.gesture || at >= preview.at + duration(preview.motion)) {
+      this.greetingPreview = null;
+    } else if (preview.motion === 'listen' && at >= preview.at + greetingHandoff && this.preview('greet', at)) {
+      // The bow takes over just after the listening blink, before its separate nod.
+      this.greetingPreview = this.gesture;
+    }
   }
 
   private time(at: number): boolean {
@@ -451,13 +475,16 @@ export class WhiteDragonPerformanceController {
   private output(at: number, playbackDelta = 0): WhiteDragonPerformancePose {
     const target = this.target(at, playbackDelta);
     if (!this.carry) return target;
-    const age = Math.max(0, at - this.carry.at);
+    const age = at - this.carry.at;
     for (const channel of channels) {
       const seconds = carryDuration[channel];
       if (!seconds || age >= seconds) continue;
-      const t = age / seconds;
-      target[channel] += (1 - t) ** 2 * ((1 + 2 * t) * (this.carry.offset[channel] ?? 0)
-        + t * seconds * (this.carry.velocity[channel] ?? 0));
+      const offset = this.carry.offset[channel] ?? 0, velocity = this.carry.velocity[channel] ?? 0;
+      const t = Math.max(0, age) / seconds;
+      // A second event in the same frame samples just before this carry began.
+      // Extend its initial tangent so the previous motion keeps its velocity.
+      target[channel] += age < 0 ? offset + age * velocity
+        : (1 - t) ** 2 * ((1 + 2 * t) * offset + t * seconds * velocity);
     }
     return constrainWhiteDragonPerformance(target);
   }

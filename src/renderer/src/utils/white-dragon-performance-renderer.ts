@@ -10,6 +10,7 @@ import { prepareDragonArtwork } from './white-dragon-renderer';
 import { dragonArtworkCrop, dragonLandmarks, fitDragon, type DragonLayout } from './white-dragon-rig';
 import { paintWhiteDragonStance, sampleWhiteDragonStance, stancePlate, stanceWaistSource } from './white-dragon-stance';
 import { solveWaistTrim } from './white-dragon-waist-trim';
+import { createWhiteDragonWaistJewelry, waistJewelryBounds } from './white-dragon-waist-jewelry';
 
 const { width: artWidth, height: artHeight } = dragonArtworkCrop;
 const { hips, leftArm, rightArm } = dragonLandmarks;
@@ -193,12 +194,14 @@ function moveArm(x: number, y: number, bind: Binding, inverse: InverseArm, clear
   return [tx / artWidth, ty / artHeight];
 }
 
+function waistTrimFor({ waistChain: { sag }, pendant: { angle } }: WhiteDragonMaterialMotionSample) {
+  return sag || angle ? solveWaistTrim({ sway: sag, angles: [angle * .46, angle * .68, angle * .38] }) : undefined;
+}
+
 function prepareSurface(pose: PerformancePose, materials: WhiteDragonMaterialMotionSample, separated = false,
-  localTurn = false) {
+  localTurn = false, independentWaist = false, trim = waistTrimFor(materials)) {
   const jewelry = (angle: number) => [Math.cos(angle) - 1, -Math.sin(angle)] as const;
   const [[earCos, earSin], [pendantCos, pendantSin]] = [jewelry(materials.earring.angle), jewelry(materials.pendant.angle)];
-  const { sag } = materials.waistChain, { angle } = materials.pendant;
-  const trim = sag || angle ? solveWaistTrim({ sway: sag, angles: [angle * .46, angle * .68, angle * .38] }) : undefined;
   const pendantMount = trim?.deform(waistPendantPin)[1] ?? waistPendantPin[1];
   return {
     bow: pose.spineFlex || pose.bow,
@@ -211,7 +214,7 @@ function prepareSurface(pose: PerformancePose, materials: WhiteDragonMaterialMot
     materials,
     separated, withSleeve: true,
     earCos, earSin, pendantCos, pendantSin,
-    trim, pendantDrop: pendantMount - waistPendantPin[1],
+    independentWaist, trim: independentWaist ? undefined : trim, pendantDrop: pendantMount - waistPendantPin[1],
   };
 }
 
@@ -232,13 +235,16 @@ function evaluateSurface(bind: Binding, pose: PerformancePose, surface: ReturnTy
   const wingY = -9 * wingDrive * (rightWing + leftWing);
   let materialX = 0, materialY = 0;
   if (materials.active) {
-    const { hair, hairLength, sleeveLength, ear, pendant } = bind;
+    const { hair, hairLength, sleeveLength, ear } = bind;
     const sleeve = surface.withSleeve ? bind.sleeve * clearance : 0;
     materialX += hair * trailAt(materials.hair, hairLength, 0) + sleeve * trailAt(materials.sleeve, sleeveLength, 0);
     materialY += hair * trailAt(materials.hair, hairLength, 1) + sleeve * trailAt(materials.sleeve, sleeveLength, 1);
     const px = x * artWidth, py = y * artHeight;
     const earX = px - earPin[0], earY = py - earPin[1];
     const pendantX = px - waistPendantPin[0], pendantY = py - waistPendantPin[1];
+    // Keep the original long pendant control within its own painted band.
+    // The short tassels in the replacement patch already have their own motion.
+    const pendant = bind.pendant * (surface.independentWaist ? smooth(484, 490, px) * (1 - smooth(515, 520, px)) : 1);
     if (bind.waistTrim && surface.trim) {
       const [trimX, trimY] = surface.trim.deform([px, py]);
       materialX += trimX - px;
@@ -369,7 +375,7 @@ function transfer(source: ImageData, result: ImageData, map: Float32Array, left:
 }
 
 export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement,
-  { mode = 'auto' }: { mode?: 'auto' | 'canvas2d' | 'webgl2' } = {}) {
+  { mode = 'auto', waistJewelryUrl }: { mode?: 'auto' | 'canvas2d' | 'webgl2'; waistJewelryUrl?: string } = {}) {
   const artwork = prepareDragonArtwork(image);
   const face = createOriginalDragonFace(artwork);
   const turnArt = createWhiteDragonTurnArt(artwork);
@@ -392,6 +398,10 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
   let tailRect: PixelRect | undefined;
   let backingRect: PixelRect | undefined;
   let stanceRect: PixelRect | undefined;
+  let waistRect: PixelRect | undefined, neutralWaistPatch: ImageData | undefined;
+  let pendingWaistJewelry: ReturnType<typeof createWhiteDragonWaistJewelry>;
+  let waistJewelry: ReturnType<typeof createWhiteDragonWaistJewelry>;
+  let appliedWaist: { sag: number; angle: number } | undefined;
   let surfaceBinding: Binding[] = [];
   let tailWasActive = false;
   let stanceWasActive = false;
@@ -436,30 +446,68 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
     source!.drawImage(layer, layout.left, layout.top, layout.width, layout.height);
   }
 
-  // The face compositor writes a small patch on the original-size art. Only
-  // refresh its scaled rectangle here, so the body raster is read once per resize.
-  function refreshFace(rect: PixelRect, destination: ImageData): void {
+  function updateSourcePatch(rect: PixelRect, patch: ImageData): void {
     const { left, top, width, height } = rect;
-    source!.save();
-    source!.beginPath();
-    source!.rect(left, top, width, height);
-    source!.clip();
-    paintSource();
-    source!.restore();
-    const patch = source!.getImageData(left, top, width, height);
     for (let row = 0; row < height; row++) {
       const offset = row * width * 4;
       const span = patch.data.subarray(offset, offset + width * 4);
       const start = ((top + row) * scaled.width + left) * 4;
-      destination.data.set(span, start);
+      raster!.data.set(span, start);
       upperRaster?.data.set(span, start);
       stanceRaster?.data.set(span, start);
     }
     if (gpu) {
       const start = performance.now();
-      gpu.updateFace(left, top, patch);
+      gpu.updateSourcePatch(left, top, patch);
       frameCosts.uploadMs += performance.now() - start;
     }
+  }
+
+  // Scale a native-resolution patch with the same placement as the body.
+  function readSourcePatch(rect: PixelRect, overlay?: HTMLCanvasElement): ImageData {
+    const { left, top, width, height } = rect;
+    source!.save();
+    try {
+      source!.beginPath();
+      source!.rect(left, top, width, height);
+      source!.clip();
+      paintSource();
+      if (overlay && layout) {
+        const sx = layout.width / artWidth, sy = layout.height / artHeight;
+        source!.drawImage(overlay, layout.left + waistJewelryBounds.left * sx, layout.top + waistJewelryBounds.top * sy,
+          waistJewelryBounds.width * sx, waistJewelryBounds.height * sy);
+      }
+      return source!.getImageData(left, top, width, height);
+    } finally { source!.restore(); }
+  }
+
+  function refreshWaist(materials: WhiteDragonMaterialMotionSample, trim: ReturnType<typeof waistTrimFor>): boolean {
+    if (!waistRect || !neutralWaistPatch) return false;
+    const { waistChain: { sag }, pendant: { angle } } = materials;
+    if (pendingWaistJewelry && !trim) {
+      waistJewelry = pendingWaistJewelry;
+      pendingWaistJewelry = undefined;
+      canvas.dataset.waistJewelry = 'ready';
+    }
+    if (waistJewelry && trim) {
+      if (appliedWaist?.sag === sag && appliedWaist.angle === angle) return true;
+      try {
+        const patch = readSourcePatch(waistRect, waistJewelry.draw(trim, angle));
+        appliedWaist = { sag, angle };
+        updateSourcePatch(waistRect, patch);
+        canvas.dataset.waistJewelryActive = 'true';
+        return true;
+      } catch {
+        waistJewelry = undefined;
+        canvas.dataset.waistJewelry = 'fallback';
+      }
+    }
+    if (appliedWaist) {
+      updateSourcePatch(waistRect, neutralWaistPatch);
+      appliedWaist = undefined;
+      canvas.dataset.waistJewelryActive = 'false';
+    }
+    return Boolean(waistJewelry);
   }
 
   function draw(pose?: PerformancePose, mouth = 0, at = performance.now() / 1000): void {
@@ -467,6 +515,8 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
     frameCosts.faceMs = frameCosts.stanceMs = frameCosts.mapMs = frameCosts.uploadMs = frameCosts.pixelsMs = frameCosts.commitMs = 0;
     if (!pose) materialMotion.reset();
     const materials = materialMotion.sample(pose ?? {}, at);
+    const trim = waistTrimFor(materials);
+    const independentWaist = refreshWaist(materials, trim);
     const opening = Number.isFinite(mouth) && mouth > .01 ? Math.min(1, mouth) : 0;
     if ((displayed || displayedWarp) && !materials.active && !materialWasActive && opening === previousMouth && (previous === pose
       || previous && pose && Object.keys(pose).every(key => pose[key as keyof typeof pose] === previous?.[key as keyof typeof pose]))) return;
@@ -488,7 +538,8 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       previousFace = { eyeX: gazeX, eyeY: gazeY, leftBlink, rightBlink, blush, mouth: opening };
       face.apply(previousFace);
       const turned = turnArt.apply(yaw);
-      refreshFace(restored || turned ? headRect : faceRect, raster);
+      const rect = restored || turned ? headRect : faceRect;
+      updateSourcePatch(rect, readSourcePatch(rect));
       previousYaw = yaw;
       frameCosts.faceMs = performance.now() - faceStart - frameCosts.uploadMs;
     }
@@ -546,7 +597,7 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
     // change the samples used to draw the face, arm or shoulder.
     const gridRows = Math.min(rows, Math.ceil(rows * height / tailRect.height)) + 1;
     const count = gridRows * (columns + 1);
-    const surface = prepareSurface(pose, materials, separateUpper, Boolean(yaw));
+    const surface = prepareSurface(pose, materials, separateUpper, Boolean(yaw), independentWaist, trim);
     prepareMap(pose, layout, surfaceBinding, map, stance, surface, count);
     const backing = separateUpper && backingRaster && backingRect ? { source: backingRaster, map: backingMap, clip: backingRect } : undefined;
     if (backing) prepareMap(pose, layout, surfaceBinding, backingMap, stance, { ...surface, arm: undefined, withSleeve: false }, count);
@@ -620,6 +671,28 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
   stanceImage.onerror = () => { canvas.dataset.stanceReady = 'false'; };
   stanceImage.src = new URL('../assets/white-dragon-stance.png', import.meta.url).href;
 
+  const waistImage = waistJewelryUrl ? new Image() : undefined;
+  if (waistImage && waistJewelryUrl) {
+    canvas.dataset.waistJewelry = 'loading';
+    canvas.dataset.waistJewelryActive = 'false';
+    waistImage.onload = () => {
+      if (disposed) return;
+      try {
+        const { left, top, width, height } = waistJewelryBounds;
+        const sourceWaist = artwork.getContext('2d')?.getImageData(left, top, width, height).data;
+        const upperWaist = upperArt.body.getContext('2d')?.getImageData(left, top, width, height).data;
+        if (sourceWaist && upperWaist && sourceWaist.every((byte, i) => byte === upperWaist[i]
+          && (i % 4 !== 3 || byte === 255))) pendingWaistJewelry = createWhiteDragonWaistJewelry(waistImage);
+      } catch { /* The original raster is available independently of this optional layer. */ }
+      if (!pendingWaistJewelry) { canvas.dataset.waistJewelry = 'fallback'; return; }
+      const latest = previous;
+      previous = undefined;
+      draw(latest, previousMouth, previousAt);
+    };
+    waistImage.onerror = () => { if (!disposed) canvas.dataset.waistJewelry = 'fallback'; };
+    waistImage.src = waistJewelryUrl;
+  }
+
   return {
     primeMaterials(sample: (seconds: number) => PerformancePose | undefined, at: number): void {
       if (disposed || !Number.isFinite(at)) return;
@@ -682,6 +755,14 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
           height: Math.min(scaled.height, Math.ceil(layout!.top + layout!.height * bottom)) - top };
       };
       faceRect = area(.375, .088, .555, .185);
+      if (waistImage) {
+        const { left, top, width, height } = waistJewelryBounds;
+        waistRect = area(left / artWidth, top / artHeight, (left + width) / artWidth, (top + height) / artHeight);
+        const { left: x, top: y, width: w, height: h } = waistRect;
+        neutralWaistPatch = w > 0 && h > 0 ? source!.getImageData(x, y, w, h) : undefined;
+        appliedWaist = undefined;
+        canvas.dataset.waistJewelryActive = 'false';
+      }
       const { left: headLeft, top: headTop, width: headWidth, height: headHeight } = turnArt.rect;
       headRect = area((headLeft - 3) / artWidth, (headTop - 3) / artHeight,
         (headLeft + headWidth + 3) / artWidth, (headTop + headHeight + 3) / artHeight);
@@ -715,6 +796,9 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       cachedStance = undefined;
       upperRaster = backingRaster = backingResult = undefined;
       stanceImage.onload = stanceImage.onerror = null;
+      if (waistImage) waistImage.onload = waistImage.onerror = null;
+      waistJewelry = pendingWaistJewelry = undefined;
+      neutralWaistPatch = undefined;
       surfaceBinding = [];
       scaled.width = scaled.height = 1;
     },

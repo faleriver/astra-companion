@@ -19,6 +19,7 @@ function load(file, dependencies = {}, globals = {}) {
 }
 const { presentConnection } = load('../src/renderer/src/utils/connection-presenter.ts');
 const { HistoryNavigation, historyNavigationError, composerNoticeLabel } = load('../src/renderer/src/utils/history-navigation.ts');
+const { GenerationSession } = load('../src/renderer/src/utils/generation-session.ts');
 const connected = {socketState:'OPEN',coreConnected:true,native:true};
 const plain = value => JSON.parse(JSON.stringify(value));
 
@@ -111,6 +112,8 @@ function restorationFixture() {
   const events = new EventTarget();
   const saved = new Map();
   const sent = [];
+  const toasts = [];
+  const generation = new GenerationSession();
   const noop = () => {};
   const view = { uid: null, messages: [] };
   const storage = { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) };
@@ -129,20 +132,20 @@ function restorationFixture() {
     '@/context/websocket-context': { WebSocketContext: { Provider: noop } },
     '@/context/live2d-config-context': { useLive2DConfig: () => ({ setModelInfo: noop }) },
     '@/context/subtitle-context': { useSubtitle: () => ({ setSubtitleText: noop }) },
-    '@/utils/task-queue': { audioTaskQueue: { clearQueue: noop } },
+    '@/utils/task-queue': { audioTaskQueue: { clearQueue: noop, hasTask: () => false } },
     '@/components/canvas/live2d': { useAudioTask: () => ({ addAudioTask: noop }) },
     '@/context/bgurl-context': { useBgUrl: () => ({}) },
     '@/context/character-config-context': { useConfig: () => ({ setConfUid: noop }) },
     '@/context/chat-history-context': { useChatHistory: () => ({ currentHistoryUid: view.uid,
       setCurrentHistoryUid: uid => { view.uid = uid; }, setMessages: messages => { view.messages = messages; },
       setHistoryList: noop, clearResponse: noop }) },
-    '@/components/ui/toaster': { toaster: { create: noop } },
+    '@/components/ui/toaster': { toaster: { create: notice => toasts.push(plain(notice)) } },
     '@/context/vad-context': { useVAD: () => ({}) },
     '@/context/ai-state-context': { useAiState: () => ({ setAiState: noop, setBackendSynthComplete: noop }) },
     '@/context/group-context': { useGroup: () => ({}) },
     '@/hooks/utils/use-interrupt': { useInterrupt: () => ({}) },
     '@/context/browser-context': { useBrowser: () => ({}) },
-    '@/utils/generation-session': { generationSession: { setFeatures: noop, confirmHistory: noop, failed: noop } },
+    '@/utils/generation-session': { generationSession: generation },
     '@/utils/generation-status': {},
     '@/utils/session-memory': { sessionMemoryControls: { disconnected: noop } },
     '@/utils/history-navigation': { ...restore, historyNavigation: nav },
@@ -156,9 +159,29 @@ function restorationFixture() {
     emit({ type: 'set-model-and-conf', conf_uid: 'fixture' });
     emit({ type: 'ac1-status', chat_persistence: true });
   };
-  return { view, sent, emit, connect, nav, remember: uid => restore.rememberActiveHistory('fixture', uid),
+  return { view, sent, emit, connect, nav, generation, toasts, remember: uid => restore.rememberActiveHistory('fixture', uid),
     disconnect: () => events.dispatchEvent(new Event('astra-backend-offline')) };
 }
+
+test('an acknowledged local stop shows cancellation without a failure toast for that request', () => {
+  const h = restorationFixture();
+  const { request_id } = h.generation.begin('active-turn');
+  const cancellation = { type: 'error', request_id, message: 'USER_CANCELLED' };
+
+  h.emit(cancellation);
+  assert.equal(h.toasts.length, 1);
+  h.generation.stopRequested();
+  h.emit(cancellation);
+  assert.equal(h.toasts.length, 1);
+
+  h.emit({ ...cancellation, request_id: 'another-turn' });
+  h.emit({ ...cancellation, message: 'CONVERSATION_ERROR' });
+  assert.equal(h.toasts.length, 3);
+
+  h.emit({ type: 'generation-state', request_id, mode: 'normal', state: 'cancelled' });
+  assert.equal(h.generation.getSnapshot().active.state, 'cancelled');
+  assert.equal(h.generation.begin('next-turn').state, 'submitted');
+});
 
 test('startup restores the saved chat only after its matching reply and keeps visible chat on failed reconnect', () => {
   const h = restorationFixture();

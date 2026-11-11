@@ -18,6 +18,7 @@ const { sampleWhiteDragonPerformance: sample, neutralWhiteDragonPerformancePose:
   load(utility('white-dragon-performance-motion'));
 const { WhiteDragonPerformanceController: Controller, constrainWhiteDragonPerformance: constrain } =
   load(utility('white-dragon-performance-controller'));
+const { sampleWhiteDragonStance: stance } = load(utility('white-dragon-stance'));
 const channels = ['hipShift', 'hipTurn', 'nearKnee', 'farKnee', 'nearAnkle', 'farAnkle'];
 
 test('bow transfers weight first, then softens the near knee against the far support leg', () => {
@@ -74,6 +75,103 @@ test('an interrupted bow keeps its current lower pose, then settles into listeni
   assert.ok(after.hipShift > 0 && after.hipShift < .06);
   assert.equal(after.nearAnkle, 0);
   assert.equal(after.farAnkle, 0);
+});
+
+test('a bow and stop in the same frame preserve the incoming listening movement', () => {
+  const actor = new Controller();
+  actor.setState('listening', .2, 'listen');
+  actor.preview('listen', 1);
+  const cut = 1.6;
+  const step = 1 / 240;
+  const previous = actor.sample(cut - step);
+  const current = actor.sample(cut);
+
+  assert.equal(actor.preview('greet', cut), true);
+  assert.equal(actor.interrupt(cut), true);
+  const atStop = actor.sample(cut);
+  const next = actor.sample(cut + step);
+  for (const key of ['headRoll', 'hipShift']) {
+    assert.ok(Math.abs(atStop[key] - current[key]) < .001, key);
+    const incomingSpeed = (current[key] - previous[key]) / step;
+    const outgoingSpeed = (next[key] - atStop[key]) / step;
+    assert.ok(incomingSpeed > .2, key);
+    assert.ok(Math.abs(outgoingSpeed - incomingSpeed) < .13, `${key}: ${incomingSpeed} → ${outgoingSpeed}`);
+  }
+
+  assert.equal(actor.getAction(cut + step), 'none');
+  const settled = actor.sample(cut + .56);
+  assert.equal(settled.spineFlex, 0);
+  assert.equal(settled.hipShift, .045);
+  assert.equal(settled.headRoll, .17);
+});
+
+test('the listening greeting keeps its handoff pose, loads the supporting foot and returns to the original stance', () => {
+  const actor = new Controller();
+  const listening = new Controller();
+  assert.equal(actor.previewGreeting(1), true);
+  assert.equal(listening.preview('listen', 1), true);
+  assert.equal(actor.setState('idle', 2.41, null), false);
+  actor.sample(2.41);
+  assert.equal(actor.getAction(), 'listen');
+  assert.equal(actor.previewGreeting(2.42), false);
+
+  const handoff = 2.72;
+  const atBow = actor.sample(handoff);
+  assert.equal(actor.getAction(), 'greet');
+  const expected = listening.sample(handoff);
+  for (const key of Object.keys(neutral)) assert.ok(Math.abs(atBow[key] - expected[key]) < .001, key);
+
+  const planted = actor.sample(handoff + .44);
+  assert.ok(planted.hipShift > .34 && planted.spineFlex === 0);
+  const deepest = actor.sample(handoff + 1.24);
+  assert.ok(deepest.hipShift > .56 && deepest.nearKnee > deepest.farKnee && deepest.spineFlex > .95);
+  const standing = stance(neutral);
+  for (const pose of [atBow, planted, deepest, actor.sample(handoff + 2.16)]) {
+    const placed = stance(pose);
+    for (const side of ['near', 'far']) {
+      assert.deepEqual(placed[side].sole, standing[side].sole);
+      assert.deepEqual(placed[side].ankle, standing[side].ankle);
+    }
+  }
+  const done = actor.sample(handoff + 3);
+  assert.equal(actor.getAction(), 'none');
+  for (const key of channels) assert.equal(done[key], 0, key);
+  assert.equal(done.spineFlex, 0);
+});
+
+test('stopped, replaced and skipped listening greetings never cue a delayed bow', () => {
+  const cancellations = [
+    ['stop', actor => actor.interrupt(1.6)],
+    ['new request', actor => actor.setState('thinking', 1.6, 'next')],
+    ['motion disabled', actor => actor.sample(1.6, 0)],
+    ['another gesture', actor => actor.preview('nod', 1.6)],
+    ['standalone listening', actor => actor.preview('listen', 1.6)],
+  ];
+  for (const [reason, cancel] of cancellations) {
+    const actor = new Controller();
+    assert.equal(actor.previewGreeting(1), true);
+    actor.sample(1.5);
+    cancel(actor);
+    actor.sample(2.8);
+    assert.notEqual(actor.getAction(), 'greet', reason);
+    assert.equal(actor.sample(5.2).spineFlex, 0, reason);
+  }
+
+  const hidden = new Controller();
+  hidden.previewGreeting(1);
+  hidden.sample(1.5);
+  assert.equal(hidden.sample(4.05).spineFlex, 0);
+  assert.equal(hidden.getAction(), 'none');
+
+  const actor = new Controller();
+  actor.previewGreeting(1);
+  actor.sample(2.72);
+  const beforeRequest = actor.sample(3.92);
+  assert.ok(beforeRequest.spineFlex > .95);
+  actor.setState('thinking', 3.92, 'next');
+  assert.equal(actor.getAction(), 'none');
+  assert.ok(Math.abs(actor.sample(3.92).spineFlex - beforeRequest.spineFlex) < .001);
+  assert.equal(actor.sample(4.5).spineFlex, 0);
 });
 
 test('a spoken greeting drives the same lower-body channels through the audio cue', () => {

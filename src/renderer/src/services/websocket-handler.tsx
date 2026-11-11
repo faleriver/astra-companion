@@ -344,15 +344,17 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
           appendHumanMessage(message.text);
         }
         break;
-      case 'error':
-        if (message.request_id && message.request_id === generationSession.getSnapshot().active?.request_id
-          && message.message && errorsWithGenerationOutcome.has(message.message)) break;
+      case 'error': {
+        const active = generationSession.getSnapshot().active;
+        if (message.request_id && message.request_id === active?.request_id && message.message
+          && (errorsWithGenerationOutcome.has(message.message) || (active.stopping && message.message === 'USER_CANCELLED'))) break;
         toaster.create({
           title: '这次请求未完成，请查看当前状态或重新发送',
           type: 'error',
           duration: 2000,
         });
         break;
+      }
       case 'group-update':
         if (message.members) {
           setGroupMembers(message.members);

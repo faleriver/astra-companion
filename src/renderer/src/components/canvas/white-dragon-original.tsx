@@ -59,8 +59,10 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
       if (canvas.dataset[key] !== value) canvas.dataset[key] = value;
     };
     const preview = (event: Event) => {
-      const id = (event as CustomEvent<WhiteDragonPerformanceAction>).detail;
-      if (actions.has(id) && motionIntensity(companionMotionRuntime.getProfile()) > 0) controller.preview(id, clock());
+      const id = (event as CustomEvent<WhiteDragonPerformanceAction | 'listen-greet'>).detail;
+      if (motionIntensity(companionMotionRuntime.getProfile()) <= 0) return;
+      if (id === 'listen-greet') controller.previewGreeting(clock());
+      else if (actions.has(id)) controller.preview(id, clock());
     };
     const stop = (event: Event) => {
       const at = clock();
@@ -206,7 +208,9 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
         return;
       }
       try {
-        drawing = createWhiteDragonPerformanceRenderer(canvas, image);
+        drawing = createWhiteDragonPerformanceRenderer(canvas, image, {
+          waistJewelryUrl: new URL('../../assets/white-dragon-waist-jewelry.png', import.meta.url).href,
+        });
         hitTestRef.current = drawing.hitTest;
         mark('renderer', 'performance');
         resize();

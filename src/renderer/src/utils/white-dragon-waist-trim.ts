@@ -101,6 +101,7 @@ export function solveWaistTrim(state: WaistTrimState) {
     lengths: runs.map(arcLength),
     restLengths,
     mounts: runs.map(run => [run[0], run[run.length - 1]]),
+    chainOffsetAt: (x: number) => chainAt(x).offset,
     deform(point: Point): Point {
       const [x, y] = point;
       if (x <= 352 || x >= 536 || y <= 504 || y >= 636) return point;
