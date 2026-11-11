@@ -169,12 +169,13 @@ export function createWhiteDragonGpuWarp(columns: number, rows: number, allowSof
       firstFrame = true;
       return gl.getError() === gl.NO_ERROR;
     },
-    updateSourcePatch(left: number, top: number, patch: ImageData): void {
+    updateSourcePatch(left: number, top: number, patch: ImageData, foreground = patch, stance = foreground): void {
       gl.activeTexture(gl.TEXTURE0);
-      const layers = stanceReady ? [sources.original, sources.foreground, sources.stance] : [sources.original, sources.foreground];
-      for (const texture of layers) {
+      const layers = [[sources.original, patch], [sources.foreground, foreground]] as [WebGLTexture, ImageData][];
+      if (stanceReady) layers.push([sources.stance, stance]);
+      for (const [texture, image] of layers) {
         gl.bindTexture(gl.TEXTURE_2D, texture);
-        gl.texSubImage2D(gl.TEXTURE_2D, 0, left, top, patch.width, patch.height, gl.RGBA, gl.UNSIGNED_BYTE, patch.data);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, left, top, image.width, image.height, gl.RGBA, gl.UNSIGNED_BYTE, image.data);
       }
     },
     updateStance(source: ImageData, patch?: Rect): void {

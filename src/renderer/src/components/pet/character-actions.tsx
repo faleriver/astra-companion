@@ -4,6 +4,7 @@ import { useCharacterMotion } from '@/hooks/utils/use-character-motion';
 import { characterModelPreferences } from '@/utils/character-model';
 import { characterMotionPreferences } from '@/utils/character-motion';
 import { whiteDragonPerformanceActions } from '@/utils/white-dragon-performance-motion';
+import { whiteDragonShows } from '@/utils/white-dragon-shows';
 import { approvedAstraCubism, astraCubismPreference } from '@/utils/astra-cubism-release';
 import './character-actions.css';
 
@@ -26,7 +27,8 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
   const original = model === 'white-dragon';
   const shownActions = original ? [
     ...(!approvedAstraCubism || originalPlayback ? [{ id: 'listen-greet', label: '倾听后轻欠礼',
-      detail: '看向你、轻轻致意，再回到原姿', icon: FiSmile }] : []),
+      detail: '看向你、轻轻致意，再回到原姿', icon: FiSmile },
+    ...whiteDragonShows.map(action => ({ ...action, icon: FiSmile }))] : []),
     ...whiteDragonPerformanceActions.map(action => ({ ...action, icon: FiSmile })),
   ] : actions;
   const disabled = mode === 'off' || reducedMotion;

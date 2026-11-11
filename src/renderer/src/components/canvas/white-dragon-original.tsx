@@ -7,11 +7,12 @@ import { localAudioPlayback } from '@/utils/audio-playback';
 import { generationSession } from '@/utils/generation-session';
 import { whiteDragonDialogueCues } from '@/utils/white-dragon-dialogue-cues';
 import { neutralWhiteDragonOriginalPose } from '@/utils/white-dragon-original-motion';
-import { WhiteDragonPerformanceController } from '@/utils/white-dragon-performance-controller';
-import { whiteDragonPerformanceActions, type WhiteDragonPerformanceAction,
+import { constrainWhiteDragonPerformance, WhiteDragonPerformanceController } from '@/utils/white-dragon-performance-controller';
+import { neutralWhiteDragonPerformancePose, whiteDragonPerformanceActions, type WhiteDragonPerformanceAction,
   type WhiteDragonPerformancePose } from '@/utils/white-dragon-performance-motion';
 import { createWhiteDragonPerformanceRenderer } from '@/utils/white-dragon-performance-renderer';
 import { createWhiteDragonFramePacer } from '@/utils/white-dragon-frame-pacer';
+import { whiteDragonShows, WhiteDragonShowPlayer } from '@/utils/white-dragon-shows';
 
 export interface WhiteDragonAttention {
   point(x: number, y: number): void;
@@ -27,6 +28,8 @@ interface Props {
 }
 
 const actions = new Set(whiteDragonPerformanceActions.map(action => action.id));
+const shows = new Set(whiteDragonShows.map(action => action.id));
+const poseChannels = Object.keys(neutralWhiteDragonPerformancePose) as (keyof WhiteDragonPerformancePose)[];
 const clock = () => performance.now() / 1000;
 const coarseAxis = (value: number) => value < -.34 ? -.58 : value > .34 ? .58 : 0;
 
@@ -45,6 +48,7 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
     let alive = true;
     const image = new Image();
     const controller = new WhiteDragonPerformanceController();
+    const showPlayer = new WhiteDragonShowPlayer();
     const frameDue = createWhiteDragonFramePacer();
     let drawing: ReturnType<typeof createWhiteDragonPerformanceRenderer> | null = null;
     let safeDrawing: ReturnType<typeof createStaticDragon> | null = null;
@@ -59,10 +63,15 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
       if (canvas.dataset[key] !== value) canvas.dataset[key] = value;
     };
     const preview = (event: Event) => {
-      const id = (event as CustomEvent<WhiteDragonPerformanceAction | 'listen-greet'>).detail;
+      const id = (event as CustomEvent<string>).detail;
       if (motionIntensity(companionMotionRuntime.getProfile()) <= 0) return;
-      if (id === 'listen-greet') controller.previewGreeting(clock());
-      else if (actions.has(id)) controller.preview(id, clock());
+      if (shows.has(id)) {
+        void showPlayer.play(id).then(ready => { if (alive && !ready) mark('showArtwork', 'unavailable'); });
+      } else {
+        showPlayer.stop(clock());
+        if (id === 'listen-greet') controller.previewGreeting(clock());
+        else if (actions.has(id as WhiteDragonPerformanceAction)) controller.preview(id as WhiteDragonPerformanceAction, clock());
+      }
     };
     const stop = (event: Event) => {
       const at = clock();
@@ -72,6 +81,7 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
       }
       listeningUntil = Math.max(listeningUntil, at + 1.45);
       controller.interrupt(at, null);
+      showPlayer.stop(at);
     };
     const attention: WhiteDragonAttention = {
       point(x, y) {
@@ -159,8 +169,18 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
           controller.textSegment(cue.requestId, cue.segmentId, cue.intent, at);
         }
       }
-      const sampled = controller.sample(at, intensity);
-      const action = controller.getAction(at);
+      if (!intensity) showPlayer.clear();
+      const show = showPlayer.sample(at);
+      const ambient = controller.sample(at, intensity);
+      let sampled = ambient;
+      if (show) {
+        const blended = { ...ambient };
+        for (const channel of poseChannels) {
+          blended[channel] = ambient[channel] * (1 - show.blend) + (show.frame.pose?.[channel] ?? 0) * show.blend;
+        }
+        sampled = constrainWhiteDragonPerformance(blended);
+      }
+      const action = show?.id ?? controller.getAction(at);
       const blink = intensity ? dragonBlink(at - blinkOrigin) : 0;
       const idle = activity === 'idle' && action === 'none';
       const pose: Readonly<WhiteDragonPerformancePose> = idle || blink ? {
@@ -174,7 +194,7 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
       if (mouth < .009 && !target) mouth = 0;
       const drawStarted = performance.now();
       try {
-        drawing?.draw(intensity ? pose : undefined, mouth, at);
+        drawing?.draw(intensity ? pose : undefined, mouth, at, show?.frame);
         safeDrawing?.draw({ ...neutralWhiteDragonOriginalPose, eyeX: pose.gazeX, eyeY: pose.gazeY,
           leftBlink: pose.leftBlink, rightBlink: pose.rightBlink, blush: pose.blush, mouth });
       } catch {
@@ -188,6 +208,8 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
       fastEnough = lastDrawCost < (fastEnough ? 15 : 10);
       mark('activity', activity);
       mark('action', action);
+      mark('showPhase', show?.frame.phase ?? '');
+      if (canvas.hasAttribute('data-measure-animation')) mark('showTime', show?.seconds.toFixed(3) ?? '');
       mark('mouth', mouth > .009 ? mouth.toFixed(3) : '0');
       mark('arm', pose.forearm.toFixed(2));
       mark('tail', pose.tail.toFixed(2));
