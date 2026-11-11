@@ -6,7 +6,7 @@ import test from 'node:test';
 const url = new URL('../src/renderer/src/utils/white-dragon-palm-performance.ts', import.meta.url);
 const source = stripTypeScriptTypes(readFileSync(url, 'utf8')).replace('import.meta.url', JSON.stringify(url.href));
 const { loadWhiteDragonPalmPerformance, sampleWhiteDragonPalmArm: sample, settleWhiteDragonPalmArm: settle,
-  whiteDragonPalmDuration: duration, whiteDragonPalmArtworkUrl } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+  whiteDragonPalmDuration: duration, whiteDragonPalmArtworkUrl, whiteDragonPalmProjection: projection } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
 
 test('palm opens while the wrist lifts and lowers on its own timed path', () => {
   const neutral = sample(0), rising = sample(.74), hold = sample(1.32), falling = sample(2.37);
@@ -20,6 +20,22 @@ test('palm opens while the wrist lifts and lowers on its own timed path', () => 
     const current = sample(index / 120), prior = sample((index - 1) / 120);
     assert.ok(Math.hypot(...current.wrist.map((value, axis) => value - prior.wrist[axis])) < .8);
     assert.ok(Math.abs(current.roll - prior.roll) < .025);
+  }
+});
+
+test('the single original forearm binds the wrist to the same sleeve opening', () => {
+  const opening = [571, 498];
+  const rest = sample(0).wrist;
+  const length = Math.hypot(rest[0] - opening[0], rest[1] - opening[1]);
+  let previous = projection(rest);
+  for (let index = 1; index < duration * 120; index++) {
+    const { wrist } = sample(index / 120);
+    const { axialScale, bearing, turn } = projection(wrist);
+    assert.ok(Math.abs(wrist[0] - Math.cos(bearing) * axialScale * length - opening[0]) < 1e-10);
+    assert.ok(Math.abs(wrist[1] - Math.sin(bearing) * axialScale * length - opening[1]) < 1e-10);
+    assert.ok(axialScale > .88 && axialScale < 1.12);
+    assert.ok(Math.abs(axialScale - previous.axialScale) < .01 && Math.abs(turn - previous.turn) < .01);
+    previous = projection(wrist);
   }
 });
 
@@ -56,11 +72,13 @@ test('decoded atlas paints a single bounded arm patch and has no rest patch', as
     const context = {
       clearRect: (...params) => drawn.push(['clear', ...params]),
       drawImage: (...params) => drawn.push(['tile', ...params]),
-      save() {}, restore() {}, translate() {}, rotate() {}, globalAlpha: 1,
+      save() {}, restore() {}, translate() {}, rotate() {}, scale() {}, globalAlpha: 1,
     };
     hold.art.paint(context);
     assert.deepEqual(drawn[0], ['clear', 550, 470, 250, 212]);
     assert.equal(drawn.filter(row => row[0] === 'tile' && row[4] === 128).length, 1);
+    assert.equal(drawn.filter(row => row[0] === 'tile' && row[2] === 572 && row[3] === 0).length, 1);
+    assert.equal(drawn.filter(row => row[0] === 'tile' && row[2] >= 858 && row[3] < 636).length, 0);
     const release = performance.settle(1.52);
     assert.ok(release.sample(0).art);
     assert.equal(release.sample(release.duration).art, undefined);

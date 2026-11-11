@@ -19,19 +19,13 @@ const paintBounds = { ...bounds, width: 250 };
 const handSize = 128;
 const handFrameCount = 25;
 const wrist: Point = [650, 580];
-const shoulder: Point = [510, 300];
-const elbow: Point = [582, 495];
+const sleeveOpening: Point = [571, 498];
 const innerPendant: Point = [640, 593];
 const outerPendant: Point = [613, 575];
 const neutralWristAngle = 47.950779109 * Math.PI / 180;
-const neutralForearmAngle = Math.atan2(wrist[1] - elbow[1], wrist[0] - elbow[0]);
-const upperLength = Math.hypot(elbow[0] - shoulder[0], elbow[1] - shoulder[1]);
-const lowerLength = Math.hypot(wrist[0] - elbow[0], wrist[1] - elbow[1]);
+const neutralForearmAngle = Math.atan2(wrist[1] - sleeveOpening[1], wrist[0] - sleeveOpening[0]);
+const projectedForearmLength = Math.hypot(wrist[0] - sleeveOpening[0], wrist[1] - sleeveOpening[1]);
 const clamp = (value: number, min = 0, max = 1) => Math.min(max, Math.max(min, value));
-const ease = (value: number) => {
-  const fraction = clamp(value);
-  return fraction * fraction * (3 - 2 * fraction);
-};
 const keys: readonly ArmKey[] = [
   [0, 650, 580, 0, 0],
   [.19, 648, 580, .01, 0],
@@ -97,16 +91,10 @@ export function settleWhiteDragonPalmArm(from: ArmPose, seconds: number, duratio
   };
 }
 
-function armAngle(target: Point): number {
-  // Fixed upper- and lower-arm lengths. Keep the Figure 2 elbow on its
-  // original side of the shoulder-to-wrist line throughout the lift.
-  const dx = target[0] - shoulder[0], dy = target[1] - shoulder[1];
-  const distance = clamp(Math.hypot(dx, dy), Math.abs(upperLength - lowerLength) + .01, upperLength + lowerLength - .01);
-  const bearing = Math.atan2(dy, dx), along = (upperLength ** 2 - lowerLength ** 2 + distance ** 2) / (2 * distance);
-  const bend = Math.sqrt(Math.max(0, upperLength ** 2 - along ** 2));
-  const localX = along * Math.cos(bearing) - bend * Math.sin(bearing);
-  const localY = along * Math.sin(bearing) + bend * Math.cos(bearing);
-  return Math.atan2(dy - localY, dx - localX);
+export function whiteDragonPalmProjection(target: Point) {
+  const dx = target[0] - sleeveOpening[0], dy = target[1] - sleeveOpening[1];
+  const bearing = Math.atan2(dy, dx);
+  return { bearing, turn: bearing - neutralForearmAngle, axialScale: Math.hypot(dx, dy) / projectedForearmLength };
 }
 
 function transform(point: Point, origin: Point, target: Point, angle: number): Point {
@@ -144,62 +132,28 @@ export async function loadWhiteDragonPalmPerformance(assetUrl = whiteDragonPalmA
   }
 
   function paint(context: CanvasRenderingContext2D, pose: ArmPose, returning: boolean) {
-    const turn = armAngle(pose.wrist) - neutralForearmAngle;
+    const { bearing, turn, axialScale } = whiteDragonPalmProjection(pose.wrist);
     const handRotation = turn + pose.flex;
     context.clearRect(left, top, paintBounds.width, height);
     piece(context, 1);
-    const displacement = Math.hypot(pose.wrist[0] - wrist[0], pose.wrist[1] - wrist[1]);
-    const reveal = clamp((displacement - 1.1) / 15);
-    if (reveal < 1) {
-      context.save();
-      context.globalAlpha *= 1 - ease(reveal);
-      if (reveal > .08) context.filter = 'blur(0.45px)';
-      context.drawImage(image, 3 * width, 0, width, height, left, top, width, height);
-      context.restore();
-    }
-
-    // As the elbow lifts, the original pointing fold tucks behind the
-    // sleeve rim. Reveal only its small registered backing before the arm.
-    const sleeveLift = ease((displacement - 6) / 20);
-    if (sleeveLift > 0) {
-      context.save();
-      context.globalAlpha *= sleeveLift;
-      context.drawImage(image, 4 * width, height, width, height, left, top, width, height);
-      context.restore();
-    }
-    // The authored skin continues behind the fixed upper edge of the sleeve.
-    // Keep the original wrist socket and place the narrow near-rest original
-    // forearm over the interior of the longer painting.
-    const opening: Point = [571, 498];
+    // The same original forearm stays attached to the painted sleeve opening
+    // and the animated wrist. Its projected length changes along the arm,
+    // while the edge thickness and original shading are preserved.
     context.save();
     context.translate(...pose.wrist);
-    context.rotate(Math.atan2(pose.wrist[1] - opening[1], pose.wrist[0] - opening[0]) - Math.PI / 2);
-    const length = Math.hypot(pose.wrist[0] - opening[0], pose.wrist[1] - opening[1]);
-    const reach = clamp((displacement - 5) / 22);
-    if (reach >= .12) context.drawImage(image, 2 * width, 2 * height, 90, 142, -22, -length - 27, 44, length + 25);
+    context.rotate(bearing);
+    context.scale(axialScale, 1);
+    context.rotate(-neutralForearmAngle);
+    context.translate(-wrist[0], -wrist[1]);
+    piece(context, 2);
     context.restore();
-    if (reach < .42) {
-      context.save();
-      context.globalAlpha *= 1 - ease((reach - .12) / .30);
-      attached(context, 2, wrist, pose.wrist, turn);
-      context.restore();
-    }
-    attached(context, 7, opening, opening, -.045 * Math.tanh(pose.velocity[0] / 150));
-    if (sleeveLift > 0) {
-      context.save();
-      context.globalAlpha *= ease(sleeveLift / .38);
-      context.translate(-15 * (1 - sleeveLift), 9 * (1 - sleeveLift));
-      context.translate(589, 496);
-      context.rotate(-.028 * Math.tanh(pose.velocity[0] / 120));
-      context.translate(-589, -496);
-      context.drawImage(image, 3 * width, height, width, height, left, top, width, height);
-      context.restore();
-    }
+    attached(context, 7, sleeveOpening, sleeveOpening, .10 * turn - .03 * Math.tanh(pose.velocity[0] / 150));
 
-    if (pose.roll < .025) {
+    const handCell = Math.round(clamp(pose.roll) * (handFrameCount - 1));
+    if (handCell === 0) {
       attached(context, 6, wrist, pose.wrist, handRotation);
     } else {
-      const frame = Math.round(clamp(pose.roll) * (handFrameCount - 1)) + (returning ? handFrameCount : 0);
+      const frame = handCell + (returning ? handFrameCount : 0);
       context.save();
       context.translate(...pose.wrist);
       context.rotate(neutralWristAngle + Math.PI / 2 + handRotation);

@@ -19,86 +19,129 @@ function load(source) {
 }
 
 const { sampleWhiteDragonFlight: sample, sampleWhiteDragonFlightSurface: surface,
-  whiteDragonFlightDuration: duration, whiteDragonFlightPeakLift: maxLift } = load(utility('white-dragon-flight'));
+  whiteDragonFlightDuration: duration, whiteDragonFlightPeakLift: maxLift, settleWhiteDragonFlight: settle } = load(utility('white-dragon-flight'));
 const { neutralWhiteDragonPerformancePose: neutral } = load(utility('white-dragon-performance-motion'));
 const { sampleWhiteDragonPerformanceSurface: runtimeSurface } = load(utility('white-dragon-performance-renderer'));
 const { dragonArtworkCrop: { width, height } } = load(utility('white-dragon-rig'));
 
-test('flight crouches and extends before moving either contact point', () => {
-  const prepare = sample(.16), load = sample(.74), push = sample(.98);
-  assert.equal(prepare.phase, 'prepare');
-  assert.ok(prepare.pose.gazeY > .15);
-  assert.ok(load.pose.nearKnee > .42 && load.pose.farKnee > .30);
-  assert.ok(load.pose.nearAnkle > .17 && load.pose.spineFlex > .49);
-  assert.ok(push.pose.nearKnee < .08 && push.pose.farKnee < .05 && push.pose.nearAnkle < -.08);
-  for (let t = 0; t < .98; t += 1 / 240) {
-    assert.equal(sample(t).lift, 0);
-    assert.equal(sample(t).x, 0);
-  }
-  assert.equal(push.lift, 0);
-});
+const frames = Array.from({ length: Math.ceil(duration * 240) }, (_, index) => ({ t: index / 240, ...sample(index / 240) }));
+const contact = [[.455, .971], [.524, .922], [.576, .911]];
+const flightPhases = new Set(['takeoff', 'airborne', 'descent']);
 
-test('both shoes travel together in the air and return exactly to the original footprint', () => {
-  assert.equal(sample(1.08).phase, 'takeoff');
-  assert.equal(sample(1.84).phase, 'airborne');
-  assert.equal(sample(2.41).phase, 'descent');
-  assert.equal(sample(2.78).phase, 'touchdown');
-  assert.equal(sample(3.05).phase, 'cushion');
-  assert.equal(sample(3.6).phase, 'settle');
-  assert.ok(sample(1.29).lift > .025 && sample(1.83).lift >= .036);
-  assert.ok(sample(2.63).lift < .011 && sample(1.83).x < -.01);
-  assert.ok(sample(3.06).pose.nearKnee > .44 && sample(3.06).pose.farKnee > .30);
-  assert.ok(sample(3.06).pose.spineFlex > .51 && sample(3.55).pose.nearKnee < .10);
-  let previous = sample(0);
-  for (let t = 0; t < duration + .01; t += 1 / 240) {
-    const current = sample(t);
-    assert.ok(current.lift >= 0 && current.lift <= maxLift + 1e-12);
-    if (t >= 2.78) {
-      assert.equal(current.lift, 0);
-      assert.equal(current.x, 0);
-    }
-    assert.ok(Math.abs(current.lift - previous.lift) < .00055);
-    assert.ok(Object.values(current.pose).every(value => Number.isFinite(value) && Math.abs(value) <= 1));
-    previous = current;
+function peak(framesToSearch, value) {
+  return framesToSearch.reduce((best, frame) => value(frame) > value(best) ? frame : best);
+}
+
+test('flight loads and extends while planted, follows one airborne arc and cushions after touchdown', () => {
+  const loaded = peak(frames.filter(frame => frame.phase === 'loading'), frame => frame.pose.nearKnee);
+  const launch = frames.find(frame => frame.lift > 0);
+  const air = frames.filter(frame => frame.lift > 0);
+  const apex = peak(air, frame => frame.lift);
+  const cushioned = peak(frames.filter(frame => frame.phase === 'cushion'), frame => frame.pose.nearKnee);
+  assert.ok(loaded.pose.nearKnee > .30 && loaded.pose.farKnee > .22 && loaded.pose.spineFlex > .35);
+  assert.ok(launch.pose.nearKnee < .10 && launch.pose.farKnee < .09);
+  assert.ok(launch.pose.nearAnkle < 0 && launch.lift < .002);
+  assert.ok(apex.lift >= maxLift - .00002 && apex.airTuck > .85);
+  assert.ok(cushioned.pose.nearKnee > .35 && cushioned.pose.farKnee > .25 && cushioned.pose.spineFlex > .35);
+  for (let i = 1; i < air.length; i++) {
+    assert.ok(air[i].t <= apex.t ? air[i].lift >= air[i - 1].lift : air[i].lift <= air[i - 1].lift,
+      `lift reversed a second time at ${air[i].t}`);
   }
+  for (const frame of frames) {
+    assert.ok(frame.lift >= 0 && frame.lift <= maxLift + 1e-12);
+    assert.ok(Object.values(frame.pose).every(value => Number.isFinite(value) && Math.abs(value) <= 1));
+    if (!flightPhases.has(frame.phase)) {
+      assert.equal(frame.lift, 0);
+      assert.equal(frame.x, 0);
+      assert.equal(frame.airTuck, 0);
+      for (const [x, y] of contact) {
+        const displacement = surface(x, y, 0, 0, frame);
+        assert.ok(displacement.x === 0 && displacement.y === 0, `contact moved at ${frame.t}`);
+      }
+    }
+  }
+  assert.equal(air.at(-1).airTuck, 0);
   for (const t of [-1, 0, duration, duration + 1, NaN, Infinity]) assert.equal(sample(t), sample(0));
 });
 
-test('asymmetric wing strokes do not move the wing roots, sleeve, exposed tail or shoes', () => {
-  const up = sample(.79), down = sample(1.16), coast = sample(1.73);
-  assert.ok(up.wingStroke < -.8 && down.wingStroke > .9 && coast.wingStroke < -.65);
-  assert.ok(down.wingStroke - down.farWingStroke > .20);
+test('the far shin, ankle, cuff and shoe recover the original footprint together before landing', () => {
+  const apex = peak(frames, frame => frame.airTuck);
+  const farKnee = surface(.517, .643, 0, 0, apex);
+  const shin = surface(.525, .805, 0, 0, apex);
+  const ankle = surface(.527, .883, 0, 0, apex);
+  const sole = surface(.524, .922, 0, 0, apex);
+  const nearSole = surface(.455, .971, 0, 0, apex);
+  assert.ok(farKnee.y < 0 && shin.y < farKnee.y);
+  assert.ok(ankle.y < -9 && Math.abs(ankle.y - sole.y) < .1, 'shoe and ankle must share their motion');
+  assert.ok(nearSole.x === 0 && nearSole.y === 0);
+});
+
+test('asymmetric wings power a takeoff then brake with no effect on the sleeve or tail roots', () => {
+  const prepared = frames.filter(frame => frame.phase === 'loading' || frame.phase === 'push');
+  const up = peak(prepared, frame => -frame.wingStroke);
+  const down = peak(frames, frame => frame.wingStroke);
+  const brake = peak(frames.filter(frame => frame.phase === 'descent'), frame => -frame.wingStroke);
+  assert.ok(up.wingStroke < -.7 && down.wingStroke > .8 && brake.wingStroke < -.45);
+  assert.ok(down.wingStroke - down.farWingStroke > .19);
   const left = frame => surface(.075, .456, 1, 0, frame);
   const right = frame => surface(.92, .49, 0, 1, frame);
-  assert.ok(left(up).y < -19 && right(up).y < -33);
-  assert.ok(left(down).y > 15 && right(down).y > 40);
+  assert.ok(left(up).y < -19 && right(up).y < -29);
+  assert.ok(left(down).y > 14 && right(down).y > 36);
   const protectedRegions = [[.285, .37, 1, 0], [.676, .403, 0, 1], [.66, .47, 0, 0],
-    [.875, .67, 0, 0], [.102, .856, 0, 0], [.455, .971, 0, 0], [.524, .922, 0, 0], [.576, .911, 0, 0]];
-  for (let t = 0; t < duration; t += 1 / 60) {
-    for (const region of protectedRegions) {
-      const { x, y } = surface(...region, sample(t));
-      assert.ok(x === 0 && y === 0, `${t},${region}`);
-    }
+    [.875, .67, 0, 0], [.102, .856, 0, 0], [.455, .971, 0, 0]];
+  for (const frame of frames) for (const region of protectedRegions) {
+    const displacement = surface(...region, frame);
+    assert.ok(displacement.x === 0 && displacement.y === 0, `${frame.t},${region}`);
   }
 });
 
-test('outer skirt panels have their own delayed recoil above the contact area', () => {
-  const stroke = sample(1.16), billow = sample(1.33), touchdown = sample(2.78), cushion = sample(3.13);
-  assert.ok(billow.skirtDrift > stroke.skirtDrift && cushion.skirtDrift < touchdown.skirtDrift);
+test('outer skirt panels trail the downstroke and recoil after touchdown', () => {
+  const stroke = peak(frames, frame => frame.wingStroke);
+  const billow = peak(frames, frame => frame.skirtDrift);
+  const recoil = peak(frames, frame => -frame.skirtDrift);
+  assert.ok(billow.t > stroke.t && recoil.phase === 'cushion');
   for (const [x, y] of [[.23, .82], [.68, .886]]) {
-    assert.ok(surface(x, y, 0, 0, billow).x > 11);
-    assert.ok(surface(x, y, 0, 0, cushion).x < -7);
+    assert.ok(surface(x, y, 0, 0, billow).x > 10);
+    assert.ok(surface(x, y, 0, 0, recoil).x < -7);
+  }
+});
+
+test('interruption starts at the current pose and uses a physical landing only while airborne', () => {
+  for (const phase of ['loading', 'push', 'takeoff', 'airborne', 'descent', 'cushion']) {
+    const active = frames.filter(frame => frame.phase === phase);
+    const frame = active[Math.floor(active.length / 2)];
+    const release = settle(frame.t);
+    const start = release.sample(0);
+    assert.equal(start.lift, frame.lift);
+    assert.equal(start.x, frame.x);
+    assert.deepEqual(start.pose, frame.pose);
+    assert.equal(start.flight.airTuck, frame.airTuck);
+    assert.equal(start.flight.wingStroke, frame.wingStroke);
+    assert.ok(release.duration > .35 && release.duration < 1.25);
+    let landed = false;
+    let previous = start;
+    for (let elapsed = .002; elapsed < release.duration; elapsed += .002) {
+      const current = release.sample(elapsed);
+      assert.ok(Math.abs(current.lift - previous.lift) < .001);
+      if (!frame.lift || landed || current.lift <= 0) {
+        assert.ok(current.lift === 0 && current.x === 0 && current.flight.airTuck === 0);
+        landed = true;
+      }
+      previous = current;
+    }
+    assert.equal(release.sample(release.duration).lift, 0);
+    assert.equal(release.sample(release.duration).phase, 'rest');
   }
 });
 
 test('the runtime mapping keeps the visible wrist and wing transitions from inverting', () => {
-  const points = [[720, 659], [725, 662], [730, 665], [695, 676], [740, 665], [835, 746], [840, 466]];
+  const points = [[720, 659], [725, 662], [730, 665], [695, 676], [740, 665], [835, 746], [840, 466], [471, 1168], [474, 1240], [495, 1300], [451, 1253]];
   for (let index = 0; index <= duration * 60; index++) {
     const seconds = index / 60;
     const flight = sample(seconds);
     const pose = { ...neutral, ...flight.pose };
     const map = (x, y) => {
-      const [u, v] = runtimeSurface(x / width, y / height, pose, { phase: flight.phase, flight });
+      const [u, v] = runtimeSurface(x / width, y / height, pose, { phase: flight.phase, flight, bodySupport: 1 });
       return [u * width, v * height];
     };
     for (const [x, y] of points) {

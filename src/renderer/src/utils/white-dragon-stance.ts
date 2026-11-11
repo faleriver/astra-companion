@@ -47,7 +47,17 @@ export function sampleWhiteDragonStance(pose: Partial<Channels>) {
     far: placeLeg(far, farFlex, farAnkle, false) };
 }
 
-type Stance = ReturnType<typeof sampleWhiteDragonStance>;
+export type WhiteDragonStance = ReturnType<typeof sampleWhiteDragonStance>;
+type Stance = WhiteDragonStance;
+
+export function whiteDragonStanceRect(output: Pick<ImageData, 'width' | 'height'>, layout: DragonLayout) {
+  const sx = layout.width / artWidth, sy = layout.height / artHeight;
+  const x = Math.max(0, Math.floor(layout.left + left * sx));
+  const y = Math.max(0, Math.floor(layout.top + top * sy));
+  const right = Math.min(output.width, Math.ceil(layout.left + (left + width) * sx));
+  const bottom = Math.min(output.height, Math.ceil(layout.top + Math.max(near.ankle[1], far.ankle[1]) * sy));
+  return { left: x, top: y, width: Math.max(0, right - x), height: Math.max(0, bottom - y) };
+}
 
 /** The bodice and skirt waist share this deformation. Blend out before the
  * independently bound legs and their skirt-opening plates take over. */
@@ -130,47 +140,62 @@ function inverseLeg(leg: Leg, bounds: Bounds, leftX: number, rightX: number) {
   };
 }
 
-const alphaBounds = new WeakMap<ImageData, readonly Bounds[]>();
+const preparedAtlases = new WeakMap<ImageData, ReturnType<typeof prepareAtlas>>();
 
-function atlasBounds(atlas: ImageData) {
-  const cached = alphaBounds.get(atlas);
-  if (cached) return cached;
+function prepareAtlas(atlas: ImageData) {
+  const { data, width: pitch } = atlas;
+  const rowStride = pitch * 4;
+  // Keep byte products exact. The moving sample only interpolates products;
+  // it never has to multiply each texel's three colors by its alpha again.
+  const premultiplied = new Uint16Array(data.length);
   const bounds = Array.from({ length: stancePlate.layers }, (_, layer) => {
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-      if (!atlas.data[(y * atlas.width + layer * width + x) * 4 + 3]) continue;
+      const i = y * rowStride + (layer * width + x) * 4;
+      const alpha = data[i + 3];
+      if (!alpha) continue;
       minX = Math.min(minX, x);
       minY = Math.min(minY, y);
       maxX = Math.max(maxX, x);
       maxY = Math.max(maxY, y);
+      premultiplied[i] = data[i] * alpha;
+      premultiplied[i + 1] = data[i + 1] * alpha;
+      premultiplied[i + 2] = data[i + 2] * alpha;
     }
     // Include both neighboring taps of the original bilinear filter.
     return { minX: minX + left - .5, maxX: maxX + left + 1.5,
       minY: minY + top - .5, maxY: maxY + top + 1.5 };
   });
-  alphaBounds.set(atlas, bounds);
-  return bounds;
-}
-
-function atlasSampler(atlas: ImageData, bounds: readonly Bounds[]) {
-  const { data, width: pitch } = atlas;
-  return (layer: number, x: number, y: number, color: number[]) => {
+  const bilinear = (a: number, b: number, c: number, d: number, dx: number, dy: number) => {
+    const top = a + (b - a) * dx, bottom = c + (d - c) * dx;
+    return top + (bottom - top) * dy;
+  };
+  const sample = (layer: number, x: number, y: number, color: number[]) => {
     const region = bounds[layer];
     if (x < region.minX || x > region.maxX || y < region.minY || y > region.maxY) return 0;
     const u = x - left - .5, v = y - top - .5;
     if (u < 0 || v < 0 || u >= width - 1 || v >= height - 1) return 0;
-    const ix = Math.floor(u), iy = Math.floor(v), dx = u - ix, dy = v - iy;
-    const nw = (iy * pitch + layer * width + ix) * 4, sw = nw + pitch * 4;
-    const a = data[nw + 3] * (1 - dx) * (1 - dy), b = data[nw + 7] * dx * (1 - dy);
-    const c = data[sw + 3] * (1 - dx) * dy, d = data[sw + 7] * dx * dy;
-    const alpha = (a + b + c + d) / 255;
+    // Texture bounds above establish non-negative, small inputs.
+    const ix = u | 0, iy = v | 0, dx = u - ix, dy = v - iy;
+    const nw = iy * rowStride + (layer * width + ix) * 4, sw = nw + rowStride;
+    const a = data[nw + 3], b = data[nw + 7], c = data[sw + 3], d = data[sw + 7];
+    if (!(a | b | c | d)) return 0;
+    if ((a & b & c & d) === 255) {
+      for (let channel = 0; channel < 3; channel++) {
+        color[channel] = bilinear(data[nw + channel], data[nw + 4 + channel],
+          data[sw + channel], data[sw + 4 + channel], dx, dy);
+      }
+      return 1;
+    }
+    const alpha = bilinear(a, b, c, d, dx, dy) / 255;
     if (!alpha) return 0;
     for (let channel = 0; channel < 3; channel++) {
-      color[channel] = (a * data[nw + channel] + b * data[nw + 4 + channel]
-        + c * data[sw + channel] + d * data[sw + 4 + channel]) / 255;
+      color[channel] = bilinear(premultiplied[nw + channel], premultiplied[nw + 4 + channel],
+        premultiplied[sw + channel], premultiplied[sw + 4 + channel], dx, dy) / 255;
     }
     return alpha;
   };
+  return { bounds, sample };
 }
 
 function sourceOver(rgba: number[], color: number[], alpha: number): void {
@@ -192,13 +217,15 @@ export function paintWhiteDragonStance(output: ImageData, atlas: ImageData, layo
   // into the original before that line so a fixed shoe is never re-filtered
   // through the atlas or tinted as the stance gain changes.
   const ankleLimit = Math.max(stance.near.ankle[1], stance.far.ankle[1]);
-  const x0 = Math.max(0, Math.floor(layout.left + left * sx));
-  const y0 = Math.max(0, Math.floor(layout.top + top * sy));
-  const x1 = Math.min(output.width, Math.ceil(layout.left + (left + width) * sx));
-  const y1 = Math.min(output.height, Math.ceil(layout.top + ankleLimit * sy));
-  if (x0 >= x1 || y0 >= y1) return;
-  const bounds = atlasBounds(atlas), sample = atlasSampler(atlas, bounds);
-  const sourceX = new Float64Array(x1 - x0), edgeX = new Float64Array(sourceX.length), openings = new Float64Array(sourceX.length);
+  const { left: x0, top: y0, width: columns, height: rows } = whiteDragonStanceRect(output, layout);
+  if (!columns || !rows) return;
+  let prepared = preparedAtlases.get(atlas);
+  if (!prepared) {
+    prepared = prepareAtlas(atlas);
+    preparedAtlases.set(atlas, prepared);
+  }
+  const { bounds, sample } = prepared;
+  const sourceX = new Float64Array(columns), edgeX = new Float64Array(columns), openings = new Float64Array(columns);
   for (let col = 0; col < sourceX.length; col++) {
     const x = (x0 + col + .5 - layout.left) / sx;
     sourceX[col] = x;
@@ -211,7 +238,7 @@ export function paintWhiteDragonStance(output: ImageData, atlas: ImageData, layo
   const mapped = [0, 0], rgba = [0, 0, 0, 0], front = [0, 0, 0], color = [0, 0, 0];
   const contact = clamp(stance.near.flex + stance.far.flex * .3, -.45, .65);
   const pixels = output.data;
-  for (let row = y0; row < y1; row++) {
+  for (let row = y0; row < y0 + rows; row++) {
     const y = (row + .5 - layout.top) / sy;
     const edgeY = smooth(top + 4, top + 53, y) * (1 - smooth(ankleLimit - 34, ankleLimit, y));
     if (edgeY <= .001) continue;

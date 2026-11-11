@@ -44,7 +44,12 @@ test('the main gesture checkpoints distinguish gaze lead, support, accent, and f
   const [gaze, weight, bow, rise, look] = beats.greet.map(({ seconds }) => sample('greet', seconds));
   assert.ok(gaze.gazeX > .4 && gaze.spineFlex === 0);
   assert.ok(weight.hipShift > .5 && weight.spineFlex < .3 && weight.nearKnee > weight.farKnee);
-  assert.ok(bow.spineFlex === 1 && bow.forearm > .5 && bow.gazeY < -.65);
+  assert.ok(bow.spineFlex === 1 && bow.gazeY < -.65);
+  // The accepted shallow greeting preserves the original arm and cuff;
+  // palm-up explanation owns the separate arm gesture.
+  assert.equal(bow.upperArm, 0);
+  assert.equal(bow.forearm, 0);
+  assert.equal(bow.wrist, 0);
   assert.ok(rise.hipShift === bow.hipShift && rise.spineFlex < bow.spineFlex);
   assert.ok(look.gazeY > 0 && look.spineFlex < .03);
 

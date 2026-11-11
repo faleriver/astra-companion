@@ -10,7 +10,7 @@ export type WhiteDragonHeartArt = (seconds: number) => WhiteDragonShowArt | unde
 
 export const whiteDragonCelebrationActions = [
   { id: 'heart', label: '双手比心', detail: '抬起双手，在身前合成心形，再分别回到原位', duration: 3.65 },
-  { id: 'dance', label: '月下小舞', detail: '交替移重，顺着节拍侧身舒展，再站稳', duration: 5.60 },
+  { id: 'dance', label: '月下小舞', detail: '原地换重心，舒展一拍，再轻轻欠身收尾', duration: 4.42 },
 ] as const;
 
 const heart: readonly Mark[] = [
@@ -27,57 +27,63 @@ const heart: readonly Mark[] = [
   [3.65, {}],
 ];
 
-// B34–B36 give the order of the accents. The dress and planted shoes are
-// sampled from Figure 2. Transfer the load first, then let the head and
-// chest follow. The final accent is an exhale, with no bounce at rest.
+// B34–B36 supply the accent shapes. Stay on the registered footwear and
+// use three different stresses: gather left, open right, then bow to finish.
 const dance: readonly Mark[] = [
   [0, {}],
-  [.29, { gazeX: -.24, gazeY: .12, hipShift: -.14, nearKnee: .05, farKnee: .12, spineFlex: .14 }],
-  [.63, { gazeX: -.46, hipShift: -.46, hipTurn: -.14, lean: -.27, turn: -.13,
-    farKnee: .27, farAnkle: .14, nearKnee: .11, nearAnkle: .03, headRoll: -.12, wing: -.10, tail: .10 }],
-  [1.05, { gazeX: -.38, gazeY: .25, hipShift: -.56, hipTurn: -.31, lean: -.64, turn: -.22,
-    farKnee: .32, farAnkle: .16, nearKnee: .10, nearAnkle: .03, headRoll: .37, headPitch: -.31,
-    headYaw: -.32, spineFlex: -.39, breath: .38, wing: .19, tail: .31 }],
-  [1.35, { gazeX: -.18, gazeY: .21, hipShift: -.43, hipTurn: -.20, lean: -.49, turn: -.19,
-    farKnee: .24, farAnkle: .14, nearKnee: .12, headRoll: .25, headPitch: -.20, headYaw: -.21,
-    spineFlex: -.27, breath: .24, wing: .15, tail: .31 }],
-  [1.69, { gazeX: .39, hipShift: .11, hipTurn: .10, lean: -.07, farKnee: .12, nearKnee: .16,
-    nearAnkle: .10, headRoll: .04, headPitch: .11, spineFlex: .20, wing: -.09, tail: .06, settle: -.19 }],
-  [2.10, { gazeX: .49, gazeY: .13, hipShift: .57, hipTurn: .30, lean: .54, turn: .22,
-    nearKnee: .34, nearAnkle: .15, farKnee: .10, farAnkle: .03, headRoll: -.24, headPitch: -.14,
-    headYaw: .32, spineFlex: -.22, breath: .27, wing: .15, tail: -.30 }],
-  [2.44, { gazeX: .26, gazeY: .24, hipShift: .49, hipTurn: .32, lean: .66, turn: .28,
-    nearKnee: .29, nearAnkle: .11, farKnee: .09, headRoll: -.36, headPitch: -.23, headYaw: .38,
-    spineFlex: -.37, breath: .33, wing: .26, tail: -.33, settle: .13 }],
-  [2.78, { gazeX: -.10, hipShift: .19, hipTurn: .14, lean: .29, turn: .12, nearKnee: .20, farKnee: .12,
-    headRoll: -.20, headYaw: .15, headPitch: .05, spineFlex: .12, wing: .06, tail: -.20 }],
-  [3.05, { gazeX: -.28, gazeY: .10, hipShift: -.16, hipTurn: -.10, lean: -.03, farKnee: .22, nearKnee: .13,
-    farAnkle: .10, headPitch: .15, leftBlink: .30, rightBlink: .35, spineFlex: .29, wing: -.12, settle: -.24 }],
-  [3.48, { gazeX: -.14, gazeY: .24, hipShift: -.46, hipTurn: -.21, lean: -.46, turn: -.15,
-    farKnee: .24, farAnkle: .13, nearKnee: .08, headRoll: .27, headPitch: -.21, headYaw: -.18,
-    blush: .29, spineFlex: -.33, breath: .33, shrug: .27, wing: .26, tail: .33, settle: .23 }],
-  [3.79, { gazeX: .06, gazeY: .16, hipShift: -.23, hipTurn: -.12, lean: -.28, turn: -.06,
-    nearKnee: .09, farKnee: .16, farAnkle: .07, headRoll: .20, headPitch: -.10, blush: .22,
-    spineFlex: -.18, breath: .22, shrug: .11, wing: .21, tail: .32 }],
-  [4.17, { gazeY: -.13, hipShift: .15, hipTurn: .06, lean: .10, nearKnee: .14, farKnee: .08,
-    nearAnkle: .05, headPitch: .26, headRoll: -.10, blush: .20, spineFlex: .25, wing: -.10, tail: .10 }],
-  [4.58, { gazeY: -.08, hipShift: .27, hipTurn: .11, lean: .19, nearKnee: .14, farKnee: .07,
-    nearAnkle: .04, headPitch: .17, headRoll: -.08, blush: .14, spineFlex: .29, tail: -.11, settle: -.12 }],
-  [5.03, { gazeY: .09, hipShift: .09, lean: .05, nearKnee: .03, headPitch: -.06, blush: .06,
-    breath: .10, wing: .06, tail: -.05, settle: .09 }],
-  [5.60, {}],
+  [.18, { gazeX: -.32, gazeY: .07, hipShift: -.015, nearKnee: .015, farKnee: .04, headRoll: .035 }],
+  [.45, { gazeX: -.48, gazeY: .01, hipShift: -.33, hipTurn: -.12, nearKnee: .07, farKnee: .21,
+    spineFlex: .19, lean: -.13, turn: -.07, wing: -.10, tail: -.08, settle: -.17 }],
+  [.81, { gazeX: -.35, gazeY: .18, hipShift: -.54, hipTurn: -.29, lean: -.45, turn: -.23,
+    nearKnee: .075, farKnee: .32, nearAnkle: .025, farAnkle: .15, headRoll: .22, headPitch: -.08,
+    headYaw: -.22, spineFlex: -.21, breath: .23, shrug: .12, upperArm: -.035, forearm: -.047, wrist: -.02,
+    wing: .20, tail: .23, settle: .12 }],
+  [1.04, { gazeX: -.17, gazeY: .22, hipShift: -.56, hipTurn: -.25, lean: -.51, turn: -.25,
+    nearKnee: .07, farKnee: .27, headRoll: .30, headPitch: -.19, headYaw: -.21,
+    spineFlex: -.32, breath: .34, wing: .18, tail: .28, settle: .09 }],
+  [1.36, { gazeX: .38, gazeY: .05, hipShift: -.16, hipTurn: -.06, lean: -.22, turn: -.11,
+    nearKnee: .13, farKnee: .18, nearAnkle: .065, farAnkle: .08, headRoll: .13, headPitch: .10,
+    headYaw: -.075, spineFlex: .16, breath: -.12, upperArm: 0, forearm: .016, wrist: 0, wing: -.075, settle: -.23 }],
+  [1.69, { gazeX: .52, hipShift: .30, hipTurn: .16, lean: .14, turn: .10,
+    nearKnee: .23, farKnee: .11, nearAnkle: .12, farAnkle: .048, headRoll: -.08,
+    headYaw: .18, spineFlex: .065, upperArm: .036, forearm: .043, wrist: .028, wing: .03, tail: -.08 }],
+  [2.03, { gazeX: .36, gazeY: .22, hipShift: .55, hipTurn: .28, lean: .48, turn: .30,
+    nearKnee: .35, farKnee: .07, nearAnkle: .16, farAnkle: .032, headRoll: -.25, headPitch: -.22, headYaw: .29,
+    spineFlex: -.29, breath: .32, shrug: .07, upperArm: .052, forearm: .075, wrist: .035, wing: .30, tail: -.29, settle: .17 }],
+  [2.27, { gazeX: .14, gazeY: .18, hipShift: .49, hipTurn: .25, lean: .52, turn: .29,
+    nearKnee: .26, farKnee: .065, headRoll: -.30, headPitch: -.17, spineFlex: -.23, breath: .24, wing: .23, tail: -.31 }],
+  [2.58, { gazeX: -.14, gazeY: -.14, hipShift: .12, hipTurn: .07, lean: .17, turn: .13,
+    nearKnee: .15, farKnee: .14, nearAnkle: .087, farAnkle: .07, headRoll: -.12, headYaw: .06,
+    headPitch: .07, spineFlex: .13, breath: -.17, upperArm: .019, forearm: .033, wrist: .013, wing: .035, tail: -.17 }],
+  [2.88, { gazeX: -.25, gazeY: -.25, hipShift: -.33, hipTurn: -.14, lean: -.11, turn: -.12,
+    nearKnee: .10, farKnee: .22, nearAnkle: .045, farAnkle: .125, headPitch: .16, headRoll: .04,
+    headYaw: -.12, spineFlex: .28, wing: -.11, tail: .06, settle: .06 }],
+  [3.21, { gazeX: -.09, gazeY: -.43, hipShift: -.37, hipTurn: -.18, lean: -.21, turn: -.22,
+    nearKnee: .105, farKnee: .28, nearAnkle: .04, farAnkle: .16, headPitch: .39, headRoll: .16,
+    headYaw: -.13, leftBlink: .35, rightBlink: .32, spineFlex: .54, blush: .23,
+    upperArm: -.029, forearm: -.032, wrist: -.015, wing: -.19, tail: .20, settle: .21 }],
+  [3.52, { gazeY: -.14, hipShift: -.28, hipTurn: -.12, lean: -.15, turn: -.13, nearKnee: .07, farKnee: .20,
+    headPitch: .16, headRoll: .10, leftBlink: .05, rightBlink: .04, spineFlex: .28,
+    wing: -.12, tail: .16, breath: .12, settle: -.08 }],
+  [3.96, { gazeX: .045, gazeY: .12, hipShift: -.06, hipTurn: -.015, lean: .01, turn: -.01, nearKnee: .015, farKnee: .03,
+    nearAnkle: .01, farAnkle: .012, headPitch: -.06, headYaw: 0, headRoll: .02,
+    spineFlex: .015, breath: .10, blush: .06, upperArm: 0, forearm: 0, wrist: 0, wing: .03, tail: -.06, settle: .08 }],
+  [whiteDragonCelebrationActions[1].duration, {}],
 ];
 
-function makeTracks(marks: readonly Mark[]): ReadonlyMap<Channel, readonly Key[]> {
+function makeTracks(marks: readonly Mark[], sparse = false): ReadonlyMap<Channel, readonly Key[]> {
   const channels = new Set<Channel>();
   for (const [, pose] of marks) {
     for (const key of Object.keys(pose) as Channel[]) channels.add(key);
   }
-  return new Map(Array.from(channels, key => [key, marks.map(([seconds, pose]) => [seconds, pose[key] ?? 0] as const)]));
+  return new Map(Array.from(channels, key => {
+    const authored = sparse ? marks.filter(([, pose], index) => index === 0 || index === marks.length - 1 || key in pose) : marks;
+    return [key, authored.map(([seconds, pose]) => [seconds, pose[key] ?? 0] as const)];
+  }));
 }
 
 const heartTracks = makeTracks(heart);
-const danceTracks = makeTracks(dance);
+const danceTracks = makeTracks(dance, true);
 
 function tangent(before: Key | undefined, key: Key, after: Key | undefined): number {
   if (!before || !after) return 0;
@@ -112,11 +118,11 @@ function heartPhase(seconds: number): string {
 }
 
 function dancePhase(seconds: number): string {
-  if (seconds < .60) return 'anticipation';
-  if (seconds < 1.49) return 'left-support';
-  if (seconds < 1.90) return 'transfer';
-  if (seconds < 2.73) return 'right-support';
-  if (seconds < 3.96) return 'return-accent';
+  if (seconds < .55) return 'anticipation';
+  if (seconds < 1.22) return 'left-support';
+  if (seconds < 1.77) return 'transfer';
+  if (seconds < 2.45) return 'right-support';
+  if (seconds < 3.58) return 'return-accent';
   return 'settle';
 }
 

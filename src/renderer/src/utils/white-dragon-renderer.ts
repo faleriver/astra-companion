@@ -173,6 +173,9 @@ export function prepareDragonArtwork(image: HTMLImageElement): HTMLCanvasElement
   visit((381 - top) * width + 222 - left);
   visit((1186 - top) * width + 99);
   visit((944 - top) * width + 687);
+  // Paper enclosed between the picture-right hand and the wing/air gaps.
+  // These are measured in the cropped image, not white costume highlights.
+  for (const [x, y] of [[683, 573], [669, 624], [680, 648]]) visit(y * width + x);
   while (head < tail) {
     const index = queue[head++];
     const x = index % width;

@@ -59,29 +59,41 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
     let panelOpen = windowRef.current.chatOpen, dragging = false;
     let pointer: { x: number; y: number; since: number; applied: boolean } | null = null;
     let lastTextSegment = '';
+    let queuedGesture: WhiteDragonPerformanceAction | 'listen-greet' | undefined;
     const mark = (key: string, value: string) => {
       if (canvas.dataset[key] !== value) canvas.dataset[key] = value;
+    };
+    const playGesture = (id: NonNullable<typeof queuedGesture>, at: number) => {
+      if (id === 'listen-greet') controller.previewGreeting(at);
+      else controller.preview(id, at);
     };
     const preview = (event: Event) => {
       const id = (event as CustomEvent<string>).detail;
       if (motionIntensity(companionMotionRuntime.getProfile()) <= 0) return;
       if (shows.has(id)) {
+        queuedGesture = undefined;
         void showPlayer.play(id).then(ready => { if (alive && !ready) mark('showArtwork', 'unavailable'); });
-      } else {
-        showPlayer.stop(clock());
-        if (id === 'listen-greet') controller.previewGreeting(clock());
-        else if (actions.has(id as WhiteDragonPerformanceAction)) controller.preview(id as WhiteDragonPerformanceAction, clock());
+      } else if (id === 'listen-greet' || actions.has(id as WhiteDragonPerformanceAction)) {
+        const action = id as NonNullable<typeof queuedGesture>;
+        const at = clock();
+        const wasShowing = showPlayer.playing;
+        showPlayer.stop(at);
+        queuedGesture = wasShowing ? action : undefined;
+        if (!wasShowing) playGesture(action, at);
       }
     };
     const stop = (event: Event) => {
       const at = clock();
-      if ((event as CustomEvent<{ reason?: string }>).detail?.reason === 'new-turn') {
+      const wasShowing = showPlayer.playing;
+      const newTurn = (event as CustomEvent<{ reason?: string }>).detail?.reason === 'new-turn';
+      queuedGesture = undefined;
+      showPlayer.stop(at);
+      if (newTurn && !wasShowing) {
         listeningUntil = 0;
         return;
       }
-      listeningUntil = Math.max(listeningUntil, at + 1.45);
+      listeningUntil = newTurn ? at + .64 : Math.max(listeningUntil, at + 1.45);
       controller.interrupt(at, null);
-      showPlayer.stop(at);
     };
     const attention: WhiteDragonAttention = {
       point(x, y) {
@@ -135,13 +147,17 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
       const cues = whiteDragonDialogueCues.sample();
       const cue = cues && generationSession.accepts(cues.requestId) ? cues : null;
       const voiced = cue?.source === 'audio' && !['ended', 'stopped', 'error'].includes(cue.state);
-      const fast = fastEnough && (voiced || profile.activity !== 'idle' || !windowRef.current.desktop);
+      const fast = fastEnough && (showPlayer.playing || voiced || profile.activity !== 'idle' || !windowRef.current.desktop);
       const fps = fast ? 60 : 30;
       if (document.visibilityState !== 'visible' || !frameDue(now, fps)) return;
-      const intervalMs = Math.max(0, now - previous);
+      // A queued rAF can retain a timestamp from before an awaited bitmap
+      // load. Keep that stamp for pacing only; action, audio and Stop share
+      // the current monotonic clock so the next frame cannot skip the entry.
+      const wallAt = performance.now();
+      const intervalMs = Math.max(0, wallAt - previous);
       const elapsed = Math.min(.12, intervalMs / 1000);
-      previous = now;
-      const at = now / 1000, intensity = motionIntensity(profile);
+      previous = wallAt;
+      const at = wallAt / 1000, intensity = motionIntensity(profile);
       const poseStarted = performance.now();
       const busy = Boolean(active && generationSession.isBusy() && !active.stopping && !active.invalidated);
       const requestId = active && generationSession.accepts(active.request_id) ? active.request_id : null;
@@ -154,9 +170,11 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
         attentionUntil = at + 1.35;
         controller.attend(pointer.x, pointer.y, at);
       }
-      const activity = profile.activity === 'listening' || (!busy && at < listeningUntil) ? 'listening'
-        : voiced || profile.activity === 'speaking' || (busy && cue?.source === 'audio') ? 'speaking'
-          : busy && (active?.state === 'answering' || cue?.source === 'text') ? 'text'
+      const speaking = voiced || profile.activity === 'speaking' || (busy && cue?.source === 'audio');
+      const answering = busy && (active?.state === 'answering' || cue?.source === 'text');
+      const activity = profile.activity === 'listening' || (!speaking && !answering && at < listeningUntil) ? 'listening'
+        : speaking ? 'speaking'
+          : answering ? 'text'
             : busy || profile.activity === 'thinking' ? 'thinking'
               : at < attentionUntil ? 'attention' : 'idle';
       controller.setState(activity, at, requestId);
@@ -169,8 +187,16 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
           controller.textSegment(cue.requestId, cue.segmentId, cue.intent, at);
         }
       }
-      if (!intensity) showPlayer.clear();
+      if (!intensity) {
+        queuedGesture = undefined;
+        showPlayer.clear();
+      }
       const show = showPlayer.sample(at);
+      if (!show && queuedGesture) {
+        const gesture = queuedGesture;
+        queuedGesture = undefined;
+        playGesture(gesture, at);
+      }
       const ambient = controller.sample(at, intensity);
       let sampled = ambient;
       if (show) {
@@ -192,9 +218,12 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
       const target = dragonMouth(localAudioPlayback.getRms());
       mouth += (target - mouth) * (1 - Math.exp(-elapsed / (target > mouth ? .034 : .065)));
       if (mouth < .009 && !target) mouth = 0;
+      const showFrame = show?.frame.bodySupport
+        ? { ...show.frame, bodySupport: show.frame.bodySupport * show.blend }
+        : show?.frame;
       const drawStarted = performance.now();
       try {
-        drawing?.draw(intensity ? pose : undefined, mouth, at, show?.frame);
+        drawing?.draw(intensity ? pose : undefined, mouth, at, showFrame);
         safeDrawing?.draw({ ...neutralWhiteDragonOriginalPose, eyeX: pose.gazeX, eyeY: pose.gazeY,
           leftBlink: pose.leftBlink, rightBlink: pose.rightBlink, blush: pose.blush, mouth });
       } catch {
@@ -214,7 +243,7 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
       mark('arm', pose.forearm.toFixed(2));
       mark('tail', pose.tail.toFixed(2));
       if (canvas.hasAttribute('data-measure-animation') && drawing) {
-        canvas.dataset.animationCosts = JSON.stringify({ at: now, intervalMs, fps,
+        canvas.dataset.animationCosts = JSON.stringify({ at: wallAt, rafAt: now, intervalMs, fps,
           poseMs: drawStarted - poseStarted, ...drawing.frameCosts });
         canvas.dataset.playbackMotion = cue?.source === 'audio' ? cue.state : '';
       }
@@ -259,6 +288,7 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
       if (attentionRef.current === attention) attentionRef.current = null;
       drawing?.dispose();
       safeDrawing?.dispose();
+      showPlayer.dispose();
       resizeRef.current = null;
     };
   }, [hitTestRef, attentionRef, still]);
