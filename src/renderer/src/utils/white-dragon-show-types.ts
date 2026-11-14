@@ -5,8 +5,11 @@ type ShowRect = { left: number; top: number; width: number; height: number };
 
 export type WhiteDragonShowTile = {
   bounds: ShowRect;
-  bitmap: ImageBitmap;
-  alpha: Uint8Array;
+  bitmap: ImageBitmap | HTMLCanvasElement;
+  /** Immutable bitmaps omit this; a reused live canvas advances it per draw. */
+  revision?: number;
+  textureSize?: { width: number; height: number };
+  alpha: Uint8Array | (() => Uint8Array);
 };
 
 export type WhiteDragonShowArt = {
@@ -14,6 +17,8 @@ export type WhiteDragonShowArt = {
   bounds: ShowRect;
   /** Prepared premultiplied texture replacements, with the last tile on top. */
   tiles?: readonly WhiteDragonShowTile[];
+  /** Paint continuously into a fitted-size GPU canvas; CPU paint remains available. */
+  liveTile?: boolean;
   paint(context: CanvasRenderingContext2D): void;
 };
 

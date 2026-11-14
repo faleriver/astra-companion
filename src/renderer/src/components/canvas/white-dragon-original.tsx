@@ -48,7 +48,10 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
     let alive = true;
     const image = new Image();
     const controller = new WhiteDragonPerformanceController();
-    const showPlayer = new WhiteDragonShowPlayer();
+    const showPlayer = new WhiteDragonShowPlayer(playback => {
+      const art = playback.sample(.049).art;
+      if (art?.liveTile) return drawing?.prepareShow(art);
+    });
     const frameDue = createWhiteDragonFramePacer();
     let drawing: ReturnType<typeof createWhiteDragonPerformanceRenderer> | null = null;
     let safeDrawing: ReturnType<typeof createStaticDragon> | null = null;

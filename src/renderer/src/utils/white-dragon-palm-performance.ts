@@ -190,7 +190,7 @@ export async function loadWhiteDragonPalmPerformance(assetUrl = whiteDragonPalmA
     const nearRest = Math.hypot(pose.wrist[0] - wrist[0], pose.wrist[1] - wrist[1]) < .20
       && Math.abs(pose.flex) < .003 && pose.roll < .003;
     if (nearRest) return { phase: label };
-    return { phase: label, art: { bounds: paintBounds, paint: context => paint(context, pose, returning) } };
+    return { phase: label, art: { bounds: paintBounds, liveTile: true, paint: context => paint(context, pose, returning) } };
   }
 
   return {

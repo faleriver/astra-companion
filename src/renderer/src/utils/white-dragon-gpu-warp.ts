@@ -146,10 +146,13 @@ export function createWhiteDragonGpuWarp(columns: number, rows: number, allowSof
   const textures = [...Object.values(sources), bodyLattice, backingLattice, ...showTextures];
   const showTileCapacity = 630;
   const showSlots = showTextures.map(texture => ({
-    texture, bitmap: undefined as ImageBitmap | undefined, width: showTileCapacity, height: showTileCapacity,
+    texture, bitmap: undefined as WhiteDragonShowTile['bitmap'] | undefined, revision: undefined as number | undefined, width: showTileCapacity, height: showTileCapacity,
   }));
+  let disposed = false;
   let stanceBaker: ReturnType<typeof createWhiteDragonGpuStance>;
   function dispose(): void {
+    if (disposed) return;
+    disposed = true;
     canvas.removeEventListener('webglcontextlost', onLost);
     stanceBaker?.dispose();
     for (const texture of textures) gl!.deleteTexture(texture);
@@ -225,25 +228,31 @@ export function createWhiteDragonGpuWarp(columns: number, rows: number, allowSof
   function bindShowTiles(tiles: readonly WhiteDragonWarpShowTile[] | undefined): void {
     gl!.uniform1i(uniforms.showCount, tiles?.length ?? 0);
     if (!tiles?.length) {
-      for (const slot of showSlots) slot.bitmap = undefined;
+      for (const slot of showSlots) { slot.bitmap = undefined; slot.revision = undefined; }
       return;
     }
     for (const [index, tile] of tiles.entries()) {
       const slot = showSlots[index];
-      const { bitmap, placement: { left, top, width, height }, bounds } = tile;
+      const { bitmap, placement: { left, top, width, height } } = tile;
+      const size = tile.textureSize ?? tile.bounds;
       gl!.activeTexture(gl!.TEXTURE6 + index);
       gl!.bindTexture(gl!.TEXTURE_2D, slot.texture);
-      if (slot.bitmap !== bitmap) {
-        if (bounds.width > slot.width || bounds.height > slot.height) {
-          slot.width = Math.max(slot.width, bounds.width);
-          slot.height = Math.max(slot.height, bounds.height);
+      if (slot.bitmap !== bitmap || slot.revision !== tile.revision) {
+        if (size.width > slot.width || size.height > slot.height) {
+          slot.width = Math.max(slot.width, size.width);
+          slot.height = Math.max(slot.height, size.height);
           gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA8, slot.width, slot.height, 0, gl!.RGBA, gl!.UNSIGNED_BYTE, null);
         }
-        gl!.texSubImage2D(gl!.TEXTURE_2D, 0, 0, 0, gl!.RGBA, gl!.UNSIGNED_BYTE, bitmap);
+        // Heart ImageBitmaps are already premultiplied. Live canvases need
+        // the same upload representation; reset unpack state for CPU patches.
+        gl!.pixelStorei(gl!.UNPACK_PREMULTIPLY_ALPHA_WEBGL, tile.revision === undefined ? 0 : 1);
+        try { gl!.texSubImage2D(gl!.TEXTURE_2D, 0, 0, 0, gl!.RGBA, gl!.UNSIGNED_BYTE, bitmap); }
+        finally { gl!.pixelStorei(gl!.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0); }
         slot.bitmap = bitmap;
+        slot.revision = tile.revision;
       }
       gl!.uniform4f(uniforms.showRect[index], left, top, width, height);
-      gl!.uniform2f(uniforms.showSize[index], bounds.width, bounds.height);
+      gl!.uniform2f(uniforms.showSize[index], size.width, size.height);
     }
   }
 
@@ -323,6 +332,27 @@ export function createWhiteDragonGpuWarp(columns: number, rows: number, allowSof
       }
       return true;
     },
+    async prepareShowTiles(tiles: readonly WhiteDragonWarpShowTile[], frame: WhiteDragonWarpFrame): Promise<boolean> {
+      // This surface is offscreen. Complete the actual fitted Canvas upload
+      // and first shader draw while the show is still loading; the caller
+      // never copies this preparation frame into the visible canvas.
+      if (disposed || gl.isContextLost() || !this.draw('original', { ...frame, showTiles: tiles })) return false;
+      const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      if (!fence) return false;
+      gl.flush();
+      const started = performance.now();
+      try {
+        while (!disposed && !gl.isContextLost()) {
+          const status = gl.clientWaitSync(fence, 0, 0);
+          if (status === gl.ALREADY_SIGNALED || status === gl.CONDITION_SATISFIED) return gl.getError() === gl.NO_ERROR;
+          if (status === gl.WAIT_FAILED || performance.now() - started > 2500) return false;
+          // Yield to input/Stop while the GPU prepares the new asset. This
+          // is loading time, not elapsed animation time or a frame-rate cap.
+          await new Promise<void>(resolve => setTimeout(resolve, 8));
+        }
+        return false;
+      } finally { gl.deleteSync(fence); }
+    },
     dispose,
   };
 }
@@ -330,10 +360,12 @@ export function createWhiteDragonGpuWarp(columns: number, rows: number, allowSof
 function sampleShowAlpha(tiles: readonly WhiteDragonWarpShowTile[] | undefined, x: number, y: number): number | undefined {
   if (!tiles) return undefined;
   for (let index = tiles.length - 1; index >= 0; index--) {
-    const { alpha, bounds, placement } = tiles[index];
+    const tile = tiles[index];
+    const { bounds, placement } = tile;
     const u = (x + .5 - placement.left) / placement.width, v = (y + .5 - placement.top) / placement.height;
     if (u < 0 || u >= 1 || v < 0 || v >= 1) continue;
-    const { width, height } = bounds;
+    const alpha = typeof tile.alpha === 'function' ? tile.alpha() : tile.alpha;
+    const { width, height } = tile.textureSize ?? bounds;
     const sx = Math.max(0, Math.min(width - 1, u * width - .5));
     const sy = Math.max(0, Math.min(height - 1, v * height - .5));
     const x0 = Math.floor(sx), y0 = Math.floor(sy), x1 = Math.min(x0 + 1, width - 1), y1 = Math.min(y0 + 1, height - 1);

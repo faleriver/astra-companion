@@ -181,3 +181,210 @@ test('a loader that rejects after disposal never restarts playback or produces a
     heart.load = loadHeart;
   }
 });
+
+function deferred() {
+  let resolve, reject;
+  const promise = new Promise((yes, no) => { resolve = yes; reject = no; });
+  return { promise, resolve, reject };
+}
+
+const preparePlayback = name => ({ sample: seconds => ({ phase: `${name}:${seconds}` }) });
+const flushMicrotasks = async () => { await Promise.resolve(); await Promise.resolve(); };
+
+test('a decoded action does not become playable or start its clock before asynchronous preparation completes', async () => {
+  const heart = whiteDragonShows.find(show => show.id === 'heart');
+  const originalLoad = heart.load;
+  const playback = preparePlayback('prepared-heart');
+  const ready = deferred();
+  let prepares = 0;
+  heart.load = async () => playback;
+  const player = new Player(current => {
+    assert.equal(current, playback);
+    prepares++;
+    return ready.promise;
+  });
+  try {
+    let resolved = false;
+    const pending = player.play('heart').then(value => { resolved = true; return value; });
+    await flushMicrotasks();
+    assert.equal(prepares, 1);
+    assert.equal(resolved, false);
+    assert.equal(player.playing, false);
+    assert.equal(player.sample(20), undefined);
+    ready.resolve();
+    assert.equal(await pending, true);
+    assert.equal(player.playing, true);
+    const first = player.sample(100);
+    assert.equal(first.id, 'heart');
+    assert.equal(first.seconds, 0, 'preparation time must not advance the authored motion');
+    assert.equal(first.frame.phase, 'prepared-heart:0');
+  } finally {
+    ready.resolve();
+    player.dispose();
+    heart.load = originalLoad;
+  }
+});
+
+test('Stop and Clear during preparation prevent that action from starting after readiness', async () => {
+  const heart = whiteDragonShows.find(show => show.id === 'heart');
+  const originalLoad = heart.load;
+  try {
+    for (const operation of ['stop', 'clear']) {
+      const ready = deferred();
+      let prepares = 0;
+      heart.load = async () => preparePlayback(operation);
+      const player = new Player(() => { prepares++; return ready.promise; });
+      try {
+        const pending = player.play('heart');
+        await flushMicrotasks();
+        assert.equal(prepares, 1);
+        if (operation === 'stop') player.stop(2);
+        else player.clear();
+        assert.equal(player.playing, false);
+        ready.resolve();
+        // The boolean reports artwork availability. A normal Stop/Clear
+        // must cancel selection without falsely marking the asset unavailable.
+        assert.equal(await pending, true, `${operation} cancels selection, not artwork availability`);
+        assert.equal(player.sample(10), undefined);
+        assert.equal(player.playing, false);
+      } finally {
+        ready.resolve();
+        player.dispose();
+      }
+    }
+  } finally { heart.load = originalLoad; }
+});
+
+test('disposal during preparation closes the loaded asset and cannot start a late prepared selection', async () => {
+  const heart = whiteDragonShows.find(show => show.id === 'heart');
+  const originalLoad = heart.load;
+  const ready = deferred();
+  let prepares = 0, disposals = 0;
+  heart.load = async () => ({ ...preparePlayback('disposed'), dispose() { disposals++; } });
+  const player = new Player(() => { prepares++; return ready.promise; });
+  try {
+    const pending = player.play('heart');
+    await flushMicrotasks();
+    assert.equal(prepares, 1);
+    player.dispose();
+    ready.resolve();
+    assert.equal(await pending, false);
+    assert.equal(disposals, 1);
+    assert.equal(player.sample(10), undefined);
+    assert.equal(player.playing, false);
+  } finally {
+    ready.resolve();
+    player.dispose();
+    heart.load = originalLoad;
+  }
+});
+
+test('a failed load is evicted and can retry before preparing and starting the action', async () => {
+  const heart = whiteDragonShows.find(show => show.id === 'heart');
+  const originalLoad = heart.load;
+  let loads = 0, prepares = 0;
+  const playback = preparePlayback('retry');
+  heart.load = async () => {
+    if (++loads === 1) throw new Error('synthetic initial load failure');
+    return playback;
+  };
+  const player = new Player(current => { assert.equal(current, playback); prepares++; });
+  try {
+    assert.equal(await player.play('heart'), false);
+    assert.equal(prepares, 0);
+    assert.equal(player.sample(1), undefined);
+    assert.equal(await player.play('heart'), true);
+    assert.equal(loads, 2);
+    assert.equal(prepares, 1);
+    assert.equal(player.sample(20).frame.phase, 'retry:0');
+  } finally {
+    player.dispose();
+    heart.load = originalLoad;
+  }
+});
+
+test('failed preparation retains the decoded asset for retry and disposes it exactly once', async () => {
+  const heart = whiteDragonShows.find(show => show.id === 'heart');
+  const originalLoad = heart.load;
+  let loads = 0, prepares = 0, disposals = 0;
+  const playback = { ...preparePlayback('prepare-retry'), dispose() { disposals++; } };
+  heart.load = async () => { loads++; return playback; };
+  const player = new Player(async current => {
+    assert.equal(current, playback);
+    if (++prepares === 1) throw new Error('synthetic preparation failure');
+  });
+  try {
+    assert.equal(await player.play('heart'), false);
+    assert.equal(player.sample(10), undefined);
+    assert.equal(player.playing, false);
+    assert.equal(disposals, 0, 'keep the decoded resource owned while a retry remains possible');
+    assert.equal(await player.play('heart'), true);
+    assert.equal(loads, 1, 'a transient preparation failure must not leak and reload the same artwork');
+    assert.equal(prepares, 2);
+    assert.equal(player.sample(20).frame.phase, 'prepare-retry:0');
+    player.dispose();
+    player.dispose();
+    await flushMicrotasks();
+    assert.equal(disposals, 1);
+  } finally {
+    player.dispose();
+    heart.load = originalLoad;
+  }
+});
+
+test('a newer ready selection overtakes an action still preparing and late readiness cannot replace it', async () => {
+  const heart = whiteDragonShows.find(show => show.id === 'heart');
+  const palm = whiteDragonShows.find(show => show.id === 'palm-explain');
+  const originalHeart = heart.load, originalPalm = palm.load;
+  const slow = preparePlayback('slow'), fast = preparePlayback('fast');
+  const ready = deferred(), prepared = [];
+  heart.load = async () => slow;
+  palm.load = async () => fast;
+  const player = new Player(playback => {
+    prepared.push(playback);
+    return playback === slow ? ready.promise : undefined;
+  });
+  try {
+    const old = player.play('heart');
+    await flushMicrotasks();
+    assert.deepEqual(prepared, [slow]);
+    assert.equal(player.playing, false);
+    assert.equal(await player.play('palm-explain'), true);
+    assert.equal(player.sample(10).id, 'palm-explain');
+    ready.resolve();
+    assert.equal(await old, true, 'superseding a ready asset must not report a load failure');
+    assert.deepEqual(prepared, [slow, fast]);
+    assert.equal(player.sample(10.1).id, 'palm-explain');
+    assert.equal(player.sample(20), undefined, 'a late old action must not be queued behind the new one');
+  } finally {
+    ready.resolve();
+    player.dispose();
+    heart.load = originalHeart;
+    palm.load = originalPalm;
+  }
+});
+
+test('a stale load is discarded before expensive preparation once a newer selection has won', async () => {
+  const heart = whiteDragonShows.find(show => show.id === 'heart');
+  const palm = whiteDragonShows.find(show => show.id === 'palm-explain');
+  const originalHeart = heart.load, originalPalm = palm.load;
+  const loading = deferred(), prepared = [];
+  const slow = preparePlayback('old-load'), fast = preparePlayback('new-load');
+  heart.load = () => loading.promise;
+  palm.load = async () => fast;
+  const player = new Player(playback => { prepared.push(playback); });
+  try {
+    const old = player.play('heart');
+    assert.equal(await player.play('palm-explain'), true);
+    assert.deepEqual(prepared, [fast]);
+    loading.resolve(slow);
+    assert.equal(await old, true, 'stale selection is canceled while the loaded artwork remains available');
+    assert.deepEqual(prepared, [fast], 'do not perform GPU preparation for a stale selection');
+    assert.equal(player.sample(30).id, 'palm-explain');
+  } finally {
+    loading.resolve(slow);
+    player.dispose();
+    heart.load = originalHeart;
+    palm.load = originalPalm;
+  }
+});

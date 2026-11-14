@@ -78,6 +78,8 @@ export class WhiteDragonShowPlayer {
   private loaded = new Map<string, Promise<Playback>>();
   private disposed = false;
 
+  constructor(private readonly prepare?: (playback: Playback) => void | Promise<void>) {}
+
   get playing(): boolean {
     return Boolean(this.active || this.next);
   }
@@ -91,15 +93,21 @@ export class WhiteDragonShowPlayer {
     if (this.active?.show.id === id && !this.active.release) return true;
     const pending = this.loaded.get(id) ?? show.load();
     this.loaded.set(id, pending);
-    try {
-      const playback = await pending;
-      if (this.disposed) return false;
-      if (selection === this.selection) this.next = { show, playback };
-      return true;
-    } catch {
+    let playback: Playback;
+    try { playback = await pending; }
+    catch {
       if (this.loaded.get(id) === pending) this.loaded.delete(id);
       return false;
     }
+    if (this.disposed) return false;
+    if (selection !== this.selection) return true;
+    // Renderer preparation can be retried without leaking or reloading the
+    // already decoded asset. Its lifetime still belongs to loaded/dispose.
+    try { await this.prepare?.(playback); } catch { return false; }
+    if (this.disposed) return false;
+    if (selection !== this.selection) return true;
+    this.next = { show, playback };
+    return true;
   }
 
   stop(at: number): void {
