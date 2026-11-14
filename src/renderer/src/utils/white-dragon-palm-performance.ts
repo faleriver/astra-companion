@@ -10,7 +10,11 @@ export type WhiteDragonPalmPerformance = {
   settle(timeSeconds: number): PalmSettlement;
 };
 
-export const whiteDragonPalmDuration = 3.24;
+const authoredDuration = 3.24;
+const releaseDetailStart = 2.52;
+const releaseDetailEnd = 2.86;
+const releaseDetailExtraTime = .34;
+export const whiteDragonPalmDuration = authoredDuration + releaseDetailExtraTime;
 export const whiteDragonPalmArtworkUrl = new URL('../assets/white-dragon-palm/parts.webp', import.meta.url).href;
 const bounds = { left: 550, top: 470, width: 286, height: 212 };
 // The atlas includes the wing tip as a registration margin. The moving
@@ -46,9 +50,33 @@ const keys: readonly ArmKey[] = [
   [2.36, 672, 552, -.12, .67],
   [2.66, 658, 560, -.03, .22],
   [2.99, 650, 580, 0, 0],
-  [whiteDragonPalmDuration, 650, 580, 0, 0],
+  [authoredDuration, 650, 580, 0, 0],
 ];
 const rest: ArmPose = { wrist, velocity: [0, 0], flex: 0, flexVelocity: 0, roll: 0, rollVelocity: 0, ornament: 0 };
+
+// The authored release crossed a detailed finger turn in about 10ms per
+// drawing, so a 60Hz update could skip it altogether. Stretch only that
+// shared-pose interval. The integrated cosine joins with unit clock rate
+// at both ends; geometry, wrist attachment and source poses are unchanged.
+export function whiteDragonPalmClock(seconds: number): { time: number; rate: number } {
+  if (!Number.isFinite(seconds) || seconds <= releaseDetailStart) return { time: seconds, rate: 1 };
+  if (seconds >= releaseDetailEnd + releaseDetailExtraTime) return { time: seconds - releaseDetailExtraTime, rate: 1 };
+  const width = releaseDetailEnd - releaseDetailStart;
+  const displayTime = (sourceTime: number) => {
+    const u = (sourceTime - releaseDetailStart) / width;
+    return sourceTime + releaseDetailExtraTime * (u - Math.sin(2 * Math.PI * u) / (2 * Math.PI));
+  };
+  let low = releaseDetailStart, high = releaseDetailEnd;
+  for (let iteration = 0; iteration < 36; iteration++) {
+    const middle = (low + high) / 2;
+    if (displayTime(middle) < seconds) low = middle;
+    else high = middle;
+  }
+  const time = (low + high) / 2;
+  const u = (time - releaseDetailStart) / width;
+  const rate = 1 / (1 + releaseDetailExtraTime / width * (1 - Math.cos(2 * Math.PI * u)));
+  return { time, rate };
+}
 
 function cubic(from: number, to: number, before: number, after: number, duration: number, t: number) {
   const square = t * t, cube = square * t;
@@ -69,6 +97,8 @@ function tangent(index: number, channel: 1 | 2 | 3 | 4): number {
 }
 
 export function sampleWhiteDragonPalmArm(seconds: number): ArmPose {
+  const { time: authoredTime, rate } = whiteDragonPalmClock(seconds);
+  seconds = authoredTime;
   if (!Number.isFinite(seconds) || seconds <= 0 || seconds >= 2.99) return rest;
   const index = keys.findIndex(key => key[0] > seconds);
   const from = keys[index - 1], to = keys[index];
@@ -77,8 +107,8 @@ export function sampleWhiteDragonPalmArm(seconds: number): ArmPose {
     cubic(from[channel], to[channel], tangent(index - 1, channel), tangent(index, channel), duration, time);
   const x = at(1), y = at(2), flex = at(3), roll = at(4);
   return {
-    wrist: [x.value, y.value], velocity: [x.velocity, y.velocity], flex: flex.value, flexVelocity: flex.velocity,
-    roll: roll.value, rollVelocity: roll.velocity,
+    wrist: [x.value, y.value], velocity: [x.velocity * rate, y.velocity * rate], flex: flex.value, flexVelocity: flex.velocity * rate,
+    roll: roll.value, rollVelocity: roll.velocity * rate,
     ornament: -.09 * Math.tanh(x.velocity / 90) * Math.sin(Math.PI * clamp((seconds - .03) / 2.96)),
   };
 }
@@ -201,14 +231,15 @@ export async function loadWhiteDragonPalmPerformance(assetUrl = whiteDragonPalmA
 
   return {
     sample(timeSeconds) {
-      return frame(sampleWhiteDragonPalmArm(timeSeconds), phase(timeSeconds), timeSeconds >= 2.07);
+      const authoredTime = whiteDragonPalmClock(timeSeconds).time;
+      return frame(sampleWhiteDragonPalmArm(timeSeconds), phase(authoredTime), authoredTime >= 2.07);
     },
     settle(timeSeconds) {
       const from = sampleWhiteDragonPalmArm(timeSeconds);
       const duration = from === rest ? 0 : .49 + .38 * from.roll;
       return {
         duration,
-        sample: elapsed => frame(settleWhiteDragonPalmArm(from, elapsed, duration), '顺势收手', timeSeconds >= 2.07),
+        sample: elapsed => frame(settleWhiteDragonPalmArm(from, elapsed, duration), '顺势收手', whiteDragonPalmClock(timeSeconds).time >= 2.07),
       };
     },
   };
