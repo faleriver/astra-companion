@@ -1,0 +1,42 @@
+{
+  "schema": "astra.tracker-reconciliation.v2",
+  "at": "2026-11-14T05:38:20.620969+00:00",
+  "snapshot": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/task_tracker.pre-reconciliation-20261114T053820.json",
+    "sha256": "1d6d9c13ded06993d1aa56edd4ca02b02b6a042c9ddf7d1e78684d5c16466db4",
+    "bytes": 95571
+  },
+  "tracker": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/task_tracker.json",
+    "sha256": "53867cb41c194933e5332220e920391ade0e5ffc055517f4d0f0e25ddb45c618",
+    "bytes": 142785
+  },
+  "remaining_work": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/remaining-work.json",
+    "sha256": "16bec48c4bcd87e963281162d28db68f217e7cb9e2bcc06746aa89e5b04ccd52",
+    "bytes": 18096
+  },
+  "completed_scopes": [
+    "0.freeze",
+    "7.gaps",
+    "3d.isolation",
+    "1.material_index",
+    "1.static_reconstruction",
+    "1.compatibility_gate",
+    "1.rejected_evidence",
+    "6.material_library",
+    "6.audio_fixture_acceptance",
+    "5.explain_palm_isolated",
+    "3d.viewer_infrastructure"
+  ],
+  "task_count": 175,
+  "checks": {
+    "unique_task_ids": true,
+    "all_40_B_pose_approvals_false": true,
+    "all_52_C_state_approvals_false": true,
+    "real_3D_model_approval_false": true,
+    "production_deployment_not_claimed": true,
+    "snapshot_bytes_unchanged": true
+  },
+  "scope": "Evidence reconciliation only. No production/stage/source art/userData changed. Source test artifacts were read, not rerun."
+}

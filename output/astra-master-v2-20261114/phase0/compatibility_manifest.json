@@ -1,0 +1,457 @@
+{
+  "schema": "astra.compatibility.v2",
+  "q1_finite_static": {
+    "reference": {
+      "archive": "/home/s/图片/Astra_Drive_恢复_20261111/01_Q1/Astra_UpperBody_Q1_COMPLETE_20261109.zip",
+      "member": "Astra_UpperBody_Q1_20261109/compatibility/finite_pair_index.json",
+      "sha256": "41b313789c10f5021e3e160a8e16e73acefd7dcfaaf44212e23fad7793a96b2b",
+      "bytes": 5014
+    },
+    "entries": [
+      {
+        "kind": "expression",
+        "body_pose": "upper.B00",
+        "asset": "soft_smile",
+        "status": "static_visual_reviewed_original_projection_only",
+        "proof": "compatibility/expressions/B00_original/soft_smile_B00_full.png",
+        "manifest": "compatibility/expressions/B00_original/manifest.json"
+      },
+      {
+        "kind": "expression",
+        "body_pose": "upper.B00",
+        "asset": "listening",
+        "status": "static_visual_reviewed_original_projection_only",
+        "proof": "compatibility/expressions/B00_original/listening_B00_full.png",
+        "manifest": "compatibility/expressions/B00_original/manifest.json"
+      },
+      {
+        "kind": "expression",
+        "body_pose": "upper.B00",
+        "asset": "thinking",
+        "status": "static_visual_reviewed_original_projection_only",
+        "proof": "compatibility/expressions/B00_original/thinking_B00_full.png",
+        "manifest": "compatibility/expressions/B00_original/manifest.json"
+      },
+      {
+        "kind": "expression",
+        "body_pose": "upper.B00",
+        "asset": "curious",
+        "status": "static_visual_reviewed_original_projection_only",
+        "proof": "compatibility/expressions/B00_original/curious_B00_full.png",
+        "manifest": "compatibility/expressions/B00_original/manifest.json"
+      },
+      {
+        "kind": "expression",
+        "body_pose": "upper.B02",
+        "asset": "listening",
+        "status": "static_visual_reviewed_limited_projection_only",
+        "root_review": {
+          "status": "visually_checked",
+          "evidence": "Root reviewed the B02 listening before/after face crop and observed no doubled eyes or mouth; this pair only."
+        },
+        "proof": "compatibility/expressions/B02_listening/full_proof.png",
+        "manifest": "compatibility/expressions/B02_listening/manifest.json"
+      },
+      {
+        "kind": "expression",
+        "body_pose": "upper.B08",
+        "asset": "soft_smile",
+        "status": "static_visual_reviewed_limited_projection_only",
+        "root_review": {
+          "status": "visually_checked",
+          "evidence": "Root reviewed the B08 soft_smile before/after face crop and observed no doubled eyes or mouth; this pair only."
+        },
+        "proof": "compatibility/expressions/B08_soft_smile/full_proof.png",
+        "manifest": "compatibility/expressions/B08_soft_smile/manifest.json"
+      },
+      {
+        "kind": "expression",
+        "body_pose": "upper.B09",
+        "asset": "curious",
+        "status": "static_visual_reviewed_limited_projection_only",
+        "root_review": {
+          "status": "visually_checked",
+          "evidence": "Root reviewed the B09 curious before/after face crop and observed no doubled eyes or mouth; this pair only."
+        },
+        "proof": "compatibility/expressions/B09_curious/full_proof.png",
+        "manifest": "compatibility/expressions/B09_curious/manifest.json"
+      },
+      {
+        "kind": "hand",
+        "body_pose": "upper.B08",
+        "asset": "hands.P02.palm_up.origin_screen_right",
+        "status": "finite_static_pair_visually_reviewed",
+        "root_review": {
+          "status": "visually_checked",
+          "evidence": "Root inspected the before/after enlarged wrist opening, cuff foreground and fingers; no obvious duplicated contour observed. Do not replace the frozen main B08 image."
+        },
+        "proof": "compatibility/hands/B08_P02_origin_screen_right/full_proof.png",
+        "manifest": "compatibility/hands/B08_P02_origin_screen_right/manifest.json",
+        "main_pose_replaced": false
+      },
+      {
+        "kind": "hand",
+        "body_pose": "upper.B09",
+        "asset": "hands.P02.palm_up.origin_screen_left",
+        "status": "finite_static_pair_visually_reviewed",
+        "root_review": {
+          "status": "visually_checked",
+          "evidence": "Root inspected the before/after enlarged wrist opening, cuff foreground and fingers; no obvious duplicated contour observed. Do not replace the frozen main B09 image."
+        },
+        "proof": "compatibility/hands/B09_P02_origin_screen_left/full_proof.png",
+        "manifest": "compatibility/hands/B09_P02_origin_screen_left/manifest.json",
+        "main_pose_replaced": false
+      }
+    ],
+    "scope": "Historical nine finite static pairings only; not all expressions/poses, no continuous animation approval"
+  },
+  "q3_four_pose": {
+    "reference": {
+      "archive": "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_Q3_FourPose_Editable_20261111.zip",
+      "member": "Astra_Q3_FourPose_Editable_20261111/tests/static_compatibility.json",
+      "sha256": "a563e2d39b9e9c8f791c0eba43267c1f3c4bfa98faa06bddaf01f7753e355be6",
+      "bytes": 5413
+    },
+    "entries": [
+      {
+        "id": "B23_expression_listening",
+        "category": "actual_legacy_expression_registration",
+        "legacy_source": "reference/inherited/listening.png",
+        "source_sha256": "d29f7433c5be9e608a20f82d6bcbe1900f77c242ee587e52185901a9ede4b5b0",
+        "affine": [
+          [
+            0.3650442477876109,
+            0.05309734513274363,
+            194.70043027084446
+          ],
+          [
+            -0.019954188088502342,
+            0.3354554477161319,
+            217.7841415514171
+          ]
+        ],
+        "target": "B23",
+        "changed_pixels": 4612,
+        "outside_mask_changed_pixels": 0,
+        "lower_y_ge_1100_changed_pixels": 0,
+        "numeric_pass": true,
+        "visual_status": "FAIL_LOCAL_EDGE_AND_SKIN_MATCH_NOT_APPROVED",
+        "visual_review": "Displayed comparison shows visible patch boundaries and fringe artifacts; baseline drawings/PSDs remain unchanged."
+      },
+      {
+        "id": "B25_expression_proud",
+        "category": "actual_legacy_expression_registration",
+        "legacy_source": "reference/inherited/proud.png",
+        "source_sha256": "bbd0ef8e7c24cd6d9a946a30108f90e841b4b5631bc358d581ae45576291c733",
+        "affine": [
+          [
+            0.27948897980023846,
+            0.015843458118487964,
+            340.7191678111699
+          ],
+          [
+            -0.02218085472403868,
+            0.257008269325697,
+            239.9232638155159
+          ]
+        ],
+        "target": "B25",
+        "changed_pixels": 3344,
+        "outside_mask_changed_pixels": 0,
+        "lower_y_ge_1100_changed_pixels": 0,
+        "numeric_pass": true,
+        "visual_status": "FAIL_LOCAL_EDGE_AND_SKIN_MATCH_NOT_APPROVED",
+        "visual_review": "Displayed comparison shows visible patch boundaries and fringe artifacts; baseline drawings/PSDs remain unchanged."
+      },
+      {
+        "id": "B26_expression_thinking",
+        "category": "actual_legacy_expression_registration",
+        "legacy_source": "reference/inherited/thinking.png",
+        "source_sha256": "3647345f7343e8282d90e001c83b8ac74eb4730d8c7daf88c7e86304d67a012f",
+        "affine": [
+          [
+            0.32363683098174034,
+            0.04813023105381387,
+            270.8395902441463
+          ],
+          [
+            -0.015072765127100757,
+            0.29974318190435006,
+            219.37174411504682
+          ]
+        ],
+        "target": "B26",
+        "changed_pixels": 4159,
+        "outside_mask_changed_pixels": 0,
+        "lower_y_ge_1100_changed_pixels": 0,
+        "numeric_pass": true,
+        "visual_status": "FAIL_LOCAL_EDGE_AND_SKIN_MATCH_NOT_APPROVED",
+        "visual_review": "Displayed comparison shows visible patch boundaries and fringe artifacts; baseline drawings/PSDs remain unchanged."
+      },
+      {
+        "id": "B27_expression_soft_smile",
+        "category": "actual_legacy_expression_registration",
+        "legacy_source": "reference/inherited/soft_smile.png",
+        "source_sha256": "c228c25def193b873f05dfe03f4ba23ec03e3b50892195d34b6122792ca198f7",
+        "affine": [
+          [
+            0.3901369292861514,
+            0.10636587212820564,
+            139.40310502113556
+          ],
+          [
+            -0.04500417866345222,
+            0.3529259495395317,
+            238.24834084735403
+          ]
+        ],
+        "target": "B27",
+        "changed_pixels": 5712,
+        "outside_mask_changed_pixels": 0,
+        "lower_y_ge_1100_changed_pixels": 0,
+        "numeric_pass": true,
+        "visual_status": "FAIL_LOCAL_EDGE_AND_SKIN_MATCH_NOT_APPROVED",
+        "visual_review": "Displayed comparison shows visible patch boundaries and fringe artifacts; baseline drawings/PSDs remain unchanged."
+      },
+      {
+        "id": "B23_with_legacy_P03",
+        "category": "actual_old_hand_replacement",
+        "source_sha256": "5f97ac3841fbdae399c70e0478e6b256d13a48a1ab4a4d40731dd34de23022be",
+        "source_wrist": [
+          512,
+          720
+        ],
+        "target_wrist": [
+          409.0,
+          527.4000000000001
+        ],
+        "matrix": [
+          [
+            0.15648581559470348,
+            -0.017844873708167928,
+            341.72757148539273
+          ],
+          [
+            0.017844873708167928,
+            0.15648581559470348,
+            405.5936374332316
+          ]
+        ],
+        "uniform_scale": 0.1575,
+        "mirrored": false,
+        "old_hand_erasure": "Telea local texture interpolation; not hand-painted hidden hair",
+        "outside_union_changed_pixels": 0,
+        "numeric_registration_pass": true,
+        "visual_status": "NOT_APPROVED_HIDDEN_HAIR_RECONSTRUCTION_REQUIRED"
+      },
+      {
+        "id": "B25_with_L00",
+        "category": "actual_legacy_lower_body_swap",
+        "source_sha256": "6b56e9d490ea41ec25079bef41364828ec5600d620854a631195a1e2e47f4c02",
+        "seam_y": 1000,
+        "upper_preserved": true,
+        "lower_exact": true,
+        "visual_status": "FAIL_CONTINUITY_DIRECT_SWAP_NOT_APPROVED",
+        "reason": "New fullbody drawing and frozen L00 have different gown folds and proportions; exact pixel retention does not repair the joining contour."
+      },
+      {
+        "id": "B25_with_A02_retarget_stress",
+        "category": "actual_legacy_arm_context_overlay",
+        "source_sha256": "8de103164456a6f3cc7aae0ffd662e85f9ec4b2bf72a6d5973efe4eafb7a8ec9",
+        "source_editmask_sha256": "ef9796d599312d2a68fb651bcf4ab74ee008ab424bdea9066874371839aabae9",
+        "known_original_source_matrix": [
+          [
+            0.6666666865348816,
+            0.0,
+            88.33333587646484
+          ],
+          [
+            0.0,
+            0.6666666865348816,
+            166.6666717529297
+          ]
+        ],
+        "outside_mask_changed_pixels": 0,
+        "lower_y_ge_1100_changed_pixels": 0,
+        "visual_status": "FAIL_NEW_POSE_RETARGET_NOT_APPROVED",
+        "reason": "Old whole-arm edit union is not a universal occlusion mask; anatomy, sleeve and original-hand removal must be retargeted per new pose."
+      }
+    ],
+    "approved": false
+  },
+  "q4": {
+    "historical_trial_count": 46,
+    "groups": [
+      {
+        "category": "legacy_expressions_B30_B33",
+        "report": "06_compatibility/expressions_B30_B33/expression_tests.json",
+        "sha256": "de96d82569abf26f33ee872011eb9dfad72291e9050200854d079a4a46cf77f4",
+        "actual_trial_count": 7,
+        "statuses": [
+          "rejected_visual_seams",
+          "rejected_visual_seams",
+          "rejected_visual_seams",
+          "rejected_visual_seams",
+          "rejected_visual_seams",
+          "rejected_visual_seams",
+          "rejected_visual_seams"
+        ],
+        "actual_report": {
+          "path": "/home/s/图片/Astra_Drive_恢复_20261111/06_Q4_Latest/Astra_Q4_B30-B39_20261111/06_compatibility/expressions_B30_B33/expression_tests.json",
+          "sha256": "de96d82569abf26f33ee872011eb9dfad72291e9050200854d079a4a46cf77f4",
+          "bytes": 13596
+        },
+        "historical_digest_matches": true,
+        "approved": false,
+        "scope": "Historical rejected trial; preserved, not rerun or overturned"
+      },
+      {
+        "category": "legacy_expressions_B34_B36",
+        "report": "06_compatibility/expressions_B34_B36/expression_tests.json",
+        "sha256": "fc1fc7d6ad5baa02879d5bc24b34fcc0b1517b899c2873fdfff1f2a9190f96e6",
+        "actual_trial_count": 6,
+        "statuses": [
+          "rejected_visual_seams",
+          "rejected_visual_seams",
+          "rejected_visual_seams",
+          "rejected_visual_seams",
+          "rejected_visual_seams",
+          "rejected_visual_seams"
+        ],
+        "actual_report": {
+          "path": "/home/s/图片/Astra_Drive_恢复_20261111/06_Q4_Latest/Astra_Q4_B30-B39_20261111/06_compatibility/expressions_B34_B36/expression_tests.json",
+          "sha256": "fc1fc7d6ad5baa02879d5bc24b34fcc0b1517b899c2873fdfff1f2a9190f96e6",
+          "bytes": 14364
+        },
+        "historical_digest_matches": true,
+        "approved": false,
+        "scope": "Historical rejected trial; preserved, not rerun or overturned"
+      },
+      {
+        "category": "legacy_expressions_B37_B39",
+        "report": "06_compatibility/expressions_B37_B39/expression_tests.json",
+        "sha256": "ed25fb9f9acc84cb61e368289fa274448b08f12185459b631371cb8f125eddd8",
+        "actual_trial_count": 3,
+        "statuses": [
+          "rejected_visual_seams",
+          "rejected_visual_seams",
+          "rejected_visual_seams"
+        ],
+        "actual_report": {
+          "path": "/home/s/图片/Astra_Drive_恢复_20261111/06_Q4_Latest/Astra_Q4_B30-B39_20261111/06_compatibility/expressions_B37_B39/expression_tests.json",
+          "sha256": "ed25fb9f9acc84cb61e368289fa274448b08f12185459b631371cb8f125eddd8",
+          "bytes": 11201
+        },
+        "historical_digest_matches": true,
+        "approved": false,
+        "scope": "Historical rejected trial; preserved, not rerun or overturned"
+      },
+      {
+        "category": "legacy_hands_and_arms",
+        "report": "06_compatibility/legacy_arms_hands/legacy_swap_tests.json",
+        "sha256": "01f17d8c2c108c2f5ddabfacbd2b0997b3da2e2adb39b8876bc0c6a3556155a8",
+        "actual_trial_count": 8,
+        "statuses": [
+          "visually_reviewed_rejected_for_default_swap",
+          "visually_reviewed_rejected_for_default_swap",
+          "visually_reviewed_rejected_for_default_swap",
+          "visually_reviewed_rejected_for_default_swap",
+          "visually_reviewed_rejected_for_default_swap",
+          "visually_reviewed_rejected_for_default_swap",
+          "visually_reviewed_rejected_for_default_swap",
+          "visually_reviewed_rejected_for_default_swap"
+        ],
+        "actual_report": {
+          "path": "/home/s/图片/Astra_Drive_恢复_20261111/06_Q4_Latest/Astra_Q4_B30-B39_20261111/06_compatibility/legacy_arms_hands/legacy_swap_tests.json",
+          "sha256": "01f17d8c2c108c2f5ddabfacbd2b0997b3da2e2adb39b8876bc0c6a3556155a8",
+          "bytes": 34555
+        },
+        "historical_digest_matches": true,
+        "approved": false,
+        "scope": "Historical rejected trial; preserved, not rerun or overturned"
+      },
+      {
+        "category": "legacy_hands_and_arms_extended",
+        "report": "06_compatibility/legacy_arms_hands_extended/legacy_swap_tests_extended.json",
+        "sha256": "8104fb8fb0d293b2a910d305b9aa84c6a6f970fd96a89e039cb7d91996dfc73f",
+        "actual_trial_count": 12,
+        "statuses": [
+          "visually_reviewed_rejected_for_default_swap",
+          "visually_reviewed_rejected_for_default_swap",
+          "visually_reviewed_rejected_for_default_swap",
+          "visually_reviewed_rejected_for_default_swap",
+          "visually_reviewed_rejected_for_default_swap",
+          "visually_reviewed_rejected_for_default_swap",
+          "visually_reviewed_rejected_for_default_swap",
+          "visually_reviewed_rejected_for_default_swap",
+          "visually_reviewed_rejected_for_default_swap",
+          "visually_reviewed_rejected_for_default_swap",
+          "visually_reviewed_rejected_for_default_swap",
+          "visually_reviewed_rejected_for_default_swap"
+        ],
+        "actual_report": {
+          "path": "/home/s/图片/Astra_Drive_恢复_20261111/06_Q4_Latest/Astra_Q4_B30-B39_20261111/06_compatibility/legacy_arms_hands_extended/legacy_swap_tests_extended.json",
+          "sha256": "8104fb8fb0d293b2a910d305b9aa84c6a6f970fd96a89e039cb7d91996dfc73f",
+          "bytes": 81770
+        },
+        "historical_digest_matches": true,
+        "approved": false,
+        "scope": "Historical rejected trial; preserved, not rerun or overturned"
+      },
+      {
+        "category": "legacy_legs",
+        "report": "05_compatibility/legs/flight_leg_trials_index.json",
+        "sha256": "f5a2a746917291ba0bac8e67ee8426bcf2acea133a55021c0d4d91154fbb2f9a",
+        "actual_trial_count": 3,
+        "statuses": [
+          "reject",
+          "reject",
+          "reject"
+        ],
+        "actual_report": {
+          "path": "/home/s/图片/Astra_Drive_恢复_20261111/06_Q4_Latest/Astra_Q4_B30-B39_20261111/05_compatibility/legs/flight_leg_trials_index.json",
+          "sha256": "f5a2a746917291ba0bac8e67ee8426bcf2acea133a55021c0d4d91154fbb2f9a",
+          "bytes": 17926
+        },
+        "historical_digest_matches": true,
+        "approved": false,
+        "scope": "Historical rejected trial; preserved, not rerun or overturned"
+      },
+      {
+        "category": "legacy_legs_extended",
+        "report": "05_compatibility/legs_extended/extended_leg_trials_index.json",
+        "sha256": "9dd8557977910fcd629c2a899303745c4eade632ee01790ac17fe51e59687d06",
+        "actual_trial_count": 7,
+        "statuses": [
+          "reject",
+          "reject",
+          "reject",
+          "reject",
+          "reject",
+          "reject",
+          "reject"
+        ],
+        "actual_report": {
+          "path": "/home/s/图片/Astra_Drive_恢复_20261111/06_Q4_Latest/Astra_Q4_B30-B39_20261111/05_compatibility/legs_extended/extended_leg_trials_index.json",
+          "sha256": "9dd8557977910fcd629c2a899303745c4eade632ee01790ac17fe51e59687d06",
+          "bytes": 51580
+        },
+        "historical_digest_matches": true,
+        "approved": false,
+        "scope": "Historical rejected trial; preserved, not rerun or overturned"
+      }
+    ],
+    "newly_approved": 0
+  },
+  "whole_library_drop_in_compatible": false,
+  "pending_rules": [
+    "Exact left/right identity",
+    "matching wrist seam and forearm view",
+    "head-view-specific expression mask",
+    "separate sleeve and wing",
+    "source-position and scale preserved",
+    "foot-ground contact per shoe",
+    "continuity through enter/hold/release and interruption"
+  ],
+  "approved": false
+}

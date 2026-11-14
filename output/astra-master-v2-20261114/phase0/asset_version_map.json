@@ -1,0 +1,180 @@
+{
+  "schema": "astra.asset-version-map.v2",
+  "selection_policy": "Prefer named final/editable delivery for inspection; this is not permission to replace runtime. Preserve all other versions by SHA.",
+  "sources": [
+    {
+      "domain": "costume",
+      "preferred_source": {
+        "path": "/home/s/图片/Astra_Drive_恢复_20261111/05_Costume_WholeBody_Code/Astra_Costume_C00_SourceMaster_20261111.zip",
+        "sha256": "56b47507eba1337566bc7058855f36de0a8267e4488e09ccc9f3395db7a30a8c",
+        "bytes": 54420768
+      },
+      "source_only": true,
+      "runtime_ready": false,
+      "approved": false
+    },
+    {
+      "domain": "q1",
+      "preferred_source": {
+        "path": "/home/s/图片/Astra_Drive_恢复_20261111/01_Q1/Astra_UpperBody_Q1_COMPLETE_20261109.zip",
+        "sha256": "49091e6b78571b2b5cbd3e0b123f746cbcd8a05704444ff789c1413cb324ba9b",
+        "bytes": 305743109
+      },
+      "source_only": true,
+      "runtime_ready": false,
+      "approved": false
+    },
+    {
+      "domain": "q2-editable",
+      "preferred_source": {
+        "path": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_EDITABLE_PROGRESS_20261110.zip",
+        "sha256": "ea064707b9efd085573f1c8c0ea2411a82dc11c74336b3fe22320dd71db5dac4",
+        "bytes": 87760557
+      },
+      "source_only": true,
+      "runtime_ready": false,
+      "approved": false
+    },
+    {
+      "domain": "q2-final",
+      "preferred_source": {
+        "path": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_B18_B19_Final_Artwork_20261110.zip",
+        "sha256": "f532a17bff564810e11719cc2554a8ce5de5382175fc65e59296ea9410927e64",
+        "bytes": 9213153
+      },
+      "source_only": true,
+      "runtime_ready": false,
+      "approved": false
+    },
+    {
+      "domain": "q3-four",
+      "preferred_source": {
+        "path": "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_Q3_FourPose_Editable_20261111.zip",
+        "sha256": "55597f1315f34f991310a588f5e2dee126460716177f883254385f98422f2224",
+        "bytes": 85325021
+      },
+      "source_only": true,
+      "runtime_ready": false,
+      "approved": false
+    },
+    {
+      "domain": "hands",
+      "preferred_source": {
+        "path": "/home/s/图片/Astra_Drive_恢复_20261111/09_Hands_ArmSources/Astra_Hands_V1_20261108(2).zip",
+        "sha256": "a35ad19111ed900c5e8d4374d524e23e6ae3390466159070c512c6fa9c43c63c",
+        "bytes": 51604366
+      },
+      "source_only": true,
+      "runtime_ready": false,
+      "approved": false
+    },
+    {
+      "domain": "arms",
+      "preferred_source": {
+        "path": "/home/s/图片/Astra_Drive_恢复_20261111/08_Arms/Astra_Arms_V1_Completion_Art_Editable_20261108.zip",
+        "sha256": "ac98057b540181d15af7179914ff9c32a2ab4282dc94c9436affa664388353d4",
+        "bytes": 477417032
+      },
+      "source_only": true,
+      "runtime_ready": false,
+      "approved": false
+    },
+    {
+      "domain": "legs",
+      "preferred_source": {
+        "path": "/home/s/图片/Astra_Drive_恢复_20261111/10_Legs_Main/Astra_LegsFeet_COMPLETE_20261109.zip",
+        "sha256": "89e42e68f19d7630919f434f1fd8b7f2b8eacf6b983c3330336b7313ebc3d183",
+        "bytes": 426494525
+      },
+      "source_only": true,
+      "runtime_ready": false,
+      "approved": false
+    },
+    {
+      "domain": "face",
+      "preferred_source": {
+        "path": "/home/s/图片/Astra_Drive_恢复_20261111/07_Face/Astra_Face_Assets_20261108.zip",
+        "sha256": "4d958b5c7eee6d6389e4ae5cd473f6d17325836a0efb41b1ab3431c32354dbbd",
+        "bytes": 142036511
+      },
+      "source_only": true,
+      "runtime_ready": false,
+      "approved": false
+    },
+    {
+      "domain": "expressions",
+      "preferred_source": {
+        "path": "/home/s/图片/Astra_Drive_恢复_20261111/07_Face/Astra_Expressions_V2_48_20261108(1).zip",
+        "sha256": "09ade0406dc17a1279f7838d7870d2c3fa4efb0e55c1af253089dc2fedd0b967",
+        "bytes": 140873530
+      },
+      "source_only": true,
+      "runtime_ready": false,
+      "approved": false
+    },
+    {
+      "domain": "Q4",
+      "preferred_source": "/home/s/图片/Astra_Drive_恢复_20261111/06_Q4_Latest/Astra_Q4_B30-B39_20261111",
+      "source_files_hashed": 1122,
+      "historical_reference": {
+        "path": "/home/s/图片/Astra_Drive_恢复_20261111/06_Q4_Latest/Astra_Q4_B30-B39_20261111/09_evidence/final_validation_summary.json",
+        "sha256": "5602791a7834b882d37a4ee505c7687380e466dfd110cb7d825cae879bdf4ea8",
+        "bytes": 29765
+      },
+      "runtime_ready": false,
+      "approved": false
+    },
+    {
+      "domain": "costume",
+      "preferred_source": "/home/s/图片/Astra_Drive_恢复_20261111/12_loose/available_artifact_files/Astra_Costume_C00_SourceMaster_20261111",
+      "coverage_states": 52,
+      "actual_source_master_ids": [
+        "C00"
+      ],
+      "approved_corrective_count": 0,
+      "runtime_ready": false,
+      "approved": false
+    }
+  ],
+  "all_duplicates": "content_aliases.json",
+  "all_archive_versions": "archive_manifest.json",
+  "q2_B18_B19_final_images": [
+    "Astra_B18_B19_Final_Artwork_20261110/01_final_clothed/B18_shy_shoulders_clothed.png",
+    "Astra_B18_B19_Final_Artwork_20261110/01_final_clothed/B19_joyful_stretch_clothed.png"
+  ],
+  "q3_four_pose_images": [
+    "Astra_Q3_FourPose_Editable_20261111/artwork/B23_Q1_white.png",
+    "Astra_Q3_FourPose_Editable_20261111/artwork/B25_Q1_white.png",
+    "Astra_Q3_FourPose_Editable_20261111/artwork/B26_Q1_white.png",
+    "Astra_Q3_FourPose_Editable_20261111/artwork/B27_Q1_white.png"
+  ],
+  "hands_existing_ids": [
+    "P00",
+    "P01",
+    "P02",
+    "P03",
+    "P04",
+    "P05",
+    "P06",
+    "P07",
+    "P08",
+    "P09",
+    "P10",
+    "P11"
+  ],
+  "hands_reserved_missing": [
+    "P12",
+    "P13",
+    "P14",
+    "P15",
+    "P16"
+  ],
+  "canonical_qualified_ids": {
+    "upperbody": "astra.upperbody:B00..B39",
+    "arms": "astra.arms:A00..A11 and package-specific combinations",
+    "hands": "astra.hands:origin_screen_left|origin_screen_right:Pxx:view",
+    "legs": "astra.legs:L00..L47",
+    "costume": "astra.costume:C00..C51"
+  },
+  "name_collision": "Arms packages also use B-style transition names; never resolve a bare Bxx across packages."
+}

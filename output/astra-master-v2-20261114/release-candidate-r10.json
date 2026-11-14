@@ -1,0 +1,452 @@
+{
+  "schema": "astra.v2.derivative-release-candidate",
+  "at": "2026-11-14T08:59:40.364548+00:00",
+  "commit": "22c13164d67e43292713a19a2fcbbdcde693beeb",
+  "branch": "work/astra-face-release-20261114",
+  "source_baseline": "8665d6024dba7478132bdd2a9287879c03fc7bd9",
+  "production_installed": false,
+  "scope": "Reviewed incremental motion repairs and source material browser; not complete Master V2",
+  "overall_plan_approved": false,
+  "original_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+  "files": [
+    {
+      "path": "src/main/index.ts",
+      "sha256": "2ce38e2998d20693f8a711915d2a107888ec6886b29b38677477d881fce3237b",
+      "bytes": 45787
+    },
+    {
+      "path": "src/main/material-library.ts",
+      "sha256": "fe75065dd5164f76ed696f4ef2f223b3bf913ffc151dfbcf046d449cfea95a40",
+      "bytes": 20346
+    },
+    {
+      "path": "src/preload/index.ts",
+      "sha256": "aed82319b7bc83b715eb671b18160bcd02ada1c6f049eb48993bb6968b3299c6",
+      "bytes": 4811
+    },
+    {
+      "path": "src/renderer/public/characters/white-dragon.png",
+      "sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+      "bytes": 1317601
+    },
+    {
+      "path": "src/renderer/src/assets/white-dragon-face-local/authored-eye-mouth.png",
+      "sha256": "2664646c1d5d43f1349081e63d9938b5f0e2bcafdb7a7d41006850af34b94f1f",
+      "bytes": 80756
+    },
+    {
+      "path": "src/renderer/src/assets/white-dragon-face-local/original-view-presets.png",
+      "sha256": "57fb626c3f596c3fc9e4e8723b5ee69d124a5e146065d1f41a88f01f2d009ed8",
+      "bytes": 68284
+    },
+    {
+      "path": "src/renderer/src/assets/white-dragon-face-local/owners.png",
+      "sha256": "c18f6d65df0c165db4639fb9cbd7f7f1a1daaced605bb8e4942fe33122e57539",
+      "bytes": 877
+    },
+    {
+      "path": "src/renderer/src/assets/white-dragon-heart-intermediates.json",
+      "sha256": "a0a29516ca4944d8d081e85c9843eec8cf285df1ba5acdb12ce0c07fe6588e5e",
+      "bytes": 31680
+    },
+    {
+      "path": "src/renderer/src/assets/white-dragon-heart-intermediates.webp",
+      "sha256": "8a8c2160d09b5ce62c42d4c3f54baf223ef94fab61690fe8ac07dba4eda552a6",
+      "bytes": 13455852
+    },
+    {
+      "path": "src/renderer/src/assets/white-dragon-heart-retake.webp",
+      "sha256": "e021af777ecd6eeb20ad44a665a7966c3136bf5d5d0131c7c397520e3e35b750",
+      "bytes": 9146084
+    },
+    {
+      "path": "src/renderer/src/assets/white-dragon-palm/aperture.json",
+      "sha256": "1ea17947591b57220cfdb75f425fcebbd6bd2c7c744490a2a6192884065aa05d",
+      "bytes": 10811
+    },
+    {
+      "path": "src/renderer/src/assets/white-dragon-palm/parts.webp",
+      "sha256": "d091035229076dff115244953826c3948d88a0f0f5ec87e8ea9bbf46ac158e84",
+      "bytes": 542340
+    },
+    {
+      "path": "src/renderer/src/components/astra/astra-panel.tsx",
+      "sha256": "b4db8bdcb254aeffaf4f870667b90995b6d64606c8c3ef68395f02ecdfaf4a94",
+      "bytes": 29269
+    },
+    {
+      "path": "src/renderer/src/components/astra/character-appearance-settings.tsx",
+      "sha256": "f43f6bed8ef5ac7457bc09c17a58c34358614f00b2d7aabdd5685a158631ca6b",
+      "bytes": 5641
+    },
+    {
+      "path": "src/renderer/src/components/astra/material-library.css",
+      "sha256": "bc1b507926f37e27b6b8fd1a96654ea46c5acd4d4e8f676e7b94e7d069e75260",
+      "bytes": 3219
+    },
+    {
+      "path": "src/renderer/src/components/astra/material-library.tsx",
+      "sha256": "c018047899ae305e948539e82fd5c71f6f47a0d80651fcfe00da60c2dbd5de5c",
+      "bytes": 15218
+    },
+    {
+      "path": "src/renderer/src/components/astra/settings-navigation.ts",
+      "sha256": "7a425e14081b86b8d44996b9c0a63909ad59acc07e34951668ae20d92bbcf580",
+      "bytes": 2124
+    },
+    {
+      "path": "src/renderer/src/components/canvas/white-dragon-original.tsx",
+      "sha256": "494e263fda38f0a4696225c4f25a7053c69661391c5dc79cf07b7f0f0c533664",
+      "bytes": 18428
+    },
+    {
+      "path": "src/renderer/src/components/pet/character-actions.css",
+      "sha256": "dbeb9bd1f0eef09831800650872fc7724df685299eac7e062342f2fc63a2a7cf",
+      "bytes": 3347
+    },
+    {
+      "path": "src/renderer/src/components/pet/character-actions.tsx",
+      "sha256": "abed393d866758a80eab3aa8adb495b32c1cd0fa1abd3d9f0aa592f4be449a3f",
+      "bytes": 8671
+    },
+    {
+      "path": "src/renderer/src/utils/character-action-loading.ts",
+      "sha256": "a8047fe7391eeb84eef508154553b60e127bc4bc1787f633784de0b0ecb0b086",
+      "bytes": 1147
+    },
+    {
+      "path": "src/renderer/src/utils/character-face.ts",
+      "sha256": "1d3b3c6f041b3b260f7e18e6afd25f7fa0078f491b841d7eb3d7a4a5055dc456",
+      "bytes": 1025
+    },
+    {
+      "path": "src/renderer/src/utils/white-dragon-face-director.ts",
+      "sha256": "fc7cf44827ca6d11b6007f50c41f59be83530f22a8a2c8ec1943a898ab00d9e4",
+      "bytes": 7704
+    },
+    {
+      "path": "src/renderer/src/utils/white-dragon-gpu-warp.ts",
+      "sha256": "a241f90b7dee8738b16e07b4a89065adfb9e82b960a48848172f585a8f72d438",
+      "bytes": 20213
+    },
+    {
+      "path": "src/renderer/src/utils/white-dragon-heart-art.ts",
+      "sha256": "12f91b2bbcc885a8deb8874998076662cb28f042a31c84ddf164c48643650b24",
+      "bytes": 9024
+    },
+    {
+      "path": "src/renderer/src/utils/white-dragon-live-show-tile.ts",
+      "sha256": "64b38bc2a2da9234167373f011234864885786bf1d9a2a3b83a7e73e9cfa4127",
+      "bytes": 4692
+    },
+    {
+      "path": "src/renderer/src/utils/white-dragon-local-face-presets.ts",
+      "sha256": "ffcf64a9683a1ae58adbc7ea88b32870335f4169e74a32d0f8d37f487c91a7f8",
+      "bytes": 3587
+    },
+    {
+      "path": "src/renderer/src/utils/white-dragon-original-face.ts",
+      "sha256": "ed7b90ff9a8c8a61bae85dfaa66a276345f6261c7d6abda493cc359c35b8ab12",
+      "bytes": 8936
+    },
+    {
+      "path": "src/renderer/src/utils/white-dragon-palm-aperture.ts",
+      "sha256": "1c02b66a5cfc394a9d9c28c49cb127ef3ebf495247a8a28b03ab95cfa3fe8074",
+      "bytes": 776
+    },
+    {
+      "path": "src/renderer/src/utils/white-dragon-palm-performance.ts",
+      "sha256": "a26c4c7f5592f58803322384c96ca1c26d0c21c68d68191cdf0f0582837d5be0",
+      "bytes": 10222
+    },
+    {
+      "path": "src/renderer/src/utils/white-dragon-performance-renderer.ts",
+      "sha256": "94263f5653642c9dc91149c5aa45f70dacf331ef06667d8415bce283daeb5b7a",
+      "bytes": 55978
+    },
+    {
+      "path": "src/renderer/src/utils/white-dragon-renderer.ts",
+      "sha256": "6ca116e2c4dd819fd6200b78d08cf994074a382f6a60e62447b73411cf8e5c87",
+      "bytes": 14970
+    },
+    {
+      "path": "src/renderer/src/utils/white-dragon-show-types.ts",
+      "sha256": "725f8571126910e01ce0235fc24cfb1770fcc5d9f9c0f727219afa8ee1e7df0d",
+      "bytes": 2067
+    },
+    {
+      "path": "src/renderer/src/utils/white-dragon-shows.ts",
+      "sha256": "8fca41d95ea830f964ba638e3b65be550b951c0c8f77a09201f61d28592a4c85",
+      "bytes": 7446
+    },
+    {
+      "path": "src/shared/astra.ts",
+      "sha256": "4dc234fd3563c2564e713c8c13dabd7b21f5d1142e037c8563d465ce49090b5f",
+      "bytes": 6829
+    },
+    {
+      "path": "src/shared/material-library.ts",
+      "sha256": "a113b30d5b0ec48f1e86487a5a29ee1ab0256652e5d8505615de3b8deeb07aa6",
+      "bytes": 1344
+    },
+    {
+      "path": "tests/character-action-loading.test.mjs",
+      "sha256": "b4b417d590ce82fb6bca4e4994be9d7b1d2aadfb622433957a17a40570043f03",
+      "bytes": 3078
+    },
+    {
+      "path": "tests/material-library.test.mjs",
+      "sha256": "3ff76d6d5b73ad8c9176c4c4a76a6fa03a77f2d25d5947f93d3a1d1866b3c3d9",
+      "bytes": 11456
+    },
+    {
+      "path": "tests/settings-workspace.test.mjs",
+      "sha256": "4812538ceedefc18da1f16c8f0fee495501eeb62a7bc14a152fc739d9e863789",
+      "bytes": 7813
+    },
+    {
+      "path": "tests/white-dragon-celebration.test.mjs",
+      "sha256": "f5c011ca1664f4567aefe679dec9e0a52008a74007d52dc7941a0306a4b3d615",
+      "bytes": 19415
+    },
+    {
+      "path": "tests/white-dragon-face-director.test.mjs",
+      "sha256": "eded3b2e4012ab3cefa8dfe87a0dc9ff56e83e9cee31782055e0252d08c0cd4e",
+      "bytes": 9417
+    },
+    {
+      "path": "tests/white-dragon-live-show-tile.test.mjs",
+      "sha256": "5b8b686b19d111f10158a75e6c3dd9e92f8e521710ed288cd2c01f43da08850e",
+      "bytes": 22473
+    },
+    {
+      "path": "tests/white-dragon-original-face.test.mjs",
+      "sha256": "a6d6cad4ff091b0659002d9f692aed73c48449519f51f73855f6064d625cd1a2",
+      "bytes": 7851
+    },
+    {
+      "path": "tests/white-dragon-palm-aperture.test.mjs",
+      "sha256": "26b1fdf00b1eb1231c6e89d405f4d34c9525ff301ccef6b927477c92746ec788",
+      "bytes": 2930
+    },
+    {
+      "path": "tests/white-dragon-palm-performance.test.mjs",
+      "sha256": "9b4e0d91e6fce659ed5f5861a9b5079e41d9347c8deec3434846043aef2831a1",
+      "bytes": 6657
+    },
+    {
+      "path": "tests/white-dragon-performance-motion.test.mjs",
+      "sha256": "9cd2d2831d2ccc6e2defac37ccf584fb01a6c728670b16494ed11194ca02857c",
+      "bytes": 14438
+    },
+    {
+      "path": "tests/white-dragon-puppet-assets.test.mjs",
+      "sha256": "d14fd632d938d5e3815fc3acbca6e2379b17baa97172bf34cc9942ccf30563f7",
+      "bytes": 19325
+    },
+    {
+      "path": "tests/white-dragon-shows.test.mjs",
+      "sha256": "fd18a09a6bb6d1006d7c8c8509f3917488d5a2c5647453a49c3f5f3d02ec0542",
+      "bytes": 15247
+    }
+  ],
+  "build_files": [
+    {
+      "path": "main/index.js",
+      "sha256": "e6ed83cb927e67d1ad7ee068c6dccc97b17cd9f1aa221ee58909386ab6cea53b",
+      "bytes": 46858
+    },
+    {
+      "path": "main/material-library-CBHF-cUy.js",
+      "sha256": "4b724f2dee9b5a78f99bc0182d46d2dba7238f36783c880dfcdd373ee31f1004",
+      "bytes": 18816
+    },
+    {
+      "path": "preload/index.js",
+      "sha256": "6ef867d10b9996111c925d63351513a221d85783644080584011e3adfec58c38",
+      "bytes": 4723
+    },
+    {
+      "path": "renderer/assets/authored-eye-mouth-BffqPrNj.png",
+      "sha256": "2664646c1d5d43f1349081e63d9938b5f0e2bcafdb7a7d41006850af34b94f1f",
+      "bytes": 80756
+    },
+    {
+      "path": "renderer/assets/index-BpQ3zNdR.css",
+      "sha256": "9a0d9441a69bbc43ea32b164e9696b347fb9b5a8c8da26147b55f63f945daf04",
+      "bytes": 125387
+    },
+    {
+      "path": "renderer/assets/index-DnfKhtKr.js",
+      "sha256": "40895164ecebddcf01d83753df86aec7386db6f7bcce6d69f0ac84b61b712aca",
+      "bytes": 2380991
+    },
+    {
+      "path": "renderer/assets/material-library-BWk9YnHd.css",
+      "sha256": "bc1b507926f37e27b6b8fd1a96654ea46c5acd4d4e8f676e7b94e7d069e75260",
+      "bytes": 3219
+    },
+    {
+      "path": "renderer/assets/material-library-CLHLLPTV.js",
+      "sha256": "79bee8d5af1c7e2dfcaaa76f36b54b7c776d22c3279cd2ea8455b966941014e4",
+      "bytes": 20562
+    },
+    {
+      "path": "renderer/assets/original-view-presets-TmSRlPK9.png",
+      "sha256": "57fb626c3f596c3fc9e4e8723b5ee69d124a5e146065d1f41a88f01f2d009ed8",
+      "bytes": 68284
+    },
+    {
+      "path": "renderer/assets/parts-D3SW7N4r.webp",
+      "sha256": "d091035229076dff115244953826c3948d88a0f0f5ec87e8ea9bbf46ac158e84",
+      "bytes": 542340
+    },
+    {
+      "path": "renderer/assets/white-dragon-heart-intermediates-CpYtApwA.webp",
+      "sha256": "8a8c2160d09b5ce62c42d4c3f54baf223ef94fab61690fe8ac07dba4eda552a6",
+      "bytes": 13455852
+    },
+    {
+      "path": "renderer/assets/white-dragon-heart-retake-DdtkfshA.webp",
+      "sha256": "e021af777ecd6eeb20ad44a665a7966c3136bf5d5d0131c7c397520e3e35b750",
+      "bytes": 9146084
+    },
+    {
+      "path": "renderer/assets/white-dragon-local-face-presets-DjiFJW7I.js",
+      "sha256": "4bc28f2bded95b5e451962b517a14d4639bfa21dbe476adb779f41db8fcdafb3",
+      "bytes": 4281
+    },
+    {
+      "path": "renderer/assets/white-dragon-stance-E3pVvb0x.png",
+      "sha256": "2a78427f307b88f4fcfe2664045d43d0712f507821972d218d2bf2fe94297ea7",
+      "bytes": 324033
+    },
+    {
+      "path": "renderer/assets/white-dragon-waist-jewelry-D79xmkK2.png",
+      "sha256": "9281da6b967d83aa945737dc22fc1c4745429b750fa33b9f127acbdeeab06c10",
+      "bytes": 28279
+    },
+    {
+      "path": "renderer/characters/white-dragon.png",
+      "sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+      "bytes": 1317601
+    },
+    {
+      "path": "renderer/favicon.ico",
+      "sha256": "d51ae8ae0788d9ab061e4303fa8cb201f9c719b3615d86a0062c6814c4ecec68",
+      "bytes": 99709
+    },
+    {
+      "path": "renderer/index.html",
+      "sha256": "2a832d0a90693d771c235e885cb414b39991ee2c92d0cdc511bc12152763389e",
+      "bytes": 748
+    },
+    {
+      "path": "renderer/libs/astra-pcm-worklet.js",
+      "sha256": "6e9a5ac6b4c668375232249c46d6ba75a54ca5d83a29625f7578ba831a61bd38",
+      "bytes": 952
+    },
+    {
+      "path": "renderer/libs/live2d.min.js",
+      "sha256": "e4ea1f18bdd44b65394ffd5a1bab16982e88757d45134d1bd0737c8a6b3ddd08",
+      "bytes": 129056
+    },
+    {
+      "path": "renderer/libs/live2dcubismcore.js",
+      "sha256": "2d0b155609878e24a0ac4c032494da8a86d15d92438899eac08af06f172e3b97",
+      "bytes": 222574
+    },
+    {
+      "path": "renderer/libs/live2dcubismcore.min.js",
+      "sha256": "942783587666a3a1bddea93afd349e26f798ed19dcd7a52449d0ae3322fcff7c",
+      "bytes": 206492
+    },
+    {
+      "path": "renderer/libs/ort-wasm-simd-threaded.mjs",
+      "sha256": "30ed0b5cd1182ede931fea448afb567d4dc705ec957af09f108a2be5f770dac3",
+      "bytes": 24738
+    },
+    {
+      "path": "renderer/libs/ort-wasm-simd-threaded.wasm",
+      "sha256": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d",
+      "bytes": 14848852
+    },
+    {
+      "path": "renderer/libs/silero_vad_legacy.onnx",
+      "sha256": "a35ebf52fd3ce5f1469b2a36158dba761bc47b973ea3382b3186ca15b1f5af28",
+      "bytes": 1807522
+    },
+    {
+      "path": "renderer/libs/silero_vad_v5.onnx",
+      "sha256": "2623a2953f6ff3d2c1e61740c6cdb7168133479b267dfef114a4a3cc5bdd788f",
+      "bytes": 2327524
+    },
+    {
+      "path": "renderer/libs/vad.worklet.bundle.min.js",
+      "sha256": "8a48fdc7429948a2fde3d29a84bb1a64c1f67b4ba578ccaa7548b7f989f06a74",
+      "bytes": 2480
+    }
+  ],
+  "build_log": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-candidate-r10.build.log",
+  "build_log_sha256": "3155fa753f523d61bac3e34291cd6062d51f3926750772ce1fabfef509201b84",
+  "art_provenance": {
+    "schema": "astra.original-view-face.production-provenance.v1",
+    "at": "2026-11-14T08:59:39.191701+00:00",
+    "scope": "Four original-view expressions plus drawn blink/mouth; switchable in live settings, unchanged body assets/audio playback",
+    "product_commit": "22c13164d67e43292713a19a2fcbbdcde693beeb",
+    "overall_plan_approved": false,
+    "all48_runtime_approved": false,
+    "states": [
+      "neutral",
+      "soft_smile",
+      "listening",
+      "shy"
+    ],
+    "default": "natural",
+    "preference": "astra.character-face.v1",
+    "fallback": "basic legacy face without remounting or interrupting chat/body/audio",
+    "retained_body_release": {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r9/review.json",
+      "sha256": "c920848b3b6763937063d41a4a2af03dec51c566f151da13fb6d451d916b2f43",
+      "bytes": 5797
+    },
+    "art_freeze": {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/face-dialogue-controls/frozen-dialogue-candidate-v1/REVIEW.txt",
+      "sha256": "c2d185b0508a365561f7857e7490db48f520e01268127c2dd5a556f2a59644b8",
+      "bytes": 9710
+    },
+    "native_product_qa": {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/face-product-qa/receipt.json",
+      "sha256": "7d3422a04d7df3a4b53e3b06fd53b632374d32460a98f5e09dfea69390054893",
+      "bytes": 7990
+    },
+    "native_product_review": {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/face-product-qa/REVIEW.txt",
+      "sha256": "d2de537da4ae07dd0dc6b36a1e8926f10078024ad7a62ce14b630bf97d0310b2",
+      "bytes": 4412
+    },
+    "regression": {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/face-product-regression.tap",
+      "sha256": "68cf575131c03ffa8f6104736091377701c7c360d0a6aa83ba19d855a397fdc4",
+      "bytes": 56132
+    },
+    "regression_command": {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/face-product-regression-command.json",
+      "sha256": "57167dedebd574e9824e12709c336424d4942de5dd39cd8cc45603cc8e0233ee",
+      "bytes": 2304
+    },
+    "native_prior_combinations": {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/face-dialogue-controls/native-combined-final/result.json",
+      "sha256": "a7470986d659f34e434c7f49fcb41c3e9cd6423a95050280a7d1b40480ec0b7a",
+      "bytes": 2218260
+    },
+    "limits": [
+      "No calibrated nine-view/head hidden anatomy",
+      "No full48 runtime expression claim",
+      "Piper playback software validated with muted output; production inference/ASR/physical speaker not part of this QA",
+      "Palm/heart art still has pending independent repairs; not changed in this release"
+    ]
+  },
+  "provenance_path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r10/provenance.json",
+  "provenance_sha256": "fb6ebd4fa79a48cb32cbd70b27fa0fe1e565ba6f14dfcbbb34b0b252cf0adfb5"
+}

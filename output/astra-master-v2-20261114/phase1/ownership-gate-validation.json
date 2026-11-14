@@ -1,0 +1,218 @@
+{
+  "views": [
+    {
+      "view": "astra.upperbody:B00/clothed",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B00/structure",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B01/clothed",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B01/structure",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B02/clothed",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B02/structure",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B03/clothed",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B03/structure",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B04/clothed",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B04/structure",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B05/clothed",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B05/structure",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B06/clothed",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B06/structure",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B07/clothed",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B07/structure",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B08/clothed",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B08/structure",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B09/clothed",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B09/structure",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B10/clothed-reused-visible",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B11/clothed-reused-visible",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B12/clothed-reused-visible",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B13/clothed-reused-visible",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B14/clothed-reused-visible",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B15/clothed-reused-visible",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B16/clothed-reused-visible",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B17/clothed-reused-visible",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B23/latest-four-pose-visible",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B25/latest-four-pose-visible",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B26/latest-four-pose-visible",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B27/latest-four-pose-visible",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B30/structure-visible",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B31/structure-visible",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B32/structure-visible",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B33/structure-visible",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B34/structure-visible",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B35/structure-visible",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B36/structure-visible",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B37/structure-visible",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B38/structure-visible",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    },
+    {
+      "view": "astra.upperbody:B39/structure-visible",
+      "same_pose_static_allowed": true,
+      "runtime_approved": false
+    }
+  ],
+  "same_pose_views_passed": 42,
+  "changes": "Owner and owner-evidence substitutions cannot pass by retaining the same PNG; boolean coordinates rejected.",
+  "source_sha256": "bdf0176e88428764e562b145c68d1bdf2f67d7e10a477798507e30a2304e4832",
+  "tests": "...............................\n----------------------------------------------------------------------\nRan 31 tests in 0.417s\n\nOK\n"
+}

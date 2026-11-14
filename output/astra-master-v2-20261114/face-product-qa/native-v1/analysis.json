@@ -1,0 +1,172 @@
+{
+  "ok": true,
+  "scope": "Full native app plus real React setting path; fixture socket/Core; muted actual Piper media",
+  "frames": 673,
+  "normalInstanceIDs": {
+    "controller": [
+      1
+    ],
+    "showPlayer": [
+      2
+    ],
+    "renderer": [
+      3
+    ],
+    "canvas": [
+      4
+    ]
+  },
+  "frameSizes": [
+    [
+      1318,
+      2036,
+      659,
+      1018
+    ]
+  ],
+  "faceCounts": {
+    "legacy": 10,
+    "neutral": 183,
+    "listening": 276,
+    "soft_smile": 130,
+    "shy": 74
+  },
+  "blink": {
+    "fullClosureSamples": 21,
+    "reopenedSamples": 391
+  },
+  "mouthMax": 0.8696164216540605,
+  "actualClock": {
+    "samples": 173,
+    "maxSkewSeconds": 0.0,
+    "meanSkewSeconds": 0.0
+  },
+  "fixedPixelRegions": {
+    "shoes": [
+      390,
+      1740,
+      890,
+      2010
+    ],
+    "lower_body": [
+      0,
+      1285,
+      1318,
+      2036
+    ]
+  },
+  "comparisons": {
+    "spoken-soft-smile": {
+      "shoes": {
+        "changedChannels": 1,
+        "maxDelta": 1,
+        "alphaChanged": 0,
+        "opaqueChangedChannels": 0
+      },
+      "lower_body": {
+        "changedChannels": 24083,
+        "maxDelta": 255,
+        "alphaChanged": 2381,
+        "opaqueChangedChannels": 17053
+      }
+    },
+    "spoken-shy": {
+      "shoes": {
+        "changedChannels": 0,
+        "maxDelta": 0,
+        "alphaChanged": 0,
+        "opaqueChangedChannels": 0
+      },
+      "lower_body": {
+        "changedChannels": 0,
+        "maxDelta": 0,
+        "alphaChanged": 0,
+        "opaqueChangedChannels": 0
+      }
+    },
+    "listening-after-interrupt": {
+      "shoes": {
+        "changedChannels": 1,
+        "maxDelta": 1,
+        "alphaChanged": 0,
+        "opaqueChangedChannels": 0
+      },
+      "lower_body": {
+        "changedChannels": 1883,
+        "maxDelta": 255,
+        "alphaChanged": 67,
+        "opaqueChangedChannels": 1647
+      }
+    },
+    "neutral-after-voice": {
+      "shoes": {
+        "changedChannels": 21,
+        "maxDelta": 2,
+        "alphaChanged": 0,
+        "opaqueChangedChannels": 0
+      },
+      "lower_body": {
+        "changedChannels": 85,
+        "maxDelta": 2,
+        "alphaChanged": 0,
+        "opaqueChangedChannels": 0
+      }
+    },
+    "silent-text-soft-smile": {
+      "shoes": {
+        "changedChannels": 1,
+        "maxDelta": 1,
+        "alphaChanged": 0,
+        "opaqueChangedChannels": 0
+      },
+      "lower_body": {
+        "changedChannels": 145790,
+        "maxDelta": 255,
+        "alphaChanged": 2827,
+        "opaqueChangedChannels": 136811
+      }
+    },
+    "decode-failure-old-path": {
+      "shoes": {
+        "changedChannels": 0,
+        "maxDelta": 0,
+        "alphaChanged": 0,
+        "opaqueChangedChannels": 0
+      },
+      "lower_body": {
+        "changedChannels": 0,
+        "maxDelta": 0,
+        "alphaChanged": 0,
+        "opaqueChangedChannels": 0
+      }
+    },
+    "failure-retry-ready": {
+      "shoes": {
+        "changedChannels": 0,
+        "maxDelta": 0,
+        "alphaChanged": 0,
+        "opaqueChangedChannels": 0
+      },
+      "lower_body": {
+        "changedChannels": 0,
+        "maxDelta": 0,
+        "alphaChanged": 0,
+        "opaqueChangedChannels": 0
+      }
+    },
+    "basic-final": {
+      "shoes": {
+        "changedChannels": 0,
+        "maxDelta": 0,
+        "alphaChanged": 0,
+        "opaqueChangedChannels": 0
+      },
+      "lower_body": {
+        "changedChannels": 0,
+        "maxDelta": 0,
+        "alphaChanged": 0,
+        "opaqueChangedChannels": 0
+      }
+    }
+  }
+}

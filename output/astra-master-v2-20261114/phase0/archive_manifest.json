@@ -1,0 +1,1039 @@
+{
+  "schema": "astra.archives.v2",
+  "archives": [
+    {
+      "sha256": "012b3167b97559cf32546ba8f3f0c8bb39ac6ec77c14117241d029985f239221",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/04_Q4_earlier/Astra_UpperBody_Q4_20261111.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/04_Q4_earlier/Astra_UpperBody_Q4_20261111.zip"
+      ],
+      "bytes": 328041867,
+      "members_hashed": 1056,
+      "extension_counts": {
+        ".json": 84,
+        ".txt": 6,
+        ".html": 2,
+        ".png": 830,
+        ".jpg": 100,
+        ".csv": 1,
+        ".psd": 20,
+        ".py": 12,
+        ".cjs": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "029c69a717590b25f6bf6c7796e4de7d32cf9e8f9c0adec51aa19fcb4a682b03",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/05_Costume_WholeBody_Code/astra-motion-source-250ba6c.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/05_Costume_WholeBody_Code/astra-motion-source-250ba6c.zip"
+      ],
+      "bytes": 102364,
+      "members_hashed": 35,
+      "extension_counts": {
+        ".md": 3,
+        ".txt": 1,
+        ".mjs": 5,
+        ".ts": 19,
+        ".html": 1,
+        ".css": 1,
+        ".json": 1,
+        ".tsx": 4
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "09ade0406dc17a1279f7838d7870d2c3fa4efb0e55c1af253089dc2fedd0b967",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/07_Face/Astra_Expressions_V2_48_20261108(1).zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/07_Face/Astra_Expressions_V2_48_20261108(1).zip",
+        "/home/s/图片/astra/Astra_Expressions_V2_48_20261108.zip"
+      ],
+      "bytes": 140873530,
+      "members_hashed": 378,
+      "extension_counts": {
+        ".md": 2,
+        ".psd": 1,
+        ".png": 346,
+        ".json": 19,
+        ".txt": 1,
+        ".cjs": 9
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "121b754ecf9f07535882009f73ea4c96432ccb189c91db926bedfe7e1afcb07b",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_B10-B19_Working_Assets_20261110.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_B10-B19_Working_Assets_20261110.zip"
+      ],
+      "bytes": 87132752,
+      "members_hashed": 31,
+      "extension_counts": {
+        ".zip": 1,
+        ".md": 1,
+        ".png": 25,
+        ".json": 2,
+        ".jpg": 1,
+        ".txt": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "1da6bbfbfb179a42597f293d62561ba2d9638bc9784c7d82e6f5d5ede0ab90f9",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/05_Costume_WholeBody_Code/Astra_WholeBody_Integration_20261111.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/05_Costume_WholeBody_Code/Astra_WholeBody_Integration_20261111.zip"
+      ],
+      "bytes": 122923717,
+      "members_hashed": 38,
+      "extension_counts": {
+        ".png": 2,
+        ".json": 7,
+        ".md": 13,
+        ".txt": 4,
+        ".jpg": 2,
+        ".ora": 1,
+        ".psd": 1,
+        ".html": 1,
+        ".zip": 3,
+        ".csv": 4
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "1de3889b4c65203e3665fb326a4bac7055e29964a6c13197e832d19b3dba1868",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_B10-B19_Working_20261110.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_B10-B19_Working_20261110.zip"
+      ],
+      "bytes": 28951486,
+      "members_hashed": 27,
+      "extension_counts": {
+        ".jpg": 1,
+        ".md": 1,
+        ".png": 24,
+        ".json": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "207a1b80fe38f3a09f4fe53cb9677ef05df443809121e971d535fdb1ab43b98b",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/09_Hands_ArmSources/Astra_Hands_V1_Working_Sources_20261108.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/09_Hands_ArmSources/Astra_Hands_V1_Working_Sources_20261108.zip",
+        "/home/s/图片/astra/Astra_Hands_V1_Working_Sources_20261108.zip"
+      ],
+      "bytes": 34428823,
+      "members_hashed": 89,
+      "extension_counts": {
+        ".md": 1,
+        ".png": 71,
+        ".txt": 1,
+        ".json": 2,
+        ".cjs": 14
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "2282a8a4f88ace9c85d0460749bd22894a06a47c0361779b1754941678c46337",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/11_Legs_Extra/Astra_LegsFeet_01_Artwork_20261109.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/11_Legs_Extra/Astra_LegsFeet_01_Artwork_20261109.zip"
+      ],
+      "bytes": 161089761,
+      "members_hashed": 470,
+      "extension_counts": {
+        ".txt": 1,
+        ".png": 105,
+        ".json": 363,
+        ".html": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "2f80968801dc09f1796b8421945422b4e7d2ebe92862fadc4a63f3cf7e72b692",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/11_Legs_Extra/Astra_LegsFeet_02_Editable_PSD_20261109.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/11_Legs_Extra/Astra_LegsFeet_02_Editable_PSD_20261109.zip"
+      ],
+      "bytes": 121273743,
+      "members_hashed": 371,
+      "extension_counts": {
+        ".txt": 1,
+        ".psd": 9,
+        ".json": 361
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "309e3c9a449c001c71df5d8f365800bd25d24241f1bab1bb3e1932eb649eb759",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_Q3_B20-B29_Continuation_V4_20261110.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_Q3_B20-B29_Continuation_V4_20261110.zip"
+      ],
+      "bytes": 109586077,
+      "members_hashed": 56,
+      "extension_counts": {
+        ".zip": 2,
+        ".jpg": 3,
+        ".png": 31,
+        ".csv": 8,
+        ".json": 8,
+        ".md": 2,
+        ".txt": 2
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "31ca9fb18aa7fee28365bf266aa36d1a34745a32097e59487bfc5de3cbdecdeb",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_B10-B19_Continuation_V2_20261110.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_B10-B19_Continuation_V2_20261110.zip"
+      ],
+      "bytes": 69923171,
+      "members_hashed": 98,
+      "extension_counts": {
+        ".jpg": 13,
+        ".md": 12,
+        ".png": 66,
+        ".json": 5,
+        ".csv": 1,
+        ".txt": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "3c3efad21536e78e3b04f205d259b73fa2f64f70547be13c7420ddcd0f833c4a",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_Q3_B20-B29_Audit_Continuation_20261110.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_Q3_B20-B29_Audit_Continuation_20261110.zip"
+      ],
+      "bytes": 29503948,
+      "members_hashed": 75,
+      "extension_counts": {
+        ".png": 52,
+        ".jpg": 2,
+        ".csv": 6,
+        ".json": 12,
+        ".md": 3
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "3fa9076116168d597a9951e93698c788c803e76d49438e6f1171cdf62c8d95ef",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_B10_B19_Preview_20261110.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_B10_B19_Preview_20261110.zip"
+      ],
+      "bytes": 2987571,
+      "members_hashed": 6,
+      "extension_counts": {
+        ".md": 2,
+        ".json": 2,
+        ".png": 2
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "49091e6b78571b2b5cbd3e0b123f746cbcd8a05704444ff789c1413cb324ba9b",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/01_Q1/Astra_UpperBody_Q1_COMPLETE_20261109.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/01_Q1/Astra_UpperBody_Q1_COMPLETE_20261109.zip"
+      ],
+      "bytes": 305743109,
+      "members_hashed": 518,
+      "extension_counts": {
+        ".txt": 5,
+        ".png": 336,
+        ".json": 132,
+        ".psd": 4,
+        ".cjs": 40,
+        ".py": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "4d958b5c7eee6d6389e4ae5cd473f6d17325836a0efb41b1ab3431c32354dbbd",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/07_Face/Astra_Face_Assets_20261108.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/07_Face/Astra_Face_Assets_20261108.zip"
+      ],
+      "bytes": 142036511,
+      "members_hashed": 242,
+      "extension_counts": {
+        ".md": 3,
+        ".png": 221,
+        ".psd": 1,
+        ".json": 15,
+        ".txt": 1,
+        ".gif": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "54d593d882adfa1f93c9f4a2676601270dface0154d319e1cf453031f01f9105",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/05_Costume_WholeBody_Code/Astra_WBV1_Implementation_20261111.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/05_Costume_WholeBody_Code/Astra_WBV1_Implementation_20261111.zip"
+      ],
+      "bytes": 19063400,
+      "members_hashed": 143,
+      "extension_counts": {
+        ".json": 16,
+        ".md": 2,
+        ".txt": 3,
+        ".html": 3,
+        ".png": 57,
+        ".ora": 1,
+        ".psd": 1,
+        ".jpg": 1,
+        ".ts": 15,
+        ".js": 26,
+        ".tap": 6,
+        ".patch": 1,
+        ".zip": 2,
+        ".mjs": 5,
+        ".py": 3,
+        ".cjs": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "55597f1315f34f991310a588f5e2dee126460716177f883254385f98422f2224",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_Q3_FourPose_Editable_20261111.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_Q3_FourPose_Editable_20261111.zip"
+      ],
+      "bytes": 85325021,
+      "members_hashed": 289,
+      "extension_counts": {
+        ".json": 13,
+        ".md": 2,
+        ".txt": 5,
+        ".html": 1,
+        ".png": 237,
+        ".psd": 8,
+        ".csv": 1,
+        ".jpg": 18,
+        ".py": 4
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "5683d1035e2465b5181a668bc577da7e3a9929decdc9bd7e5ce923e16db9efda",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_OneConversation_B23_B25_B26_B27_Review_20261110.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_OneConversation_B23_B25_B26_B27_Review_20261110.zip"
+      ],
+      "bytes": 97165161,
+      "members_hashed": 43,
+      "extension_counts": {
+        ".png": 20,
+        ".jpg": 2,
+        ".json": 8,
+        ".csv": 2,
+        ".psd": 8,
+        ".md": 2,
+        ".txt": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "56b47507eba1337566bc7058855f36de0a8267e4488e09ccc9f3395db7a30a8c",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/05_Costume_WholeBody_Code/Astra_Costume_C00_SourceMaster_20261111.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/05_Costume_WholeBody_Code/Astra_Costume_C00_SourceMaster_20261111.zip"
+      ],
+      "bytes": 54420768,
+      "members_hashed": 61,
+      "extension_counts": {
+        ".png": 43,
+        ".jpg": 4,
+        ".csv": 2,
+        ".json": 4,
+        ".ora": 2,
+        ".psd": 3,
+        ".md": 2,
+        ".html": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "5fcd90b126489a4d43ebbbd79b5634f4c3c1bcbf40164f2cc12e2aa89b5351c1",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_UpperBody_Q3_B20-B29_Registered_Working_20261110.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_UpperBody_Q3_B20-B29_Registered_Working_20261110.zip"
+      ],
+      "bytes": 59719622,
+      "members_hashed": 62,
+      "extension_counts": {
+        ".png": 50,
+        ".zip": 1,
+        ".csv": 3,
+        ".json": 2,
+        ".jpg": 2,
+        ".md": 3,
+        ".txt": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "6090799b1b4b822cca6aed23243806c1a3a60a99675c36d9125628412923c8bb",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_B10-B19_Continuation_20261110.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_B10-B19_Continuation_20261110.zip"
+      ],
+      "bytes": 59565583,
+      "members_hashed": 88,
+      "extension_counts": {
+        ".jpg": 13,
+        ".md": 11,
+        ".png": 58,
+        ".json": 5,
+        ".csv": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "7037ad242f4cada74987d8e13b0ea5f2280e22e7d815daf5c28b6f0838932730",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/00_恢复清单/Astra_Recovery_Toolkit.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/00_恢复清单/Astra_Recovery_Toolkit.zip"
+      ],
+      "bytes": 109812,
+      "members_hashed": 15,
+      "extension_counts": {
+        ".csv": 2,
+        ".json": 7,
+        ".html": 1,
+        ".md": 1,
+        ".txt": 3,
+        ".py": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "729e3189ad8ec4d785b949a0d8542d1a7f495d44bbf51c10456aa3e8a32c0658",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_Q3_FourPose_Viewing_20261111.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_Q3_FourPose_Viewing_20261111.zip"
+      ],
+      "bytes": 18987221,
+      "members_hashed": 34,
+      "extension_counts": {
+        ".md": 2,
+        ".png": 12,
+        ".json": 5,
+        ".csv": 1,
+        ".jpg": 14
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "80aacacd0311e8093e7aca7f12985bf32f8ea002b46bf4c62f65e687cd12f0fa",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/05_Costume_WholeBody_Code/Astra_250ba6c_Code_Review.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/05_Costume_WholeBody_Code/Astra_250ba6c_Code_Review.zip"
+      ],
+      "bytes": 11322,
+      "members_hashed": 3,
+      "extension_counts": {
+        ".md": 1,
+        ".py": 1,
+        ".json": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "81c555cd6fe18e27a35ba021449afc99078312b42cb7d6e5daf23c8aa2058bf1",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_B18_B19_Final_Art_Delivery_20261110.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_B18_B19_Final_Art_Delivery_20261110.zip"
+      ],
+      "bytes": 5331186,
+      "members_hashed": 6,
+      "extension_counts": {
+        ".png": 3,
+        ".md": 2,
+        ".json": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "854921442afabd4f6549dc69d6cedade496f4c2da028a7bb09b1dc6cea15764a",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/09_Hands_ArmSources/Astra_Arms_V1_Completion_Working_Sources_20261108.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/09_Hands_ArmSources/Astra_Arms_V1_Completion_Working_Sources_20261108.zip",
+        "/home/s/图片/astra/Astra_Arms_V1_Completion_Working_Sources_20261108.zip"
+      ],
+      "bytes": 299000909,
+      "members_hashed": 578,
+      "extension_counts": {
+        ".txt": 2,
+        ".png": 433,
+        ".json": 33,
+        ".cjs": 109,
+        ".conf": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "89377198b48d6c8219869f708f229cb4a56d1fde7da6bf3a90c39ee791491d83",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/07_Face/Astra_Expressions_V2_Working_Sources_20261108.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/07_Face/Astra_Expressions_V2_Working_Sources_20261108.zip",
+        "/home/s/图片/astra/Astra_Expressions_V2_Working_Sources_20261108.zip"
+      ],
+      "bytes": 66865751,
+      "members_hashed": 53,
+      "extension_counts": {
+        ".png": 37,
+        ".json": 7,
+        ".cjs": 9
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "894a7aada37050f2a2029610dd6d95cad88c901422ccc52ea6ade71519130fbd",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_B10-B19_Review_20261110.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_B10-B19_Review_20261110.zip"
+      ],
+      "bytes": 30993673,
+      "members_hashed": 53,
+      "extension_counts": {
+        ".jpg": 11,
+        ".md": 5,
+        ".png": 34,
+        ".json": 2,
+        ".csv": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "89e42e68f19d7630919f434f1fd8b7f2b8eacf6b983c3330336b7313ebc3d183",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/10_Legs_Main/Astra_LegsFeet_COMPLETE_20261109.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/10_Legs_Main/Astra_LegsFeet_COMPLETE_20261109.zip",
+        "/home/s/图片/astra/Astra_LegsFeet_COMPLETE_20261109.zip"
+      ],
+      "bytes": 426494525,
+      "members_hashed": 1142,
+      "extension_counts": {
+        ".txt": 1,
+        ".png": 752,
+        ".psd": 9,
+        ".json": 375,
+        ".html": 1,
+        ".cjs": 4
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "8b2e9cf81cc71e4641bb01b02a5d3759f878a9bc9aa8b3323e3e0b83004eed74",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_Q3_B20-B29_Continuation_V4_20261110(1).zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_Q3_B20-B29_Continuation_V4_20261110(1).zip"
+      ],
+      "bytes": 112496303,
+      "members_hashed": 19,
+      "extension_counts": {
+        ".png": 5,
+        ".jpg": 2,
+        ".zip": 3,
+        ".md": 2,
+        ".csv": 2,
+        ".json": 4,
+        ".txt": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "91414570f917c02d97f00706b6ea71727dc7e06efae94a3c4120b8084127bfc0",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_Q3_B20-B29_Continuation_V2_20261110.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_Q3_B20-B29_Continuation_V2_20261110.zip"
+      ],
+      "bytes": 64650951,
+      "members_hashed": 124,
+      "extension_counts": {
+        ".png": 83,
+        ".jpg": 2,
+        ".csv": 7,
+        ".json": 21,
+        ".txt": 4,
+        ".md": 7
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "9620f90305052d8148ae7dc3c3aef6cccf97cc10d4fccf5705e1040c286205e3",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_Q3_B20-B29_Continuation_V5_20261110.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_Q3_B20-B29_Continuation_V5_20261110.zip"
+      ],
+      "bytes": 21511465,
+      "members_hashed": 22,
+      "extension_counts": {
+        ".png": 2,
+        ".jpg": 4,
+        ".md": 5,
+        ".csv": 6,
+        ".json": 3,
+        ".zip": 1,
+        ".txt": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "a30d70a4c525e323b92d8e2ac516679b9f857501a6998d115a280b1ea151d2d3",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/01_Q1/Astra_UpperBody_Q1_VIEWING_20261109.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/01_Q1/Astra_UpperBody_Q1_VIEWING_20261109.zip"
+      ],
+      "bytes": 41579786,
+      "members_hashed": 30,
+      "extension_counts": {
+        ".txt": 2,
+        ".png": 28
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "a35ad19111ed900c5e8d4374d524e23e6ae3390466159070c512c6fa9c43c63c",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/09_Hands_ArmSources/Astra_Hands_V1_20261108(2).zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/09_Hands_ArmSources/Astra_Hands_V1_20261108(2).zip",
+        "/home/s/图片/astra/Astra_Hands_V1_20261108.zip"
+      ],
+      "bytes": 51604366,
+      "members_hashed": 333,
+      "extension_counts": {
+        ".md": 4,
+        ".psd": 3,
+        ".png": 258,
+        ".json": 68
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "aa8ef3c4a93bde6b9c0c68f3a017477b3bf7f3f3e1230b28e9c0a1f3a8343794",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_Q3_B20-B29_Image_Retry_20261110.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_Q3_B20-B29_Image_Retry_20261110.zip"
+      ],
+      "bytes": 3627065,
+      "members_hashed": 3,
+      "extension_counts": {
+        ".png": 2,
+        ".md": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "ac98057b540181d15af7179914ff9c32a2ab4282dc94c9436affa664388353d4",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/08_Arms/Astra_Arms_V1_Completion_Art_Editable_20261108.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/08_Arms/Astra_Arms_V1_Completion_Art_Editable_20261108.zip",
+        "/home/s/图片/astra/Astra_Arms_V1_Completion_Art_Editable_20261108.zip"
+      ],
+      "bytes": 477417032,
+      "members_hashed": 1690,
+      "extension_counts": {
+        ".txt": 7,
+        ".png": 1472,
+        ".cgh1ph": 1,
+        ".psd": 5,
+        ".json": 204,
+        ".md": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "baf65b5210b5770c15cfb084a0c8bf27848684158b74dd4e3364ea896add47c9",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/05_Costume_WholeBody_Code/astra-review-250ba6c.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/05_Costume_WholeBody_Code/astra-review-250ba6c.zip"
+      ],
+      "bytes": 18849,
+      "members_hashed": 4,
+      "extension_counts": {
+        ".md": 1,
+        ".txt": 1,
+        ".py": 1,
+        ".json": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "bdc1b0ba829383512ad0987356580567221b01b60baad8e8ea78d19c36fe13a7",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_Q3_B20-B29_Continuation_V3_20261110.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_Q3_B20-B29_Continuation_V3_20261110.zip"
+      ],
+      "bytes": 81535416,
+      "members_hashed": 164,
+      "extension_counts": {
+        ".png": 105,
+        ".jpg": 6,
+        ".csv": 11,
+        ".json": 26,
+        ".txt": 5,
+        ".md": 11
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "c5f5e6d42cee4c74192a9b0f1fd489d3039271fe923cda0029328eb0c6e5861d",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_B10-B19_Closeout_20261110.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_B10-B19_Closeout_20261110.zip"
+      ],
+      "bytes": 59569848,
+      "members_hashed": 86,
+      "extension_counts": {
+        ".jpg": 13,
+        ".md": 10,
+        ".png": 58,
+        ".json": 4,
+        ".csv": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "ca0faf23ac49779caaa9f427b62e55b675a9cadf715cbb123258b0d6d1d3da8a",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_B10-B19_REVIEW_20261110(1).zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_B10-B19_REVIEW_20261110(1).zip"
+      ],
+      "bytes": 29184150,
+      "members_hashed": 28,
+      "extension_counts": {
+        ".png": 25,
+        ".txt": 2,
+        ".json": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "cdbb9e19bd422c6900a73b6e12dfa0860f8d25c49fe300ce34134630c1763339",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/11_Legs_Extra/Astra_LegsFeet_04_Source_Rebuild_20261109.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/11_Legs_Extra/Astra_LegsFeet_04_Source_Rebuild_20261109.zip",
+        "/home/s/图片/astra/Astra_LegsFeet_04_Source_Rebuild_20261109.zip"
+      ],
+      "bytes": 148921627,
+      "members_hashed": 647,
+      "extension_counts": {
+        ".txt": 1,
+        ".png": 102,
+        ".json": 473,
+        ".cjs": 69,
+        ".py": 2
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "cec4a90a9633952ac212e8a48c6cd9163a9f1ed570f5f0efd4e2203b5f3dd38e",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/04_Q4_earlier/Astra_UpperBody_Q4_Viewing_20261111.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/04_Q4_earlier/Astra_UpperBody_Q4_Viewing_20261111.zip"
+      ],
+      "bytes": 11069158,
+      "members_hashed": 54,
+      "extension_counts": {
+        ".json": 5,
+        ".txt": 3,
+        ".html": 1,
+        ".jpg": 45
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "e560eb421a1df9dba8f80a3912466a9b939f7dd3aa93feae6e311f7817ff8e07",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_B10_B19_Working_20261110.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_B10_B19_Working_20261110.zip"
+      ],
+      "bytes": 72246514,
+      "members_hashed": 34,
+      "extension_counts": {
+        ".md": 2,
+        ".txt": 2,
+        ".png": 23,
+        ".psd": 2,
+        ".json": 5
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "e8a25a33328f3b6113a00c478d46bf98bb1724f6b4a41c9573c935f67ab4ddd2",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_UpperBody_Q3_B20-B29_Working_20261110.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_UpperBody_Q3_B20-B29_Working_20261110.zip"
+      ],
+      "bytes": 16306755,
+      "members_hashed": 14,
+      "extension_counts": {
+        ".png": 12,
+        ".json": 1,
+        ".md": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "ea064707b9efd085573f1c8c0ea2411a82dc11c74336b3fe22320dd71db5dac4",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_EDITABLE_PROGRESS_20261110.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_EDITABLE_PROGRESS_20261110.zip"
+      ],
+      "bytes": 87760557,
+      "members_hashed": 393,
+      "extension_counts": {
+        ".txt": 5,
+        ".png": 337,
+        ".psd": 8,
+        ".html": 1,
+        ".json": 37,
+        ".md": 2,
+        ".py": 3
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "eb665ec515aa2a1cb2c3dc9860dcf54f03a58e7699a9e245c4045129d82383ef",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/07_Face/Astra_Face_Working_Sources_20261108.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/07_Face/Astra_Face_Working_Sources_20261108.zip"
+      ],
+      "bytes": 97620603,
+      "members_hashed": 146,
+      "extension_counts": {
+        ".png": 113,
+        ".json": 17,
+        ".svg": 4,
+        ".cjs": 12
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "eda696707777d0b08777f35829da768540709253773629139512592ddc0778fa",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/05_Costume_WholeBody_Code/Astra_OpenSource_Motion_Research.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/05_Costume_WholeBody_Code/Astra_OpenSource_Motion_Research.zip"
+      ],
+      "bytes": 14244,
+      "members_hashed": 7,
+      "extension_counts": {
+        ".md": 3,
+        ".js": 1,
+        ".cjs": 1,
+        ".ts": 1,
+        ".txt": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "f532a17bff564810e11719cc2554a8ce5de5382175fc65e59296ea9410927e64",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_B18_B19_Final_Artwork_20261110.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_B18_B19_Final_Artwork_20261110.zip"
+      ],
+      "bytes": 9213153,
+      "members_hashed": 9,
+      "extension_counts": {
+        ".png": 6,
+        ".json": 1,
+        ".md": 1,
+        ".txt": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "f828491b726f47f10034bfe69db8507bee02efa60d7eb3278b20243c4a79388f",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_Continuation_20261110.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_Continuation_20261110.zip"
+      ],
+      "bytes": 76158024,
+      "members_hashed": 94,
+      "extension_counts": {
+        ".jpg": 13,
+        ".md": 11,
+        ".png": 65,
+        ".json": 4,
+        ".csv": 1
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    },
+    {
+      "sha256": "fa32d6c64b208d8d0423f8d8ff4a892191c6b5ac644fad4c30574861f7788be2",
+      "canonical_path": "/home/s/图片/Astra_Drive_恢复_20261111/11_Legs_Extra/Astra_LegsFeet_03_Parts_Studies_20261109.zip",
+      "aliases": [
+        "/home/s/图片/Astra_Drive_恢复_20261111/11_Legs_Extra/Astra_LegsFeet_03_Parts_Studies_20261109.zip"
+      ],
+      "bytes": 132715256,
+      "members_hashed": 1012,
+      "extension_counts": {
+        ".txt": 1,
+        ".png": 638,
+        ".json": 373
+      },
+      "crc_all_read": true,
+      "error": null,
+      "approved": false,
+      "approval_scope": "Not visually or dynamically approved by inventory"
+    }
+  ],
+  "member_inventory": "archive_members.jsonl",
+  "unique_archives": 50,
+  "named_archive_files": 58
+}

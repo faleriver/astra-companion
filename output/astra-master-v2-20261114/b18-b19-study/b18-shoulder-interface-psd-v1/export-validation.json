@@ -1,0 +1,149 @@
+{
+  "schema": "astra.editable-material-export.v1",
+  "source_ora": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/b18-b19-study/b18-shoulder-interface-v1/B18-shoulder-interface-v1.ora",
+    "sha256": "f135dd8543c3f2a8277319e81a4ea879a69cdeb912d3201c25c454ef5ba0f248",
+    "bytes": 4394434
+  },
+  "identity_source": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/b18-b19-study/source/B18_shy_shoulders_clothed.png",
+    "sha256": "7e6db529786b6994bacfbc7595697c84615db96b16ced52a0b6b1a21580ce5bb",
+    "bytes": 2086277
+  },
+  "psd": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/b18-b19-study/b18-shoulder-interface-psd-v1/B18-shoulder-interface-material-v1.psd",
+    "sha256": "8c4be842727953eb1792b98fa3a951a3e8b6ed1c3b77b1a4133a778ec45268ec",
+    "bytes": 9116936
+  },
+  "layers": [
+    {
+      "name": "Unchanged context minus accepted interface regions",
+      "source_ora_member": "data/static-context-derived.png",
+      "visible": true,
+      "rgba_sha256": "bfe31aff3cd5cde005ebe31efb1ae3fd7ad7b2a543b0243bf197c202594e7bdd",
+      "rect_xywh": [
+        0,
+        0,
+        1024,
+        1536
+      ]
+    },
+    {
+      "name": "Inferred screen-right narrow upper-arm skin + opaque sleeve-lining interface; not anatomical master",
+      "source_ora_member": "data/screen-right-inferred-interface.png",
+      "visible": true,
+      "rgba_sha256": "04370071d58421e38a4d0864212233a02d72444894f7da08dd40e971abaabb42",
+      "rect_xywh": [
+        0,
+        0,
+        1024,
+        1536
+      ]
+    },
+    {
+      "name": "Inferred screen-left narrow upper-arm skin + opaque sleeve-lining interface; not anatomical master",
+      "source_ora_member": "data/screen-left-inferred-interface.png",
+      "visible": true,
+      "rgba_sha256": "9300c373390ccb52610123f605ed7dfa3432f59fbbb226d7caad7b6b28afdc5c",
+      "rect_xywh": [
+        0,
+        0,
+        1024,
+        1536
+      ]
+    },
+    {
+      "name": "Original screen-right upper-arm ornament + sleeve-root context; hide ONLY for material inspection",
+      "source_ora_member": "data/screen-right-original-occluder-context.png",
+      "visible": true,
+      "rgba_sha256": "bc63ed721e58589263eaee2b856cfb290a7b06d4dd25fc4278418232be18902c",
+      "rect_xywh": [
+        0,
+        0,
+        1024,
+        1536
+      ]
+    },
+    {
+      "name": "Original screen-left upper-arm ornament + sleeve-root context; hide ONLY for material inspection",
+      "source_ora_member": "data/screen-left-original-occluder-context.png",
+      "visible": true,
+      "rgba_sha256": "50b97179b7bb5112a27de0a211c46e8b781df8c0b014aa0432fa993427810171",
+      "rect_xywh": [
+        0,
+        0,
+        1024,
+        1536
+      ]
+    },
+    {
+      "name": "Inherited V2 hidden-cleanplate",
+      "source_ora_member": "data/inherited-hidden-cleanplate.png",
+      "visible": true,
+      "rgba_sha256": "11e41c7c8b57ab46e295d13563ca9db6e1ff27ab11ddb59d2cef8bf13b34fe58",
+      "rect_xywh": [
+        0,
+        0,
+        1024,
+        1536
+      ]
+    },
+    {
+      "name": "Inherited V2 original-contact-context",
+      "source_ora_member": "data/inherited-original-contact-context.png",
+      "visible": true,
+      "rgba_sha256": "21cdbea27b02ec2713babc4b8155b6eaaefb510c5d73b90b5c0c6e1acd7f88f5",
+      "rect_xywh": [
+        0,
+        0,
+        1024,
+        1536
+      ]
+    },
+    {
+      "name": "Inherited V2 hand",
+      "source_ora_member": "data/inherited-hand.png",
+      "visible": true,
+      "rgba_sha256": "2f98f2925119345fbbd89ff59d993308c07d9daa2d7d0b74ba12ca154283f138",
+      "rect_xywh": [
+        0,
+        0,
+        1024,
+        1536
+      ]
+    },
+    {
+      "name": "Inherited V2 wrist-cuff",
+      "source_ora_member": "data/inherited-wrist-cuff.png",
+      "visible": true,
+      "rgba_sha256": "9a91fae8def52478df31e60237ca594bdb8b640b8604a491002422f9574ec9dc",
+      "rect_xywh": [
+        0,
+        0,
+        1024,
+        1536
+      ]
+    },
+    {
+      "name": "Inherited V2 pendant",
+      "source_ora_member": "data/inherited-pendant.png",
+      "visible": true,
+      "rgba_sha256": "181c6d39111771fa3f9e6237134cdfd52476e5d9b8866c6d13e7339551accd14",
+      "rect_xywh": [
+        0,
+        0,
+        1024,
+        1536
+      ]
+    }
+  ],
+  "visible_reconstruction_RGBA_exact": true,
+  "independent_Pillow_merged_RGBA_exact": true,
+  "all_layer_pixels_and_alpha_exact": true,
+  "format": "RGB 8 bit, embedded sRGB",
+  "editor_import_verified": false,
+  "runtime_approved": false,
+  "scope": "Editable visible-context and narrow inferred interfaces. No full hidden anatomy or standalone moving arm model.",
+  "not_import_ready_reason": "Context layers retain original background and contextual ornament regions. Further semantic separation is required before Cubism rigging.",
+  "anatomical_anchors": null
+}

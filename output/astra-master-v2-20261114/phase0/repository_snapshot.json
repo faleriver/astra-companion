@@ -1,0 +1,27 @@
+{
+  "date": "2026-11-14",
+  "repositories": [
+    {
+      "path": "/home/s/Projects/astra-companion",
+      "head": "a89537e5d13d5aedb8df5c0fe4640efd6c82f454",
+      "branch": "experiment/agg-v1",
+      "status_porcelain": "M docs/upstream-lock.json\n M docs/white-dragon-unified-20261106/DELIVERY.md\n M patches/backend.patch\n M patches/desktop.patch\n M tests/companion_style_backend_test.py\n M tests/web_search_backend_test.py\n?? output/astra-cubism-production/\n?? output/astra-master-v2-20261114/\n?? output/astra-palm-performance/\n?? output/astra-wbv1-underpaint/\n?? output/white-dragon-natural/IMPLEMENTATION.md\n?? output/white-dragon-natural/astra-motion-source-250ba6c.zip\n?? output/white-dragon-performance-repair/\n?? output/white-dragon-stable-playback/\n?? scripts/build_material_library.py\n?? scripts/export_astra_live2d_first_pass.py\n?? tests/export_astra_cubism_psd.py",
+      "worktrees": "worktree /home/s/Projects/astra-companion\nHEAD a89537e5d13d5aedb8df5c0fe4640efd6c82f454\nbranch refs/heads/experiment/agg-v1\n\nworktree /home/s/Projects/astra-companion/.runtime/astra-3d-vrm\nHEAD a89537e5d13d5aedb8df5c0fe4640efd6c82f454\nbranch refs/heads/experiment/astra-3d-vrm"
+    },
+    {
+      "path": "/home/s/Projects/astra-companion/apps/desktop",
+      "head": "8665d6024dba7478132bdd2a9287879c03fc7bd9",
+      "branch": "experiment/agg-v1",
+      "status_porcelain": "M src/main/index.ts\n M src/preload/index.ts\n M src/shared/astra.ts\n?? src/main/material-library.ts\n?? src/renderer/src/assets/white-dragon-expressions/\n?? src/renderer/src/components/astra/material-library.css\n?? src/renderer/src/components/astra/material-library.tsx\n?? src/renderer/src/utils/white-dragon-expression-library.ts\n?? src/shared/material-library.ts\n?? tests/white-dragon-expression-library.test.mjs",
+      "worktrees": "worktree /home/s/Projects/astra-companion/apps/desktop\nHEAD 8665d6024dba7478132bdd2a9287879c03fc7bd9\nbranch refs/heads/experiment/agg-v1\n\nworktree /home/s/Projects/astra-companion/.runtime/heart-polish-stage-dhr9w3yg\nHEAD 8665d6024dba7478132bdd2a9287879c03fc7bd9\nbranch refs/heads/work/astra-master-v2-2d\n\nworktree /home/s/Projects/astra-companion/.runtime/show-repair-source.aoDuDn\nHEAD bba4bfbc674e4495f11861f7913af0f0a7e84d0e\ndetached"
+    },
+    {
+      "path": "/home/s/Projects/astra-companion/upstream/Open-LLM-VTuber",
+      "head": "f915ce30eb3e2050fbe41a44d8fbf28c84c3e4b3",
+      "branch": "ac1-mt1",
+      "status_porcelain": "",
+      "worktrees": "worktree /home/s/Projects/astra-companion/upstream/Open-LLM-VTuber\nHEAD f915ce30eb3e2050fbe41a44d8fbf28c84c3e4b3\nbranch refs/heads/ac1-mt1"
+    }
+  ],
+  "action": "read-only snapshot; no reset, commit, stash or branch change"
+}

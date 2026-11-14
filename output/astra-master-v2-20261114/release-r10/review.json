@@ -1,0 +1,131 @@
+{
+  "at": "2026-11-14T09:08:44.461302+00:00",
+  "commit": "22c13164d67e43292713a19a2fcbbdcde693beeb",
+  "production_installed": true,
+  "scope": "Four original-view dialogue expressions with drawn blink/mouth and immediate natural/basic preference",
+  "overall_plan_approved": false,
+  "all48_runtime_approved": false,
+  "all_body_art_approved": false,
+  "states": [
+    "neutral",
+    "soft_smile",
+    "listening",
+    "shy"
+  ],
+  "settings_path": "设置与活动 → 角色与语音 → 聊天表情",
+  "default_mode": "natural",
+  "fallback_mode": "basic",
+  "preference_key": "astra.character-face.v1",
+  "toggle_requires_restart": false,
+  "original_art_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+  "pet_size": {
+    "name": "extra-large",
+    "css": [
+      659,
+      1018
+    ],
+    "framebuffer": [
+      1318,
+      2036
+    ]
+  },
+  "body_assets_unchanged_from_r9": true,
+  "regression": {
+    "passed": 523,
+    "failed": 0,
+    "evidence": {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/face-product-regression.tap",
+      "sha256": "68cf575131c03ffa8f6104736091377701c7c360d0a6aa83ba19d855a397fdc4",
+      "bytes": 56132
+    }
+  },
+  "native_app_qa": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/face-product-qa/receipt.json",
+    "sha256": "7d3422a04d7df3a4b53e3b06fd53b632374d32460a98f5e09dfea69390054893",
+    "bytes": 7990
+  },
+  "native_app_review": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/face-product-qa/REVIEW.txt",
+    "sha256": "d2de537da4ae07dd0dc6b36a1e8926f10078024ad7a62ce14b630bf97d0310b2",
+    "bytes": 4412
+  },
+  "native_qa_recording": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/face-product-qa/native-v1/react-switch-audio-actions.webm",
+    "sha256": "08bf5e3ccd5c06546a40a75c316d03ba091266415d3e94f60204e1d34272b4b5",
+    "bytes": 6221576
+  },
+  "production_build": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r10/installed-build.json",
+    "sha256": "d45dc7cf1e2cfd44097979c16f0cd6a4bc300d557fda8aad9eecb0998039780c",
+    "bytes": 4648
+  },
+  "desktop_entry": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r10/entry-restart.json",
+    "sha256": "dc6a1de8cdceb79bbcf76864bccd8acc89e21480f766d39523e0b6ec684fb135",
+    "bytes": 1620
+  },
+  "preservation": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r10/entry-after-preservation.json",
+    "sha256": "10c0deba81f6af15200d8ff1bec8cae350a1a3861da0f522731afe27aa191d94",
+    "bytes": 1880
+  },
+  "production_capture": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/evidence/production-r10-rest/receipt.json",
+    "sha256": "0adc928366927f971384128b31112e5c2d9bb2cd966ed69c61ccf0222dd79c0a",
+    "bytes": 27915
+  },
+  "production_capture_png": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/evidence/production-r10-rest/after.png",
+    "sha256": "6ede167622c8022264e20f32933d6d6e263cd815feb5e4e8ab55fc3376eb1318",
+    "bytes": 2171610
+  },
+  "production_capture_recording": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/evidence/production-r10-rest/owned-window.webm",
+    "sha256": "2e2b59328adf826336946541ec6369856d403052fee280d266eac21ab74c3632",
+    "bytes": 969805
+  },
+  "production_input_limit": "Feather menu was seen. Settings key sequence opened chat and the collapsed-only capture guard stopped; not counted as a production settings visual test. Actual settings buttons were separately tested in the complete isolated native App.",
+  "production_input_attempt": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/evidence/production-r10-settings/receipt.json",
+    "sha256": "4451d9851c5ccf0e3d730ed77571308693c82320f0b276be2de2eb75b1e2cb0c",
+    "bytes": 1642
+  },
+  "audio_limit": "Actual CPU Piper PCM and unchanged playback controller validated with muted output in isolated complete App. No new physical speaker/microphone or live model acceptance.",
+  "source_export": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r10/desktop-source-export.json",
+    "sha256": "bf5c3dd97aeb3fc91b163f8c00e48f8ca4217106a558b9b8437e8238bd5ea50e",
+    "bytes": 361
+  },
+  "retained_build": "/home/s/Projects/astra-companion/.runtime/heart-polish-deploy-fa5cc9db/previous-out",
+  "rollback": {
+    "script": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r10/rollback-desktop.py",
+    "checked": "dry-run",
+    "scope": "desktop build only; leaves chat, memory, settings, model and source Git untouched"
+  },
+  "pictures_coverage": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/pictures-coverage-validation.json",
+    "sha256": "91d228a11a4b220503df9826d3a992cb88073a3c6dba07a154f540ad932173f8",
+    "bytes": 821
+  },
+  "new_source_addendum": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/twopass-addendum/receipt.json",
+    "sha256": "f34cdfce7737ce4fe23cbb7ff2f860d296663009b7b95ee558051df20ba570af",
+    "bytes": 3858
+  },
+  "b18_material_psd": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/b18-b19-study/b18-shoulder-interface-psd-v1/export-validation.json",
+    "sha256": "d303facce329fb643dd787d8e78d8a45042617bf97e70f71a3830b950b79428a",
+    "bytes": 4904
+  },
+  "b18_derived_static_view": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase1/B18-derived-material-view-v1.json",
+    "sha256": "de9aa85620f9b3366265e8408e12c9f3a2604bfa6dfa6250ace83b3fbdd90e5d",
+    "bytes": 14434
+  },
+  "remaining": [
+    "Palm entry/release finger drawings still in independent review",
+    "Heart distal-hand/sleeve transition repairs still in independent review",
+    "Q2/Q3 full structures, garment states, full-body motion and final acceptance incomplete",
+    "48-state runtime face library, calibrated nine-view hidden anatomy and actual Astra3D/VRM model incomplete"
+  ]
+}

@@ -1,0 +1,533 @@
+{
+  "schema": "astra.remaining-work.v2",
+  "updated_at": "2026-11-14T09:08:44.461302+00:00",
+  "overall_plan_approved": false,
+  "production_deployed": true,
+  "priority_order": "0 current blockers/release; 1 upper-body; 2 components/clothes; 3 integration/actions; 4 final acceptance; 5 independent nonblocking 3D",
+  "items": [
+    {
+      "id": "heart-final-art",
+      "priority": 0,
+      "task_ids": [
+        "5.body.heart",
+        "4.occlusion"
+      ],
+      "status": "remaining",
+      "approved": false,
+      "gap": "R8 local cuffs/lining are deployed; distal finger deformation and several sleeve drawing transitions still need accepted corrections.",
+      "evidence": [
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/execution_checkpoint.json",
+          "sha256": "fcfc7771a5bc0a55d81012d5f05b35dd7ff237233511c5479572cffc5f077250",
+          "bytes": 3252
+        },
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/heart-pack-r3/pack-report.json",
+          "sha256": "137e2df215fef30950441b5a7d8196e1e248fba7f09c4dbcbbdd2b6903c8216b",
+          "bytes": 35689
+        },
+        {
+          "path": "/home/s/Projects/astra-companion/.runtime/astra-v2-heart-r3-native/continuous-shows.json",
+          "sha256": "be4474c2755d8474359756ab3b07df44d208ad6d9430090833582a52b2988f9f",
+          "bytes": 614019
+        }
+      ],
+      "acceptance_needed": [
+        "One unambiguous hand/wrist foreground per frame",
+        "No sleeve over skin or static white paper islands",
+        "Identity/size/contact continuity at full pet size",
+        "Record exact final source and packed atlas hashes"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "production-release",
+      "priority": 0,
+      "task_ids": [
+        "6.electron",
+        "6.chat",
+        "6.memory",
+        "6.voice",
+        "6.rest",
+        "7.electron"
+      ],
+      "status": "incremental_r10_deployed_full_v2_acceptance_remaining",
+      "approved": false,
+      "gap": "R10 four-face build is installed and original desktop entry checked; full V2 art, action and physical voice acceptance incomplete.",
+      "evidence": [
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/material-library/handoff.json",
+          "sha256": "f7de317d9c0ae71b40b82b8c64ad0025cfb95f8558259b776a85725d90fc9421",
+          "bytes": 5230
+        },
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/voice-qa/summary.json",
+          "sha256": "f604324fd685559c10f1a7baaaeb968307e75810a51bed7320c7bc3429f28039",
+          "bytes": 2033
+        },
+        {
+          "path": "/home/s/Projects/astra-companion/.runtime/astra-v2-palm-final-native/continuous-shows.json",
+          "sha256": "427d012b49dd9ab9f5a32683e9bb3b6e99f4d9e32d648c563bfccea4c05cad12",
+          "bytes": 606816
+        }
+      ],
+      "acceptance_needed": [
+        "Deploy exact reviewed build without clearing user data",
+        "Verify user desktop entry and Figure 2/extra-large preference",
+        "Actual chat/memory/voice/tool confirmations remain intact",
+        "Actual user backend/ASR/microphone/audible speaker not substituted by fixtures"
+      ],
+      "depends_on": [
+        "heart-final-art"
+      ]
+    },
+    {
+      "id": "q2-independent-structures",
+      "priority": 1,
+      "task_ids": [
+        "1.B10",
+        "1.B11",
+        "1.B12",
+        "1.B13",
+        "1.B14",
+        "1.B15",
+        "1.B16",
+        "1.B17",
+        "1.B18",
+        "1.B19"
+      ],
+      "status": "remaining",
+      "approved": false,
+      "gap": "B18 narrow shoulder and hand/cuff material PSD derived and source-reconstructed; no complete ten-pose independent structure set. B19 narrow interface is in progress.",
+      "evidence": [
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase1/q2_structure_gap_evidence.json",
+          "sha256": "1e164c3c3b3e542b4624484221cb40f33309c50d99abf1f26d042f12708fd725",
+          "bytes": 20435
+        },
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase1/upperbody_material_project.json",
+          "sha256": "78335b6b50f02c0303de7a923481a8b57f9290a57e81fa9e657f433eccae8e8e",
+          "bytes": 1209981
+        }
+      ],
+      "acceptance_needed": [
+        "Keep B18/B19 genuine final gowns",
+        "Build missing pose-matched structure and shoulder/axilla/back views",
+        "Measure interfaces; unknown anatomical centers remain null",
+        "No board crops or color overlays promoted to structure"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "q3-identity-and-contact",
+      "priority": 1,
+      "task_ids": [
+        "1.B20",
+        "1.B21",
+        "1.B22",
+        "1.B23",
+        "1.B24",
+        "1.B25",
+        "1.B26",
+        "1.B27",
+        "1.B28",
+        "1.B29"
+      ],
+      "status": "remaining",
+      "approved": false,
+      "gap": "Latest B23/B25/B26/B27 editable sources retained; B23 identity review and B21/B22/B28/B29 contact/occlusion plus remaining independent structure/material splits are incomplete.",
+      "evidence": [
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase1/upperbody_material_project.json",
+          "sha256": "78335b6b50f02c0303de7a923481a8b57f9290a57e81fa9e657f433eccae8e8e",
+          "bytes": 1209981
+        },
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase1/compatibility_trials.json",
+          "sha256": "932afb0891c2c17010e20a37004f38b3549febb77dd7eb3183822f6f975ba3b8",
+          "bytes": 112781
+        }
+      ],
+      "acceptance_needed": [
+        "Keep four newer editable poses",
+        "Repair actual contact boundaries and hidden surfaces",
+        "Preserve seven historical rejected combinations",
+        "Do not treat contain-fit registration as anatomical alignment"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "q1-q4-deformable-materials",
+      "priority": 1,
+      "task_ids": [
+        "1.B00",
+        "1.B01",
+        "1.B02",
+        "1.B03",
+        "1.B04",
+        "1.B05",
+        "1.B06",
+        "1.B07",
+        "1.B08",
+        "1.B09",
+        "1.B30",
+        "1.B31",
+        "1.B32",
+        "1.B33",
+        "1.B34",
+        "1.B35",
+        "1.B36",
+        "1.B37",
+        "1.B38",
+        "1.B39"
+      ],
+      "status": "remaining",
+      "approved": false,
+      "gap": "Exact static reconstruction exists, but shared articulated body/gown surfaces, hidden seams and deformable ownership across views remain unverified.",
+      "evidence": [
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase1/validation_summary.json",
+          "sha256": "08ece3c20ea380410691562c33a6274825662594158c66d7307276db2fc59751",
+          "bytes": 381
+        },
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase1/upperbody_material_project.json",
+          "sha256": "78335b6b50f02c0303de7a923481a8b57f9290a57e81fa9e657f433eccae8e8e",
+          "bytes": 1209981
+        },
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase1/compatibility_trials.json",
+          "sha256": "932afb0891c2c17010e20a37004f38b3549febb77dd7eb3183822f6f975ba3b8",
+          "bytes": 112781
+        }
+      ],
+      "acceptance_needed": [
+        "Preserve Q1 source/PSD and Q4 20 PSD references",
+        "Repair pose-specific shoulder/axilla/wrist/sleeve/wing-root seams",
+        "Validate actual material transitions with 46 legacy Q4 failures retained",
+        "Run fresh selection hash checks on each selected view"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "face-hand-arm-leg-runtime",
+      "priority": 2,
+      "task_ids": [
+        "2.face.48",
+        "2.face.gaze",
+        "2.face.audio",
+        "2.hands",
+        "2.arms",
+        "2.legs"
+      ],
+      "status": "remaining",
+      "approved": false,
+      "gap": "Four original-view faces with real App/PCM/interrupt tests installed;44 other faces, hidden head views and full hand/arm/leg compatibility remain.",
+      "evidence": [
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/component_ownership.json",
+          "sha256": "4a55a8ccf428ab31ea490d354145a2f4163c18a78627fa9b2cb2b75b0b9dc9b9",
+          "bytes": 9158
+        },
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/compatibility_manifest.json",
+          "sha256": "53009afe09a9856e97ec36400531b084d4c2fa929913e6df1a53d6d7ae55cd16",
+          "bytes": 18990
+        },
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/material-library/catalog-summary.json",
+          "sha256": "9abb0127a7332ce021eca83424b4c17e8861be33452db8fc0fc1aea94cf02b82",
+          "bytes": 375
+        }
+      ],
+      "acceptance_needed": [
+        "48 previews do not become 48 live expressions",
+        "Verify view-specific wrist/shoulder/elbow and hip/knee/ankle/foot interfaces",
+        "Eye/iris/lid/brow/mouth ownership and voice/blink precedence tested",
+        "Preserve planted shoes and anatomical knee contours"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "costume-C00-C51",
+      "priority": 2,
+      "task_ids": [
+        "3.C00",
+        "3.C01",
+        "3.C02",
+        "3.C03",
+        "3.C04",
+        "3.C05",
+        "3.C06",
+        "3.C07",
+        "3.C08",
+        "3.C09",
+        "3.C10",
+        "3.C11",
+        "3.C12",
+        "3.C13",
+        "3.C14",
+        "3.C15",
+        "3.C16",
+        "3.C17",
+        "3.C18",
+        "3.C19",
+        "3.C20",
+        "3.C21",
+        "3.C22",
+        "3.C23",
+        "3.C24",
+        "3.C25",
+        "3.C26",
+        "3.C27",
+        "3.C28",
+        "3.C29",
+        "3.C30",
+        "3.C31",
+        "3.C32",
+        "3.C33",
+        "3.C34",
+        "3.C35",
+        "3.C36",
+        "3.C37",
+        "3.C38",
+        "3.C39",
+        "3.C40",
+        "3.C41",
+        "3.C42",
+        "3.C43",
+        "3.C44",
+        "3.C45",
+        "3.C46",
+        "3.C47",
+        "3.C48",
+        "3.C49",
+        "3.C50",
+        "3.C51"
+      ],
+      "status": "remaining",
+      "approved": false,
+      "gap": "C00 source master exists; the remaining C states are references or plans, not 51 accepted costume-correction assets.",
+      "evidence": [
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/asset_version_map.json",
+          "sha256": "db7bb8ffbbd5bb033b5468bc934a7495bda8b8bbd852606f771425d0f060544a",
+          "bytes": 6227
+        },
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/component_ownership.json",
+          "sha256": "4a55a8ccf428ab31ea490d354145a2f4163c18a78627fa9b2cb2b75b0b9dc9b9",
+          "bytes": 9158
+        },
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/task_tracker.json",
+          "sha256": "53867cb41c194933e5332220e920391ade0e5ffc055517f4d0f0e25ddb45c618",
+          "bytes": 142785
+        }
+      ],
+      "acceptance_needed": [
+        "Record each state’s real source, attachment, hidden side, occlusion and compatible action",
+        "Independent sleeve/wing and tail/skirt ownership",
+        "Chain length and material-specific inertia",
+        "No planned state registered as completed art"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "whole-body-and-complete-actions",
+      "priority": 3,
+      "task_ids": [
+        "4.assembly",
+        "4.chains",
+        "4.contact",
+        "4.occlusion",
+        "4.secondary",
+        "5.idle.breath",
+        "5.idle.blink",
+        "5.idle.gaze",
+        "5.idle.weight_shift",
+        "5.conversation.greet",
+        "5.conversation.explain",
+        "5.conversation.point",
+        "5.conversation.confirm",
+        "5.conversation.question",
+        "5.conversation.listen",
+        "5.conversation.think",
+        "5.emotion.shy",
+        "5.emotion.happy",
+        "5.emotion.surprise",
+        "5.emotion.gentle",
+        "5.emotion.concern",
+        "5.emotion.excited",
+        "5.body.head_turn",
+        "5.body.look_back",
+        "5.body.turn",
+        "5.body.weight_transfer",
+        "5.body.arms_fold",
+        "5.body.heart",
+        "5.movement.walk",
+        "5.movement.stop",
+        "5.movement.change_direction",
+        "5.movement.knees_relax",
+        "5.advanced.jump",
+        "5.advanced.land",
+        "5.advanced.dance",
+        "5.advanced.spread_wings",
+        "5.advanced.fold_wings",
+        "5.advanced.hover",
+        "5.advanced.flight"
+      ],
+      "status": "remaining",
+      "approved": false,
+      "gap": "Local working clips are not a complete unified, compatible full-body performance system. Broad actions and advanced flight/dance remain unapproved.",
+      "evidence": [
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/compatibility_manifest.json",
+          "sha256": "53009afe09a9856e97ec36400531b084d4c2fa929913e6df1a53d6d7ae55cd16",
+          "bytes": 18990
+        },
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase1/compatibility_trials.json",
+          "sha256": "932afb0891c2c17010e20a37004f38b3549febb77dd7eb3183822f6f975ba3b8",
+          "bytes": 112781
+        },
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/execution_checkpoint.json",
+          "sha256": "fcfc7771a5bc0a55d81012d5f05b35dd7ff237233511c5479572cffc5f077250",
+          "bytes": 3252
+        }
+      ],
+      "acceptance_needed": [
+        "Unique composition entry with explicit measured ownership",
+        "Complete enter/accent/hold/release/interruption for each action",
+        "Support and flight stages with actual garment/wing/tail corrections",
+        "All movements viewed at actual extra-large pet size"
+      ],
+      "depends_on": [
+        "q2-independent-structures",
+        "q3-identity-and-contact",
+        "q1-q4-deformable-materials",
+        "face-hand-arm-leg-runtime",
+        "costume-C00-C51"
+      ]
+    },
+    {
+      "id": "final-runtime-and-delivery",
+      "priority": 4,
+      "task_ids": [
+        "7.source",
+        "7.art",
+        "7.editable",
+        "7.model",
+        "7.motions",
+        "7.electron",
+        "7.tests",
+        "7.recording",
+        "7.performance"
+      ],
+      "status": "remaining",
+      "approved": false,
+      "gap": "Current tests and recordings cover isolated subsets only, not the entire V2 final delivery.",
+      "evidence": [
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/combined-regression-v2.tap",
+          "sha256": "a863165fc74987a4e4a360f78d03aa47435f2c2747ce64152f376b8f621be9b6",
+          "bytes": 48960
+        },
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/voice-qa/summary.json",
+          "sha256": "f604324fd685559c10f1a7baaaeb968307e75810a51bed7320c7bc3429f28039",
+          "bytes": 2033
+        },
+        {
+          "path": "/home/s/Projects/astra-companion/.runtime/astra-v2-final-cadence/cadence/summary.json",
+          "sha256": "46d8908732b5e3c22166a6824ddf4ca2500086d551135af9f4a5716d5e7d3e59",
+          "bytes": 2613
+        }
+      ],
+      "acceptance_needed": [
+        "Complete editable/source/runtime package",
+        "Exact final build/media/source hashes",
+        "Real production chat, stop, voice and persistence checks",
+        "Measured resource report on final approved assets",
+        "Keep actual failures and incomplete items"
+      ],
+      "depends_on": [
+        "production-release",
+        "whole-body-and-complete-actions"
+      ]
+    },
+    {
+      "id": "independent-3d-model",
+      "priority": 5,
+      "task_ids": [
+        "3d.blender",
+        "3d.topology",
+        "3d.mtoon",
+        "3d.face",
+        "3d.dragon",
+        "3d.cloth",
+        "3d.three",
+        "3d.electron",
+        "3d.acceptance"
+      ],
+      "status": "remaining",
+      "approved": false,
+      "gap": "Only the isolated viewer exists. No authored Astra Blender topology/rig/MToon/VRM or true model acceptance exists.",
+      "evidence": [
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/3d-preview-native/validation-report.json",
+          "sha256": "282ab8584e36327a93588b108498a064ebf31fa11bb7d194b1b302e9cf9b6de5",
+          "bytes": 5772
+        }
+      ],
+      "acceptance_needed": [
+        "Author actual Figure 2 Astra character, preserve showcase stance",
+        "Verified front/side/back, cloth, wing/tail bones and expression/gaze",
+        "Load actual VRM; compare imported/default pose",
+        "Real-model disposal and resource/animation checks",
+        "Must not block or change 2D production"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "palm-finger-drawing-transitions",
+      "priority": 0,
+      "status": "remaining",
+      "approved": false,
+      "gap": "Existing RBF+RGB interpolation collapses/duplicates fingers around14/16. Peak cleanup candidate and independent transition drawings must be verified before atlas replacement.",
+      "evidence": [
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/palm-hand-art-v1/peak-before-after.png",
+          "sha256": "bbfd7e7f079ea28e459bd68d67b6a9073e247f3017d66be65ba5f8cbcd06d674",
+          "bytes": 52696
+        }
+      ]
+    }
+  ],
+  "per_pose_details": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase1/upperbody_material_project.json",
+    "sha256": "78335b6b50f02c0303de7a923481a8b57f9290a57e81fa9e657f433eccae8e8e",
+    "bytes": 1209981
+  },
+  "per_task_details": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/task_tracker.json",
+    "sha256": "53867cb41c194933e5332220e920391ade0e5ffc055517f4d0f0e25ddb45c618",
+    "bytes": 142785
+  },
+  "completed_scopes": [
+    "0.freeze",
+    "7.gaps",
+    "3d.isolation",
+    "1.material_index",
+    "1.static_reconstruction",
+    "1.compatibility_gate",
+    "1.rejected_evidence",
+    "6.material_library",
+    "6.audio_fixture_acceptance",
+    "5.explain_palm_isolated",
+    "3d.viewer_infrastructure"
+  ],
+  "latest_scoped_release": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r10/review.json"
+}

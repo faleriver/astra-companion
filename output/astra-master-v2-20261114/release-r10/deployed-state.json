@@ -1,0 +1,66 @@
+{
+  "pid": 256914,
+  "started_at": "2026-11-14T09:00:27.679Z",
+  "renderer_loaded": true,
+  "react_mounted": true,
+  "ready": true,
+  "ready_to_show": true,
+  "live2d_first_frame": true,
+  "load_failure": null,
+  "closed": false,
+  "updated_at": "2026-11-14T09:00:29.674Z",
+  "pet": {
+    "mode": "pet",
+    "chatOpen": false,
+    "pinned": true,
+    "corner": "bottom-right",
+    "size": "extra-large",
+    "chatSide": "left",
+    "characterOffset": {
+      "x": 0,
+      "y": 0
+    },
+    "characterSize": {
+      "width": 659,
+      "height": 1018
+    },
+    "requested_window_backend": "x11",
+    "transparent_window": true,
+    "roaming": {
+      "runId": 0,
+      "moving": false,
+      "direction": "left",
+      "durationMs": 0,
+      "elapsedMs": 0,
+      "distancePx": 0,
+      "progress": 0
+    },
+    "transparency_requested": true,
+    "click_through": false,
+    "always_on_top": true,
+    "native_window_id": 16777219,
+    "requested_bounds": {
+      "width": 659,
+      "height": 1018,
+      "x": 1245,
+      "y": 166
+    },
+    "actual_bounds": {
+      "x": 1245,
+      "y": 166,
+      "width": 659,
+      "height": 1018
+    }
+  },
+  "original_dragon_frame": {
+    "width": 1318,
+    "height": 2036,
+    "source": "characters/white-dragon.png",
+    "at": "2026-11-14T09:00:28.356Z"
+  },
+  "webgl_frame": {
+    "width": 1318,
+    "height": 2036
+  },
+  "live2d_ready_at": "2026-11-14T09:00:29.674Z"
+}

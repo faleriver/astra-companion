@@ -1,0 +1,99 @@
+{
+  "schema": "astra.twopass-addendum.v1",
+  "created_at": "2026-11-14T08:28:13.388984+00:00",
+  "additive_only": true,
+  "production_modified": false,
+  "sources_read_as_data": true,
+  "supplied_scripts_executed": false,
+  "extends": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/coordinate_manifest.json",
+    "sha256": "47a7fefd1ca813c4108d69c0b1f617b6c031c661983dd89a0759e2d71feac25a",
+    "bytes": 8453
+  },
+  "renderer_size": [
+    903,
+    1379
+  ],
+  "material_size": [
+    903,
+    1358
+  ],
+  "material_to_renderer_affine": [
+    1,
+    0,
+    0,
+    1,
+    0,
+    0
+  ],
+  "material_missing_renderer_rows": [
+    1358,
+    1379
+  ],
+  "stretch_missing_rows_forbidden": true,
+  "C00_to_original": [
+    1,
+    0,
+    0,
+    1,
+    0,
+    21
+  ],
+  "C00_to_Q1": [
+    1,
+    0,
+    0,
+    1,
+    147,
+    201
+  ],
+  "R2_face": {
+    "source_canvas": [
+      1286,
+      1223
+    ],
+    "source_to_renderer": [
+      [
+        0.28726325670647196,
+        -0.0003169738332168169,
+        220.04033829346898
+      ],
+      [
+        0.0003169738332168169,
+        0.28726325670647196,
+        -0.3910655619664851
+      ]
+    ],
+    "target_box_xyxy": [
+      346,
+      112,
+      496,
+      252
+    ],
+    "tile_size": [
+      150,
+      140
+    ],
+    "provided_registration_metrics": {
+      "method": "SIFT ratio0.70 + RANSAC similarity, source crop y-21",
+      "matches": 89,
+      "inliers": 79,
+      "median_error_px": 0.5260221362113953,
+      "p95_error_px": 1.4752964973449707
+    },
+    "metrics_freshly_recomputed": false,
+    "source": {
+      "path": "/home/s/图片/Astra_TwoPass_补齐_20261114/Astra_TwoPass_R2_20261111/Astra_TwoPass_R2_20261111/assets/face/registry.json",
+      "sha256": "a6825f781112090f9ec84ff4e56c8b58af5b29322e281d5f5f0d2749b2371577",
+      "bytes": 23199
+    },
+    "constraint": "Default source view only; does not establish anatomical correspondence or nine-view compatibility"
+  },
+  "unknown_hidden_shoulder_elbow_wrist_hip_knee_ankle_centres": null,
+  "source_contract_code_read_only": {
+    "path": "/home/s/图片/Astra_TwoPass_补齐_20261114/Astra_TwoPass_R2_20261111/Astra_TwoPass_R2_20261111/src/source-space.ts",
+    "sha256": "bc0128a48826c4d71d31d7b13cc058ec71ba2822fa0a2a2319ce3c6f4a94858d",
+    "bytes": 1185
+  },
+  "approved": false
+}

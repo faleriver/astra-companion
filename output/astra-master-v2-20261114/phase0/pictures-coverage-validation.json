@@ -1,0 +1,20 @@
+{
+  "schema": "astra.picture-scope-coverage.v1",
+  "root": "/home/s/图片",
+  "excluded_subtree": "/home/s/图片/截图",
+  "current_file_paths": 2060,
+  "unregistered_paths": [],
+  "size_changed_paths": [],
+  "coverage_complete": true,
+  "manifest_references": [
+    {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/asset_manifest.json",
+      "sha256": "b18f31201ddab924d25bf7d63539dc28c8d5b62d9dfd7af5d039355d66d032bc"
+    },
+    {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/twopass-addendum/asset_manifest.json",
+      "sha256": "c6cb363f3391434a4160bf4c827536dff176422724f83dcb9bc850227af33a89"
+    }
+  ],
+  "scope": "Fresh filesystem path/size coverage against separately byte-hashed audits; not every image visually approved"
+}

@@ -1,0 +1,239 @@
+{
+  "allowed": true,
+  "mode": "same_pose_static",
+  "reasons": [],
+  "runtime_approved": false,
+  "scope": "Only exact, ordered reconstruction of this same frozen static view. No body-part swapping, animation or garment readiness.",
+  "fresh_source_check": {
+    "pass": true,
+    "started_at": "2026-11-14T05:23:15.633739+00:00",
+    "checked_at": "2026-11-14T05:23:15.723098+00:00",
+    "checked_source_count": 20,
+    "bytes_read": 12946602,
+    "reasons": [],
+    "sources": [
+      {
+        "source": {
+          "archive": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_EDITABLE_PROGRESS_20261110.zip",
+          "member": "Astra_UpperBody_Q2_Editable_20261110/metadata/poses/B10.json",
+          "sha256": "2f2eb93870aa0462e47f7440ec990995edf76c416befc1a987479a98b828efc7",
+          "bytes": 20800
+        },
+        "pass": true,
+        "bytes_read": 20800,
+        "actual_sha256": "2f2eb93870aa0462e47f7440ec990995edf76c416befc1a987479a98b828efc7"
+      },
+      {
+        "source": {
+          "archive": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_EDITABLE_PROGRESS_20261110.zip",
+          "member": "Astra_UpperBody_Q2_Editable_20261110/metadata/coordinate_contract.json",
+          "sha256": "f096a640507dae32999651e7d512c4c3198ee57db43b87d5c8b15b3e907b6a1e",
+          "bytes": 946
+        },
+        "pass": true,
+        "bytes_read": 946,
+        "actual_sha256": "f096a640507dae32999651e7d512c4c3198ee57db43b87d5c8b15b3e907b6a1e"
+      },
+      {
+        "source": {
+          "archive": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_EDITABLE_PROGRESS_20261110.zip",
+          "member": "Astra_UpperBody_Q2_Editable_20261110/poses/B10_L00.png",
+          "sha256": "50d6f50e97603c684e592e75e7928e47422cef252cbb81d4dad17d319f1a12d5",
+          "bytes": 1382739
+        },
+        "pass": true,
+        "bytes_read": 1382739,
+        "actual_sha256": "50d6f50e97603c684e592e75e7928e47422cef252cbb81d4dad17d319f1a12d5"
+      },
+      {
+        "source": {
+          "archive": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_EDITABLE_PROGRESS_20261110.zip",
+          "member": "Astra_UpperBody_Q2_Editable_20261110/parts/B10/context_unseparated.png",
+          "sha256": "e0032e4686ba5d4cb016a8c0301ecb87313a0fac252e617531630782b7a3d64b",
+          "bytes": 1296942
+        },
+        "pass": true,
+        "bytes_read": 1296942,
+        "actual_sha256": "e0032e4686ba5d4cb016a8c0301ecb87313a0fac252e617531630782b7a3d64b"
+      },
+      {
+        "source": {
+          "archive": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_EDITABLE_PROGRESS_20261110.zip",
+          "member": "Astra_UpperBody_Q2_Editable_20261110/parts/B10/A04_P05_origin_screen_right__hand_variant_visible.png",
+          "sha256": "4173ec5f3c689942733146d515562e52c0e283bfbe7d31394f8efc8d426db499",
+          "bytes": 20418
+        },
+        "pass": true,
+        "bytes_read": 20418,
+        "actual_sha256": "4173ec5f3c689942733146d515562e52c0e283bfbe7d31394f8efc8d426db499"
+      },
+      {
+        "source": {
+          "archive": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_EDITABLE_PROGRESS_20261110.zip",
+          "member": "Astra_UpperBody_Q2_Editable_20261110/parts/B10/A04_P05_origin_screen_right__upperarm_pendant_visible.png",
+          "sha256": "a44c2e43c31483b4668c91139b09c7230251485a04ced55eda9a0da0bfa3ec56",
+          "bytes": 9962
+        },
+        "pass": true,
+        "bytes_read": 9962,
+        "actual_sha256": "a44c2e43c31483b4668c91139b09c7230251485a04ced55eda9a0da0bfa3ec56"
+      },
+      {
+        "source": {
+          "archive": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_EDITABLE_PROGRESS_20261110.zip",
+          "member": "Astra_UpperBody_Q2_Editable_20261110/parts/B10/A04_P05_origin_screen_right__wrist_pendant_visible.png",
+          "sha256": "f0c2762d0d66318aac2ce60b0c1f5c505fe2ec1177a15f7e8981271f58047d89",
+          "bytes": 11492
+        },
+        "pass": true,
+        "bytes_read": 11492,
+        "actual_sha256": "f0c2762d0d66318aac2ce60b0c1f5c505fe2ec1177a15f7e8981271f58047d89"
+      },
+      {
+        "source": {
+          "archive": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_EDITABLE_PROGRESS_20261110.zip",
+          "member": "Astra_UpperBody_Q2_Editable_20261110/parts/B10/A04_P05_origin_screen_right__sleeve_back_visible.png",
+          "sha256": "7701026820282040e8dcab910b3f675d02c7def33778917633379ca55f230695",
+          "bytes": 20431
+        },
+        "pass": true,
+        "bytes_read": 20431,
+        "actual_sha256": "7701026820282040e8dcab910b3f675d02c7def33778917633379ca55f230695"
+      },
+      {
+        "source": {
+          "archive": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_EDITABLE_PROGRESS_20261110.zip",
+          "member": "Astra_UpperBody_Q2_Editable_20261110/parts/B10/A04_P05_origin_screen_right__sleeve_front_visible.png",
+          "sha256": "d7d34eafc062790dd50c69ce7366fd66033b44e7325b9923341c0e54ee61c257",
+          "bytes": 49630
+        },
+        "pass": true,
+        "bytes_read": 49630,
+        "actual_sha256": "d7d34eafc062790dd50c69ce7366fd66033b44e7325b9923341c0e54ee61c257"
+      },
+      {
+        "source": {
+          "archive": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_EDITABLE_PROGRESS_20261110.zip",
+          "member": "Astra_UpperBody_Q2_Editable_20261110/parts/B10/A04_P05_origin_screen_right__wrist_cuff_visible.png",
+          "sha256": "94e2449d11e803c5e0c62e6a8379412d01bfdc1d8ab17c958086bf7421a89b3c",
+          "bytes": 16074
+        },
+        "pass": true,
+        "bytes_read": 16074,
+        "actual_sha256": "94e2449d11e803c5e0c62e6a8379412d01bfdc1d8ab17c958086bf7421a89b3c"
+      },
+      {
+        "source": {
+          "archive": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_EDITABLE_PROGRESS_20261110.zip",
+          "member": "Astra_UpperBody_Q2_Editable_20261110/parts/B10/A04_P05_origin_screen_right__upperarm_band_visible.png",
+          "sha256": "6e41e17149980f443955348a91401e232c0f7cd0b690f6f646c64360b5894a15",
+          "bytes": 13085
+        },
+        "pass": true,
+        "bytes_read": 13085,
+        "actual_sha256": "6e41e17149980f443955348a91401e232c0f7cd0b690f6f646c64360b5894a15"
+      },
+      {
+        "source": {
+          "archive": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_EDITABLE_PROGRESS_20261110.zip",
+          "member": "Astra_UpperBody_Q2_Editable_20261110/parts/B10/A04_P05_origin_screen_right__forearm_skin_visible.png",
+          "sha256": "714918795f624c5480963095024ac8ec07bd255c02cea11a8c659db33947fdd9",
+          "bytes": 14064
+        },
+        "pass": true,
+        "bytes_read": 14064,
+        "actual_sha256": "714918795f624c5480963095024ac8ec07bd255c02cea11a8c659db33947fdd9"
+      },
+      {
+        "source": {
+          "archive": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_EDITABLE_PROGRESS_20261110.zip",
+          "member": "Astra_UpperBody_Q2_Editable_20261110/parts/B10/A04_P05_origin_screen_right__shoulder_upperarm_skin_visible.png",
+          "sha256": "afabd27712a3313035e8e827f47cfd8a3a32d4975fc409604f70858de7241683",
+          "bytes": 14961
+        },
+        "pass": true,
+        "bytes_read": 14961,
+        "actual_sha256": "afabd27712a3313035e8e827f47cfd8a3a32d4975fc409604f70858de7241683"
+      },
+      {
+        "source": {
+          "archive": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_EDITABLE_PROGRESS_20261110.zip",
+          "member": "Astra_UpperBody_Q2_Editable_20261110/parts/B10/collar_garment_reference_visible.png",
+          "sha256": "abc5fcd94c1f22682d4b9513cf6803a5eb7eddc33d7ae1d7e1c684074f526645",
+          "bytes": 10913
+        },
+        "pass": true,
+        "bytes_read": 10913,
+        "actual_sha256": "abc5fcd94c1f22682d4b9513cf6803a5eb7eddc33d7ae1d7e1c684074f526645"
+      },
+      {
+        "source": {
+          "archive": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_EDITABLE_PROGRESS_20261110.zip",
+          "member": "Astra_UpperBody_Q2_Editable_20261110/parts/B10/bodice_upper_reference_visible.png",
+          "sha256": "8661f9e159201962b1f42af1702f4d2ef0654cb60b456bb31a2c4778d8d8ebb2",
+          "bytes": 24118
+        },
+        "pass": true,
+        "bytes_read": 24118,
+        "actual_sha256": "8661f9e159201962b1f42af1702f4d2ef0654cb60b456bb31a2c4778d8d8ebb2"
+      },
+      {
+        "source": {
+          "archive": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_EDITABLE_PROGRESS_20261110.zip",
+          "member": "Astra_UpperBody_Q2_Editable_20261110/parts/B10/bodice_waist_reference_visible.png",
+          "sha256": "83c7556a7fdf12f51461b367abc8082554f3ceb239f45850cd95e7602528fe05",
+          "bytes": 27350
+        },
+        "pass": true,
+        "bytes_read": 27350,
+        "actual_sha256": "83c7556a7fdf12f51461b367abc8082554f3ceb239f45850cd95e7602528fe05"
+      },
+      {
+        "source": {
+          "archive": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_EDITABLE_PROGRESS_20261110.zip",
+          "member": "Astra_UpperBody_Q2_Editable_20261110/parts/B10/bodice_pelvis_overlap_reference_visible.png",
+          "sha256": "4b7f5753efef286d56836de7868dabbe0758748ce77c85ed61040e6ee4525efe",
+          "bytes": 12065
+        },
+        "pass": true,
+        "bytes_read": 12065,
+        "actual_sha256": "4b7f5753efef286d56836de7868dabbe0758748ce77c85ed61040e6ee4525efe"
+      },
+      {
+        "source": {
+          "archive": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_EDITABLE_PROGRESS_20261110.zip",
+          "member": "Astra_UpperBody_Q2_Editable_20261110/editable/B10_registered_reuse_visible_parts.psd",
+          "sha256": "462b24f691d22c14964cc6732051311f6d0331ab68cd5f2b6350c57bd7963883",
+          "bytes": 8181448
+        },
+        "pass": true,
+        "bytes_read": 8181448,
+        "actual_sha256": "462b24f691d22c14964cc6732051311f6d0331ab68cd5f2b6350c57bd7963883"
+      },
+      {
+        "source": {
+          "archive": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_EDITABLE_PROGRESS_20261110.zip",
+          "member": "Astra_UpperBody_Q2_Editable_20261110/reference/arm_composites/A04_P05_origin_screen_right.png",
+          "sha256": "1fa5fb3ec97bebb0c94f9638c3e0aaf186231f4222f5ebd47c01b9385eb238f8",
+          "bytes": 1614994
+        },
+        "pass": true,
+        "bytes_read": 1614994,
+        "actual_sha256": "1fa5fb3ec97bebb0c94f9638c3e0aaf186231f4222f5ebd47c01b9385eb238f8"
+      },
+      {
+        "source": {
+          "archive": "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_UpperBody_Q2_EDITABLE_PROGRESS_20261110.zip",
+          "member": "Astra_UpperBody_Q2_Editable_20261110/reference/hand_sources/P05_origin_screen_right.png",
+          "sha256": "c64ef47ee0479a51d843dd8ce157a65d6b5192f2266c24ae5dfad6fc3d4bb26d",
+          "bytes": 204170
+        },
+        "pass": true,
+        "bytes_read": 204170,
+        "actual_sha256": "c64ef47ee0479a51d843dd8ce157a65d6b5192f2266c24ae5dfad6fc3d4bb26d"
+      }
+    ],
+    "scope": "Fresh source bytes for the selected view and provenance only; no global rebuild or native animation approval."
+  },
+  "checked_at": "2026-11-14T05:23:15.723098+00:00"
+}

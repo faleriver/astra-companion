@@ -1,0 +1,68 @@
+{
+  "schema": "astra.identity.v2",
+  "identity": "User-confirmed Figure 2 white dragon; asymmetric collar hand and outward/downward opposite hand",
+  "production_source": {
+    "path": "/home/s/Projects/astra-companion/apps/desktop/src/renderer/public/characters/white-dragon.png",
+    "sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+    "bytes": 1317601,
+    "canvas_px": [
+      906,
+      1400
+    ],
+    "rgba_sha256": "76c83e6d187333fab336f6e6ca17b5342f24ea90acf0da6cb87f2d2cf0ea1dcc"
+  },
+  "archive_source": {
+    "path": "/home/s/图片/Astra_Drive_恢复_20261111/06_Q4_Latest/Astra_Q4_B30-B39_20261111/00_reference/Astra_identity_master.png",
+    "sha256": "5e8edc1dcbb67c3f7087376e93e7e70b420e22e6894de563055d80f7bcd45ddb",
+    "bytes": 1579105,
+    "canvas_px": [
+      906,
+      1400
+    ],
+    "rgba_sha256": "76c83e6d187333fab336f6e6ca17b5342f24ea90acf0da6cb87f2d2cf0ea1dcc"
+  },
+  "fresh_pixel_comparison": {
+    "equal": true,
+    "method": "Decode RGBA and compare every channel, including transparent pixels",
+    "file_bytes_equal": false
+  },
+  "runtime_crop": {
+    "convention": "xywh",
+    "rect": [
+      0,
+      21,
+      903,
+      1379
+    ],
+    "result_size": [
+      903,
+      1379
+    ],
+    "rgba_sha256": "de8600bbc0a506c2d16a124cea83aa1514ce7d65a6ec9102a24f3ae4565780c8",
+    "source_code": {
+      "path": "/home/s/Projects/astra-companion/apps/desktop/src/renderer/src/utils/white-dragon-rig.ts",
+      "sha256": "65471ba6fa55568e0fcdcb2b99fab0d4506817e66b87c0b3c2f35255e49f347d",
+      "bytes": 32576
+    }
+  },
+  "c00_derivative": {
+    "path": "/home/s/图片/Astra_Drive_恢复_20261111/12_loose/available_artifact_files/Astra_Costume_C00_SourceMaster_20261111/01_master/C00_original_costume_master_transparent.png",
+    "sha256": "7bd0a4a962ccc53e1d0371dff0cb1bc00f31e7f6cb69a5d84ec8812b3adf1db0",
+    "bytes": 1374238,
+    "crop_convention": "xyxy",
+    "rect": [
+      0,
+      21,
+      903,
+      1379
+    ],
+    "result_size": [
+      903,
+      1358
+    ],
+    "role": "visible material and alpha reference, not canonical whole-body replacement"
+  },
+  "frozen_policy": "Source files read-only; all future artwork is a separately named derivative. No anatomical redesign, mirror manufacture, aspect stretching, default-pose replacement or original overwrite.",
+  "approved": true,
+  "approval_scope": "Only identification of matching original source pixels; does not approve derived motion, masks or artwork."
+}

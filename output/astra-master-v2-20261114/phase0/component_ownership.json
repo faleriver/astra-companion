@@ -1,0 +1,265 @@
+{
+  "schema": "astra.component-ownership.v2",
+  "status": "Integration contract with source references; intended parent does not assert achieved separation",
+  "components": [
+    {
+      "component": "eyes/eyelids/mouth",
+      "intended_parent": "head",
+      "response": "local expression regions",
+      "forbidden_shared_owner": [
+        "costume",
+        "body"
+      ],
+      "source_evidence": {
+        "path": "/home/s/Projects/astra-companion/output/astra-cubism-production/face-v2-review/registration.json",
+        "sha256": "f6f51fc6f651b4f58c4438dbaedc2fbe61a48aee81588f54dd3394d72f5f5cd3",
+        "bytes": 6218
+      },
+      "root_anchor": null,
+      "fully_separated_and_runtime_verified": false
+    },
+    {
+      "component": "earring mount",
+      "intended_parent": "ear/head",
+      "response": "rigid mount",
+      "forbidden_shared_owner": [
+        "hair_strand"
+      ],
+      "source_evidence": null,
+      "root_anchor": null,
+      "fully_separated_and_runtime_verified": false
+    },
+    {
+      "component": "earring dangling end",
+      "intended_parent": "earring mount",
+      "response": "delayed pendulum",
+      "forbidden_shared_owner": [
+        "whole hair deformation"
+      ],
+      "source_evidence": null,
+      "root_anchor": null,
+      "fully_separated_and_runtime_verified": false
+    },
+    {
+      "component": "bodice/collar/embroidery",
+      "intended_parent": "ribcage and waist",
+      "response": "fitted fabric",
+      "forbidden_shared_owner": [
+        "independent world drift"
+      ],
+      "source_evidence": {
+        "archive": "/home/s/图片/Astra_Drive_恢复_20261111/05_Costume_WholeBody_Code/Astra_Costume_C00_SourceMaster_20261111.zip",
+        "member": "Astra_Costume_C00_SourceMaster_20261111/05_metadata/C00_layer_manifest.json",
+        "sha256": "c3d08156bf7129dee300ff957a59208d24001e5ed3c1182350dd73b42fe8acb1",
+        "bytes": 2754
+      },
+      "root_anchor": null,
+      "fully_separated_and_runtime_verified": false
+    },
+    {
+      "component": "sleeve root",
+      "intended_parent": "upper-arm decoration/arm",
+      "response": "fabric",
+      "forbidden_shared_owner": [
+        "wing membrane"
+      ],
+      "source_evidence": null,
+      "root_anchor": null,
+      "fully_separated_and_runtime_verified": false
+    },
+    {
+      "component": "sleeve free edge/lining",
+      "intended_parent": "sleeve root",
+      "response": "delayed cloth",
+      "forbidden_shared_owner": [
+        "wrist cuff as sole owner",
+        "wing membrane"
+      ],
+      "source_evidence": null,
+      "root_anchor": null,
+      "fully_separated_and_runtime_verified": false
+    },
+    {
+      "component": "wrist cuff",
+      "intended_parent": "forearm/wrist surface",
+      "response": "rigid ornament",
+      "forbidden_shared_owner": [
+        "sleeve free edge"
+      ],
+      "source_evidence": {
+        "archive": "/home/s/图片/Astra_Drive_恢复_20261111/08_Arms/Astra_Arms_V1_Completion_Art_Editable_20261108.zip",
+        "member": "Astra_Arms_V1_Completion/metadata/coordinate_contract.json",
+        "sha256": "2b86bc59eabe438e933afff7979e7830cd2d8345eb02e3c071b66c8674ccc26b",
+        "bytes": 2881
+      },
+      "root_anchor": null,
+      "fully_separated_and_runtime_verified": false
+    },
+    {
+      "component": "wrist pendant",
+      "intended_parent": "cuff mount",
+      "response": "dangling ornament",
+      "forbidden_shared_owner": [
+        "forearm rigid pixels"
+      ],
+      "source_evidence": {
+        "archive": "/home/s/图片/Astra_Drive_恢复_20261111/08_Arms/Astra_Arms_V1_Completion_Art_Editable_20261108.zip",
+        "member": "Astra_Arms_V1_Completion/metadata/coordinate_contract.json",
+        "sha256": "2b86bc59eabe438e933afff7979e7830cd2d8345eb02e3c071b66c8674ccc26b",
+        "bytes": 2881
+      },
+      "root_anchor": null,
+      "fully_separated_and_runtime_verified": false
+    },
+    {
+      "component": "hands",
+      "intended_parent": "pose-specific wrist seam",
+      "response": "drawn hand/skin",
+      "forbidden_shared_owner": [
+        "nominal anchor without matching seam"
+      ],
+      "source_evidence": {
+        "archive": "/home/s/图片/Astra_Drive_恢复_20261111/09_Hands_ArmSources/Astra_Hands_V1_20261108(2).zip",
+        "member": "Astra_Hands_V1/metadata/hand_anchors.json",
+        "sha256": "7b406a13ccf9eee1aea8ab9c43d0d9bf8be754aa98a0e278b5ead98064917c92",
+        "bytes": 58906
+      },
+      "root_anchor": null,
+      "fully_separated_and_runtime_verified": false
+    },
+    {
+      "component": "waist chain",
+      "intended_parent": "two garment mounts",
+      "response": "length-constrained chain",
+      "forbidden_shared_owner": [
+        "uniform waist scaling"
+      ],
+      "source_evidence": null,
+      "root_anchor": null,
+      "fully_separated_and_runtime_verified": false
+    },
+    {
+      "component": "waist pendant/tassel",
+      "intended_parent": "chain solved attachment",
+      "response": "secondary motion",
+      "forbidden_shared_owner": [
+        "body stretching"
+      ],
+      "source_evidence": null,
+      "root_anchor": null,
+      "fully_separated_and_runtime_verified": false
+    },
+    {
+      "component": "skirt waistband",
+      "intended_parent": "pelvis",
+      "response": "fitted fabric",
+      "forbidden_shared_owner": [
+        "tail root"
+      ],
+      "source_evidence": null,
+      "root_anchor": null,
+      "fully_separated_and_runtime_verified": false
+    },
+    {
+      "component": "front/back skirt/lining/slit/train",
+      "intended_parent": "skirt waistband and leg contact",
+      "response": "cloth and occlusion",
+      "forbidden_shared_owner": [
+        "tail",
+        "foot rigid motion"
+      ],
+      "source_evidence": {
+        "archive": "/home/s/图片/Astra_Drive_恢复_20261111/05_Costume_WholeBody_Code/Astra_Costume_C00_SourceMaster_20261111.zip",
+        "member": "Astra_Costume_C00_SourceMaster_20261111/05_metadata/C00_manifest.json",
+        "sha256": "8d652e7fe03b9a52c13cc89d53ac7b2dcc2f3088cfacc208ccefb6708ce6ea8a",
+        "bytes": 4123
+      },
+      "root_anchor": null,
+      "fully_separated_and_runtime_verified": false
+    },
+    {
+      "component": "leg ornament",
+      "intended_parent": "thigh surface",
+      "response": "rigid ornament plus dangling end",
+      "forbidden_shared_owner": [
+        "skirt transform"
+      ],
+      "source_evidence": {
+        "archive": "/home/s/图片/Astra_Drive_恢复_20261111/10_Legs_Main/Astra_LegsFeet_COMPLETE_20261109.zip",
+        "member": "Astra_LegsFeet_V1/metadata/canvas_contract.json",
+        "sha256": "0b85d86a70abc6922d4efab37360ba08b2f3f5275ec860530560de39bdb7b0d0",
+        "bytes": 2619
+      },
+      "root_anchor": null,
+      "fully_separated_and_runtime_verified": false
+    },
+    {
+      "component": "ankle ornament",
+      "intended_parent": "ankle surface",
+      "response": "ornament",
+      "forbidden_shared_owner": [
+        "shoe heel anchor confusion"
+      ],
+      "source_evidence": {
+        "archive": "/home/s/图片/Astra_Drive_恢复_20261111/10_Legs_Main/Astra_LegsFeet_COMPLETE_20261109.zip",
+        "member": "Astra_LegsFeet_V1/metadata/canvas_contract.json",
+        "sha256": "0b85d86a70abc6922d4efab37360ba08b2f3f5275ec860530560de39bdb7b0d0",
+        "bytes": 2619
+      },
+      "root_anchor": null,
+      "fully_separated_and_runtime_verified": false
+    },
+    {
+      "component": "shoe",
+      "intended_parent": "foot",
+      "response": "rigid shoe with distinct contact anchors",
+      "forbidden_shared_owner": [
+        "knee-only deformation"
+      ],
+      "source_evidence": {
+        "archive": "/home/s/图片/Astra_Drive_恢复_20261111/10_Legs_Main/Astra_LegsFeet_COMPLETE_20261109.zip",
+        "member": "Astra_LegsFeet_V1/metadata/canvas_contract.json",
+        "sha256": "0b85d86a70abc6922d4efab37360ba08b2f3f5275ec860530560de39bdb7b0d0",
+        "bytes": 2619
+      },
+      "root_anchor": null,
+      "fully_separated_and_runtime_verified": false
+    },
+    {
+      "component": "wing root/ribs/membrane",
+      "intended_parent": "back/ribcage",
+      "response": "independent dragon wing",
+      "forbidden_shared_owner": [
+        "sleeve",
+        "wrist"
+      ],
+      "source_evidence": null,
+      "root_anchor": null,
+      "fully_separated_and_runtime_verified": false
+    },
+    {
+      "component": "tail root",
+      "intended_parent": "pelvis/sacral reference",
+      "response": "segmented tail",
+      "forbidden_shared_owner": [
+        "skirt/train"
+      ],
+      "source_evidence": null,
+      "root_anchor": null,
+      "fully_separated_and_runtime_verified": false
+    },
+    {
+      "component": "hair roots/tips",
+      "intended_parent": "head",
+      "response": "separate fixed roots and delayed tips",
+      "forbidden_shared_owner": [
+        "earring binding"
+      ],
+      "source_evidence": null,
+      "root_anchor": null,
+      "fully_separated_and_runtime_verified": false
+    }
+  ],
+  "overlap_rule": "Keep one pixel/material owner per pose; contact shadows and revealed surfaces require per-pose drawings.",
+  "approved": false
+}

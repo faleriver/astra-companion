@@ -1,0 +1,13 @@
+{
+  "date": "2026-11-14",
+  "filesystem_files": 5843,
+  "filesystem_bytes": 14399900435,
+  "unique_filesystem_sha256": 5209,
+  "named_archive_files": 58,
+  "unique_archives": 50,
+  "archive_members_hashed": 10973,
+  "unique_member_sha256": 6909,
+  "archive_errors": [],
+  "source_mutations": 0,
+  "visual_acceptance_claimed": false
+}

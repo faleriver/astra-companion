@@ -1,0 +1,33 @@
+test_changed_owner_metadata_byte_denied (test_fresh_sources.FreshSourceTests.test_changed_owner_metadata_byte_denied) ... ok
+test_changed_png_byte_denied_despite_cached_flags (test_fresh_sources.FreshSourceTests.test_changed_png_byte_denied_despite_cached_flags) ... ok
+test_changed_psd_byte_denied (test_fresh_sources.FreshSourceTests.test_changed_psd_byte_denied) ... ok
+test_changed_target_byte_denied (test_fresh_sources.FreshSourceTests.test_changed_target_byte_denied) ... ok
+test_deleted_part_denied (test_fresh_sources.FreshSourceTests.test_deleted_part_denied) ... ok
+test_duplicate_zip_member_denied (test_fresh_sources.FreshSourceTests.test_duplicate_zip_member_denied) ... ok
+test_fresh_actual_files_pass_with_timestamp (test_fresh_sources.FreshSourceTests.test_fresh_actual_files_pass_with_timestamp) ... ok
+test_missing_zip_member_denied (test_fresh_sources.FreshSourceTests.test_missing_zip_member_denied) ... ok
+test_real_cli_rechecks_after_disk_byte_mutation (test_fresh_sources.FreshSourceTests.test_real_cli_rechecks_after_disk_byte_mutation) ... ok
+test_source_named_in_metadata_rechecked_against_freeze (test_fresh_sources.FreshSourceTests.test_source_named_in_metadata_rechecked_against_freeze) ... ok
+test_unlocated_part_not_treated_as_verified (test_fresh_sources.FreshSourceTests.test_unlocated_part_not_treated_as_verified) ... ok
+test_zip_member_rewritten_with_one_changed_byte_denied (test_fresh_sources.FreshSourceTests.test_zip_member_rewritten_with_one_changed_byte_denied) ... ok
+test_zip_traversal_and_ambiguous_paths_denied (test_fresh_sources.FreshSourceTests.test_zip_traversal_and_ambiguous_paths_denied) ... ok
+test_canvas_mismatch_rejected (test_material_gate.StaticMaterialGateTests.test_canvas_mismatch_rejected) ... ok
+test_duplicated_component_rejected (test_material_gate.StaticMaterialGateTests.test_duplicated_component_rejected) ... ok
+test_exact_same_view_static_allowed (test_material_gate.StaticMaterialGateTests.test_exact_same_view_static_allowed) ... ok
+test_failed_raster_reconstruction_rejected (test_material_gate.StaticMaterialGateTests.test_failed_raster_reconstruction_rejected) ... ok
+test_finite_but_changed_transform_rejected (test_material_gate.StaticMaterialGateTests.test_finite_but_changed_transform_rejected) ... ok
+test_hash_replacement_rejected (test_material_gate.StaticMaterialGateTests.test_hash_replacement_rejected) ... ok
+test_hidden_reference_rejected (test_material_gate.StaticMaterialGateTests.test_hidden_reference_rejected) ... ok
+test_mirroring_rejected (test_material_gate.StaticMaterialGateTests.test_mirroring_rejected) ... ok
+test_missing_component_rejected (test_material_gate.StaticMaterialGateTests.test_missing_component_rejected) ... ok
+test_nan_rejected (test_material_gate.StaticMaterialGateTests.test_nan_rejected) ... ok
+test_same_size_different_pose_rejected (test_material_gate.StaticMaterialGateTests.test_same_size_different_pose_rejected) ... ok
+test_static_success_does_not_allow_motion (test_material_gate.StaticMaterialGateTests.test_static_success_does_not_allow_motion) ... ok
+test_successful_numeric_trial_still_visually_rejected (test_material_gate.StaticMaterialGateTests.test_successful_numeric_trial_still_visually_rejected) ... ok
+test_unknown_owner_rejected (test_material_gate.StaticMaterialGateTests.test_unknown_owner_rejected) ... ok
+test_unmeasured_transform_rejected (test_material_gate.StaticMaterialGateTests.test_unmeasured_transform_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 0.170s
+
+OK

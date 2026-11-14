@@ -1,0 +1,264 @@
+{
+  "schema": "astra.coordinates.v2",
+  "units": "image pixels, top-left origin, x screen-right, y down",
+  "anatomical_measurement_policy": "Surface proxies retain source, uncertainty and visible/estimated labels. Hidden anatomical centers remain null.",
+  "spaces": [
+    {
+      "id": "figure2-source",
+      "size": [
+        906,
+        1400
+      ],
+      "source": {
+        "path": "/home/s/Projects/astra-companion/apps/desktop/src/renderer/public/characters/white-dragon.png",
+        "sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+        "bytes": 1317601
+      }
+    },
+    {
+      "id": "runtime-crop",
+      "size": [
+        903,
+        1379
+      ],
+      "crop_xywh": [
+        0,
+        21,
+        903,
+        1379
+      ],
+      "to_source": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        21
+      ]
+    },
+    {
+      "id": "c00-crop",
+      "size": [
+        903,
+        1358
+      ],
+      "crop_xyxy": [
+        0,
+        21,
+        903,
+        1379
+      ],
+      "to_source": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        21
+      ],
+      "missing_bottom_runtime_rows": [
+        1358,
+        1379
+      ],
+      "rescale_to_runtime_forbidden": true
+    },
+    {
+      "id": "q1-legs-canvas",
+      "size": [
+        1200,
+        1800
+      ],
+      "source_to_canvas": [
+        1,
+        0,
+        0,
+        1,
+        147,
+        180
+      ],
+      "evidence": [
+        {
+          "archive": "/home/s/图片/Astra_Drive_恢复_20261111/01_Q1/Astra_UpperBody_Q1_COMPLETE_20261109.zip",
+          "member": "Astra_UpperBody_Q1_20261109/metadata/merge_contract.json",
+          "sha256": "3d9ba148dce465e4907d66a32949b665bb1512624b1c20389b47715e6ff7205d",
+          "bytes": 3279
+        },
+        {
+          "archive": "/home/s/图片/Astra_Drive_恢复_20261111/10_Legs_Main/Astra_LegsFeet_COMPLETE_20261109.zip",
+          "member": "Astra_LegsFeet_V1/metadata/canvas_contract.json",
+          "sha256": "0b85d86a70abc6922d4efab37360ba08b2f3f5275ec860530560de39bdb7b0d0",
+          "bytes": 2619
+        }
+      ]
+    },
+    {
+      "id": "arm-work",
+      "size": [
+        1536,
+        1536
+      ],
+      "source_to_canvas": [
+        1.5,
+        0,
+        0,
+        1.5,
+        88,
+        20
+      ],
+      "evidence": {
+        "archive": "/home/s/图片/Astra_Drive_恢复_20261111/08_Arms/Astra_Arms_V1_Completion_Art_Editable_20261108.zip",
+        "member": "Astra_Arms_V1_Completion/metadata/coordinate_contract.json",
+        "sha256": "2b86bc59eabe438e933afff7979e7830cd2d8345eb02e3c071b66c8674ccc26b",
+        "bytes": 2881
+      }
+    },
+    {
+      "id": "hand-local",
+      "size": [
+        1024,
+        1024
+      ],
+      "wrist_registration_proxy": [
+        512,
+        720
+      ],
+      "nominal_wrist_width": 160,
+      "edge_view_projected_width": 112,
+      "universal_source_transform": null,
+      "per_variant_transform_evidence": {
+        "archive": "/home/s/图片/Astra_Drive_恢复_20261111/09_Hands_ArmSources/Astra_Hands_V1_20261108(2).zip",
+        "member": "Astra_Hands_V1/metadata/hand_anchors.json",
+        "sha256": "7b406a13ccf9eee1aea8ab9c43d0d9bf8be754aa98a0e278b5ead98064917c92",
+        "bytes": 58906
+      }
+    },
+    {
+      "id": "face-local",
+      "size": [
+        1286,
+        1223
+      ],
+      "rigid_whole_head_transform": null,
+      "limited_local_registration": {
+        "path": "/home/s/Projects/astra-companion/output/astra-cubism-production/face-v2-review/registration.json",
+        "sha256": "f6f51fc6f651b4f58c4438dbaedc2fbe61a48aee81588f54dd3394d72f5f5cd3",
+        "bytes": 6218
+      }
+    },
+    {
+      "id": "q4-per-pose",
+      "size": null,
+      "uniform_transform": null,
+      "reason": "Independently drawn views require pose-specific registration; do not resize blindly to Q1."
+    }
+  ],
+  "surface_wrist_proxies": {
+    "source": {
+      "origin_screen_left": [
+        294,
+        377
+      ],
+      "origin_screen_right": [
+        650,
+        601
+      ]
+    },
+    "arm_work": {
+      "origin_screen_left": [
+        529,
+        585.5
+      ],
+      "origin_screen_right": [
+        1063,
+        921.5
+      ]
+    },
+    "uncertainty": "±3 source px (±4.5 work px); material/visible seam proxy, not an observed bone-joint centre",
+    "evidence": {
+      "archive": "/home/s/图片/Astra_Drive_恢复_20261111/08_Arms/Astra_Arms_V1_Completion_Art_Editable_20261108.zip",
+      "member": "Astra_Arms_V1_Completion/metadata/coordinate_contract.json",
+      "sha256": "2b86bc59eabe438e933afff7979e7830cd2d8345eb02e3c071b66c8674ccc26b",
+      "bytes": 2881
+    }
+  },
+  "true_bone_centres": {
+    "neck": null,
+    "pelvis": null,
+    "shoulder_left": null,
+    "shoulder_right": null,
+    "elbow_left": null,
+    "elbow_right": null,
+    "wrist_left": null,
+    "wrist_right": null,
+    "hip_left": null,
+    "hip_right": null,
+    "knee_left": null,
+    "knee_right": null,
+    "ankle_left": null,
+    "ankle_right": null
+  },
+  "q4_measured_proxy_files": [
+    {
+      "path": "/home/s/图片/Astra_Drive_恢复_20261111/06_Q4_Latest/Astra_Q4_B30-B39_20261111/01_art/B34/pose_anchors.json",
+      "sha256": "7907fb0a0dc66e04da4e50aad83b5f5dfc925092a5ed76f5b88654b5d97d44aa",
+      "bytes": 3666
+    },
+    {
+      "path": "/home/s/图片/Astra_Drive_恢复_20261111/06_Q4_Latest/Astra_Q4_B30-B39_20261111/01_art/B35/pose_anchors.json",
+      "sha256": "68081b050533bc51ca1d75912ad430ede69034c1a6ce25f8cee4f904e6d2078c",
+      "bytes": 3664
+    },
+    {
+      "path": "/home/s/图片/Astra_Drive_恢复_20261111/06_Q4_Latest/Astra_Q4_B30-B39_20261111/01_art/B36/pose_anchors.json",
+      "sha256": "3f3a45500f3748b0b1421088610ec9277b6e740da5ceb9664c08192dc1370e20",
+      "bytes": 3631
+    },
+    {
+      "path": "/home/s/图片/Astra_Drive_恢复_20261111/06_Q4_Latest/Astra_Q4_B30-B39_20261111/03_measurements/flight_pose_anchors.json",
+      "sha256": "400f13fb75396eaf12f0a1a73a1676c8aec753570c45f5c5f74ebe56f3f68868",
+      "bytes": 19519
+    },
+    {
+      "path": "/home/s/图片/Astra_Drive_恢复_20261111/06_Q4_Latest/Astra_Q4_B30-B39_20261111/03_metadata/B30_anchors.json",
+      "sha256": "826bda3f4311e05a74734ae7c7386f43bba2f3da54e5ae8cbbd154dcbdf1f12f",
+      "bytes": 6634
+    },
+    {
+      "path": "/home/s/图片/Astra_Drive_恢复_20261111/06_Q4_Latest/Astra_Q4_B30-B39_20261111/03_metadata/B31_anchors.json",
+      "sha256": "a726c94e56d4f279accce0743f1b4fa9dfcd39655e1f215ea8063f7e30c31970",
+      "bytes": 6641
+    },
+    {
+      "path": "/home/s/图片/Astra_Drive_恢复_20261111/06_Q4_Latest/Astra_Q4_B30-B39_20261111/03_metadata/B32_anchors.json",
+      "sha256": "0f312ecdfc96500ee3d11f202d798d6d392be7047a45231ba36074cf940e1577",
+      "bytes": 6509
+    },
+    {
+      "path": "/home/s/图片/Astra_Drive_恢复_20261111/06_Q4_Latest/Astra_Q4_B30-B39_20261111/03_metadata/B33_anchors.json",
+      "sha256": "09416b7f73f7336ade2ad3f8546e867f40273295fa9928efebe740066c11aa24",
+      "bytes": 6507
+    }
+  ],
+  "consumer_audit": [
+    {
+      "consumer": "/home/s/Projects/astra-companion/apps/desktop/src/renderer/src/utils/white-dragon-renderer.ts",
+      "observed": "Uses dragonArtworkCrop and drawImage width/height, correctly produces 903x1379; no C00 load"
+    },
+    {
+      "consumer": "/home/s/Projects/astra-companion/output/astra-cubism-production/show-repair-20261111/art-source/retake-heart.py",
+      "observed": "Original image [21:,:903], correct runtime crop; C00 whole image not resized"
+    },
+    {
+      "consumer": "/home/s/Projects/astra-companion/output/astra-palm-performance/assemble_palm_study.py",
+      "observed": "Explicitly asserts C00 903x1358; local upper-body pieces keep same top origin as runtime. Does not extend the 21 missing lower rows."
+    },
+    {
+      "consumer": "/home/s/Projects/astra-companion/apps/desktop/src/renderer/src/utils/white-dragon-palm-performance.ts",
+      "observed": "Wrist 650,580 equals source wrist 650,601 minus crop top21; local replacement bounds550,470,286,212. No whole-C00 aspect fit."
+    }
+  ],
+  "finding": "Different heights are a future integration hazard, not evidence of the current body-size defect. C00 and runtime share origin and local coordinates within their overlap.",
+  "validator": "coordinate_contract.py",
+  "approved": false,
+  "approval_scope": "Coordinate conversion checks only, no joint or visual approval"
+}

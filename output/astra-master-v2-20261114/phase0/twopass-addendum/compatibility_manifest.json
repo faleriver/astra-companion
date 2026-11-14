@@ -1,0 +1,33 @@
+{
+  "schema": "astra.twopass-addendum.v1",
+  "created_at": "2026-11-14T08:28:13.388984+00:00",
+  "additive_only": true,
+  "production_modified": false,
+  "sources_read_as_data": true,
+  "supplied_scripts_executed": false,
+  "extends": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/compatibility_manifest.json",
+    "sha256": "53009afe09a9856e97ec36400531b084d4c2fa929913e6df1a53d6d7ae55cd16",
+    "bytes": 18990
+  },
+  "new_runtime_combinations_approved": [],
+  "candidate_scope": [
+    "R2 48 expression presets plus 18 eye/mouth/gaze tiles in original source view",
+    "Eight original-view pendant selections with algorithmic cloth underlay"
+  ],
+  "not_proven": [
+    "48 runtime expressions",
+    "nine direction continuous turn",
+    "hidden anatomy",
+    "cloth reconstruction exposed by moving pendants",
+    "real speech-driven integration"
+  ],
+  "historical_failures_preserved": true,
+  "candidate_review": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/pictures-complete-review/REVIEW_ZH.txt",
+    "sha256": "13cc7d6fce767c805f45e0a6587eba8e102dfc7c24c036d8de22589716d75684",
+    "bytes": 8338
+  },
+  "current_face_candidate_is_a_separate_derivative": true,
+  "approved": false
+}

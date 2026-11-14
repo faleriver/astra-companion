@@ -1,0 +1,81 @@
+{
+  "source_commit": "d715b7825beb04f8439da97986df1cf9d619e087",
+  "files": {
+    "main/index.js": "e6ed83cb927e67d1ad7ee068c6dccc97b17cd9f1aa221ee58909386ab6cea53b",
+    "main/material-library-CBHF-cUy.js": "4b724f2dee9b5a78f99bc0182d46d2dba7238f36783c880dfcdd373ee31f1004",
+    "preload/index.js": "6ef867d10b9996111c925d63351513a221d85783644080584011e3adfec58c38",
+    "renderer/assets/index-BpQ3zNdR.css": "9a0d9441a69bbc43ea32b164e9696b347fb9b5a8c8da26147b55f63f945daf04",
+    "renderer/assets/index-DJKLK7yF.js": "caa208a67dcc1fec46c8a79a6c6df3bedbf4d5871e0680e4b7712438a6c3b008",
+    "renderer/assets/material-library-BWk9YnHd.css": "bc1b507926f37e27b6b8fd1a96654ea46c5acd4d4e8f676e7b94e7d069e75260",
+    "renderer/assets/material-library-CUpJyBSx.js": "8e4af72c54222d6b466c20f54542fac40603f6c8d622c037d99a57913b84c2fd",
+    "renderer/assets/parts-D3SW7N4r.webp": "d091035229076dff115244953826c3948d88a0f0f5ec87e8ea9bbf46ac158e84",
+    "renderer/assets/white-dragon-heart-intermediates-CpYtApwA.webp": "8a8c2160d09b5ce62c42d4c3f54baf223ef94fab61690fe8ac07dba4eda552a6",
+    "renderer/assets/white-dragon-heart-retake-DdtkfshA.webp": "e021af777ecd6eeb20ad44a665a7966c3136bf5d5d0131c7c397520e3e35b750",
+    "renderer/assets/white-dragon-stance-E3pVvb0x.png": "2a78427f307b88f4fcfe2664045d43d0712f507821972d218d2bf2fe94297ea7",
+    "renderer/assets/white-dragon-waist-jewelry-D79xmkK2.png": "9281da6b967d83aa945737dc22fc1c4745429b750fa33b9f127acbdeeab06c10",
+    "renderer/characters/white-dragon.png": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+    "renderer/favicon.ico": "d51ae8ae0788d9ab061e4303fa8cb201f9c719b3615d86a0062c6814c4ecec68",
+    "renderer/index.html": "2de8fce37f92a5354abc876fd8a7b4b521387742bd6c5d7951b4d4edcaed720a",
+    "renderer/libs/astra-pcm-worklet.js": "6e9a5ac6b4c668375232249c46d6ba75a54ca5d83a29625f7578ba831a61bd38",
+    "renderer/libs/live2d.min.js": "e4ea1f18bdd44b65394ffd5a1bab16982e88757d45134d1bd0737c8a6b3ddd08",
+    "renderer/libs/live2dcubismcore.js": "2d0b155609878e24a0ac4c032494da8a86d15d92438899eac08af06f172e3b97",
+    "renderer/libs/live2dcubismcore.min.js": "942783587666a3a1bddea93afd349e26f798ed19dcd7a52449d0ae3322fcff7c",
+    "renderer/libs/ort-wasm-simd-threaded.mjs": "30ed0b5cd1182ede931fea448afb567d4dc705ec957af09f108a2be5f770dac3",
+    "renderer/libs/ort-wasm-simd-threaded.wasm": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d",
+    "renderer/libs/silero_vad_legacy.onnx": "a35ebf52fd3ce5f1469b2a36158dba761bc47b973ea3382b3186ca15b1f5af28",
+    "renderer/libs/silero_vad_v5.onnx": "2623a2953f6ff3d2c1e61740c6cdb7168133479b267dfef114a4a3cc5bdd788f",
+    "renderer/libs/vad.worklet.bundle.min.js": "8a48fdc7429948a2fde3d29a84bb1a64c1f67b4ba578ccaa7548b7f989f06a74"
+  },
+  "installed": "/home/s/Projects/astra-companion/apps/desktop/out",
+  "previous_build": "/home/s/Projects/astra-companion/.runtime/heart-polish-deploy-m_uotjl9/previous-out",
+  "previous_source_commit": "ecf1b1acc714022e703ee5d980e45d93e9286027",
+  "release_manifest_sha256": "efd83a84a8e0926393da3507c0006d7a45db2a9049da6028a78289d89c8f135a",
+  "transaction": "/home/s/Projects/astra-companion/.runtime/heart-polish-deploy-m_uotjl9/transaction.json",
+  "pet_size": "extra-large",
+  "original_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+  "before_pid": 195789,
+  "new_pid": 219818,
+  "pet": {
+    "mode": "pet",
+    "chatOpen": false,
+    "pinned": true,
+    "corner": "bottom-right",
+    "size": "extra-large",
+    "chatSide": "left",
+    "characterOffset": {
+      "x": 0,
+      "y": 0
+    },
+    "characterSize": {
+      "width": 659,
+      "height": 1018
+    },
+    "requested_window_backend": "x11",
+    "transparent_window": true,
+    "roaming": {
+      "runId": 0,
+      "moving": false,
+      "direction": "left",
+      "durationMs": 0,
+      "elapsedMs": 0,
+      "distancePx": 0,
+      "progress": 0
+    },
+    "transparency_requested": true,
+    "click_through": false,
+    "always_on_top": true,
+    "native_window_id": 29360131,
+    "requested_bounds": {
+      "width": 659,
+      "height": 1018,
+      "x": 1245,
+      "y": 166
+    },
+    "actual_bounds": {
+      "x": 1245,
+      "y": 166,
+      "width": 659,
+      "height": 1018
+    }
+  }
+}

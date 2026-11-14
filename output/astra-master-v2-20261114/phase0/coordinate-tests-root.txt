@@ -1,0 +1,14 @@
+test_ambiguous_crop_rejected (test_coordinate_contract.Contracts.test_ambiguous_crop_rejected) ... ok
+test_arm_work_matches_delivered_contract (test_coordinate_contract.Contracts.test_arm_work_matches_delivered_contract) ... ok
+test_bottom_strip_must_not_be_invented (test_coordinate_contract.Contracts.test_bottom_strip_must_not_be_invented) ... ok
+test_c00_cannot_be_mislabeled_runtime (test_coordinate_contract.Contracts.test_c00_cannot_be_mislabeled_runtime) ... ok
+test_nonfinite_rejected (test_coordinate_contract.Contracts.test_nonfinite_rejected) ... ok
+test_right_wrist_round_trip (test_coordinate_contract.Contracts.test_right_wrist_round_trip) ... ok
+test_same_numbers_do_not_mean_same_crop (test_coordinate_contract.Contracts.test_same_numbers_do_not_mean_same_crop) ... ok
+test_same_top_origin_no_vertical_rescale (test_coordinate_contract.Contracts.test_same_top_origin_no_vertical_rescale) ... ok
+test_unknown_joint_stays_unknown (test_coordinate_contract.Contracts.test_unknown_joint_stays_unknown) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.000s
+
+OK

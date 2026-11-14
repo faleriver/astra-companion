@@ -1,0 +1,84 @@
+{
+  "schema": "astra.twopass-addendum.v1",
+  "created_at": "2026-11-14T08:28:13.388984+00:00",
+  "additive_only": true,
+  "production_modified": false,
+  "sources_read_as_data": true,
+  "supplied_scripts_executed": false,
+  "parent_freeze_unchanged": {
+    "canonical_identity_source": {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/canonical_identity_source.json",
+      "sha256": "74bbf2201015ae5281867fad6bc9d5931a41e78c54abf9aba6f47c8962f1ef98",
+      "bytes": 2493
+    },
+    "asset_manifest": {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/asset_manifest.json",
+      "sha256": "b18f31201ddab924d25bf7d63539dc28c8d5b62d9dfd7af5d039355d66d032bc",
+      "bytes": 2151141
+    },
+    "asset_version_map": {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/asset_version_map.json",
+      "sha256": "db7bb8ffbbd5bb033b5468bc934a7495bda8b8bbd852606f771425d0f060544a",
+      "bytes": 6227
+    },
+    "component_ownership": {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/component_ownership.json",
+      "sha256": "4a55a8ccf428ab31ea490d354145a2f4163c18a78627fa9b2cb2b75b0b9dc9b9",
+      "bytes": 9158
+    },
+    "coordinate_manifest": {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/coordinate_manifest.json",
+      "sha256": "47a7fefd1ca813c4108d69c0b1f617b6c031c661983dd89a0759e2d71feac25a",
+      "bytes": 8453
+    },
+    "compatibility_manifest": {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/compatibility_manifest.json",
+      "sha256": "53009afe09a9856e97ec36400531b084d4c2fa929913e6df1a53d6d7ae55cd16",
+      "bytes": 18990
+    },
+    "test_evidence_manifest": {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/test_evidence_manifest.json",
+      "sha256": "6dbf93f3018e033f9e2508c9d2dc4ab983d13e28a1f45d2834960533f2bee7a2",
+      "bytes": 2117
+    }
+  },
+  "outputs": [
+    {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/twopass-addendum/canonical_identity_source.json",
+      "sha256": "f0f1bef34576901db4f088b569e1ba6c1362a9de6837a99c31d16c6b0459bbe1",
+      "bytes": 1336
+    },
+    {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/twopass-addendum/asset_manifest.json",
+      "sha256": "c6cb363f3391434a4160bf4c827536dff176422724f83dcb9bc850227af33a89",
+      "bytes": 249414
+    },
+    {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/twopass-addendum/asset_version_map.json",
+      "sha256": "17bb5d86128f3d5dba1e3211ae2223a748d96e53b24292f6d31a3002f7e0398e",
+      "bytes": 4198
+    },
+    {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/twopass-addendum/component_ownership.json",
+      "sha256": "c4f6e89a20a265e124d6eecf46e7f1a39889bdc3ce0ac05bdc8947dbbec74cae",
+      "bytes": 9046
+    },
+    {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/twopass-addendum/coordinate_manifest.json",
+      "sha256": "674476c3c1a9b261229bacad214d4ebb760fdc46bdbd26fc25d36bd8a913cefc",
+      "bytes": 2343
+    },
+    {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/twopass-addendum/compatibility_manifest.json",
+      "sha256": "213ba1fe9d257dfd922c28b25b44ba7bc3311daf34e2f1d54e664af7369b9324",
+      "bytes": 1266
+    },
+    {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/twopass-addendum/test_evidence_manifest.json",
+      "sha256": "b5d23a4f4845141af13e5ab8ec6f2d8f94fdf8035dae1e5bc76b0c1f2134f411",
+      "bytes": 1863
+    }
+  ],
+  "approved": false,
+  "runtime_changes": []
+}

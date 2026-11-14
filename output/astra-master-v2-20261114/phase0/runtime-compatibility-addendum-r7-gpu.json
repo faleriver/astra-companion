@@ -1,0 +1,89 @@
+{
+  "schema": "astra.runtime-compatibility-addendum.v2",
+  "at": "2026-11-14T06:52:39.688802+00:00",
+  "does_not_replace_frozen_static_manifest": true,
+  "production_deployed": false,
+  "whole_character_approved": false,
+  "checks": [
+    {
+      "id": "face48-real-control-composition",
+      "commit": "385d4bc2ae8f9446c5e80da44e27a7eea1ef76df",
+      "scope": "Native original-view preset overlays with fixed eye/mouth control samples, not live speech",
+      "result": "47 nonneutral overlays rejected for real-time chat; neutral delegates to original control",
+      "static_library_allowed": true,
+      "runtime_animation_approved": false,
+      "evidence": [
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/face-integration-review/REVIEW.md",
+          "sha256": "cb459ed67854e74b5bcf7a8d64536121ec7236bf3a1f88396d00254db539a2fd",
+          "bytes": 5722
+        },
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/face-integration-review/expression-compatibility.csv",
+          "sha256": "21d1d34a05757db22ad5f5b5e23e9a0a4dfb417b9a44050927944fc56de63d13",
+          "bytes": 3055
+        },
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/face-integration-review/coordinate-ownership.json",
+          "sha256": "f04ba69cb4ac98a6c1b964874b1f7dfc0af58402ec6211a0493ababe93806218",
+          "bytes": 3870
+        },
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/face-integration-review/checksums.json",
+          "sha256": "96281c1ed9da52f448ef864e733ee1bf3ade9799a79be6e7736fa9090ac24002",
+          "bytes": 41477
+        }
+      ]
+    },
+    {
+      "id": "palm-and-heart-r7-model-concurrent",
+      "commit": "385d4bc2ae8f9446c5e80da44e27a7eea1ef76df",
+      "scope": "Native extra-large renderer simultaneously with actual unchanged local Gemma; isolated service fixtures",
+      "result": "4 cold/warm takes near60 canvas updates/sec; zero intervals over50ms",
+      "approved_for_this_performance_scope": true,
+      "all_art_approved": false,
+      "evidence": [
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/evidence/gemma-r7-gpu/result.json",
+          "sha256": "aca9df98f7d8f4bd35b44618b8e94a9809a9e02cfd6592029d371c5c7179724d",
+          "bytes": 2601
+        },
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/evidence/gemma-r7-gpu/summary.json",
+          "sha256": "e10ed9b474b1be5afbf20f18804c0e3843b4e01452b2cb0e9afc48990127e504",
+          "bytes": 2618
+        },
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/evidence/gemma-r7-gpu/resource-summary.json",
+          "sha256": "16fde7b9696abdeeb30a78a15940fce9b50888f3c3fd78fd4f5f45ce09e96f3c",
+          "bytes": 976
+        }
+      ]
+    },
+    {
+      "id": "r7-gpu-source-regression",
+      "commit": "385d4bc2ae8f9446c5e80da44e27a7eea1ef76df",
+      "scope": "Selected desktop suite including required package tests plus live tile/show/material integration",
+      "result": "458 passed; typecheck/build passed",
+      "approved_for_this_test_scope": true,
+      "all_visuals_approved": false,
+      "evidence": [
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/regression-r7-gpu.tap",
+          "sha256": "1f1936ddabe93212c110e0df8846690cf207f51298f522867e552c564b5e3dd9",
+          "bytes": 49408
+        },
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/typecheck-r7-gpu.log",
+          "sha256": "f9546bffef4aeb5a9bae75bab46bf8f0e0e6829b36dd2f0a8914723d9a3fe9de",
+          "bytes": 380
+        },
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/build-r7-gpu.log",
+          "sha256": "f0c67de197a50738897b1b9655ada8fac4e64e8847b1484c92dd62faab1ba1e4",
+          "bytes": 1635
+        }
+      ]
+    }
+  ]
+}

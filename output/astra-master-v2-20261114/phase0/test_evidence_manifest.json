@@ -1,0 +1,58 @@
+{
+  "schema": "astra.test-evidence.v2",
+  "new_checks": [
+    {
+      "id": "source_identity_rgba",
+      "result": "pass",
+      "scope": "Full original source pixels, not animation"
+    },
+    {
+      "id": "archive_crc_and_sha",
+      "result": "pass",
+      "evidence": "freeze_summary.json",
+      "scope": "Every member of 50 distinct source archives streamed through CRC and SHA256"
+    },
+    {
+      "id": "coordinate_contract",
+      "result": "pass",
+      "tests": 9,
+      "evidence": "coordinate-tests.txt",
+      "scope": "Conversions and rejected ambiguous/mismatched spaces"
+    },
+    {
+      "id": "q4_historical_evidence_hashes",
+      "result": "pass",
+      "scope": "Preservation of seven reports containing 46 rejected trials; not a new compatibility pass"
+    }
+  ],
+  "historical_evidence": [
+    {
+      "reference": {
+        "path": "/home/s/图片/Astra_Drive_恢复_20261111/06_Q4_Latest/Astra_Q4_B30-B39_20261111/09_evidence/final_validation_summary.json",
+        "sha256": "5602791a7834b882d37a4ee505c7687380e466dfd110cb7d825cae879bdf4ea8",
+        "bytes": 29765
+      },
+      "scope": "Static PSD reconstruction and GIMP checks as reported previously; Cubism import not run"
+    },
+    {
+      "reference": {
+        "archive": "/home/s/图片/Astra_Drive_恢复_20261111/01_Q1/Astra_UpperBody_Q1_COMPLETE_20261109.zip",
+        "member": "Astra_UpperBody_Q1_20261109/compatibility/finite_pair_index.json",
+        "sha256": "41b313789c10f5021e3e160a8e16e73acefd7dcfaaf44212e23fad7793a96b2b",
+        "bytes": 5014
+      },
+      "scope": "Nine finite static pairings only"
+    },
+    {
+      "reference": {
+        "archive": "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_Q3_FourPose_Editable_20261111.zip",
+        "member": "Astra_Q3_FourPose_Editable_20261111/tests/static_compatibility.json",
+        "sha256": "a563e2d39b9e9c8f791c0eba43267c1f3c4bfa98faa06bddaf01f7753e355be6",
+        "bytes": 5413
+      },
+      "scope": "Seven failed/not-approved legacy combinations"
+    }
+  ],
+  "native_motion_acceptance_this_agent": false,
+  "production_modified": false
+}

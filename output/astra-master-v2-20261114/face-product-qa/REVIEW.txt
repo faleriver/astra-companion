@@ -1,0 +1,25 @@
+ASTRA FACE PRODUCT QA / R10 CANDIDATE / 2026-11-14
+Product commit: 22c13164d67e43292713a19a2fcbbdcde693beeb
+
+PASS: actual built Electron main + preload + React App. Natural/basic settings are real buttons with native mouse input; mode, aria-pressed and only the dedicated face preference are checked. The app uses an isolated profile, fixed Core/WebSocket state, real existing AudioPlaybackController and prerecorded CPU Piper WAV. Output is muted. No live Gemma/ASR, user history, production desktop or physical-speaker acceptance.
+
+673 observed draw frames. Body controller, show player, renderer and canvas each kept ONE identity across natural -> basic -> natural while a palm show and real audio continued. Palm time .0554 -> .1675 -> .2675 seconds; the same media element advanced .616635 -> .728298 -> .835451 seconds without pause. Canvas stayed1318x2036 / CSS659x1018. No body/controller/audio source was replaced.
+
+Four faces observed: neutral183, listening276, soft_smile130, shy74 frames; ten legacy frames during switching/loading. Full blink closure21 samples; at least2 neutral idle closure samples occur with no director-added blink. Maximum mouth aperture .8696.173 real playback clock comparisons showed no sampled position difference. These are scalar clock checks, not phoneme or audible quality approval.
+
+Actual natural-mode failure paths: delayed real decode -> user clicks basic -> late Promise resolves -> remains basic with empty face ID. Reopening uses the prepared cache. Basic persists through actual reload and issues zero candidate image decodes. Real Image.decode rejection reaches WhiteDragonOriginal catch (unavailable) while performance renderer remains active; basic -> natural retries successfully in the same component/controller. Unrelated storage sentinel survives. No runtime errors or external network access.
+
+Voice disabled test goes through the actual audio-task React hook: fixed fixture audio message becomes a text cue, soft_smile appears, mouth remains0, and no new media element is created. Real pause reaches mouth0; resume uses the same audio; Stop cancels old request, immediate next request plays, and injected old message cannot replace it.
+
+Default Figure2 and feet: all samples retain the original character, extra-large geometry and shoes. Eight recorded shoe-region comparisons have zero alpha changes and zero changed fully opaque channels. Some semitransparent RGB channels differ by1–2/255 (1–21 channels); exact failures are retained in native-v1/analysis.json rather than called pixel-identical. Failure/retry/final-basic shoe and lower-body RGBA match initial exactly. Other lower-body changes during gestures are actual existing clothing motion, not a full-body equality test.
+
+Visual settings acceptance: native-settings-v1/settings-natural-visible.png and settings-basic-visible.png show the two labels, readable descriptions and each selected state. The first native-v1/settings-natural.png was too early, before panel paint, and is not counted. Opaque-review PNGs only composite a neutral gray inspection backdrop; original screenshots remain untouched. The apparent lower-body clipping in some image-tool displays was disproved by original PNG RGBA equality and opaque reviews; no product workaround was applied.
+
+QA instrumentation boundaries: only copied out/ files were instrumented, never product source. Added a read-only observer at the real component's draw call to retain object IDs/clocks/pose; injected decode faults in preload; appended read-only audio/cue getters. Core/WebSocket are fixtures, not a backend model. Lifecycle resets across deliberate page reloads are outside the within-mount continuity claim.
+
+Reproduce:
+face-product-qa/run-native.sh <candidate out/> <new capture directory>
+ASTRA_QA_ENTRY=<absolute face-product-qa/native-settings.cjs> face-product-qa/run-native.sh <candidate out/> <new capture directory>
+Both use .runtime/astra-visual-qa.lock and isolated profile. GPU lock released. No production deployment by this agent.
+
+Evidence: receipt.json records hashes, actual product renderer hash, instrumentation hash and limitations. native-v1/react-switch-audio-actions.webm shows the continuous run. All pass/failure samples, source harnesses and decoded image events are retained. This QA does not certify48 runtime expressions, side-view anatomy, continuous visemes, or every body artwork transition.

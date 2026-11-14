@@ -1,0 +1,46 @@
+{
+  "schema": "astra.twopass-addendum.v1",
+  "created_at": "2026-11-14T08:28:13.388984+00:00",
+  "additive_only": true,
+  "production_modified": false,
+  "sources_read_as_data": true,
+  "supplied_scripts_executed": false,
+  "extends": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/test_evidence_manifest.json",
+    "sha256": "6dbf93f3018e033f9e2508c9d2dc4ab983d13e28a1f45d2834960533f2bee7a2",
+    "bytes": 2117
+  },
+  "fresh_checks": {
+    "supplemental_file_bytes_and_SHA256": 645,
+    "production_and_R2_original_RGBA_equal": true,
+    "ornament_texture_SHA256_count": 8,
+    "R2_atlas_entry_count": 66
+  },
+  "existing_scoped_evidence": [
+    {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/pictures-complete-review/complete-review-summary.json",
+      "sha256": "60c3192d10934d58288288c058f6c4769b939b9f596bb38c9f9adb896670f022",
+      "bytes": 1215
+    },
+    {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/pictures-complete-review/supplement-release-hash-check.json",
+      "sha256": "9a2b7e177de6c73652f5fbc75f2c1d819f472c486d799446e61c68ebde6c460e",
+      "bytes": 382
+    },
+    {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/pictures-complete-review/supplement-material-inspection.json",
+      "sha256": "50a6ea0562ff41ee36a9850a85c54ef5abf45a9b9b3e280c3d10625c093593f1",
+      "bytes": 105127
+    },
+    {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/pictures-complete-review/loose-47-use-map.json",
+      "sha256": "5d019e89eaf80d8efc093e484ee83676b9f38588b10a21249d4ea06c54d8f0ef",
+      "bytes": 34233
+    }
+  ],
+  "PSD_files_inspected": 5,
+  "PSD_editor_import_test": null,
+  "native_motion_test": null,
+  "test_tone_is_voice_acceptance": false,
+  "approved": false
+}
