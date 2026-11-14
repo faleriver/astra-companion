@@ -1,0 +1,13 @@
+import {build} from 'esbuild';
+import {mkdir,copyFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
+const dist=new URL('./dist/',import.meta.url); await mkdir(dist,{recursive:true});
+await build({entryPoints:['renderer.mjs'],bundle:true,format:'iife',platform:'browser',target:'chrome130',outfile:'dist/app.js',sourcemap:true});
+for(const file of ['index.html','styles.css']) await copyFile(file,new URL(file,dist));
+const reference='/home/s/Projects/astra-companion/apps/desktop/src/renderer/public/characters/white-dragon.png';
+const bytes=await readFile(reference); const hash=createHash('sha256').update(bytes).digest('hex');
+if(hash!=='3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28') throw new Error('Canonical original changed: refusing to replace identity reference.');
+await writeFile(new URL('figure2.png',dist),bytes);
+await writeFile(new URL('build.json',dist),JSON.stringify({schema:'astra.3d-independent-preview.v1',sourceSha256:hash,productionDependenciesAdded:false,avatarIncluded:false,modelApproved:false},null,2));
+console.log('Built independent VRM preview; no avatar included and no 3D acceptance claimed.');
