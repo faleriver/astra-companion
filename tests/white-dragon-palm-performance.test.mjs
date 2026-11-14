@@ -122,3 +122,16 @@ test('decoded atlas paints a single bounded arm patch and has no rest patch', as
     globalThis.Image = OriginalImage;
   }
 });
+
+test('normal return uses six independent drawings between existing cells 31, 30 and 29 without changing entry', () => {
+  const returnSteps = [24, 23, 22, 21, 20, 19, 18, 17, 16];
+  assert.deepEqual(returnSteps.map(step => handFrame(step / 96, true)), [31, 70, 69, 68, 30, 67, 66, 65, 29]);
+  const entryDetails = [1, 2, 3, 5, 6, 7];
+  for (let step = 0; step <= 96; step++) {
+    const index = entryDetails.indexOf(step);
+    const originalEntry = index >= 0 ? 50 + index : Math.round(step / 4);
+    assert.equal(handFrame(step / 96, false), originalEntry, `entry step ${step} must not inherit return art`);
+  }
+  assert.equal(handFrame(0, true), 0);
+  assert.equal(handFrame(1, true), 49);
+});
