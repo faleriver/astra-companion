@@ -11,7 +11,9 @@ function load(source) {
   });
   const exports = {};
   vm.runInNewContext(outputText.replaceAll('import.meta.url', JSON.stringify(source.href)),
-    { exports, require: path => load(new URL(`${path}.ts`, source)) }, { filename: source.pathname });
+    { exports, require: path => path.endsWith('.json')
+      ? { default: JSON.parse(readFileSync(new URL(path, source), 'utf8')) }
+      : load(new URL(`${path}.ts`, source)) }, { filename: source.pathname });
   return exports;
 }
 
