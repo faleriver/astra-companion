@@ -84,3 +84,29 @@ test('invalid local registration fails before repaint and does not poison later 
   assert.throws(()=>face.apply(neutral,{id:'shy',width:124,height:97,regions:{eyeL:new Uint8ClampedArray(4)}}),/REGISTRATION/);
   face.apply(neutral);assert.equal(writes,0);
 });
+
+test('authored lids and mouth replace their rest channel, stay independent, and close when audio stops', () => {
+  const rig=load('white-dragon-rig');
+  const {createOriginalDragonFace}=load('white-dragon-original-face',{'./white-dragon-rig':rig});
+  const w=123,h=97,size=w*h*4;let latest;
+  const image=(width,height)=>{const result={width,height,data:new Uint8ClampedArray(width*height*4)};for(let p=0;p<result.data.length;p+=4)result.data.set([238,217,225,255],p);return result;};
+  const controller=createOriginalDragonFace({width:903,height:1379,getContext:()=>({getImageData:()=>image(w,h),createImageData:image,putImageData:v=>latest=Uint8ClampedArray.from(v.data)})});
+  const point=(x,y)=>((y-139)*w+x-359)*4;
+  const left=point(392,182),right=point(448,165),mouth=point(424,207);
+  const patch=(p,colour)=>{const a=new Uint8ClampedArray(size);a.set([...colour,255],p);return a;};
+  const regions={eyeL:patch(left,[60,44,74]),eyeR:patch(right,[61,45,75]),mouth:patch(mouth,[100,55,70]),effects:new Uint8ClampedArray(size)};
+  const drawings={eyeL:[0,1,2,3].map(i=>patch(left,[80+i,60+i,90+i])),eyeR:[0,1,2,3].map(i=>patch(right,[90+i,70+i,100+i])),mouth:[0,1,2].map(i=>patch(mouth,[120+i,40+i,60+i]))};
+  const expression={id:'soft_smile',width:w,height:h,regions,drawings};
+  const neutral={eyeX:0,eyeY:0,leftBlink:0,rightBlink:0,blush:0,mouth:0};
+  controller.apply({...neutral,leftBlink:1,mouth:1},expression);
+  assert.deepEqual([...latest.slice(left,left+4)],[83,63,93,255],'drawn closed eye remains exact, no procedural lash line');
+  assert.deepEqual([...latest.slice(right,right+4)],[61,45,75,255],'other eye keeps its independent open drawing');
+  assert.deepEqual([...latest.slice(mouth,mouth+4)],[122,42,62,255],'actual mouth drawing wins, no procedural oval');
+  controller.apply({...neutral,rightBlink:1},expression);
+  assert.deepEqual([...latest.slice(left,left+4)],[60,44,74,255]);
+  assert.deepEqual([...latest.slice(right,right+4)],[93,73,103,255]);
+  assert.deepEqual([...latest.slice(mouth,mouth+4)],[100,55,70,255],'silence returns the preset-specific closed mouth');
+  const before=Uint8ClampedArray.from(latest);
+  controller.apply({...neutral,rightBlink:1,eyeX:1,eyeY:-1},expression);
+  assert.deepEqual(latest,before,'unproven iris extension is not simulated by moving the whole eye block');
+});

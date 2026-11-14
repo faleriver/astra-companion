@@ -696,9 +696,10 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
     const hasFace = Boolean(gazeX || gazeY || leftBlink || rightBlink || blush || opening || show?.face);
     const turn = bounded(pose?.headYaw || pose?.headTurn);
     const yaw = Math.abs(turn) > .001 ? turn : 0;
-    // Source planes do not have accepted off-angle keyforms. They remain
-    // opt-in, original-view candidates; no automatic chat route selects them.
-    const expression = yaw === 0 ? show?.face : undefined;
+    // Keep one material across the existing continuous head projection.
+    // A yaw threshold must not suddenly replace a smiling/shy face. This is
+    // still original-view artwork; no new side-view keyform is certified.
+    const expression = show?.face;
     if (expression !== previousFaceExpression || yaw !== previousYaw || gazeX !== previousFace.eyeX || gazeY !== previousFace.eyeY
       || leftBlink !== previousFace.leftBlink || rightBlink !== previousFace.rightBlink
       || blush !== previousFace.blush || opening !== previousFace.mouth) {
