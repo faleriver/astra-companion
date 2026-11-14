@@ -4,6 +4,7 @@ import { useMode } from '@/context/mode-context';
 import { useCharacterAppearance } from '@/hooks/utils/use-character-appearance';
 import { characterAppearancePreferences, type CharacterAppearanceStyle } from '@/utils/character-appearance';
 import { characterModelPreferences, type CharacterModel } from '@/utils/character-model';
+import { characterFacePreferences } from '@/utils/character-face';
 import { approvedAstraCubism, astraCubismPreference } from '@/utils/astra-cubism-release';
 import './character-appearance-settings.css';
 
@@ -24,6 +25,7 @@ export default function CharacterAppearanceSettings(): JSX.Element {
   const { size, isElectron } = useMode();
   const [sizeError, setSizeError] = useState(false);
   const { model } = useSyncExternalStore(characterModelPreferences.subscribe, characterModelPreferences.getSnapshot);
+  const face = useSyncExternalStore(characterFacePreferences.subscribe, characterFacePreferences.getSnapshot);
   const usesOriginal = useSyncExternalStore(astraCubismPreference.subscribe, astraCubismPreference.getSnapshot);
   return <section className="character-appearance-settings" aria-labelledby="character-appearance-title">
     <div className="character-appearance-heading"><div><h3 id="character-appearance-title">角色外观</h3><p>选择普通窗口和透明桌宠显示的角色。</p></div><span className="character-appearance-local">本机外观</span></div>
@@ -45,6 +47,18 @@ export default function CharacterAppearanceSettings(): JSX.Element {
       {sizeError && <small role="status">桌宠大小未保存，请重试。</small>}
     </>}
     {model === 'white-dragon' && <small>站姿和服装沿用你选定的白龙原画。</small>}
+    {model === 'white-dragon' && <>
+      <h4>聊天表情</h4>
+      <div className="character-appearance-options" role="group" aria-label="白龙聊天表情">
+        <button type="button" aria-pressed={face.mode === 'natural'} onClick={() => characterFacePreferences.setMode('natural')}>
+          <strong>自然表情</strong><span>聊天时自然微笑、倾听和害羞，保留眨眼与语音口型。</span>
+        </button>
+        <button type="button" aria-pressed={face.mode === 'basic'} onClick={() => characterFacePreferences.setMode('basic')}>
+          <strong>基础表情</strong><span>使用原有表情方式，随时可以切回。</span>
+        </button>
+      </div>
+      <small>立即生效，当前聊天、语音和身体动作会继续。</small>
+    </>}
     {model === 'white-dragon' && approvedAstraCubism && <>
       <h4>白龙播放方式</h4>
       <div className="character-appearance-options" role="group" aria-label="白龙播放方式">

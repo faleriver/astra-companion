@@ -16,6 +16,7 @@ import { whiteDragonShows, WhiteDragonShowPlayer } from '@/utils/white-dragon-sh
 import { WhiteDragonFaceDirector, composeWhiteDragonLocalFace, type WhiteDragonLocalFaceId } from '@/utils/white-dragon-face-director';
 import type { WhiteDragonFaceExpression } from '@/utils/white-dragon-original-face';
 import { characterActionLoadingEvent, createCharacterActionLoading } from '@/utils/character-action-loading';
+import { characterFacePreferences } from '@/utils/character-face';
 
 export interface WhiteDragonAttention {
   point(x: number, y: number): void;
@@ -55,17 +56,38 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
     });
     const image = new Image();
     const controller = new WhiteDragonPerformanceController();
-    const faceExperiment = import.meta.env.VITE_ASTRA_LOCAL_FACE === '1';
-    const faceDirector = faceExperiment ? new WhiteDragonFaceDirector() : null;
+    let faceDirector: WhiteDragonFaceDirector | null = null;
     let faceLibrary: Readonly<Record<WhiteDragonLocalFaceId, WhiteDragonFaceExpression>> | null = null;
     let manualFaceAction: { id: string; at: number } | null = null;
-    if (faceExperiment) {
+    let faceLoadEpoch = 0;
+    const updateFaceMode = () => {
+      const epoch = ++faceLoadEpoch;
+      faceLibrary = null;
+      faceDirector = null;
+      canvas.dataset.localFaceId = '';
+      canvas.dataset.localFacePending = '';
+      if (still || characterFacePreferences.getSnapshot().mode === 'basic') {
+        canvas.dataset.localFace = 'basic';
+        return;
+      }
+      faceDirector = new WhiteDragonFaceDirector();
+      canvas.dataset.localFace = 'loading';
       void import('@/utils/white-dragon-local-face-presets').then(async ({ loadWhiteDragonLocalFace }) => {
         const ids = ['neutral', 'soft_smile', 'listening', 'shy'] as const;
         const entries = await Promise.all(ids.map(async id => [id, await loadWhiteDragonLocalFace(id)]));
-        if (alive) { faceLibrary = Object.fromEntries(entries); canvas.dataset.localFace = 'ready'; }
-      }).catch(() => { if (alive) canvas.dataset.localFace = 'unavailable'; });
-    }
+        if (alive && epoch === faceLoadEpoch) {
+          faceLibrary = Object.fromEntries(entries);
+          canvas.dataset.localFace = 'ready';
+        }
+      }).catch(() => {
+        if (alive && epoch === faceLoadEpoch) {
+          faceDirector = null;
+          canvas.dataset.localFace = 'unavailable';
+        }
+      });
+    };
+    const unsubscribeFace = characterFacePreferences.subscribe(updateFaceMode);
+    updateFaceMode();
     const showPlayer = new WhiteDragonShowPlayer(playback => {
       const art = playback.sample(.049).art;
       if (art?.liveTile) return drawing?.prepareShow(art);
@@ -91,7 +113,7 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
     const preview = (event: Event) => {
       const id = (event as CustomEvent<string>).detail;
       if (motionIntensity(companionMotionRuntime.getProfile()) <= 0) return;
-      if (faceDirector && (shows.has(id) || id === 'listen-greet' || actions.has(id as WhiteDragonPerformanceAction))) {
+      if (shows.has(id) || id === 'listen-greet' || actions.has(id as WhiteDragonPerformanceAction)) {
         manualFaceAction = { id, at: clock() };
       }
       if (shows.has(id)) {
@@ -317,6 +339,8 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
     window.addEventListener('astra-backend-offline', stop);
     return () => {
       alive = false;
+      faceLoadEpoch += 1;
+      unsubscribeFace();
       actionLoading.dispose();
       cancelAnimationFrame(request);
       window.removeEventListener('astra-original-dragon-action', preview);
