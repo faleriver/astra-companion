@@ -888,6 +888,12 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
   return {
     async prepareShow(art: WhiteDragonShowArt): Promise<void> {
       if (disposed || !art.liveTile || !gpu || !gpuShowSupported || !layout || !raster || !tailRect) return;
+      // A quick replay may prepare a new pose while the previous palm is
+      // still visibly settling. Preserve its lazy hit mask before reusing
+      // the mutable canvas; only preparation needs this one-time readback.
+      for (const tile of displayedWarp?.showTiles ?? []) {
+        if (typeof tile.alpha === 'function') tile.alpha();
+      }
       const tiles = paintLiveShowTile(art);
       if (!tiles) return;
       const frame = displayedWarp ?? { original: raster, body: raster, bodyMap: map, grid: tailRect, bottom: 0 };
