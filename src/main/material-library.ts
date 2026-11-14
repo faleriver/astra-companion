@@ -72,7 +72,9 @@ function projectMaterial(path: string): boolean {
 }
 
 function picturesMaterial(path: string): boolean {
-  return path.startsWith('astra/') || /^drive-download-20261111T132031Z-1-00[123]\.zip$/.test(path);
+  return path.startsWith('astra/') || path.startsWith('Astra_TwoPass_补齐_20261114/')
+    || path === '00_READ_FIRST_两轮交付与验收范围.md'
+    || /^drive-download-20261111T132031Z-1-00[123]\.zip$/.test(path);
 }
 
 function thumbnailMaterial(path: string): boolean {

@@ -38,6 +38,15 @@ test('realpath plus opened descriptor excludes symlink escape; safe original can
  assert.equal((await f.api.preview('safe')).kind,'image');await f.api.reveal('safe');assert.deepEqual(f.revealed,[join(f.roots.drive,'safe.png')]);
  await assert.rejects(f.api.preview('escape'),/MATERIAL_NOT_AVAILABLE/);await assert.rejects(f.api.reveal('escape'),/MATERIAL_NOT_AVAILABLE/);
 });
+test('recovered two-pass assets remain bounded to their reviewed directory',async t=>{
+ const prefix='Astra_TwoPass_补齐_20261114';
+ const f=await fixture(t,[entry('recovered',`${prefix}/README.txt`,{root:'pictures',kind:'text'}),entry('lookalike',`${prefix}-private/note.txt`,{root:'pictures',kind:'text'}),entry('escape',`${prefix}/../../private.txt`,{root:'pictures',kind:'text'}),entry('index','00_READ_FIRST_两轮交付与验收范围.md',{root:'pictures',kind:'text'}),entry('screenshot','截图/private.png',{root:'pictures'})]);
+ assert.deepEqual((await f.api.list()).entries.map(e=>e.id),['recovered','index']);
+ await mkdir(join(f.roots.pictures,prefix));await writeFile(join(f.roots.pictures,prefix,'README.txt'),'actual recovered source');
+ assert.equal((await f.api.preview('recovered')).text,'actual recovered source');
+ await rm(join(f.roots.pictures,prefix,'README.txt'));await writeFile(join(f.folder,'private.txt'),'private');await symlink(join(f.folder,'private.txt'),join(f.roots.pictures,prefix,'README.txt'));
+ await assert.rejects(f.api.preview('recovered'),/MATERIAL_NOT_AVAILABLE/);
+});
 test('preview rejects huge decoded images and oversized streams while bounded text is truncated',async t=>{
  const f=await fixture(t,[entry('huge','huge.png'),entry('large','large.png'),entry('text','note.txt',{kind:'text'})]);
  const huge=Buffer.from(png);huge.writeUInt32BE(8192,16);huge.writeUInt32BE(8192,20);await writeFile(join(f.roots.drive,'huge.png'),huge);await writeFile(join(f.roots.drive,'large.png'),Buffer.alloc(25*1024*1024));await writeFile(join(f.roots.drive,'note.txt'),'字'.repeat(100000));
