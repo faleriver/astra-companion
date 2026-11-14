@@ -1,0 +1,60 @@
+{
+  "at": "2026-11-14T09:53:09.234026+00:00",
+  "non_desktop_services": {
+    "core": {
+      "pid": 130582,
+      "start_ticks": "925032",
+      "alive": true
+    },
+    "backend": {
+      "pid": 130589,
+      "start_ticks": "925084",
+      "alive": true
+    },
+    "ollama": {
+      "pid": 128194,
+      "start_ticks": "900069",
+      "alive": true
+    }
+  },
+  "backend": {
+    "ok": true,
+    "provider": "ollama",
+    "model": "gemma4:12b-it-qat",
+    "chat_persistence": true,
+    "audio_persistence": false,
+    "content_logging": false,
+    "asr_available": true,
+    "tts_available": true,
+    "voice": "offline_cpu"
+  },
+  "files": {
+    "/home/s/Projects/astra-companion/config/local-model.json": "2be64252f85ecdb1971b9d6de10e7023a5205162b471aa87fb0014f90a7a729d",
+    "/home/s/.config/astra-companion/pet-size.json": "bfc579401aebc925328aa320ba8e2256268655134800f71744a73102e1e20bec"
+  },
+  "chat": {
+    "chat_history": {
+      "rows": 4,
+      "logical_sha256": "83ad241bc86585f27f9e2e76cd35cb66c4624c1e5fdd0dba6c077598c07ad696"
+    }
+  },
+  "core_data": {
+    "entities": {
+      "rows": 0,
+      "logical_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "kv": {
+      "rows": 9,
+      "logical_sha256": "2f023373469f80a5df413d686edb193677ca341f865412456bdd18fae55bddee"
+    },
+    "memory_tombstones": {
+      "rows": 2,
+      "logical_sha256": "1043fce15a6178486e9fad9a0851285505cedf45b7f471f3fbae164e1582549f"
+    },
+    "memory_auto_sources": {
+      "rows": 2,
+      "logical_sha256": "69b8098613028e766708c57e488a8e0b1194b6c7d2daff4ed1098a85746f488c"
+    }
+  },
+  "scope": "Read-only database row counts and content hashes; no plaintext histories, preferences or credentials exported."
+}

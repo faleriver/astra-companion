@@ -1,6 +1,6 @@
 {
   "schema": "astra.remaining-work.v2",
-  "updated_at": "2026-11-14T09:08:44.461302+00:00",
+  "updated_at": "2026-11-14T10:07:37.777919+00:00",
   "overall_plan_approved": false,
   "production_deployed": true,
   "priority_order": "0 current blockers/release; 1 upper-body; 2 components/clothes; 3 integration/actions; 4 final acceptance; 5 independent nonblocking 3D",
@@ -12,9 +12,9 @@
         "5.body.heart",
         "4.occlusion"
       ],
-      "status": "remaining",
+      "status": "partially_implemented_remaining",
       "approved": false,
-      "gap": "R8 local cuffs/lining are deployed; distal finger deformation and several sleeve drawing transitions still need accepted corrections.",
+      "gap": "Heart knuckle shading/style still varies around entry1.12–1.20s and release2.455–2.525s.",
       "evidence": [
         {
           "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/execution_checkpoint.json",
@@ -38,7 +38,14 @@
         "Identity/size/contact continuity at full pet size",
         "Record exact final source and packed atlas hashes"
       ],
-      "depends_on": []
+      "depends_on": [],
+      "latest_evidence": [
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r11/review.json",
+          "sha256": "a83bde8e67d6474f681e0235f9418757e784b4823dc11d5329b67918bb315a6f",
+          "bytes": 7516
+        }
+      ]
     },
     {
       "id": "production-release",
@@ -51,9 +58,9 @@
         "6.rest",
         "7.electron"
       ],
-      "status": "incremental_r10_deployed_full_v2_acceptance_remaining",
+      "status": "partially_implemented_remaining",
       "approved": false,
-      "gap": "R10 four-face build is installed and original desktop entry checked; full V2 art, action and physical voice acceptance incomplete.",
+      "gap": "R11 scoped art installed and native actions observed. Whole V2 and physical voice not accepted; no fresh R11 original Exec test.",
       "evidence": [
         {
           "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/material-library/handoff.json",
@@ -79,6 +86,13 @@
       ],
       "depends_on": [
         "heart-final-art"
+      ],
+      "latest_evidence": [
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r11/review.json",
+          "sha256": "a83bde8e67d6474f681e0235f9418757e784b4823dc11d5329b67918bb315a6f",
+          "bytes": 7516
+        }
       ]
     },
     {
@@ -96,9 +110,9 @@
         "1.B18",
         "1.B19"
       ],
-      "status": "remaining",
+      "status": "partially_implemented_remaining",
       "approved": false,
-      "gap": "B18 narrow shoulder and hand/cuff material PSD derived and source-reconstructed; no complete ten-pose independent structure set. B19 narrow interface is in progress.",
+      "gap": "Two actual B18/B19 editable structure candidates retained; provisional waist/hand interfaces, B10–B17, full hidden anatomy and registration still open.",
       "evidence": [
         {
           "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase1/q2_structure_gap_evidence.json",
@@ -117,7 +131,14 @@
         "Measure interfaces; unknown anatomical centers remain null",
         "No board crops or color overlays promoted to structure"
       ],
-      "depends_on": []
+      "depends_on": [],
+      "latest_evidence": [
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r11/review.json",
+          "sha256": "a83bde8e67d6474f681e0235f9418757e784b4823dc11d5329b67918bb315a6f",
+          "bytes": 7516
+        }
+      ]
     },
     {
       "id": "q3-identity-and-contact",
@@ -134,9 +155,9 @@
         "1.B28",
         "1.B29"
       ],
-      "status": "remaining",
+      "status": "partially_implemented_remaining",
       "approved": false,
-      "gap": "Latest B23/B25/B26/B27 editable sources retained; B23 identity review and B21/B22/B28/B29 contact/occlusion plus remaining independent structure/material splits are incomplete.",
+      "gap": "Latest B23 design visually reviewed but not runtime-approved. B28 source-matched A08 hand ownership repaired locally; contact shadow/edge release and other poses remain.",
       "evidence": [
         {
           "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase1/upperbody_material_project.json",
@@ -155,7 +176,14 @@
         "Preserve seven historical rejected combinations",
         "Do not treat contain-fit registration as anatomical alignment"
       ],
-      "depends_on": []
+      "depends_on": [],
+      "latest_evidence": [
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r11/review.json",
+          "sha256": "a83bde8e67d6474f681e0235f9418757e784b4823dc11d5329b67918bb315a6f",
+          "bytes": 7516
+        }
+      ]
     },
     {
       "id": "q1-q4-deformable-materials",
@@ -494,14 +522,21 @@
     {
       "id": "palm-finger-drawing-transitions",
       "priority": 0,
-      "status": "remaining",
+      "status": "partially_implemented_remaining",
       "approved": false,
-      "gap": "Existing RBF+RGB interpolation collapses/duplicates fingers around14/16. Peak cleanup candidate and independent transition drawings must be verified before atlas replacement.",
+      "gap": "R11 v6 finger art installed; return intervals and early-entry independent release remain. New fine return drawings in progress.",
       "evidence": [
         {
           "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/palm-hand-art-v1/peak-before-after.png",
           "sha256": "bbfd7e7f079ea28e459bd68d67b6a9073e247f3017d66be65ba5f8cbcd06d674",
           "bytes": 52696
+        }
+      ],
+      "latest_evidence": [
+        {
+          "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r11/review.json",
+          "sha256": "a83bde8e67d6474f681e0235f9418757e784b4823dc11d5329b67918bb315a6f",
+          "bytes": 7516
         }
       ]
     }
@@ -513,8 +548,8 @@
   },
   "per_task_details": {
     "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/task_tracker.json",
-    "sha256": "53867cb41c194933e5332220e920391ade0e5ffc055517f4d0f0e25ddb45c618",
-    "bytes": 142785
+    "sha256": "e958f579c636f3c3bebcb3a5a6065848635cafc6e6286723bfbb1b4236566953",
+    "bytes": 147014
   },
   "completed_scopes": [
     "0.freeze",
@@ -529,5 +564,5 @@
     "5.explain_palm_isolated",
     "3d.viewer_infrastructure"
   ],
-  "latest_scoped_release": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r10/review.json"
+  "latest_scoped_release": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r11/review.json"
 }

@@ -1,0 +1,47 @@
+{
+  "at": "2026-11-14T10:15:35.834839+00:00",
+  "published": true,
+  "root_viewed_native_screenshots": true,
+  "actual_installed_build_used": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r11/installed-build.json",
+  "no_production_restart": true,
+  "scope": "New material browsing only; isolated complete Electron UI used actual catalog and artifact reads, fixtures for chat/network. No candidate runtime activation.",
+  "artifacts_added": 22,
+  "production_art_changed": false,
+  "checks": {
+    "source_API": true,
+    "native_UI": true,
+    "candidate_play_buttons_absent": true
+  },
+  "evidence": [
+    {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/material-library/derived-review-v1/publication.json",
+      "sha256": "257efc8e3e376d72c6e1a4bd60acb51380bd44dcb62c18b58de97697292c271a",
+      "bytes": 516
+    },
+    {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/material-library/derived-review-v1/api-check.json",
+      "sha256": "85fa200b2aacdfa52823af30cddad6f86c3291185dcb7ac046352b149c4960bf",
+      "bytes": 4342
+    },
+    {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/material-library/derived-review-v1/native/result.json",
+      "sha256": "2d85836fb9c4d8e5b2102e8c17f028730b199bfb1a143f3ca235244d11d13b96",
+      "bytes": 7565
+    },
+    {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/material-library/derived-review-v1/native/derived-candidate-list.png",
+      "sha256": "900f70f614adcdf5cb5d5ada6eef08817ea7c15bf73722c6386c2ab9e74ecebf",
+      "bytes": 2812264
+    },
+    {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/material-library/derived-review-v1/native/B28-contact-preview.png",
+      "sha256": "3933efe0a56560a0520561a6114f8d1ef7111fd20acc63c95f0500caeaa954bb",
+      "bytes": 2778418
+    },
+    {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/material-library/derived-review-v1/native/B18-candidate-preview.png",
+      "sha256": "0d9e9ba1b08acbd88fc56de244bbb32add423df07532a59a0b90844939b4506a",
+      "bytes": 3363987
+    }
+  ]
+}

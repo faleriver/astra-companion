@@ -1,0 +1,34 @@
+Astra 当前桌宠：R11 / cfc1ef38
+
+羽毛菜单里的“单手托掌”和“双手比心”使用本轮局部手部修订。
+当前仍是图二白龙原画，保留特大尺寸、原礼服和双脚落点。
+自然/基础表情切换继续保留：设置与活动 → 角色与语音 → 聊天表情。
+
+本轮已经核验：
+- 168项相关回归通过，完整隔离Electron应用的12项交互检查通过。
+- 实际生产窗口播放了托掌和比心；比心预热后的6秒录屏包含峰值和回到原姿。
+- 49个冻结源文件、27个安装文件、运行进程与原画校验一致。
+- 聊天、记忆、尺寸/模型配置的读取摘要保持一致，Core/backend/Ollama未重启。
+- 新版由桌面专用部署入口启动。原桌面快捷方式没有修改，前一版已实际从该入口验证；本轮没有再次退出并从原快捷方式冷启，不能混称本轮重新验证。
+
+可以查看真实窗口结果：
+../evidence/production-r11-palm/owned-window.webm
+../evidence/production-r11-heart-warm/owned-window.webm
+../evidence/production-r11-heart-warm/at-1.85.png
+../evidence/production-r11-heart-warm/after.png
+录屏编码帧率不是渲染帧率。完整应用的声音检查使用真实Piper音频、静音输出与隔离事件，未冒充新一轮物理听见/麦克风验收。
+
+本版仍有的具体问题：
+1. 托掌收手有两段手指朝向变化集中，补画中。
+2. 在抬手早期按停止，仍沿进入图序收回；独立早退画面未完成。
+3. 比心部分相邻画的指节明暗和袖褶切换仍需打磨。
+因此这是局部改进版，不是全部动作或主任务书V2完成。
+
+R10已保留。需要退回上一版桌面构建时，在项目目录运行：
+python3 output/astra-master-v2-20261114/release-r11/rollback-desktop.py
+上面仅预检；要实际退回再加 --apply。
+该脚本只替换桌面构建，保留聊天、记忆、模型、权限及源代码；若已有更晚版本会拒绝覆盖。
+保留位置：/home/s/Projects/astra-companion/.runtime/heart-polish-deploy-q8cfklip/previous-out
+
+新补绘的B18/B19灰衣结构图与B28接触分层仅作内部可编辑候选，不是正式换装，也未覆盖原画。
+所有源图、历史版本和失败记录仍在。详细验收与剩余项见 review.json、derived-art-root-review.json 和 ../remaining-work.json。

@@ -1,0 +1,8 @@
+{
+  "source_commit": "cfc1ef3820858b57a7ad1ee22884811f3aa46659",
+  "patch_sha256": "9bb86dd1cb66975ac282c0e9aefd7735137a0059d4a7ae540e2ecce8ecb63bca",
+  "patch_bytes": 72038639,
+  "root_previous_export": "/home/s/Projects/astra-companion/.runtime/r11-root-export-backup",
+  "backend_entry_and_patch_unchanged": true,
+  "untracked_user_sources_excluded": true
+}

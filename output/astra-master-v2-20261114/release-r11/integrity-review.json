@@ -1,0 +1,236 @@
+{
+  "schema": "astra.r11.independent-integrity-review.v1",
+  "at": "2026-11-14T10:05:32.929185+00:00",
+  "scope": "Read-only installed/source/runtime/persistence integrity; report files only written. No stop/start, user configuration write, model request or approval-state change.",
+  "checks": {
+    "source_head_is_r11": true,
+    "49_frozen_sources_match": true,
+    "27_build_files_exact": true,
+    "release_manifest_sha": true,
+    "active_release_pointer_equal": true,
+    "original_source_unchanged": true,
+    "original_build_unchanged": true,
+    "retained_r10_exact": true,
+    "rollback_dry_run_passed": true,
+    "same_live_desktop_pid": true,
+    "owned_runtime_path": true,
+    "runtime_ready": true,
+    "fixed_character_size": true,
+    "non_desktop_services_preserved": true,
+    "chat_and_core_hashes_preserved": true,
+    "config_and_size_hashes_preserved": true,
+    "desktop_entry_bytes_equal_r10": true
+  },
+  "integrity_passed": true,
+  "source": {
+    "head": "cfc1ef3820858b57a7ad1ee22884811f3aa46659",
+    "frozen_manifest_check": {
+      "checked": 49,
+      "mismatches": [],
+      "passed": true
+    },
+    "untracked_preserved": [
+      "?? src/renderer/src/assets/white-dragon-expressions/",
+      "?? src/renderer/src/utils/white-dragon-expression-library.ts",
+      "?? tests/white-dragon-expression-library.test.mjs"
+    ]
+  },
+  "build": {
+    "file_count": 27,
+    "manifest_check": {
+      "checked": 27,
+      "mismatches": [],
+      "passed": true
+    },
+    "exact_set_and_hashes": true,
+    "installed_manifest_sha256": "7f7ddc45b3f9639f5e93dcf557b05d14a905b60e6512aef57d0dd100359ca25e",
+    "release_manifest_sha256": "245256385505ff1dce1b7f45704edac24a7f119f6c070f1c4618518fa04b4eb9"
+  },
+  "original": {
+    "path": "/home/s/Projects/astra-companion/apps/desktop/src/renderer/public/characters/white-dragon.png",
+    "sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28"
+  },
+  "live_process": {
+    "pid": 285107,
+    "exe": "/home/s/Projects/astra-companion/apps/desktop/node_modules/electron/dist/electron",
+    "cwd": "/home/s/Projects/astra-companion/apps/desktop",
+    "cmdline": [
+      "/home/s/Projects/astra-companion/apps/desktop/node_modules/electron/dist/electron --ozone-platform=x11 ."
+    ],
+    "start_ticks": "2335412",
+    "package_main": "./out/main/index.js",
+    "package_main_sha256": "e6ed83cb927e67d1ad7ee068c6dccc97b17cd9f1aa221ee58909386ab6cea53b"
+  },
+  "live_state": {
+    "pid": 285107,
+    "started_at": "2026-11-14T09:53:23.906Z",
+    "renderer_loaded": true,
+    "react_mounted": true,
+    "ready": true,
+    "ready_to_show": true,
+    "live2d_first_frame": true,
+    "load_failure": null,
+    "closed": false,
+    "updated_at": "2026-11-14T10:05:31.872Z",
+    "pet": {
+      "mode": "pet",
+      "chatOpen": false,
+      "pinned": true,
+      "corner": "bottom-right",
+      "size": "extra-large",
+      "chatSide": "left",
+      "characterOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "characterSize": {
+        "width": 659,
+        "height": 1018
+      },
+      "requested_window_backend": "x11",
+      "transparent_window": true,
+      "roaming": {
+        "runId": 0,
+        "moving": false,
+        "direction": "left",
+        "durationMs": 0,
+        "elapsedMs": 0,
+        "distancePx": 0,
+        "progress": 0
+      },
+      "transparency_requested": true,
+      "click_through": false,
+      "always_on_top": true,
+      "native_window_id": 16777219,
+      "requested_bounds": {
+        "width": 659,
+        "height": 1018,
+        "x": 1261,
+        "y": 32
+      },
+      "actual_bounds": {
+        "x": 1261,
+        "y": 32,
+        "width": 659,
+        "height": 1018
+      }
+    },
+    "original_dragon_frame": {
+      "width": 1318,
+      "height": 2036,
+      "source": "characters/white-dragon.png",
+      "at": "2026-11-14T09:53:24.603Z"
+    },
+    "webgl_frame": {
+      "width": 1318,
+      "height": 2036
+    },
+    "live2d_ready_at": "2026-11-14T09:53:26.301Z",
+    "frame_stats": {
+      "measured_at": "2026-11-14T10:05:31.872Z",
+      "frames": 60,
+      "interval_ms": 2001,
+      "mode": "rest",
+      "fps": 30
+    }
+  },
+  "preservation": {
+    "at": "2026-11-14T10:05:33.178731+00:00",
+    "non_desktop_services": {
+      "core": {
+        "pid": 130582,
+        "start_ticks": "925032",
+        "alive": true
+      },
+      "backend": {
+        "pid": 130589,
+        "start_ticks": "925084",
+        "alive": true
+      },
+      "ollama": {
+        "pid": 128194,
+        "start_ticks": "900069",
+        "alive": true
+      }
+    },
+    "backend": {
+      "ok": true,
+      "provider": "ollama",
+      "model": "gemma4:12b-it-qat",
+      "chat_persistence": true,
+      "audio_persistence": false,
+      "content_logging": false,
+      "asr_available": true,
+      "tts_available": true,
+      "voice": "offline_cpu"
+    },
+    "files": {
+      "/home/s/Projects/astra-companion/config/local-model.json": "2be64252f85ecdb1971b9d6de10e7023a5205162b471aa87fb0014f90a7a729d",
+      "/home/s/.config/astra-companion/pet-size.json": "bfc579401aebc925328aa320ba8e2256268655134800f71744a73102e1e20bec"
+    },
+    "chat": {
+      "chat_history": {
+        "rows": 4,
+        "logical_sha256": "83ad241bc86585f27f9e2e76cd35cb66c4624c1e5fdd0dba6c077598c07ad696"
+      }
+    },
+    "core_data": {
+      "entities": {
+        "rows": 0,
+        "logical_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "kv": {
+        "rows": 9,
+        "logical_sha256": "2f023373469f80a5df413d686edb193677ca341f865412456bdd18fae55bddee"
+      },
+      "memory_tombstones": {
+        "rows": 2,
+        "logical_sha256": "1043fce15a6178486e9fad9a0851285505cedf45b7f471f3fbae164e1582549f"
+      },
+      "memory_auto_sources": {
+        "rows": 2,
+        "logical_sha256": "69b8098613028e766708c57e488a8e0b1194b6c7d2daff4ed1098a85746f488c"
+      }
+    },
+    "scope": "Read-only database row counts and content hashes; no plaintext histories, preferences or credentials exported.",
+    "checks": {
+      "non_desktop_services": true,
+      "backend": true,
+      "files": true,
+      "chat": true,
+      "core_data": true
+    }
+  },
+  "retained_build": {
+    "path": "/home/s/Projects/astra-companion/.runtime/heart-polish-deploy-q8cfklip/previous-out",
+    "commit": "22c13164d67e43292713a19a2fcbbdcde693beeb",
+    "files": 27,
+    "all_hashes_match": true
+  },
+  "rollback": {
+    "command": [
+      "/usr/bin/python3",
+      "-B",
+      "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r11/rollback-desktop.py"
+    ],
+    "returncode": 0,
+    "stdout": "{\"from\": \"cfc1ef3820858b57a7ad1ee22884811f3aa46659\", \"to\": \"22c13164d67e43292713a19a2fcbbdcde693beeb\", \"scope\": \"desktop build only; no source/config/chat/memory/model rollback\", \"apply\": false}",
+    "stderr": "",
+    "apply": false
+  },
+  "desktop_entry": {
+    "path": "/home/s/.local/share/applications/astra-companion.desktop",
+    "sha256": "8baba8ad816239da2f61dd7ad61c160822c44c1ef72aae783ad13b00af118ee1",
+    "exec": "Exec=\"/home/s/Projects/astra-companion/scripts/launch.sh\"",
+    "r10_fresh_entry_proof": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r10/entry-restart.json",
+    "r11_fresh_entry_restart_verified": false,
+    "r11_action_snapshot_is_entry_restart_proof": false,
+    "limit": "R11 entry-after-preservation.json is a post-action preservation snapshot, not a fresh original desktop Exec restart. The desktop entry bytes match the R10 verified entry. No restart performed by this review."
+  },
+  "approval_limits": [
+    "Not a visual-art quality approval or completion of Master V2.",
+    "No new real-user conversation, physical microphone/speaker or live-model accuracy validation.",
+    "Idle status fps is only an idle observation, not an action performance benchmark."
+  ],
+  "overall_plan_approved": false
+}

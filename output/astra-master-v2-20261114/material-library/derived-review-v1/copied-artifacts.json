@@ -1,0 +1,456 @@
+{
+  "schema": "astra.reviewed-derivative-library.v1",
+  "catalog_before_sha256": "16031a88087c2d0852d99bfcc62c5f4cedd943c954c6b1c56b61ec3f4aaaccc8",
+  "candidate_sha256": "a42165fa5e4a30150284b7a839b09001afaf48fa979c5a7ca30b9a69d33abeaf",
+  "entries_added": 22,
+  "entries_total": 23137,
+  "files": [
+    {
+      "entry": {
+        "id": "derivative-v1-c5794f81f1e6f6bec123",
+        "root": "project",
+        "relativePath": "output/astra-cubism-production/material-library/derived-review-20261114-v1/B10-source-comparison.jpg",
+        "group": "制作中素材 · 未接入动作",
+        "label": "B10 原图与结构研究对照（候选）",
+        "kind": "image",
+        "size": 403245,
+        "sha256": "8ab1b3871d232a409ea47afdaa2308703ece087e1e3a11cab6016359ba823c5c",
+        "status": "reference",
+        "runtimeStatus": "unverified",
+        "description": "B10同姿上半身基础衣研究。源头、手与腕饰按记录保留；灰衣只是内部结构候选，不是换装。隐藏结构和轮廓配准尚未完整验收，不接入桌宠。",
+        "featured": true,
+        "coordinateNote": "独立源画布；未知解剖坐标保持空值。不是可直接替换的完整角色。",
+        "canvas": [
+          1710,
+          690
+        ],
+        "thumbnailPath": "output/astra-master-v2-20261114/material-library/thumbnails/derivative-v1-c5794f81f1e6f6bec123.png"
+      },
+      "original_source": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/q2-independent-structure-study/b10-independent-structure-v1/source-generated-structure.jpg",
+      "copied_sha256": "8ab1b3871d232a409ea47afdaa2308703ece087e1e3a11cab6016359ba823c5c"
+    },
+    {
+      "entry": {
+        "id": "derivative-v1-c9fbc8c64a0a876e9583",
+        "root": "project",
+        "relativePath": "output/astra-cubism-production/material-library/derived-review-20261114-v1/B10-independent-structure-v1.psd",
+        "group": "制作中素材 · 未接入动作",
+        "label": "B10 可编辑结构研究 · PSD",
+        "kind": "file",
+        "size": 3287390,
+        "sha256": "ca751f3249176e8e08348066e20bcd7a9e8b8db803cf4f5e0b83348b4e1253dc",
+        "status": "source",
+        "runtimeStatus": "unverified",
+        "description": "B10同姿上半身基础衣研究。源头、手与腕饰按记录保留；灰衣只是内部结构候选，不是换装。隐藏结构和轮廓配准尚未完整验收，不接入桌宠。",
+        "featured": false,
+        "coordinateNote": "独立源画布；未知解剖坐标保持空值。不是可直接替换的完整角色。"
+      },
+      "original_source": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/q2-independent-structure-study/b10-independent-structure-v1/B10-independent-structure-v1.psd",
+      "copied_sha256": "ca751f3249176e8e08348066e20bcd7a9e8b8db803cf4f5e0b83348b4e1253dc"
+    },
+    {
+      "entry": {
+        "id": "derivative-v1-528c58c82c3e5cc1d7d3",
+        "root": "project",
+        "relativePath": "output/astra-cubism-production/material-library/derived-review-20261114-v1/B10-independent-structure-v1.ora",
+        "group": "制作中素材 · 未接入动作",
+        "label": "B10 可编辑结构研究 · ORA",
+        "kind": "file",
+        "size": 1782677,
+        "sha256": "f9c54d39ea6dc59f485b705f0e742a9714b1904196bc2ed3c9a5e008047bf59d",
+        "status": "source",
+        "runtimeStatus": "unverified",
+        "description": "B10同姿上半身基础衣研究。源头、手与腕饰按记录保留；灰衣只是内部结构候选，不是换装。隐藏结构和轮廓配准尚未完整验收，不接入桌宠。",
+        "featured": false,
+        "coordinateNote": "独立源画布；未知解剖坐标保持空值。不是可直接替换的完整角色。"
+      },
+      "original_source": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/q2-independent-structure-study/b10-independent-structure-v1/B10-independent-structure-v1.ora",
+      "copied_sha256": "f9c54d39ea6dc59f485b705f0e742a9714b1904196bc2ed3c9a5e008047bf59d"
+    },
+    {
+      "entry": {
+        "id": "derivative-v1-9859e551eba0e77a67e1",
+        "root": "project",
+        "relativePath": "output/astra-cubism-production/material-library/derived-review-20261114-v1/B10-REVIEW_ZH.txt",
+        "group": "制作中素材 · 未接入动作",
+        "label": "B10 已验证范围与缺口",
+        "kind": "text",
+        "size": 2185,
+        "sha256": "c487dc234dc4c37924ca7a523db6788bd6d4d209478ffb71b25f2380373e9c66",
+        "status": "source",
+        "runtimeStatus": "unverified",
+        "description": "B10同姿上半身基础衣研究。源头、手与腕饰按记录保留；灰衣只是内部结构候选，不是换装。隐藏结构和轮廓配准尚未完整验收，不接入桌宠。",
+        "featured": false,
+        "coordinateNote": "独立源画布；未知解剖坐标保持空值。不是可直接替换的完整角色。"
+      },
+      "original_source": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/q2-independent-structure-study/b10-independent-structure-v1/REVIEW_ZH.txt",
+      "copied_sha256": "c487dc234dc4c37924ca7a523db6788bd6d4d209478ffb71b25f2380373e9c66"
+    },
+    {
+      "entry": {
+        "id": "derivative-v1-b47d76cec9a74e2c3f21",
+        "root": "project",
+        "relativePath": "output/astra-cubism-production/material-library/derived-review-20261114-v1/B10-editable-candidate.zip",
+        "group": "制作中素材 · 未接入动作",
+        "label": "B10 完整候选源包",
+        "kind": "archive",
+        "size": 14588884,
+        "sha256": "46796799c4f781e9b6d62f56715a6f2e8d09f8f7f5e5d640d930263cdbb44ebc",
+        "status": "source",
+        "runtimeStatus": "unverified",
+        "description": "B10同姿上半身基础衣研究。源头、手与腕饰按记录保留；灰衣只是内部结构候选，不是换装。隐藏结构和轮廓配准尚未完整验收，不接入桌宠。",
+        "featured": false,
+        "coordinateNote": "独立源画布；未知解剖坐标保持空值。不是可直接替换的完整角色。"
+      },
+      "original_source": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/q2-independent-structure-study/B10_Independent_Structure_V1_Candidate_20261114.zip",
+      "copied_sha256": "46796799c4f781e9b6d62f56715a6f2e8d09f8f7f5e5d640d930263cdbb44ebc"
+    },
+    {
+      "entry": {
+        "id": "derivative-v1-522cb05bf3a82ba0c6d5",
+        "root": "project",
+        "relativePath": "output/astra-cubism-production/material-library/derived-review-20261114-v1/B18-source-comparison.jpg",
+        "group": "制作中素材 · 未接入动作",
+        "label": "B18 原图与结构研究对照（候选）",
+        "kind": "image",
+        "size": 910815,
+        "sha256": "9298ac643af27f61717144fdf797eb4ae76c2760a5f0c832e7a2d5e7c9fe5cd7",
+        "status": "reference",
+        "runtimeStatus": "unverified",
+        "description": "B18同姿上半身基础衣研究。源头、手与腕饰按记录保留；灰衣只是内部结构候选，不是换装。隐藏结构和轮廓配准尚未完整验收，不接入桌宠。",
+        "featured": true,
+        "coordinateNote": "独立源画布；未知解剖坐标保持空值。不是可直接替换的完整角色。",
+        "canvas": [
+          2048,
+          1570
+        ],
+        "thumbnailPath": "output/astra-master-v2-20261114/material-library/thumbnails/derivative-v1-522cb05bf3a82ba0c6d5.png"
+      },
+      "original_source": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/b18-b19-study/b18-independent-structure-v1/source-and-structure.jpg",
+      "copied_sha256": "9298ac643af27f61717144fdf797eb4ae76c2760a5f0c832e7a2d5e7c9fe5cd7"
+    },
+    {
+      "entry": {
+        "id": "derivative-v1-a17000d9782a0f7f6a54",
+        "root": "project",
+        "relativePath": "output/astra-cubism-production/material-library/derived-review-20261114-v1/B18-independent-structure-v1.psd",
+        "group": "制作中素材 · 未接入动作",
+        "label": "B18 可编辑结构研究 · PSD",
+        "kind": "file",
+        "size": 14935766,
+        "sha256": "141a922d459b540f8e47226d65209a00049c3da92aa9881ae9a470f11b98c051",
+        "status": "source",
+        "runtimeStatus": "unverified",
+        "description": "B18同姿上半身基础衣研究。源头、手与腕饰按记录保留；灰衣只是内部结构候选，不是换装。隐藏结构和轮廓配准尚未完整验收，不接入桌宠。",
+        "featured": false,
+        "coordinateNote": "独立源画布；未知解剖坐标保持空值。不是可直接替换的完整角色。"
+      },
+      "original_source": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/b18-b19-study/b18-independent-structure-v1/B18-independent-structure-v1.psd",
+      "copied_sha256": "141a922d459b540f8e47226d65209a00049c3da92aa9881ae9a470f11b98c051"
+    },
+    {
+      "entry": {
+        "id": "derivative-v1-20a471ae729110fd71f7",
+        "root": "project",
+        "relativePath": "output/astra-cubism-production/material-library/derived-review-20261114-v1/B18-independent-structure-v1.ora",
+        "group": "制作中素材 · 未接入动作",
+        "label": "B18 可编辑结构研究 · ORA",
+        "kind": "file",
+        "size": 6707544,
+        "sha256": "4d5fdb3e072f25fd04d5faf6e3acd7cafe0d4bb4255831d55970d8beb028092b",
+        "status": "source",
+        "runtimeStatus": "unverified",
+        "description": "B18同姿上半身基础衣研究。源头、手与腕饰按记录保留；灰衣只是内部结构候选，不是换装。隐藏结构和轮廓配准尚未完整验收，不接入桌宠。",
+        "featured": false,
+        "coordinateNote": "独立源画布；未知解剖坐标保持空值。不是可直接替换的完整角色。"
+      },
+      "original_source": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/b18-b19-study/b18-independent-structure-v1/B18-independent-structure-v1.ora",
+      "copied_sha256": "4d5fdb3e072f25fd04d5faf6e3acd7cafe0d4bb4255831d55970d8beb028092b"
+    },
+    {
+      "entry": {
+        "id": "derivative-v1-5b0156db7e61339ddba8",
+        "root": "project",
+        "relativePath": "output/astra-cubism-production/material-library/derived-review-20261114-v1/B18-REVIEW_ZH.txt",
+        "group": "制作中素材 · 未接入动作",
+        "label": "B18 已验证范围与缺口",
+        "kind": "text",
+        "size": 4087,
+        "sha256": "533fba832f712a55526446178246f4ea33531a13a220f4d9b2aaa00f449318d3",
+        "status": "source",
+        "runtimeStatus": "unverified",
+        "description": "B18同姿上半身基础衣研究。源头、手与腕饰按记录保留；灰衣只是内部结构候选，不是换装。隐藏结构和轮廓配准尚未完整验收，不接入桌宠。",
+        "featured": false,
+        "coordinateNote": "独立源画布；未知解剖坐标保持空值。不是可直接替换的完整角色。"
+      },
+      "original_source": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/b18-b19-study/b18-independent-structure-v1/REVIEW_ZH.txt",
+      "copied_sha256": "533fba832f712a55526446178246f4ea33531a13a220f4d9b2aaa00f449318d3"
+    },
+    {
+      "entry": {
+        "id": "derivative-v1-57a1483cae7f5426efe1",
+        "root": "project",
+        "relativePath": "output/astra-cubism-production/material-library/derived-review-20261114-v1/B18-editable-candidate.zip",
+        "group": "制作中素材 · 未接入动作",
+        "label": "B18 完整候选源包",
+        "kind": "archive",
+        "size": 43851401,
+        "sha256": "a5269314c991bb0746de7d0f977eab159997a52f52eee1a2c39b138c2a5486c8",
+        "status": "source",
+        "runtimeStatus": "unverified",
+        "description": "B18同姿上半身基础衣研究。源头、手与腕饰按记录保留；灰衣只是内部结构候选，不是换装。隐藏结构和轮廓配准尚未完整验收，不接入桌宠。",
+        "featured": false,
+        "coordinateNote": "独立源画布；未知解剖坐标保持空值。不是可直接替换的完整角色。"
+      },
+      "original_source": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/b18-b19-study/B18_Independent_Structure_V1_Candidate_20261114.zip",
+      "copied_sha256": "a5269314c991bb0746de7d0f977eab159997a52f52eee1a2c39b138c2a5486c8"
+    },
+    {
+      "entry": {
+        "id": "derivative-v1-97142110081b4c550e1a",
+        "root": "project",
+        "relativePath": "output/astra-cubism-production/material-library/derived-review-20261114-v1/B19-source-comparison.jpg",
+        "group": "制作中素材 · 未接入动作",
+        "label": "B19 原图与结构研究对照（候选）",
+        "kind": "image",
+        "size": 869686,
+        "sha256": "b9ff29f23be1d5e9d6a63a97542fae62442da14f4d25030c65e12cf7ced2821a",
+        "status": "reference",
+        "runtimeStatus": "unverified",
+        "description": "B19同姿上半身基础衣研究。源头、手与腕饰按记录保留；灰衣只是内部结构候选，不是换装。隐藏结构和轮廓配准尚未完整验收，不接入桌宠。",
+        "featured": true,
+        "coordinateNote": "独立源画布；未知解剖坐标保持空值。不是可直接替换的完整角色。",
+        "canvas": [
+          2172,
+          1482
+        ],
+        "thumbnailPath": "output/astra-master-v2-20261114/material-library/thumbnails/derivative-v1-97142110081b4c550e1a.png"
+      },
+      "original_source": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/b18-b19-study/b19-independent-structure-v1/source-and-structure.jpg",
+      "copied_sha256": "b9ff29f23be1d5e9d6a63a97542fae62442da14f4d25030c65e12cf7ced2821a"
+    },
+    {
+      "entry": {
+        "id": "derivative-v1-3411fb7e1ae7d240a10e",
+        "root": "project",
+        "relativePath": "output/astra-cubism-production/material-library/derived-review-20261114-v1/B19-independent-structure-v1.psd",
+        "group": "制作中素材 · 未接入动作",
+        "label": "B19 可编辑结构研究 · PSD",
+        "kind": "file",
+        "size": 13665837,
+        "sha256": "ff0b1c4646aaf881ccec98254533558cbb425d7d7b5edfe7e0a153b6fb5d065b",
+        "status": "source",
+        "runtimeStatus": "unverified",
+        "description": "B19同姿上半身基础衣研究。源头、手与腕饰按记录保留；灰衣只是内部结构候选，不是换装。隐藏结构和轮廓配准尚未完整验收，不接入桌宠。",
+        "featured": false,
+        "coordinateNote": "独立源画布；未知解剖坐标保持空值。不是可直接替换的完整角色。"
+      },
+      "original_source": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/b18-b19-study/b19-independent-structure-v1/B19-independent-structure-v1.psd",
+      "copied_sha256": "ff0b1c4646aaf881ccec98254533558cbb425d7d7b5edfe7e0a153b6fb5d065b"
+    },
+    {
+      "entry": {
+        "id": "derivative-v1-ab977adb1310d452c79e",
+        "root": "project",
+        "relativePath": "output/astra-cubism-production/material-library/derived-review-20261114-v1/B19-independent-structure-v1.ora",
+        "group": "制作中素材 · 未接入动作",
+        "label": "B19 可编辑结构研究 · ORA",
+        "kind": "file",
+        "size": 6555297,
+        "sha256": "a9cddbb1596920baf26e296925c12ba1fe3d3ff4257f799e81c47a970b871179",
+        "status": "source",
+        "runtimeStatus": "unverified",
+        "description": "B19同姿上半身基础衣研究。源头、手与腕饰按记录保留；灰衣只是内部结构候选，不是换装。隐藏结构和轮廓配准尚未完整验收，不接入桌宠。",
+        "featured": false,
+        "coordinateNote": "独立源画布；未知解剖坐标保持空值。不是可直接替换的完整角色。"
+      },
+      "original_source": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/b18-b19-study/b19-independent-structure-v1/B19-independent-structure-v1.ora",
+      "copied_sha256": "a9cddbb1596920baf26e296925c12ba1fe3d3ff4257f799e81c47a970b871179"
+    },
+    {
+      "entry": {
+        "id": "derivative-v1-3ecfc9199721728dd34c",
+        "root": "project",
+        "relativePath": "output/astra-cubism-production/material-library/derived-review-20261114-v1/B19-REVIEW_ZH.txt",
+        "group": "制作中素材 · 未接入动作",
+        "label": "B19 已验证范围与缺口",
+        "kind": "text",
+        "size": 4112,
+        "sha256": "e968d841fb7099c696b203ca15239cc6cf2035afe5ca8749c3f6fdcc5689e298",
+        "status": "source",
+        "runtimeStatus": "unverified",
+        "description": "B19同姿上半身基础衣研究。源头、手与腕饰按记录保留；灰衣只是内部结构候选，不是换装。隐藏结构和轮廓配准尚未完整验收，不接入桌宠。",
+        "featured": false,
+        "coordinateNote": "独立源画布；未知解剖坐标保持空值。不是可直接替换的完整角色。"
+      },
+      "original_source": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/b18-b19-study/b19-independent-structure-v1/REVIEW_ZH.txt",
+      "copied_sha256": "e968d841fb7099c696b203ca15239cc6cf2035afe5ca8749c3f6fdcc5689e298"
+    },
+    {
+      "entry": {
+        "id": "derivative-v1-072538a4cc0f2af3cc5d",
+        "root": "project",
+        "relativePath": "output/astra-cubism-production/material-library/derived-review-20261114-v1/B19-editable-candidate.zip",
+        "group": "制作中素材 · 未接入动作",
+        "label": "B19 完整候选源包",
+        "kind": "archive",
+        "size": 35492741,
+        "sha256": "27c022faa2e7914fbad0ff22eea061297dc14669050e08ef09bbe15939975258",
+        "status": "source",
+        "runtimeStatus": "unverified",
+        "description": "B19同姿上半身基础衣研究。源头、手与腕饰按记录保留；灰衣只是内部结构候选，不是换装。隐藏结构和轮廓配准尚未完整验收，不接入桌宠。",
+        "featured": false,
+        "coordinateNote": "独立源画布；未知解剖坐标保持空值。不是可直接替换的完整角色。"
+      },
+      "original_source": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/b18-b19-study/B19_Independent_Structure_V1_Candidate_20261114.zip",
+      "copied_sha256": "27c022faa2e7914fbad0ff22eea061297dc14669050e08ef09bbe15939975258"
+    },
+    {
+      "entry": {
+        "id": "derivative-v1-0ca2c1bf4b914f7d4a50",
+        "root": "project",
+        "relativePath": "output/astra-cubism-production/material-library/derived-review-20261114-v1/B28-contact-review.jpg",
+        "group": "制作中素材 · 未接入动作",
+        "label": "B28 抱臂接缝与微小离布诊断",
+        "kind": "image",
+        "size": 259825,
+        "sha256": "59177f46c5f4aac9a6ec177741fd5d37b0330bda9a03e3c4457b93b5efc4a377",
+        "status": "reference",
+        "runtimeStatus": "unverified",
+        "description": "B28抱臂局部接口：原手、腕饰、挂件分开；手后袖布为推绘。默认重组零差，但抬手边缘与接触阴影尚待修正。不是完整抱臂动画。",
+        "featured": true,
+        "coordinateNote": "独立源画布；未知解剖坐标保持空值。不是可直接替换的完整角色。",
+        "canvas": [
+          2000,
+          420
+        ],
+        "thumbnailPath": "output/astra-master-v2-20261114/material-library/thumbnails/derivative-v1-0ca2c1bf4b914f7d4a50.png"
+      },
+      "original_source": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/q3-contact-repairs-v2/interface-and-lift-review.jpg",
+      "copied_sha256": "59177f46c5f4aac9a6ec177741fd5d37b0330bda9a03e3c4457b93b5efc4a377"
+    },
+    {
+      "entry": {
+        "id": "derivative-v1-6ec55823dd20cdab816f",
+        "root": "project",
+        "relativePath": "output/astra-cubism-production/material-library/derived-review-20261114-v1/B28-hand-owners.png",
+        "group": "制作中素材 · 未接入动作",
+        "label": "B28 原手、腕饰与挂件分离",
+        "kind": "image",
+        "size": 29579,
+        "sha256": "4bcdc6f47eea495380e801c5fa0efa07cbb7bfc97a0798e5384d95aa27a9e3b0",
+        "status": "reference",
+        "runtimeStatus": "unverified",
+        "description": "B28抱臂局部接口：原手、腕饰、挂件分开；手后袖布为推绘。默认重组零差，但抬手边缘与接触阴影尚待修正。不是完整抱臂动画。",
+        "featured": false,
+        "coordinateNote": "独立源画布；未知解剖坐标保持空值。不是可直接替换的完整角色。",
+        "canvas": [
+          825,
+          755
+        ],
+        "thumbnailPath": "output/astra-master-v2-20261114/material-library/thumbnails/derivative-v1-6ec55823dd20cdab816f.png"
+      },
+      "original_source": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/q3-contact-repairs-v2/hand-cuff-pendant-ownership-review.png",
+      "copied_sha256": "4bcdc6f47eea495380e801c5fa0efa07cbb7bfc97a0798e5384d95aa27a9e3b0"
+    },
+    {
+      "entry": {
+        "id": "derivative-v1-3441a3e0171cb6961907",
+        "root": "project",
+        "relativePath": "output/astra-cubism-production/material-library/derived-review-20261114-v1/B28-interface.ora",
+        "group": "制作中素材 · 未接入动作",
+        "label": "B28 可编辑接触接口 · ORA",
+        "kind": "file",
+        "size": 2830635,
+        "sha256": "4868ffd486966bb3a8bb9c63f29b5508112c76a360a2850c7df31ab421e69f98",
+        "status": "source",
+        "runtimeStatus": "unverified",
+        "description": "B28抱臂局部接口：原手、腕饰、挂件分开；手后袖布为推绘。默认重组零差，但抬手边缘与接触阴影尚待修正。不是完整抱臂动画。",
+        "featured": false,
+        "coordinateNote": "独立源画布；未知解剖坐标保持空值。不是可直接替换的完整角色。"
+      },
+      "original_source": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/q3-contact-repairs-v2/B28-hand-sleeve-interface.ora",
+      "copied_sha256": "4868ffd486966bb3a8bb9c63f29b5508112c76a360a2850c7df31ab421e69f98"
+    },
+    {
+      "entry": {
+        "id": "derivative-v1-38dc2ffdbcd2a271cd75",
+        "root": "project",
+        "relativePath": "output/astra-cubism-production/material-library/derived-review-20261114-v1/B28-HANDOFF_ZH.txt",
+        "group": "制作中素材 · 未接入动作",
+        "label": "B28 接口说明与未完成项",
+        "kind": "text",
+        "size": 3100,
+        "sha256": "c2468bc61a719d30349a9326c31c7d341c6a250d30903bf71e7fc06e6810e19f",
+        "status": "source",
+        "runtimeStatus": "unverified",
+        "description": "B28抱臂局部接口：原手、腕饰、挂件分开；手后袖布为推绘。默认重组零差，但抬手边缘与接触阴影尚待修正。不是完整抱臂动画。",
+        "featured": false,
+        "coordinateNote": "独立源画布；未知解剖坐标保持空值。不是可直接替换的完整角色。"
+      },
+      "original_source": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/q3-contact-repairs-v2/HANDOFF_ZH.txt",
+      "copied_sha256": "c2468bc61a719d30349a9326c31c7d341c6a250d30903bf71e7fc06e6810e19f"
+    },
+    {
+      "entry": {
+        "id": "derivative-v1-eb5f9df1945b8d6ea355",
+        "root": "project",
+        "relativePath": "output/astra-cubism-production/material-library/derived-review-20261114-v1/B28-ownership-check.json",
+        "group": "制作中素材 · 未接入动作",
+        "label": "B28 可见部件归属检查",
+        "kind": "text",
+        "size": 2781,
+        "sha256": "426aecc631bb02ae79c3e048434473e935adea7fe94c30146853916c815c3d89",
+        "status": "source",
+        "runtimeStatus": "unverified",
+        "description": "B28抱臂局部接口：原手、腕饰、挂件分开；手后袖布为推绘。默认重组零差，但抬手边缘与接触阴影尚待修正。不是完整抱臂动画。",
+        "featured": false,
+        "coordinateNote": "独立源画布；未知解剖坐标保持空值。不是可直接替换的完整角色。"
+      },
+      "original_source": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/q3-contact-repairs-v2/ownership-check.json",
+      "copied_sha256": "426aecc631bb02ae79c3e048434473e935adea7fe94c30146853916c815c3d89"
+    },
+    {
+      "entry": {
+        "id": "derivative-v1-b8c133fab4d6a82d00c3",
+        "root": "project",
+        "relativePath": "output/astra-cubism-production/material-library/derived-review-20261114-v1/ROOT-art-review.json",
+        "group": "制作中素材 · 未接入动作",
+        "label": "本批素材复核与明确限制",
+        "kind": "text",
+        "size": 2879,
+        "sha256": "01b04d62502b3b23e9360a598dee484cb4ea225ff69b511c202915055b983bea",
+        "status": "source",
+        "runtimeStatus": "unverified",
+        "description": "内部结构候选不能替换图二；局部接缝验证不能算作整段动画通过。",
+        "featured": false,
+        "coordinateNote": "独立源画布；未知解剖坐标保持空值。不是可直接替换的完整角色。"
+      },
+      "original_source": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r11/derived-art-root-review.json",
+      "copied_sha256": "01b04d62502b3b23e9360a598dee484cb4ea225ff69b511c202915055b983bea"
+    },
+    {
+      "entry": {
+        "id": "derivative-v1-8baa9a29f974a7d3efb2",
+        "root": "project",
+        "relativePath": "output/astra-cubism-production/material-library/derived-review-20261114-v1/R11-use-and-limits.txt",
+        "group": "制作中素材 · 未接入动作",
+        "label": "R11 已上线范围、缺口与回退方法",
+        "kind": "text",
+        "size": 2357,
+        "sha256": "1e820028716a96a2f3f7254b642ca161bffad69107a1aa5c975562e64333767e",
+        "status": "source",
+        "runtimeStatus": "unverified",
+        "description": "当前桌宠的实测范围；原画和特大尺寸保留。",
+        "featured": false,
+        "coordinateNote": "独立源画布；未知解剖坐标保持空值。不是可直接替换的完整角色。"
+      },
+      "original_source": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r11/使用与核验.txt",
+      "copied_sha256": "1e820028716a96a2f3f7254b642ca161bffad69107a1aa5c975562e64333767e"
+    }
+  ],
+  "production_art_modified": false,
+  "runtime_actions_added": 0,
+  "published": false,
+  "scope": "Read-only browsing of real candidate/source artifacts; no animation approval or activation."
+}

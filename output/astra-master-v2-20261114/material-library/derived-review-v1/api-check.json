@@ -1,0 +1,133 @@
+{
+  "ok": true,
+  "rows": [
+    {
+      "id": "derivative-v1-c5794f81f1e6f6bec123",
+      "preview": true,
+      "sha256": "8ab1b3871d232a409ea47afdaa2308703ece087e1e3a11cab6016359ba823c5c"
+    },
+    {
+      "id": "derivative-v1-c9fbc8c64a0a876e9583",
+      "preview": false,
+      "revealOnly": true,
+      "sha256": "ca751f3249176e8e08348066e20bcd7a9e8b8db803cf4f5e0b83348b4e1253dc"
+    },
+    {
+      "id": "derivative-v1-528c58c82c3e5cc1d7d3",
+      "preview": false,
+      "revealOnly": true,
+      "sha256": "f9c54d39ea6dc59f485b705f0e742a9714b1904196bc2ed3c9a5e008047bf59d"
+    },
+    {
+      "id": "derivative-v1-9859e551eba0e77a67e1",
+      "preview": true,
+      "sha256": "c487dc234dc4c37924ca7a523db6788bd6d4d209478ffb71b25f2380373e9c66"
+    },
+    {
+      "id": "derivative-v1-b47d76cec9a74e2c3f21",
+      "preview": false,
+      "revealOnly": true,
+      "sha256": "46796799c4f781e9b6d62f56715a6f2e8d09f8f7f5e5d640d930263cdbb44ebc"
+    },
+    {
+      "id": "derivative-v1-522cb05bf3a82ba0c6d5",
+      "preview": true,
+      "sha256": "9298ac643af27f61717144fdf797eb4ae76c2760a5f0c832e7a2d5e7c9fe5cd7"
+    },
+    {
+      "id": "derivative-v1-a17000d9782a0f7f6a54",
+      "preview": false,
+      "revealOnly": true,
+      "sha256": "141a922d459b540f8e47226d65209a00049c3da92aa9881ae9a470f11b98c051"
+    },
+    {
+      "id": "derivative-v1-20a471ae729110fd71f7",
+      "preview": false,
+      "revealOnly": true,
+      "sha256": "4d5fdb3e072f25fd04d5faf6e3acd7cafe0d4bb4255831d55970d8beb028092b"
+    },
+    {
+      "id": "derivative-v1-5b0156db7e61339ddba8",
+      "preview": true,
+      "sha256": "533fba832f712a55526446178246f4ea33531a13a220f4d9b2aaa00f449318d3"
+    },
+    {
+      "id": "derivative-v1-57a1483cae7f5426efe1",
+      "preview": false,
+      "revealOnly": true,
+      "sha256": "a5269314c991bb0746de7d0f977eab159997a52f52eee1a2c39b138c2a5486c8"
+    },
+    {
+      "id": "derivative-v1-97142110081b4c550e1a",
+      "preview": true,
+      "sha256": "b9ff29f23be1d5e9d6a63a97542fae62442da14f4d25030c65e12cf7ced2821a"
+    },
+    {
+      "id": "derivative-v1-3411fb7e1ae7d240a10e",
+      "preview": false,
+      "revealOnly": true,
+      "sha256": "ff0b1c4646aaf881ccec98254533558cbb425d7d7b5edfe7e0a153b6fb5d065b"
+    },
+    {
+      "id": "derivative-v1-ab977adb1310d452c79e",
+      "preview": false,
+      "revealOnly": true,
+      "sha256": "a9cddbb1596920baf26e296925c12ba1fe3d3ff4257f799e81c47a970b871179"
+    },
+    {
+      "id": "derivative-v1-3ecfc9199721728dd34c",
+      "preview": true,
+      "sha256": "e968d841fb7099c696b203ca15239cc6cf2035afe5ca8749c3f6fdcc5689e298"
+    },
+    {
+      "id": "derivative-v1-072538a4cc0f2af3cc5d",
+      "preview": false,
+      "revealOnly": true,
+      "sha256": "27c022faa2e7914fbad0ff22eea061297dc14669050e08ef09bbe15939975258"
+    },
+    {
+      "id": "derivative-v1-0ca2c1bf4b914f7d4a50",
+      "preview": true,
+      "sha256": "59177f46c5f4aac9a6ec177741fd5d37b0330bda9a03e3c4457b93b5efc4a377"
+    },
+    {
+      "id": "derivative-v1-6ec55823dd20cdab816f",
+      "preview": true,
+      "sha256": "4bcdc6f47eea495380e801c5fa0efa07cbb7bfc97a0798e5384d95aa27a9e3b0"
+    },
+    {
+      "id": "derivative-v1-3441a3e0171cb6961907",
+      "preview": false,
+      "revealOnly": true,
+      "sha256": "4868ffd486966bb3a8bb9c63f29b5508112c76a360a2850c7df31ab421e69f98"
+    },
+    {
+      "id": "derivative-v1-38dc2ffdbcd2a271cd75",
+      "preview": true,
+      "sha256": "c2468bc61a719d30349a9326c31c7d341c6a250d30903bf71e7fc06e6810e19f"
+    },
+    {
+      "id": "derivative-v1-eb5f9df1945b8d6ea355",
+      "preview": true,
+      "sha256": "426aecc631bb02ae79c3e048434473e935adea7fe94c30146853916c815c3d89"
+    },
+    {
+      "id": "derivative-v1-b8c133fab4d6a82d00c3",
+      "preview": true,
+      "sha256": "01b04d62502b3b23e9360a598dee484cb4ea225ff69b511c202915055b983bea"
+    },
+    {
+      "id": "derivative-v1-8baa9a29f974a7d3efb2",
+      "preview": true,
+      "sha256": "1e820028716a96a2f3f7254b642ca161bffad69107a1aa5c975562e64333767e"
+    }
+  ],
+  "sourceEntries": 23137,
+  "distinctContents": 8865,
+  "added": 22,
+  "oldEntriesPreserved": 23115,
+  "runtimeActivated": 0,
+  "sourceArtModified": false,
+  "usingActualProductionAPI": true,
+  "scope": "Read-only catalog boundary/preview/reveal behavior, no external editors launched. Not a visual animation approval."
+}

@@ -1,0 +1,11 @@
+{
+  "at": "2026-11-14T10:13:11.019772+00:00",
+  "previous_sha256": "16031a88087c2d0852d99bfcc62c5f4cedd943c954c6b1c56b61ec3f4aaaccc8",
+  "published_sha256": "a42165fa5e4a30150284b7a839b09001afaf48fa979c5a7ca30b9a69d33abeaf",
+  "previous_catalog": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/material-library/derived-review-v1/catalog-before.json",
+  "added": 22,
+  "total": 23137,
+  "only_catalog_and_immutable_copies_changed": true,
+  "runtime_actions_added": 0,
+  "restart_required": false
+}

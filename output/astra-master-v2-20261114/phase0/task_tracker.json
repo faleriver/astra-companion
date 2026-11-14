@@ -441,18 +441,20 @@
     {
       "id": "1.B18",
       "title": "Q2 upper-body B18",
-      "asset_state": "independent_final_gown_exists_no_complete_structure_or_layer_project",
-      "implementation_state": "indexed_with_source_and_PSD_references_not_complete_art_or_rig",
-      "targeted_test_state": "No verified component reconstruction view available",
+      "asset_state": "original_final_gown_retained_plus_independent_opaque_structure_candidate",
+      "implementation_state": "editable_candidate_not_registered_anatomy_or_runtime",
+      "targeted_test_state": "PSD_ORA_roundtrip_and_visible_wrist_checks_pass_only",
       "native_runtime_state": "not_accepted",
       "evidence": [
         "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_B18_B19_Final_Artwork_20261110.zip",
         "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase1/upperbody_material_project.json",
         "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase1/validation_summary.json",
         "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase1/B18-derived-material-view-v1.json",
-        "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/b18-b19-study/b18-shoulder-interface-psd-v1/export-validation.json"
+        "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/b18-b19-study/b18-shoulder-interface-psd-v1/export-validation.json",
+        "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/b18-b19-study/B18_B19_independent_structure_derived_registration_v1.json",
+        "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r11/derived-art-root-review.json"
       ],
-      "remaining": "Narrow inferred shoulder interface and hand/cuff material PSD reconstruct source exactly; full structure/hidden anatomy/pose registration/runtime still missing.",
+      "remaining": "Provisional mattes, waist residual, hidden anatomy and continuous registration remain; internal gray study never replaces the production gown.",
       "approved": false,
       "anatomical_anchors": null,
       "material_project_pointer": "/poses/18"
@@ -460,21 +462,18 @@
     {
       "id": "1.B19",
       "title": "Q2 upper-body B19",
-      "asset_state": "independent_final_gown_exists_no_complete_structure_or_layer_project",
-      "implementation_state": "indexed_with_source_and_PSD_references_not_complete_art_or_rig",
-      "targeted_test_state": "No verified component reconstruction view available",
+      "asset_state": "original_final_gown_retained_plus_independent_opaque_structure_candidate",
+      "implementation_state": "editable_candidate_not_registered_anatomy_or_runtime",
+      "targeted_test_state": "PSD_ORA_roundtrip_and_visible_wrist_checks_pass_only",
       "native_runtime_state": "not_accepted",
       "evidence": [
         "/home/s/图片/Astra_Drive_恢复_20261111/02_Q2/Astra_B18_B19_Final_Artwork_20261110.zip",
         "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase1/upperbody_material_project.json",
-        "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase1/validation_summary.json"
+        "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase1/validation_summary.json",
+        "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/b18-b19-study/B18_B19_independent_structure_derived_registration_v1.json",
+        "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r11/derived-art-root-review.json"
       ],
-      "remaining": [
-        "Independent basic-clothing structure",
-        "Material separation and editable PSD",
-        "Measured pose registration",
-        "Hidden surfaces"
-      ],
+      "remaining": "Provisional mattes, waist residual, hidden anatomy and continuous registration remain; internal gray study never replaces the production gown.",
       "approved": false,
       "anatomical_anchors": null,
       "material_project_pointer": "/poses/19"
@@ -555,14 +554,10 @@
       "evidence": [
         "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3/Astra_Q3_FourPose_Editable_20261111.zip",
         "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase1/upperbody_material_project.json",
-        "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase1/validation_summary.json"
+        "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase1/validation_summary.json",
+        "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/q3-b23-identity-review-v1/visual-review.json"
       ],
-      "remaining": [
-        "Full hidden anatomy is not painted",
-        "Join extrapolation is not new anatomical artwork",
-        "All seven archived legacy combinations remain rejected",
-        "No actual Cubism import/continuous rig test"
-      ],
+      "remaining": "Recognisable design retained; continuous face/body proportions, motifs, shoes and entry/release not registered.",
       "approved": false,
       "anatomical_anchors": null,
       "material_project_pointer": "/poses/23"
@@ -658,21 +653,18 @@
     {
       "id": "1.B28",
       "title": "Q3 upper-body B28",
-      "asset_state": "standalone_candidate_needs_visual_QA",
+      "asset_state": "original_retained_with_local_hand_sleeve_interface_v2_candidate",
       "implementation_state": "indexed_with_source_and_PSD_references_not_complete_art_or_rig",
-      "targeted_test_state": "No verified component reconstruction view available",
+      "targeted_test_state": "local_default_RGBA_exact_ownership_samples_and_small_lift_diagnostic_only",
       "native_runtime_state": "not_accepted",
       "evidence": [
         "/home/s/图片/Astra_Drive_恢复_20261111/03_Q3",
         "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase1/upperbody_material_project.json",
-        "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase1/validation_summary.json"
+        "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase1/validation_summary.json",
+        "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/q3-contact-repairs-v2/ownership-check.json",
+        "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r11/derived-art-root-review.json"
       ],
-      "remaining": [
-        "Independent structure is still a board crop",
-        "No verified editable material split",
-        "Nominal contain fit is not anatomical registration",
-        "Hidden surfaces and contact/occlusion repair"
-      ],
+      "remaining": "Moving hand outline loses darkness when contact-restoration layer is removed. Need separate source ink/AA and real pressure shadow; full release, axilla/back and anatomy still open.",
       "approved": false,
       "anatomical_anchors": null,
       "material_project_pointer": "/poses/28"
@@ -1797,14 +1789,15 @@
       "title": "explain",
       "asset_state": "source_or_existing_runtime_candidate",
       "implementation_state": "palm_explain_corrected_in_stage; other_explanation_variants_not_complete",
-      "targeted_test_state": "palm_targeted_and_isolated_native_pass",
-      "native_runtime_state": "5_isolated_takes_pass; user_runtime_not_deployed",
+      "targeted_test_state": "168_related_tests_and_complete_isolated_app_checks_pass",
+      "native_runtime_state": "actual_native_subset_verified",
       "evidence": [
-        "/home/s/Projects/astra-companion/.runtime/astra-v2-palm-final-native/continuous-shows.json"
+        "/home/s/Projects/astra-companion/.runtime/astra-v2-palm-final-native/continuous-shows.json",
+        "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r11/review.json"
       ],
-      "remaining": "Independent enter/hold/release quality, no scale jumps, contact stability, voice sync and interruption; do not count keyframes as completed clips",
+      "remaining": "Local finger drawing repaired; two concentrated return intervals and early-entry independent release remain.",
       "approved": false,
-      "production_deployment_state": "pending_root_deploy"
+      "production_deployment_state": "installed_r11"
     },
     {
       "id": "5.conversation.point",
@@ -1987,20 +1980,17 @@
       "title": "heart",
       "asset_state": "registered_atlas_and_new_cuff_candidates; final_artwork_not_accepted",
       "implementation_state": "player_stop_queue_resource_isolation_tested; artwork_in_repair",
-      "targeted_test_state": "runtime_checks_pass_not_visual_approval",
-      "native_runtime_state": "R3_isolated_capture_exists; final_cuff_and_neighbor_art_not_accepted",
+      "targeted_test_state": "168_related_tests_and_complete_isolated_app_checks_pass",
+      "native_runtime_state": "actual_native_subset_verified",
       "evidence": [
         "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/execution_checkpoint.json",
         "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/heart-pack-r3/pack-report.json",
-        "/home/s/Projects/astra-companion/.runtime/astra-v2-heart-r3-native/continuous-shows.json"
+        "/home/s/Projects/astra-companion/.runtime/astra-v2-heart-r3-native/continuous-shows.json",
+        "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r11/review.json"
       ],
-      "remaining": [
-        "Complete matching cuff/hand foreground and sleeve backing in adjacent drawings.",
-        "Remove remaining endpoint paper islands without cutting moving skin.",
-        "Repack exact approved candidate, then repeat size/alpha/Stop/queued-action/voice checks on combined build."
-      ],
+      "remaining": "Local wrist/duplicate contours improved; neighboring knuckle shading and some sleeve transitions remain unapproved.",
       "approved": false,
-      "production_deployment_state": "not_deployed_to_user_runtime"
+      "production_deployment_state": "installed_r11"
     },
     {
       "id": "5.movement.walk",
@@ -2128,12 +2118,14 @@
       "title": "Existing Electron host",
       "asset_state": "existing_application",
       "implementation_state": "preserve_then_verify",
-      "targeted_test_state": "not_run_this_turn",
-      "native_runtime_state": "not_accepted",
-      "evidence": [],
-      "remaining": "Full current-build native acceptance pending; no replacement of verified control architecture",
+      "targeted_test_state": "168_related_tests_and_complete_isolated_app_checks_pass",
+      "native_runtime_state": "actual_native_subset_verified",
+      "evidence": [
+        "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r11/review.json"
+      ],
+      "remaining": "Installed subset verified; full V2 native art/physical voice acceptance still open.",
       "approved": false,
-      "production_deployment_state": "pending_root_deploy_and_actual_user_runtime_verification"
+      "production_deployment_state": "installed_r11"
     },
     {
       "id": "6.chat",
@@ -2815,23 +2807,24 @@
       "title": "Four original-view dialogue faces with real playback ownership",
       "scope": "Only neutral/soft_smile/listening/shy with authored blink and RMS mouth. Does not approve48 states, nine-direction head or physical voice.",
       "approved": true,
-      "production_deployment_state": "installed_r10",
+      "production_deployment_state": "retained_unchanged_in_r11",
       "evidence": [
         "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r10/review.json",
-        "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/face-product-qa/receipt.json"
+        "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/face-product-qa/receipt.json",
+        "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r11/review.json"
       ]
     }
   ],
   "approved_count": 13,
   "note": "Actual freezes, static reconstruction, guard implementation and isolated QA are approved separately. All B00-B39, C00-C51, full-body, complete action and real 3D-model acceptance remain unapproved.",
-  "updated_at": "2026-11-14T09:08:44.461302+00:00",
-  "revision": "r10-four-original-view-faces",
+  "updated_at": "2026-11-14T10:07:37.777919+00:00",
+  "revision": "r11-local-hand-art",
   "original_snapshot": {
     "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/task_tracker.pre-reconciliation-20261114T053820.json",
     "sha256": "1d6d9c13ded06993d1aa56edd4ca02b02b6a042c9ddf7d1e78684d5c16466db4"
   },
   "approval_policy": "approved applies only to the exact named scope. Counts are not project completion percentages. Source integration is distinct from production runtime deployment.",
-  "production_deployment_state": "r10_installed_and_original_entry_verified",
+  "production_deployment_state": "r11_installed_actual_native_actions_observed",
   "overall_plan_approved": false,
   "task_count": 178
 }

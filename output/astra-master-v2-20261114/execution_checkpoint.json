@@ -1,22 +1,28 @@
 {
-  "at": "2026-11-14T09:08:44.461302+00:00",
-  "source_commit": "22c13164d67e43292713a19a2fcbbdcde693beeb",
+  "at": "2026-11-14T10:07:37.777919+00:00",
+  "source_commit": "cfc1ef3820858b57a7ad1ee22884811f3aa46659",
   "production_installed": true,
   "overall_plan_approved": false,
-  "release_review": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r10/review.json",
+  "release_review": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r11/review.json",
   "regression": {
-    "passed": 523,
+    "passed": 168,
     "failed": 0
   },
-  "desktop_entry_verified": true,
+  "desktop_entry_verified_on_r11": false,
+  "unchanged_entry_previous_r10_test": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r10/entry-restart.json",
   "non_desktop_processes_unchanged": true,
   "chat_memory_hashes_unchanged": true,
-  "rollback": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r10/rollback-desktop.py",
+  "rollback": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r11/rollback-desktop.py",
   "task_tracker": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/task_tracker.json",
   "remaining_work": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/remaining-work.json",
   "active_independent_work": [
-    "Palm source finger entry/release drawings",
-    "Heart distal-hand transition drawings",
-    "B19 narrow sleeve-root underpaint"
-  ]
+    "Palm return drawings",
+    "Q2 same-pose opaque structure references",
+    "B28 contact-edge separation"
+  ],
+  "material_catalog_addendum": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/material-library/derived-review-v1/review.json",
+    "sha256": "5a9c4a6f422ad3111bb451c5082c4f8c197f82d626de14bee3ae8c8f166adbf9",
+    "bytes": 2198
+  }
 }

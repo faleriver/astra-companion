@@ -1,0 +1,39 @@
+{
+  "at": "2026-11-14T09:50:17.455378+00:00",
+  "base_commit": "22c13164d67e43292713a19a2fcbbdcde693beeb",
+  "commit": "cfc1ef3820858b57a7ad1ee22884811f3aa46659",
+  "scope": "Only heart local hand repairs and palm hand sprite contours. No runtime/audio/controller/permissions/model changes.",
+  "entire_master_v2_approved": false,
+  "sources": [
+    {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/heart-hand-transition-v1/final-integration-receipt.json",
+      "sha256": "048c87f68cf47ae361e9691a1b6389d69358634424ea7dc92e016363971ef021",
+      "bytes": 4008
+    },
+    {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/palm-hand-art-v1/final-v6/HANDOFF.txt",
+      "sha256": "a204b714f7a9afa0b4fd8dd5e4728c69bc3b8159c4404af47761b178334afd7b",
+      "bytes": 5622
+    },
+    {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/palm-hand-art-v1/final-v6/asset-protection.json",
+      "sha256": "05fecdcd396d6b216dc69fe818fea94dcebe0e51a5bfbc5aabd974957dd34960",
+      "bytes": 8044
+    },
+    {
+      "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/palm-hand-art-v1/final-v6/interrupt-compatibility.json",
+      "sha256": "fe3b2458d46987b93f156eedaa321ad33686001d9c3af344ae6ecbac87c115a2",
+      "bytes": 3079
+    }
+  ],
+  "regression": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r11/regression.tap",
+    "sha256": "cad36e7982cbce6a7761948be5442d516945c37544ad7210dba77f1c2f847d00",
+    "bytes": 17842
+  },
+  "review": {
+    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r11/art-review.json",
+    "sha256": "7682361bea2c2a119f539f3f9de89fccd30864556fea2b0d171fafecdfc91482",
+    "bytes": 3973
+  }
+}
