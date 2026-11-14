@@ -2,7 +2,7 @@ import type { WhiteDragonShowFrame } from './white-dragon-show-types';
 
 type Point = readonly [number, number];
 type ArmKey = readonly [time: number, x: number, y: number, flex: number, roll: number];
-type ArmPose = { wrist: Point; velocity: Point; flex: number; flexVelocity: number; roll: number; rollVelocity: number; ornament: number };
+type ArmPose = { wrist: Point; velocity: Point; flex: number; flexVelocity: number; roll: number; rollVelocity: number; ornament: number; ornamentVelocity: number };
 type PalmSettlement = { duration: number; sample(timeSeconds: number): WhiteDragonShowFrame };
 
 export type WhiteDragonPalmPerformance = {
@@ -52,7 +52,7 @@ const keys: readonly ArmKey[] = [
   [2.99, 650, 580, 0, 0],
   [authoredDuration, 650, 580, 0, 0],
 ];
-const rest: ArmPose = { wrist, velocity: [0, 0], flex: 0, flexVelocity: 0, roll: 0, rollVelocity: 0, ornament: 0 };
+const rest: ArmPose = { wrist, velocity: [0, 0], flex: 0, flexVelocity: 0, roll: 0, rollVelocity: 0, ornament: 0, ornamentVelocity: 0 };
 
 // The authored release crossed a detailed finger turn in about 10ms per
 // drawing, so a 60Hz update could skip it altogether. Stretch only that
@@ -85,6 +85,8 @@ function cubic(from: number, to: number, before: number, after: number, duration
       + duration * (before * (cube - 2 * square + t) + after * (cube - square)),
     velocity: (from - to) * (6 * square - 6 * t) / duration
       + before * (3 * square - 4 * t + 1) + after * (3 * square - 2 * t),
+    acceleration: (from - to) * (12 * t - 6) / (duration * duration)
+      + (before * (6 * t - 4) + after * (6 * t - 2)) / duration,
   };
 }
 
@@ -106,10 +108,17 @@ export function sampleWhiteDragonPalmArm(seconds: number): ArmPose {
   const at = (channel: 1 | 2 | 3 | 4) =>
     cubic(from[channel], to[channel], tangent(index - 1, channel), tangent(index, channel), duration, time);
   const x = at(1), y = at(2), flex = at(3), roll = at(4);
+  const ornamentPhase = Math.PI * clamp((seconds - .03) / 2.96);
+  const swing = Math.tanh(x.velocity / 90);
+  const phaseVelocity = seconds > .03 && seconds < 2.99 ? Math.PI / 2.96 : 0;
   return {
     wrist: [x.value, y.value], velocity: [x.velocity * rate, y.velocity * rate], flex: flex.value, flexVelocity: flex.velocity * rate,
     roll: roll.value, rollVelocity: roll.velocity * rate,
-    ornament: -.09 * Math.tanh(x.velocity / 90) * Math.sin(Math.PI * clamp((seconds - .03) / 2.96)),
+    ornament: -.09 * swing * Math.sin(ornamentPhase),
+    // Keep the authored swing but carry its actual displayed angular speed
+    // into an interruption, including the slower local release clock.
+    ornamentVelocity: -.09 * ((1 - swing * swing) * x.acceleration / 90 * Math.sin(ornamentPhase)
+      + swing * Math.cos(ornamentPhase) * phaseVelocity) * rate,
   };
 }
 
@@ -121,11 +130,11 @@ export function settleWhiteDragonPalmArm(from: ArmPose, seconds: number, duratio
   const y = cubic(from.wrist[1], wrist[1], from.velocity[1], 0, duration, t);
   const flex = cubic(from.flex, 0, from.flexVelocity, 0, duration, t);
   const roll = cubic(from.roll, 0, from.rollVelocity, 0, duration, t);
-  const taper = (1 - t) ** 2 * (1 + 2 * t);
+  const ornament = cubic(from.ornament, 0, from.ornamentVelocity, 0, duration, t);
   return {
     wrist: [x.value, y.value], velocity: [x.velocity, y.velocity],
     flex: flex.value, flexVelocity: flex.velocity, roll: clamp(roll.value), rollVelocity: roll.velocity,
-    ornament: (from.ornament + .065 * Math.sin(t * Math.PI * 2) * from.roll) * taper,
+    ornament: ornament.value, ornamentVelocity: ornament.velocity,
   };
 }
 
