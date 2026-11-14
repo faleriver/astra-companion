@@ -95,6 +95,18 @@ test('decoded atlas paints a single bounded arm patch and has no rest patch', as
     assert.equal(drawn.filter(row => row[0] === 'tile' && row[4] === 128).length, 1);
     assert.equal(drawn.filter(row => row[0] === 'tile' && row[2] === 572 && row[3] === 0).length, 1);
     assert.equal(drawn.filter(row => row[0] === 'tile' && row[2] >= 858 && row[3] < 636).length, 0);
+    const combined = drawn.map(row => [...row]);
+    drawn.length = 0;
+    hold.art.liveLayer.base(context);
+    hold.art.liveLayer.paint(context);
+    assert.deepEqual(drawn, combined, 'static plus dynamic layers preserve the complete CPU drawing recipe');
+    assert.equal(hold.art.liveLayer.base, performance.sample(.35).art.liveLayer.base,
+      'static underlay identity stays stable across frames');
+    drawn.length = 0;
+    hold.art.liveLayer.paint(context);
+    assert.equal(drawn.some(row => row[0] === 'clear'), false);
+    assert.equal(drawn.some(row => row[0] === 'tile' && row[2] === 286 && row[3] === 0), false,
+      'the dynamic GPU recipe cannot clear and repaint fractional rectangular edges');
     drawn.length = 0;
     for (const time of [.049, .12, .35, 2.8, 2.96]) {
       drawn.length = 0;

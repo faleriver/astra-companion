@@ -105,6 +105,77 @@ test('current alpha is exact, lazily read only once, and does not read the live 
   assert.equal(h.canvases[2].options?.willReadFrequently, true);
 });
 
+test('a fixed underlay is fitted once before GPU-only overlays, including fractional placement', () => {
+  const h = canvasHarness();
+  const live = h.create(rgba(3, 2), rect);
+  let baseCalls = 0, movingCalls = 0;
+  const base = context => { baseCalls++; context.canvas.alpha = [255, 255, 0, 0, 255, 255]; };
+  const drawing = alpha => ({ bounds, liveLayer: { base, paint(context) {
+    movingCalls++;
+    assert.deepEqual(context.canvas.alpha, [255, 255, 0, 0, 255, 255], 'every frame starts from the clean underlay');
+    context.canvas.alpha[2] = alpha;
+  } }, paint() { assert.fail('the combined clear-and-paint path must not run on the live GPU canvas'); } });
+  live.paint(drawing(64), placement);
+  const frame = live.paint(drawing(128), { ...placement });
+  assert.equal(baseCalls, 1);
+  assert.equal(movingCalls, 2);
+  assert.equal(h.canvases[0].options.willReadFrequently, true);
+  assert.equal(h.canvases[1].options, undefined, 'animated surface remains GPU-capable');
+  assert.equal(h.reads(), 0, 'preparing a fixed underlay needs no draw-loop readback');
+  assert.deepEqual(Array.from(frame.alpha()), [255, 255, 128, 0, 255, 255]);
+  live.paint(drawing(192), { ...placement, left: placement.left + .125 });
+  assert.equal(baseCalls, 2, 'fractional fit changes invalidate the preparation');
+  assert.deepEqual(h.canvases[0].calls.filter(c => c[0] === 'setTransform').at(-1),
+    ['setTransform', 1.7, 0, 0, 1.6, 12.375 - 41, 15.75 - 67]);
+});
+
+test('changing or removing the prepared underlay restores the immutable source before repaint', () => {
+  const h = canvasHarness();
+  const live = h.create(rgba(3, 2, 200), rect);
+  const first = context => { context.canvas.alpha[0] = 0; };
+  const second = context => {
+    assert.deepEqual(context.canvas.alpha, [200, 200, 200, 200, 200, 200]);
+    context.canvas.alpha[1] = 0;
+  };
+  const drawing = base => ({ bounds, liveLayer: { base, paint() {} }, paint() { assert.fail(); } });
+  live.paint(drawing(first), placement);
+  const next = live.paint(drawing(second), placement);
+  assert.deepEqual(Array.from(next.alpha()), [200, 0, 200, 200, 200, 200]);
+  const ordinary = live.paint({ bounds, paint(context) {
+    assert.deepEqual(context.canvas.alpha, [200, 200, 200, 200, 200, 200]);
+  } }, placement);
+  assert.deepEqual(Array.from(ordinary.alpha()), [200, 200, 200, 200, 200, 200]);
+});
+
+test('failed underlay preparation is not cached and can be retried without a partial base', () => {
+  const h = canvasHarness();
+  const live = h.create(rgba(3, 2), rect);
+  let calls = 0;
+  const base = context => {
+    assert.deepEqual(context.canvas.alpha, [255, 255, 255, 255, 255, 255]);
+    context.canvas.alpha[0] = 0;
+    if (++calls === 1) throw Error('underlay preparation failed');
+  };
+  const drawing = { bounds, liveLayer: { base, paint() {} }, paint() { assert.fail(); } };
+  assert.throws(() => live.paint(drawing, placement), /underlay preparation failed/);
+  assert.deepEqual(Array.from(live.paint(drawing, placement).alpha()), [0, 255, 255, 255, 255, 255]);
+  assert.equal(calls, 2);
+});
+
+test('a failed replacement cannot leave partial pixels cached under the previously successful base', () => {
+  const h = canvasHarness();
+  const live = h.create(rgba(3, 2), rect);
+  const good = context => { context.canvas.alpha[0] = 64; };
+  const bad = context => { context.canvas.alpha[2] = 0; throw Error('partial replacement'); };
+  const drawing = base => ({ bounds, liveLayer: { base, paint() {} }, paint() { assert.fail(); } });
+  live.paint(drawing(good), placement);
+  assert.throws(() => live.paint(drawing(bad), placement), /partial replacement/);
+  assert.deepEqual(Array.from(live.paint(drawing(good), placement).alpha()), [64, 255, 255, 255, 255, 255]);
+  assert.throws(() => live.paint(drawing(bad), placement), /partial replacement/);
+  const original = live.paint({ bounds, paint() {} }, placement);
+  assert.deepEqual(Array.from(original.alpha()), [255, 255, 255, 255, 255, 255]);
+});
+
 test('a stale unresolved revision never reads the newer canvas and resolved masks remain snapshots', () => {
   const h = canvasHarness();
   const live = h.create(rgba(3, 2), rect);

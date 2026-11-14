@@ -19,6 +19,11 @@ export type WhiteDragonShowArt = {
   tiles?: readonly WhiteDragonShowTile[];
   /** Paint continuously into a fitted-size GPU canvas; CPU paint remains available. */
   liveTile?: boolean;
+  /** Fit the unchanged replacement once; draw only moving overlays on the GPU each frame. */
+  liveLayer?: {
+    base(context: CanvasRenderingContext2D): void;
+    paint(context: CanvasRenderingContext2D): void;
+  };
   paint(context: CanvasRenderingContext2D): void;
 };
 

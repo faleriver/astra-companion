@@ -9,17 +9,42 @@ export function createWhiteDragonLiveShowTile(background: ImageData, rect: Rect)
   const base = document.createElement('canvas'), canvas = document.createElement('canvas');
   base.width = canvas.width = rect.width;
   base.height = canvas.height = rect.height;
-  const source = base.getContext('2d'), context = canvas.getContext('2d');
+  // The fixed underlay is fitted only during preparation. CPU rasterization
+  // avoids GPU clearRect + drawImage applying coverage twice at fractional
+  // replacement edges; the live drawing context remains GPU-backed.
+  const source = base.getContext('2d', { willReadFrequently: true }), context = canvas.getContext('2d');
   if (!source || !context) throw new Error('DRAGON_LIVE_SHOW_CANVAS_UNAVAILABLE');
   source.putImageData(background, 0, 0);
+  source.imageSmoothingEnabled = true;
+  source.imageSmoothingQuality = 'high';
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = 'high';
   let revision = 0, disposed = false;
+  let basePainter: ((context: CanvasRenderingContext2D) => void) | undefined;
+  let basePlacement: Placement | undefined;
+  let baseValid = true;
   let hitCanvas: HTMLCanvasElement | undefined, hitContext: CanvasRenderingContext2D | null | undefined;
   return {
     rect,
     paint(art: WhiteDragonShowArt, placement: Placement): WhiteDragonWarpShowTile {
       if (disposed) throw new Error('DRAGON_LIVE_SHOW_DISPOSED');
+      const nextBase = art.liveLayer?.base;
+      if (!baseValid || nextBase !== basePainter || (nextBase && (!basePlacement
+        || Object.keys(placement).some(key => placement[key as keyof Placement] !== basePlacement![key as keyof Placement])))) {
+        baseValid = false;
+        source.putImageData(background, 0, 0);
+        if (nextBase) {
+          source.save();
+          try {
+            source.setTransform(placement.scaleX, 0, 0, placement.scaleY,
+              placement.left - rect.left, placement.top - rect.top);
+            nextBase(source);
+          } finally { source.restore(); }
+        }
+        basePainter = nextBase;
+        basePlacement = { ...placement };
+        baseValid = true;
+      }
       context.save();
       try {
         context.setTransform(1, 0, 0, 1, 0, 0);
@@ -28,7 +53,7 @@ export function createWhiteDragonLiveShowTile(background: ImageData, rect: Rect)
         context.globalCompositeOperation = 'source-over';
         context.setTransform(placement.scaleX, 0, 0, placement.scaleY,
           placement.left - rect.left, placement.top - rect.top);
-        art.paint(context);
+        (art.liveLayer?.paint ?? art.paint)(context);
       } finally { context.restore(); }
       const frameRevision = ++revision;
       let alpha: Uint8Array | undefined;

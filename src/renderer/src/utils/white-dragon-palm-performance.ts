@@ -149,11 +149,14 @@ export async function loadWhiteDragonPalmPerformance(assetUrl = whiteDragonPalmA
     context.restore();
   }
 
-  function paint(context: CanvasRenderingContext2D, pose: ArmPose, returning: boolean) {
-    const { bearing, turn, axialScale } = whiteDragonPalmProjection(pose.wrist);
-    const handRotation = turn + pose.flex;
+  function paintBase(context: CanvasRenderingContext2D) {
     context.clearRect(left, top, paintBounds.width, height);
     piece(context, 1);
+  }
+
+  function paintOverlays(context: CanvasRenderingContext2D, pose: ArmPose, returning: boolean) {
+    const { bearing, turn, axialScale } = whiteDragonPalmProjection(pose.wrist);
+    const handRotation = turn + pose.flex;
     // The canonical artwork and clean plate share the same local aperture.
     // No stationary old-hand paper layer is faded over the moving fingers.
     // The same original forearm stays attached to the painted sleeve opening
@@ -190,7 +193,10 @@ export async function loadWhiteDragonPalmPerformance(assetUrl = whiteDragonPalmA
     const nearRest = Math.hypot(pose.wrist[0] - wrist[0], pose.wrist[1] - wrist[1]) < .20
       && Math.abs(pose.flex) < .003 && pose.roll < .003;
     if (nearRest) return { phase: label };
-    return { phase: label, art: { bounds: paintBounds, liveTile: true, paint: context => paint(context, pose, returning) } };
+    const paintMoving = (context: CanvasRenderingContext2D) => paintOverlays(context, pose, returning);
+    return { phase: label, art: { bounds: paintBounds, liveTile: true,
+      liveLayer: { base: paintBase, paint: paintMoving },
+      paint: context => { paintBase(context); paintMoving(context); } } };
   }
 
   return {
