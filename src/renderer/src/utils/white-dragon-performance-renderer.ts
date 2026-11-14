@@ -403,6 +403,9 @@ function matchesStance(cache: StanceCache | undefined, source: ImageData, pose: 
     && previous.nearAnkle === pose.nearAnkle && previous.farAnkle === pose.farAnkle);
 }
 
+const hasShowBody = (frame: WhiteDragonShowFrame | undefined) => Boolean(frame && (frame.art || frame.pose
+  || frame.lift || frame.x || frame.turnDepth || frame.bodySupport || frame.flight));
+
 export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement,
   { mode = 'auto', waistJewelryUrl, stanceMode = 'auto' }: {
     mode?: 'auto' | 'canvas2d' | 'webgl2'; waistJewelryUrl?: string; stanceMode?: 'auto' | 'cpu';
@@ -669,7 +672,7 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
   function draw(pose?: PerformancePose, mouth = 0, at = performance.now() / 1000, show?: WhiteDragonShowFrame): void {
     if (disposed || !layout || !baseline || !raster || !result || !faceRect || !headRect || !activeRect || !tailRect) return;
     frameCosts.faceMs = frameCosts.sourcePatchMs = frameCosts.stanceMs = frameCosts.mapMs = frameCosts.uploadMs = frameCosts.pixelsMs = frameCosts.commitMs = 0;
-    const wasShown = Boolean(previousShow);
+    const wasShown = hasShowBody(previousShow);
     if (showPatch) {
       const patchStart = performance.now();
       restoreShowPatch();
@@ -730,7 +733,7 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       } };
     }));
     if (show?.art && !showTiles) applyShowPatch(show.art);
-    const hasBody = pose && Boolean(show || pose.lean || pose.turn || pose.spineFlex || pose.bow || pose.headPitch || pose.headRoll
+    const hasBody = pose && Boolean(hasShowBody(show) || pose.lean || pose.turn || pose.spineFlex || pose.bow || pose.headPitch || pose.headRoll
       || pose.headYaw || pose.headTilt || pose.headTurn || pose.shrug || pose.breath || pose.upperArm || pose.forearm
       || pose.wrist || pose.wing || stance.active || materials.active);
     if (!pose || !hasBody) {

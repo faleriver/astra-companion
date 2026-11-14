@@ -1,7 +1,7 @@
 import type { WhiteDragonFaceExpression, WhiteDragonFaceRegion } from './white-dragon-original-face';
 
 /** Experimental original-view material preparation. Not a show.art overlay,
- * not connected to the production character controller or to chat. */
+ * loaded only by the explicitly enabled original-view candidate. */
 const ids = ['neutral', 'soft_smile', 'listening', 'shy'] as const;
 const regions: readonly WhiteDragonFaceRegion[] = ['eyeL', 'eyeR', 'mouth', 'effects'];
 const presetUrl = new URL('../assets/white-dragon-face-local/original-view-presets.png', import.meta.url).href;

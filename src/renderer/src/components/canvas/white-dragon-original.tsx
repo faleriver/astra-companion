@@ -13,6 +13,8 @@ import { neutralWhiteDragonPerformancePose, whiteDragonPerformanceActions, type 
 import { createWhiteDragonPerformanceRenderer } from '@/utils/white-dragon-performance-renderer';
 import { createWhiteDragonFramePacer } from '@/utils/white-dragon-frame-pacer';
 import { whiteDragonShows, WhiteDragonShowPlayer } from '@/utils/white-dragon-shows';
+import { WhiteDragonFaceDirector, composeWhiteDragonLocalFace, type WhiteDragonLocalFaceId } from '@/utils/white-dragon-face-director';
+import type { WhiteDragonFaceExpression } from '@/utils/white-dragon-original-face';
 import { characterActionLoadingEvent, createCharacterActionLoading } from '@/utils/character-action-loading';
 
 export interface WhiteDragonAttention {
@@ -46,12 +48,24 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    let alive = true;
+    let alive = true, actionPreparing = false;
     const actionLoading = createCharacterActionLoading(detail => {
+      actionPreparing = detail.phase === 'loading';
       window.dispatchEvent(new CustomEvent(characterActionLoadingEvent, { detail }));
     });
     const image = new Image();
     const controller = new WhiteDragonPerformanceController();
+    const faceExperiment = import.meta.env.VITE_ASTRA_LOCAL_FACE === '1';
+    const faceDirector = faceExperiment ? new WhiteDragonFaceDirector() : null;
+    let faceLibrary: Readonly<Record<WhiteDragonLocalFaceId, WhiteDragonFaceExpression>> | null = null;
+    let manualFaceAction: { id: string; at: number } | null = null;
+    if (faceExperiment) {
+      void import('@/utils/white-dragon-local-face-presets').then(async ({ loadWhiteDragonLocalFace }) => {
+        const ids = ['neutral', 'soft_smile', 'listening', 'shy'] as const;
+        const entries = await Promise.all(ids.map(async id => [id, await loadWhiteDragonLocalFace(id)]));
+        if (alive) { faceLibrary = Object.fromEntries(entries); canvas.dataset.localFace = 'ready'; }
+      }).catch(() => { if (alive) canvas.dataset.localFace = 'unavailable'; });
+    }
     const showPlayer = new WhiteDragonShowPlayer(playback => {
       const art = playback.sample(.049).art;
       if (art?.liveTile) return drawing?.prepareShow(art);
@@ -77,6 +91,9 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
     const preview = (event: Event) => {
       const id = (event as CustomEvent<string>).detail;
       if (motionIntensity(companionMotionRuntime.getProfile()) <= 0) return;
+      if (faceDirector && (shows.has(id) || id === 'listen-greet' || actions.has(id as WhiteDragonPerformanceAction))) {
+        manualFaceAction = { id, at: clock() };
+      }
       if (shows.has(id)) {
         queuedGesture = undefined;
         const token = actionLoading.begin(whiteDragonShows.find(show => show.id === id)!.label);
@@ -97,6 +114,8 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
       actionLoading.clear();
       const at = clock();
       const wasShowing = showPlayer.playing;
+      manualFaceAction = null;
+      faceDirector?.interrupt(at);
       const newTurn = (event as CustomEvent<{ reason?: string }>).detail?.reason === 'new-turn';
       queuedGesture = undefined;
       showPlayer.stop(at);
@@ -234,9 +253,17 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
       const showFrame = show?.frame.bodySupport
         ? { ...show.frame, bodySupport: show.frame.bodySupport * show.blend }
         : show?.frame;
+      if (manualFaceAction && !actionPreparing && !queuedGesture && !showPlayer.playing && at - manualFaceAction.at > .10
+        && !(manualFaceAction.id === 'listen-greet' ? action === 'listen' || action === 'greet' : action === manualFaceAction.id)) manualFaceAction = null;
+      const selection = faceDirector && faceLibrary && intensity ? faceDirector.sample({
+        at, requestId, activity: controller.getActivity(), cue, manualAction: manualFaceAction?.id,
+        leftBlink: pose.leftBlink, rightBlink: pose.rightBlink,
+      }) : null;
+      const composed = selection && faceLibrary ? composeWhiteDragonLocalFace(pose, showFrame, selection, faceLibrary) : null;
+      if (selection) { mark('localFaceId', selection.id); mark('localFacePending', selection.pending ?? ''); }
       const drawStarted = performance.now();
       try {
-        drawing?.draw(intensity ? pose : undefined, mouth, at, showFrame);
+        drawing?.draw(intensity ? composed?.pose ?? pose : undefined, mouth, at, composed?.frame ?? showFrame);
         safeDrawing?.draw({ ...neutralWhiteDragonOriginalPose, eyeX: pose.gazeX, eyeY: pose.gazeY,
           leftBlink: pose.leftBlink, rightBlink: pose.rightBlink, blush: pose.blush, mouth });
       } catch {
