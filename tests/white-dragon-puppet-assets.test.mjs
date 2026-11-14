@@ -85,10 +85,14 @@ class CPUImage {
   }
   get src() { return this.url; }
 }
-const modules = {};
+const modules = {
+  '../assets/white-dragon-palm/aperture.json': {
+    default: JSON.parse(readFileSync(new URL('../src/renderer/src/assets/white-dragon-palm/aperture.json', import.meta.url), 'utf8')),
+  },
+};
 const publicBase = new URL('../src/renderer/public/index.html', import.meta.url).href;
 for (const name of ['white-dragon-turn-mesh', 'white-dragon-articulation', 'white-dragon-gait', 'white-dragon-rig',
-  'white-dragon-renderer', 'white-dragon-puppet-motion', 'white-dragon-puppet']) {
+  'white-dragon-palm-aperture', 'white-dragon-renderer', 'white-dragon-puppet-motion', 'white-dragon-puppet']) {
   const exported = {};
   const code = ts.transpileModule(readFileSync(new URL(`../src/renderer/src/utils/${name}.ts`, import.meta.url), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
