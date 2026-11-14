@@ -18,6 +18,14 @@ const bounds = { left: 550, top: 470, width: 286, height: 212 };
 const paintBounds = { ...bounds, width: 250 };
 const handSize = 128;
 const handFrameCount = 25;
+const fineStepsPerCell = 4;
+const fineStepCount = (handFrameCount - 1) * fineStepsPerCell;
+const startDetail = [1, 2, 3, 5, 6, 7] as const;
+const returnDetail = [...startDetail, 93, 94, 95] as const;
+const coarseFrameCount = handFrameCount * 2;
+const handAtlasColumns = 12;
+const handAtlasTop = 636;
+const atlasHeight = handAtlasTop + Math.ceil((coarseFrameCount + startDetail.length + returnDetail.length) / handAtlasColumns) * handSize;
 const wrist: Point = [650, 580];
 const sleeveOpening: Point = [571, 498];
 const innerPendant: Point = [640, 593];
@@ -103,6 +111,16 @@ function transform(point: Point, origin: Point, target: Point, angle: number): P
     target[1] + x * Math.sin(angle) + y * Math.cos(angle)];
 }
 
+export function whiteDragonPalmHandFrame(roll: number, returning: boolean): number {
+  if (!Number.isFinite(roll)) return 0;
+  const value = clamp(roll) * fineStepCount;
+  const steps: readonly number[] = returning ? returnDetail : startDetail;
+  const detail = steps.indexOf(Math.round(value));
+  if (detail !== -1) return coarseFrameCount + (returning ? startDetail.length : 0) + detail;
+  const coarse = Math.round(value / fineStepsPerCell);
+  return coarse === 0 ? 0 : coarse + (returning ? handFrameCount : 0);
+}
+
 function phase(seconds: number): string {
   if (seconds <= 0 || seconds >= 2.99) return '原画站姿';
   if (seconds < .45) return '抬起前臂';
@@ -115,7 +133,7 @@ export async function loadWhiteDragonPalmPerformance(assetUrl = whiteDragonPalmA
   const image = new Image();
   image.src = assetUrl;
   await image.decode();
-  if (image.naturalWidth !== 1536 || image.naturalHeight !== 1276) throw new Error('DRAGON_PALM_ATLAS_SIZE');
+  if (image.naturalWidth !== handAtlasColumns * handSize || image.naturalHeight !== atlasHeight) throw new Error('DRAGON_PALM_ATLAS_SIZE');
   const { left, top, width, height } = bounds;
 
   function piece(context: CanvasRenderingContext2D, index: number) {
@@ -136,6 +154,8 @@ export async function loadWhiteDragonPalmPerformance(assetUrl = whiteDragonPalmA
     const handRotation = turn + pose.flex;
     context.clearRect(left, top, paintBounds.width, height);
     piece(context, 1);
+    // The canonical artwork and clean plate share the same local aperture.
+    // No stationary old-hand paper layer is faded over the moving fingers.
     // The same original forearm stays attached to the painted sleeve opening
     // and the animated wrist. Its projected length changes along the arm,
     // while the edge thickness and original shading are preserved.
@@ -149,15 +169,14 @@ export async function loadWhiteDragonPalmPerformance(assetUrl = whiteDragonPalmA
     context.restore();
     attached(context, 7, sleeveOpening, sleeveOpening, .10 * turn - .03 * Math.tanh(pose.velocity[0] / 150));
 
-    const handCell = Math.round(clamp(pose.roll) * (handFrameCount - 1));
-    if (handCell === 0) {
+    const handFrame = whiteDragonPalmHandFrame(pose.roll, returning);
+    if (handFrame === 0) {
       attached(context, 6, wrist, pose.wrist, handRotation);
     } else {
-      const frame = handCell + (returning ? handFrameCount : 0);
       context.save();
       context.translate(...pose.wrist);
       context.rotate(neutralWristAngle + Math.PI / 2 + handRotation);
-      context.drawImage(image, frame % 12 * handSize, 636 + Math.floor(frame / 12) * handSize,
+      context.drawImage(image, handFrame % handAtlasColumns * handSize, handAtlasTop + Math.floor(handFrame / handAtlasColumns) * handSize,
         handSize, handSize, -64, -110, handSize, handSize);
       context.restore();
     }

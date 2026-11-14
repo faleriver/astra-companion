@@ -1,4 +1,5 @@
 import { dragonArtworkCrop, dragonLandmarks, type DragonAlphaMask, type DragonLayout, type DragonMesh } from './white-dragon-rig';
+import { clearWhiteDragonHandPaper } from './white-dragon-palm-aperture';
 
 const vertexSource = `#version 300 es
 layout(location = 0) in vec2 position;
@@ -205,6 +206,10 @@ export function prepareDragonArtwork(image: HTMLImageElement): HTMLCanvasElement
       data[offset + 3] = alpha * 255;
     }
   }
+  // These local background islands were previously retained as "held paper"
+  // during a hand lift, leaving a gray copy of the resting hand silhouette.
+  // Use the same measured aperture in rest and motion; never fade that copy.
+  clearWhiteDragonHandPaper(data, width, height);
   context.putImageData(artwork, 0, 0);
   return canvas;
 }

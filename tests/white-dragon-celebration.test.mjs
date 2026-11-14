@@ -55,7 +55,7 @@ function load(source) {
     URL,
     Image: class {
       set src(value) {
-        const [width, height] = value.includes('-intermediates.') ? manifest.atlasSize : [3780, 4410];
+        const [width, height] = value.includes('-intermediates.') ? manifest.atlasSize : [3780, 3780];
         this.naturalWidth = width;
         this.naturalHeight = height;
       }
@@ -211,13 +211,13 @@ test('dance interruption retains the current pose and returns in under one secon
   }
 });
 
-test('heart atlas presents all 36 registered cells, four local bridges and a stable contact hold', async () => {
+test('heart presents 36 registered poses without the retired body-changing bridges', async () => {
   const data = readFileSync(new URL('../src/renderer/src/assets/white-dragon-heart-retake.webp', import.meta.url));
   assert.equal(data.subarray(0, 4).toString(), 'RIFF');
   assert.equal(data.subarray(8, 16).toString(), 'WEBPVP8L');
   const dimensions = data.readUInt32LE(21);
   assert.equal((dimensions & 0x3fff) + 1, 3780);
-  assert.equal(((dimensions >>> 14) & 0x3fff) + 1, 4410);
+  assert.equal(((dimensions >>> 14) & 0x3fff) + 1, 3780);
   const seen = new Set();
   const seenBridges = new Set();
   for (let i = 0; i <= 3650; i++) {
@@ -227,7 +227,7 @@ test('heart atlas presents all 36 registered cells, four local bridges and a sta
     if (atlas >= 36) seenBridges.add(atlas);
   }
   assert.deepEqual([...seen], Array.from({ length: 36 }, (_, i) => i));
-  assert.deepEqual([...seenBridges], [36, 37, 38, 39]);
+  assert.deepEqual([...seenBridges], []);
   const heart = await loadHeart();
   const held = heart.sample(1.64);
   assert.equal(held.phase, 'contact');
@@ -265,11 +265,11 @@ test('heart crops each visible frame before playback and closes partial crops on
   const full = ready.filter(bitmap => bitmap.index !== undefined);
   const local = ready.filter(bitmap => bitmap.position !== undefined);
   assert.deepEqual(full.map(bitmap => bitmap.index),
-    Array.from({ length: 39 }, (_, index) => index + 1).filter(index => index !== 35));
+    Array.from({ length: 34 }, (_, index) => index + 1));
   assert.deepEqual(local.map(bitmap => bitmap.position), [...crops.values()]);
-  assert.equal(local.length, 75);
+  assert.equal(local.length, 105);
   assert.ok(full.every(bitmap => !bitmap.closed && bitmap.width === 630 && bitmap.height === 630));
-  assert.ok(local.every(bitmap => !bitmap.closed && bitmap.width < 630 && bitmap.height < 630));
+  assert.ok(local.every(bitmap => !bitmap.closed && bitmap.width <= 630 && bitmap.height <= 630));
   for (let frame = 1; frame < 365; frame++) heart.sample(frame / 100);
   assert.equal(croppedTiles.length, start + ready.length, 'playback must not decode more atlas cells');
   heart.dispose();
@@ -318,14 +318,8 @@ test('supplemental heart frames follow absolute time and replace only their regi
         }
       }
     }
-    for (const [index, after] of [11, 16, 20, 24].entries()) {
-      assert.deepEqual(paintHeart(heart, heartTime(after + .5)).calls,
-        [['clear', ...whole], ['draw', 36 + index, ...whole]]);
-    }
-    for (const after of [1, 4, 7, 27, 30, 33]) {
-      assert.deepEqual(paintHeart(heart, heartTime(after + .25)).calls,
-        [['clear', ...whole], ['draw', after, ...whole]]);
-    }
+    assert.equal(manifest.version, 2);
+    assert.deepEqual(manifest.pairs.map(pair => pair.after), Array.from({ length: 35 }, (_, i) => i));
     assert.equal(heart.sample(.18).art, undefined);
     assert.equal(heart.sample(3.48).art, undefined);
   } finally { heart.dispose(); }
@@ -349,19 +343,14 @@ test('prepared heart transparency replaces underlying alpha at identity, within 
   assert.equal(warpAlpha({ ...frame, showTiles: undefined }, 1, 0, 1, 1), 255);
 });
 
-test('a supplemental crop failure closes partial additions and retains the existing heart clip', async () => {
+test('a missing intermediate aborts the clip and releases every prepared texture', async () => {
   const start = croppedTiles.length;
   failedPosition = 2.5;
   try {
-    const heart = await loadHeart();
+    await assert.rejects(loadHeart(), /mock crop failure/);
     const prepared = croppedTiles.slice(start);
     const local = prepared.filter(bitmap => bitmap.position !== undefined);
-    assert.deepEqual(local.map(bitmap => bitmap.position), [.25, .5, .75, 2.25]);
-    assert.ok(local.every(bitmap => bitmap.closed));
-    assert.ok(prepared.filter(bitmap => bitmap.index !== undefined).every(bitmap => !bitmap.closed));
-    assert.deepEqual(paintHeart(heart, heartTime(.75)).calls,
-      [['clear', 145, 230, 630, 630], ['draw', 1, 145, 230, 630, 630]]);
-    heart.dispose();
+    assert.deepEqual(local.map(bitmap => bitmap.position), [.25, .5, .75, 1.25, 1.5, 1.75, 2.25]);
     assert.ok(prepared.every(bitmap => bitmap.closed));
   } finally { failedPosition = -1; }
 });
@@ -372,7 +361,7 @@ test('heart interruption advances from the current drawing to the authored relea
   const cellOf = frame => {
     let index = 35;
     frame.art?.paint({ clearRect() {}, drawImage(bitmap) { index = bitmap.position ?? bitmap.index; } });
-    return index >= 36 ? [11.5, 16.5, 20.5, 24.5][index - 36] : index;
+    return index;
   };
   for (const seconds of [.30, .49, .83, 1.08, 1.51]) {
     const { approach, releaseAt } = recoverHeart(seconds);

@@ -3,7 +3,7 @@ import { sampleWhiteDragonCelebration, type WhiteDragonHeartArt } from './white-
 import type { WhiteDragonShowArt, WhiteDragonShowFrame } from './white-dragon-show-types';
 
 const bounds = { left: 145, top: 230, width: 630, height: 630 } as const;
-const columns = 6, rows = 7;
+const columns = 6, rows = 6;
 const artworkUrl = new URL('../assets/white-dragon-heart-retake.webp', import.meta.url).href;
 const intermediateUrl = new URL('../assets/white-dragon-heart-intermediates.webp', import.meta.url).href;
 
@@ -18,7 +18,6 @@ const marks = [
 // through the nearest upcoming common drawing before advancing into its
 // release, so an interruption never reverses the entrance artwork.
 const sharedDrawings = [[0, 35], [3, 32], [6, 29], [10, 26], [14, 23], [19, 19]] as const;
-const bridgeAfter = [11, 16, 20, 24] as const;
 
 function timeAtCell(mark: typeof marks[number], index: number): number {
   return mark.from + (mark.to - mark.from) * (index - mark.first) / (mark.last - mark.first);
@@ -45,16 +44,9 @@ export function whiteDragonHeartCell(seconds: number): number | undefined {
   return position === undefined ? undefined : Math.round(position);
 }
 
-function atlasIndex(position: number): number {
-  const current = Math.floor(position), progress = position - current;
-  const bridge = bridgeAfter.findIndex(index => index === current);
-  if (bridge >= 0 && progress >= .26 && progress < .74) return 36 + bridge;
-  return Math.round(position);
-}
-
 export function whiteDragonHeartAtlasIndex(seconds: number): number | undefined {
   const position = drawingPosition(seconds);
-  return position === undefined ? undefined : atlasIndex(position);
+  return position === undefined ? undefined : Math.round(position);
 }
 
 type PreparedHeartArt = WhiteDragonHeartArt & { dispose(): void };
@@ -74,12 +66,12 @@ async function readAtlas(url: string, width: number, height: number): Promise<HT
   return image;
 }
 
-export async function createWhiteDragonHeartArt(url = artworkUrl): Promise<PreparedHeartArt> {
+export async function createWhiteDragonHeartArt(): Promise<PreparedHeartArt> {
   const { left, top, width, height } = bounds;
   const tile = document.createElement('canvas');
   const crop = tile.getContext('2d', { willReadFrequently: true });
   if (!crop) throw new Error('DRAGON_HEART_TILE_CANVAS_UNAVAILABLE');
-  const frames: Array<WhiteDragonShowArt | undefined> = new Array(36 + bridgeAfter.length);
+  const frames: Array<WhiteDragonShowArt | undefined> = new Array(36);
   const additions = new Map<number, WhiteDragonShowArt[]>();
   const bitmaps: ImageBitmap[] = [];
   const dispose = () => {
@@ -104,7 +96,7 @@ export async function createWhiteDragonHeartArt(url = artworkUrl): Promise<Prepa
     return { bitmap, alpha };
   };
   try {
-    const image = await readAtlas(url, width * columns, height * rows);
+    const image = await readAtlas(artworkUrl, width * columns, height * rows);
     for (let index = 1; index < frames.length; index++) {
       if (index === 35) continue; // Neutral endpoints draw Figure 2 directly.
       const { bitmap, alpha } = await takeTile(image, index % columns * width, Math.floor(index / columns) * height, width, height);
@@ -121,16 +113,20 @@ export async function createWhiteDragonHeartArt(url = artworkUrl): Promise<Prepa
     dispose();
     throw error;
   }
-  // The supplemental cuts are registered against the bundled base sheet.
-  // If those cuts cannot load, the existing show remains available.
-  if (url === artworkUrl) {
-    const firstAddition = bitmaps.length;
+  // Every interval needs its registered artwork. A partial load must not
+  // silently bring back the old hard cuts or the discarded optical bridges.
+  {
     try {
+      if (intermediates.version !== 2 || intermediates.pairs.length !== 35) {
+        throw new Error('DRAGON_HEART_INTERMEDIATE_COVERAGE');
+      }
       const [atlasWidth, atlasHeight] = intermediates.atlasSize;
+      if (![atlasWidth, atlasHeight].every(size => Number.isInteger(size) && size > 0 && size <= 8192)) {
+        throw new Error('DRAGON_HEART_INTERMEDIATE_SIZE');
+      }
       const image = await readAtlas(intermediateUrl, atlasWidth, atlasHeight);
       for (const { after, subframes } of intermediates.pairs) {
-        if (!Number.isInteger(after) || after < 0 || after >= 35 || additions.has(after)
-          || bridgeAfter.some(index => index === after) || subframes.length !== 3) {
+        if (after !== additions.size || subframes.length !== 3) {
           throw new Error('DRAGON_HEART_INTERMEDIATE_PAIR');
         }
         const drawings: WhiteDragonShowArt[] = [];
@@ -156,15 +152,15 @@ export async function createWhiteDragonHeartArt(url = artworkUrl): Promise<Prepa
         }
         additions.set(after, drawings);
       }
-    } catch {
-      for (const bitmap of bitmaps.splice(firstAddition)) bitmap.close();
-      additions.clear();
+    } catch (error) {
+      dispose();
+      throw error;
     }
   }
   const art: WhiteDragonHeartArt = seconds => {
     const position = drawingPosition(seconds);
     if (position === undefined) return undefined;
-    const cell = atlasIndex(position);
+    const cell = Math.round(position);
     const after = Math.floor(position);
     const quarter = Math.round((position - after) * 4);
     return additions.get(after)?.[quarter - 1] ?? frames[cell];

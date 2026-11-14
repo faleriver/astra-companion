@@ -6,7 +6,8 @@ import test from 'node:test';
 const url = new URL('../src/renderer/src/utils/white-dragon-palm-performance.ts', import.meta.url);
 const source = stripTypeScriptTypes(readFileSync(url, 'utf8')).replace('import.meta.url', JSON.stringify(url.href));
 const { loadWhiteDragonPalmPerformance, sampleWhiteDragonPalmArm: sample, settleWhiteDragonPalmArm: settle,
-  whiteDragonPalmDuration: duration, whiteDragonPalmArtworkUrl, whiteDragonPalmProjection: projection } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+  whiteDragonPalmDuration: duration, whiteDragonPalmArtworkUrl, whiteDragonPalmProjection: projection,
+  whiteDragonPalmHandFrame: handFrame } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
 
 test('palm opens while the wrist lifts and lowers on its own timed path', () => {
   const neutral = sample(0), rising = sample(.74), hold = sample(1.32), falling = sample(2.37);
@@ -54,12 +55,26 @@ test('an interruption starts at the actual wrist, retains tangent and settles in
   }
 });
 
+test('the hand approaches the original and peak drawings through registered local in-betweens', () => {
+  const steps = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+  assert.deepEqual(steps.map(step => handFrame(step / 96, false)), [0, 50, 51, 52, 1, 53, 54, 55, 2]);
+  assert.deepEqual(steps.map(step => handFrame(step / 96, true)), [0, 56, 57, 58, 26, 59, 60, 61, 27]);
+  assert.deepEqual([96, 95, 94, 93, 92].map(step => handFrame(step / 96, true)), [49, 64, 63, 62, 48]);
+  assert.equal(handFrame(1, false), 24);
+  assert.equal(handFrame(sample(2.07).roll, true), 49);
+  assert.equal(handFrame(NaN, true), 0);
+});
+
 test('decoded atlas paints a single bounded arm patch and has no rest patch', async () => {
   const OriginalImage = globalThis.Image;
   globalThis.Image = class {
-    naturalWidth = 1536;
-    naturalHeight = 1276;
-    async decode() { this.bytes = readFileSync(new URL(this.src)); }
+    async decode() {
+      this.bytes = readFileSync(new URL(this.src));
+      assert.equal(this.bytes.subarray(8, 16).toString(), 'WEBPVP8L');
+      const dimensions = this.bytes.readUInt32LE(21);
+      this.naturalWidth = (dimensions & 0x3fff) + 1;
+      this.naturalHeight = ((dimensions >>> 14) & 0x3fff) + 1;
+    }
   };
   try {
     const performance = await loadWhiteDragonPalmPerformance();
@@ -68,17 +83,26 @@ test('decoded atlas paints a single bounded arm patch and has no rest patch', as
     assert.equal(performance.sample(duration).art, undefined);
     const hold = performance.sample(1.52);
     assert.deepEqual(hold.art.bounds, { left: 550, top: 470, width: 250, height: 212 });
-    const drawn = [];
+    const drawn = [], opacityStack = [];
     const context = {
       clearRect: (...params) => drawn.push(['clear', ...params]),
-      drawImage: (...params) => drawn.push(['tile', ...params]),
-      save() {}, restore() {}, translate() {}, rotate() {}, scale() {}, globalAlpha: 1,
+      drawImage(...params) { drawn.push(['tile', ...params, this.globalAlpha]); },
+      save() { opacityStack.push(this.globalAlpha); }, restore() { this.globalAlpha = opacityStack.pop(); },
+      translate() {}, rotate() {}, scale() {}, globalAlpha: 1,
     };
     hold.art.paint(context);
     assert.deepEqual(drawn[0], ['clear', 550, 470, 250, 212]);
     assert.equal(drawn.filter(row => row[0] === 'tile' && row[4] === 128).length, 1);
     assert.equal(drawn.filter(row => row[0] === 'tile' && row[2] === 572 && row[3] === 0).length, 1);
     assert.equal(drawn.filter(row => row[0] === 'tile' && row[2] >= 858 && row[3] < 636).length, 0);
+    drawn.length = 0;
+    for (const time of [.049, .12, .35, 2.8, 2.96]) {
+      drawn.length = 0;
+      performance.sample(time).art.paint(context);
+      assert.equal(drawn.filter(row => row[0] === 'tile' && row.at(-1) < 1).length, 0);
+      assert.equal(drawn.filter(row => row[0] === 'tile' && row[2] === 858 && row[3] === 0).length, 0);
+      assert.equal(context.globalAlpha, 1);
+    }
     const release = performance.settle(1.52);
     assert.ok(release.sample(0).art);
     assert.equal(release.sample(release.duration).art, undefined);
