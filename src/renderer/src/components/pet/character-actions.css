@@ -1,4 +1,8 @@
 .pet-character-actions { position:relative; flex-shrink:0; width:34px; height:30px; }
+.pet-action-loading { animation:pet-action-loading-spin 1.1s linear infinite; }
+.pet-controls .pet-character-actions>button.action-load-error { color:#edba9a; }
+.pet-action-status { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+@keyframes pet-action-loading-spin { to { transform:rotate(360deg); } }
 .pet-character-actions-menu { position:fixed; right:38px; bottom:54px; width:244px; max-width:calc(100vw - 24px); max-height:calc(100vh - 70px); overflow:auto; box-sizing:border-box; z-index:76; padding:10px; border:1px solid #a99bb847; border-radius:15px; background:#192131f8; color:#e8e8f6; box-shadow:0 8px 28px #0005; font:12px/1.5 system-ui,"Noto Sans CJK SC",sans-serif; color-scheme:dark; scrollbar-width:thin; scrollbar-color:#69748b transparent; }
 .pet-character-actions-title { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:4px 5px 9px; }
 .pet-character-actions-title strong { font-size:13px; font-weight:600; }

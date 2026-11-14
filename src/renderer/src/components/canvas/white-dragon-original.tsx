@@ -13,6 +13,7 @@ import { neutralWhiteDragonPerformancePose, whiteDragonPerformanceActions, type 
 import { createWhiteDragonPerformanceRenderer } from '@/utils/white-dragon-performance-renderer';
 import { createWhiteDragonFramePacer } from '@/utils/white-dragon-frame-pacer';
 import { whiteDragonShows, WhiteDragonShowPlayer } from '@/utils/white-dragon-shows';
+import { characterActionLoadingEvent, createCharacterActionLoading } from '@/utils/character-action-loading';
 
 export interface WhiteDragonAttention {
   point(x: number, y: number): void;
@@ -46,6 +47,9 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
     const canvas = canvasRef.current;
     if (!canvas) return;
     let alive = true;
+    const actionLoading = createCharacterActionLoading(detail => {
+      window.dispatchEvent(new CustomEvent(characterActionLoadingEvent, { detail }));
+    });
     const image = new Image();
     const controller = new WhiteDragonPerformanceController();
     const showPlayer = new WhiteDragonShowPlayer(playback => {
@@ -75,8 +79,12 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
       if (motionIntensity(companionMotionRuntime.getProfile()) <= 0) return;
       if (shows.has(id)) {
         queuedGesture = undefined;
-        void showPlayer.play(id).then(ready => { if (alive && !ready) mark('showArtwork', 'unavailable'); });
+        const token = actionLoading.begin(whiteDragonShows.find(show => show.id === id)!.label);
+        void showPlayer.play(id).then(ready => {
+          if (actionLoading.finish(token, ready) && alive) mark('showArtwork', ready ? 'ready' : 'unavailable');
+        }).catch(() => actionLoading.finish(token, false));
       } else if (id === 'listen-greet' || actions.has(id as WhiteDragonPerformanceAction)) {
+        actionLoading.clear();
         const action = id as NonNullable<typeof queuedGesture>;
         const at = clock();
         const wasShowing = showPlayer.playing;
@@ -86,6 +94,7 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
       }
     };
     const stop = (event: Event) => {
+      actionLoading.clear();
       const at = clock();
       const wasShowing = showPlayer.playing;
       const newTurn = (event as CustomEvent<{ reason?: string }>).detail?.reason === 'new-turn';
@@ -191,6 +200,7 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
         }
       }
       if (!intensity) {
+        actionLoading.clear();
         queuedGesture = undefined;
         showPlayer.clear();
       }
@@ -280,6 +290,7 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
     window.addEventListener('astra-backend-offline', stop);
     return () => {
       alive = false;
+      actionLoading.dispose();
       cancelAnimationFrame(request);
       window.removeEventListener('astra-original-dragon-action', preview);
       window.removeEventListener('astra-stop-audio', stop);

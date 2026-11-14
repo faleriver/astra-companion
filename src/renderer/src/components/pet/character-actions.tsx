@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { FiArrowLeft, FiCheck, FiCompass, FiFeather, FiSmile, FiX } from 'react-icons/fi';
+import { FiAlertCircle, FiArrowLeft, FiCheck, FiCompass, FiFeather, FiLoader, FiSmile, FiX } from 'react-icons/fi';
 import { useCharacterMotion } from '@/hooks/utils/use-character-motion';
 import { characterModelPreferences } from '@/utils/character-model';
 import { characterMotionPreferences } from '@/utils/character-motion';
 import { whiteDragonPerformanceActions } from '@/utils/white-dragon-performance-motion';
 import { whiteDragonShows } from '@/utils/white-dragon-shows';
 import { approvedAstraCubism, astraCubismPreference } from '@/utils/astra-cubism-release';
+import { characterActionLoadingEvent, type CharacterActionLoading } from '@/utils/character-action-loading';
 import './character-actions.css';
 
 type Gesture = 'greet' | 'nod' | 'curious' | 'look-around';
@@ -18,6 +19,7 @@ const actions: Action[] = [
 ];
 export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): JSX.Element {
   const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState<CharacterActionLoading>({ phase: 'idle' });
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const focusOnOpen = useRef<'first' | 'last' | null>(null);
@@ -32,6 +34,18 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
     ...whiteDragonPerformanceActions.map(action => ({ ...action, icon: FiSmile })),
   ] : actions;
   const disabled = mode === 'off' || reducedMotion;
+  const preparing = loading.phase === 'loading';
+  const failed = loading.phase === 'error';
+  const actionStatus = preparing ? `正在准备${loading.label ?? '动作'}，可继续选择或停止`
+    : failed ? '动作未能准备，请打开小动作菜单重试' : '角色小动作';
+  useEffect(() => {
+    const update = (event: Event) => {
+      const state = (event as CustomEvent<CharacterActionLoading>).detail;
+      if (state && ['idle', 'loading', 'error'].includes(state.phase)) setLoading(state);
+    };
+    window.addEventListener(characterActionLoadingEvent, update);
+    return () => window.removeEventListener(characterActionLoadingEvent, update);
+  }, []);
   const close = (restoreFocus = false) => {
     focusOnOpen.current = null;
     setOpen(false);
@@ -70,8 +84,8 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
     }}
     onPointerDown={(event) => event.stopPropagation()} onMouseDown={(event) => event.stopPropagation()}
     onMouseUp={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
-    <button ref={triggerRef} type="button" className={open ? 'selected' : ''} title="角色小动作"
-      aria-label="角色小动作" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? 'pet-character-actions-menu' : undefined}
+    <button ref={triggerRef} type="button" className={`${open ? 'selected' : ''}${failed ? ' action-load-error' : ''}`} title={actionStatus}
+      aria-label={actionStatus} aria-busy={preparing} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? 'pet-character-actions-menu' : undefined}
       onClick={() => setOpen(true)}
       onKeyDown={(event) => {
         if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
@@ -82,8 +96,10 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
           if (buttons?.length) buttons[edge === 'last' ? buttons.length - 1 : 0].focus({ preventScroll: true });
         } else { focusOnOpen.current = edge; setOpen(true); }
       }}>
-      <FiFeather />
+      {preparing ? <FiLoader className="pet-action-loading" aria-hidden="true" />
+        : failed ? <FiAlertCircle aria-hidden="true" /> : <FiFeather aria-hidden="true" />}
     </button>
+    <span className="pet-action-status" role="status" aria-live="polite">{preparing || failed ? actionStatus : ''}</span>
     {open && <div className="pet-character-actions-menu" id="pet-character-actions-menu" ref={menuRef}
       role="menu" aria-label="角色小动作" onKeyDown={moveFocus}>
       <div className="pet-character-actions-title"><strong>陪你动一动</strong>
@@ -92,6 +108,7 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
       {disabled && <p className="pet-character-actions-note" role="note">{reducedMotion
         ? '系统已开启减少动态效果，增强动作暂停。'
         : '增强动作已关闭，可在角色动作设置中开启。'}</p>}
+      {failed && <p className="pet-character-actions-note" role="alert">动作未能准备，请重新选择重试。</p>}
       {shownActions.map((action) => <button type="button" key={'id' in action ? action.id : action.gesture} role="menuitem" disabled={disabled}
         data-preview-action={'id' in action ? action.id : action.gesture}
         onClick={() => {
