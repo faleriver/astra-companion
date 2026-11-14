@@ -38,12 +38,13 @@ function harness(open = false) {
   const memory = () => null;
   const dependencies = {
     react: {
+      lazy() { return () => null; }, Suspense: 'suspense',
       useState(value) { const index = stateIndex++; return [index === 0 ? open : value, next => writes.push([index, next])]; },
       useRef(value) { const ref = { current: value }; refs.push(ref); return ref; },
       useEffect(callback) { effects.push(callback); }, useCallback(callback) { return callback; },
     },
     'react/jsx-runtime': jsx,
-    'react-icons/fi': Object.fromEntries(['FiArrowLeft','FiX','FiSliders','FiUser','FiBookOpen','FiShield','FiCheckSquare','FiBook','FiClock','FiRefreshCw','FiCheckCircle','FiGlobe'].map(name => [name, 'svg'])),
+    'react-icons/fi': Object.fromEntries(['FiArrowLeft','FiX','FiSliders','FiUser','FiBookOpen','FiShield','FiCheckSquare','FiBook','FiClock','FiRefreshCw','FiCheckCircle','FiGlobe','FiImage'].map(name => [name, 'svg'])),
     '@/context/vad-context': { useVAD: () => ({ micOn: false }) },
     '@/context/mode-context': { useMode: () => ({ mode: 'pet', setMode() {}, setChatOpen: value => chat.push(value) }) },
     '@/services/websocket-service': { wsService: { getCurrentState: () => 'OPEN' } },
@@ -68,7 +69,7 @@ function harness(open = false) {
 
 test('old assistant destinations and new role destination still open the controlled settings view', () => {
   const h = harness(); h.effects.find(effect => effect.toString().includes('const openMemory'))();
-  for (const [input, expected] of [['总览','总览'],['权限','权限'],['记忆','记忆'],['审批','审批'],['角色','角色'],['memory','记忆'],['搜索','搜索']]) {
+  for (const [input, expected] of [['总览','总览'],['权限','权限'],['记忆','记忆'],['审批','审批'],['角色','角色'],['memory','记忆'],['搜索','搜索'],['素材','素材'],['materials','素材']]) {
     h.writes.length = 0; h.listeners['astra-open-assistant']({ detail: { tab: input } });
     assert.deepEqual(h.writes, [[1, expected], [0, true]]); assert.equal(h.chat.at(-1), true);
   }

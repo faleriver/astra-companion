@@ -6,6 +6,7 @@ import { isIP } from 'node:net';
 import { join, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Result, Mode, PetState, PetCorner, PetSize, PetRoamState, PetRoamDirection } from '../shared/astra';
+import type { MaterialLibraryQuery } from '../shared/material-library';
 import { publicIpAddress, publicWebUrl, webSearchQuery } from '../shared/web-search';
 
 const runtime = join(process.env.XDG_RUNTIME_DIR || `/run/user/${process.getuid?.()}`, 'astra-companion');
@@ -22,6 +23,8 @@ const petSizeLabels: Record<PetSize, string> = { standard: '标准', large: '大
 const standardPetSize = { width: 360, height: 520 };
 const petChatSize = { width: 700, height: 720 };
 let petSizePreference: string | undefined;
+let materialIndexPath: string | undefined;
+let materialLibrary: Promise<ReturnType<typeof import('./material-library').createMaterialLibrary>> | undefined;
 let petAnchor: Rectangle | null = null;
 let petAtCorner = true;
 let normalBounds: Rectangle | null = null;
@@ -312,7 +315,55 @@ function handle(channel: string, fn: (...args: any[]) => unknown): void {
     return fn(...args);
   });
 }
+
+function localMaterials() {
+  const projectRoot = join(app.getPath('home'), 'Projects', 'astra-companion');
+  const packagedIndex = join(projectRoot, 'output/astra-master-v2-20261114/material-library/catalog.json');
+  let indexPath = materialIndexPath;
+  try { if (statSync(packagedIndex).isFile()) indexPath = packagedIndex; } catch { /* User's existing catalog remains the fallback. */ }
+  if (!indexPath) throw new Error('MATERIAL_NOT_READY');
+  materialLibrary ??= import('./material-library').then(({ createMaterialLibrary }) => createMaterialLibrary({
+    indexPath,
+    roots: { drive: join(app.getPath('pictures'), 'Astra_Drive_恢复_20261111'),
+      project: projectRoot, pictures: app.getPath('pictures') },
+    reveal: (path) => shell.showItemInFolder(path),
+    selectExportPath: async (suggestedName) => {
+      if (!mainWindow || mainWindow.isDestroyed()) return undefined;
+      const answer = await dialog.showSaveDialog(mainWindow, { title: '导出素材原文件', defaultPath: suggestedName });
+      return answer.canceled ? undefined : answer.filePath;
+    },
+  })).catch((error: unknown) => { materialLibrary = undefined; throw error; });
+  return materialLibrary;
+}
+
+async function materialResult<T>(operation: () => Promise<T>): Promise<Result<T>> {
+  try { return { ok: true, data: await operation() }; }
+  catch (error) {
+    const code = error instanceof Error && /^(?:MATERIAL_[A-Z_]+|INVALID_PARAMS)$/.test(error.message)
+      ? error.message : 'MATERIAL_NOT_AVAILABLE';
+    return { ok: false, error_code: code };
+  }
+}
+
 function setupIPC(): void {
+  handle('astra:material-list', (query: MaterialLibraryQuery) => {
+    if (!exactKeys(query, ['group', 'kind', 'query', 'archiveId', 'featured', 'duplicateOf', 'offset', 'limit'])) return { ok: false, error_code: 'INVALID_PARAMS' };
+    return materialResult(async () => (await localMaterials()).list(query));
+  });
+  handle('astra:material-preview', (p) => {
+    if (!exactKeys(p, ['id', 'thumbnail']) || !isId(p.id) || (p.thumbnail !== undefined && typeof p.thumbnail !== 'boolean')) {
+      return { ok: false, error_code: 'INVALID_PARAMS' };
+    }
+    return materialResult(async () => (await localMaterials()).preview(p.id, p.thumbnail));
+  });
+  handle('astra:material-reveal', (id) => {
+    if (!isId(id)) return { ok: false, error_code: 'INVALID_PARAMS' };
+    return materialResult(async () => (await localMaterials()).reveal(id));
+  });
+  handle('astra:material-export', (id) => {
+    if (!isId(id)) return { ok: false, error_code: 'INVALID_PARAMS' };
+    return materialResult(async () => ({ saved: await (await localMaterials()).exportMember(id) }));
+  });
   handle('astra:audio-status', (p) => {
     if (!['settings', 'muted', 'starting', 'playing', 'ended', 'stopped', 'error'].includes(p?.stage) || typeof p.code !== 'string' || !/^[A-Za-z_]{1,64}$/.test(p.code) || typeof p.enabled !== 'boolean') return { ok: false, error_code: 'INVALID_PARAMS' };
     const previous = (status.audio || {}) as Record<string, unknown>;
@@ -536,6 +587,7 @@ app.whenReady().then(() => {
   const userData = app.getPath?.('userData');
   if (userData) {
     petSizePreference = join(userData, 'pet-size.json');
+    materialIndexPath = join(userData, 'material-library.json');
     try {
       const { size } = JSON.parse(readFileSync(petSizePreference, 'utf8'));
       if (isPetSize(size)) pet.size = size;

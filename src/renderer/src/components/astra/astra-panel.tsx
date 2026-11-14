@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { FiArrowLeft, FiX, FiSliders, FiUser, FiBookOpen, FiShield, FiCheckSquare, FiBook, FiClock, FiRefreshCw, FiCheckCircle, FiGlobe } from 'react-icons/fi';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { FiArrowLeft, FiX, FiSliders, FiUser, FiBookOpen, FiShield, FiCheckSquare, FiBook, FiClock, FiRefreshCw, FiCheckCircle, FiGlobe, FiImage } from 'react-icons/fi';
 import type { AstraState, CompanionStyle, Result, Row } from '../../../../shared/astra';
 import { useVAD } from '@/context/vad-context';
 import { useMode } from '@/context/mode-context';
@@ -20,8 +20,10 @@ import '@/product.css';
 import { settingsSections, settingsSection, resolveSettingsSection, type SettingsSection } from './settings-navigation';
 import './settings-workspace.css';
 
+const MaterialLibrary = lazy(() => import('./material-library'));
+
 const emptyState: AstraState = { projects: [], todos: [], reminders: [], memories: [], memory_proposals: [], approvals: [], settings: {}, study_sessions: [], audit: [], services: [], apps: [], focus: 'off' };
-const sectionIcons = { 总览: FiSliders, 角色: FiUser, 记忆: FiBookOpen, 权限: FiShield, 待办: FiCheckSquare, 搜索: FiGlobe, 学习: FiBook, 审批: FiClock };
+const sectionIcons = { 总览: FiSliders, 角色: FiUser, 素材: FiImage, 记忆: FiBookOpen, 权限: FiShield, 待办: FiCheckSquare, 搜索: FiGlobe, 学习: FiBook, 审批: FiClock };
 const companionStyles: { value: CompanionStyle; label: string; description: string }[] = [
   { value: 'professional', label: '工作助手', description: '简洁直接，优先推进工作和学习任务。' },
   { value: 'warm', label: '自然陪伴', description: '轻松、友好，按对话自然回应。' },
@@ -191,6 +193,7 @@ export default function AstraPanel(): JSX.Element | null {
           <section><h3>本机运行状态</h3><p>需要时查看当前资源，不持续扫描你的工作内容。</p><button disabled={unavailable} onClick={(e) => click(e, () => { void api.systemSnapshot().then((r) => { if (r.ok) setSnapshot(r.data); else setNotice('暂时无法读取本机状态，请稍后重试'); }); })}>刷新资源状态</button>{Object.keys(snapshot).length>0 && <><div className="astra-resource-grid"><div><small>CPU 使用率</small><strong>{typeof snapshot.cpu?.percent==='number'?`${snapshot.cpu.percent.toFixed(0)}%`:'未报告'}</strong></div><div><small>内存使用率</small><strong>{typeof snapshot.memory?.percent==='number'?`${snapshot.memory.percent.toFixed(0)}%`:'未报告'}</strong></div><div><small>磁盘可用</small><strong>{typeof snapshot.disk?.free==='number'?`${(snapshot.disk.free/2**30).toFixed(1)} GB`:'未报告'}</strong></div></div><details className="astra-advanced"><summary>GPU、进程与完整读数</summary><pre>{pretty(snapshot)}</pre></details></>}</section>
           <section><h3>窗口模式</h3><p>当前：{mode === 'window' ? '普通窗口（稳定）' : '透明桌宠'}</p><button onClick={() => setMode(mode === 'window' ? 'pet' : 'window')}>{mode === 'window' ? '切换透明桌宠' : '返回普通窗口'}</button><small>桌宠通过应用内 XWayland 兼容运行；点击角色聊天，拖动角色移动，右键打开位置和置顶菜单。</small></section>
         </>}
+        {tab === '素材' && open && <Suspense fallback={<p role="status">正在打开素材库…</p>}><MaterialLibrary /></Suspense>}
         {tab === '角色' && <>
           <section>
             <h3>陪伴风格</h3>

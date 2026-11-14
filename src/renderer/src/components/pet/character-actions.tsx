@@ -105,6 +105,9 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
       <button className="pet-character-actions-settings" type="button" role="menuitem" onClick={() => {
         close(); window.dispatchEvent(new CustomEvent('astra-open-assistant', { detail: { tab: '角色' } }));
       }}>角色与语音设置 <FiArrowLeft className="pet-actions-settings-arrow" aria-hidden="true" /></button>
+      <button className="pet-character-actions-settings" type="button" role="menuitem" onClick={() => {
+        close(); window.dispatchEvent(new CustomEvent('astra-open-assistant', { detail: { tab: '素材' } }));
+      }}>浏览角色素材库 <FiArrowLeft className="pet-actions-settings-arrow" aria-hidden="true" /></button>
       <span className="pet-character-actions-footnote">随心预览 · 聊天时也会自然回应</span>
     </div>}
   </div>;

@@ -1,4 +1,5 @@
 import type { WebSearchData } from './web-search';
+import type { MaterialLibraryPage, MaterialLibraryPreview, MaterialLibraryQuery } from './material-library';
 
 export type Result<T = any> = { ok: boolean; data?: T; error_code?: string; request_id?: string };
 export type Row = Record<string, any>;
@@ -31,6 +32,10 @@ export interface AstraAPI {
   state(): Promise<Result<AstraState>>; backendStatus(): Promise<Result>; systemSnapshot(): Promise<Result>;
   webSearch(p: { query: string; max_results?: number }): Promise<Result<WebSearchData>>;
   openWebSource(url: string): Promise<Result>;
+  materialList(query: MaterialLibraryQuery): Promise<Result<MaterialLibraryPage>>;
+  materialPreview(params: { id: string; thumbnail?: boolean }): Promise<Result<MaterialLibraryPreview>>;
+  materialReveal(id: string): Promise<Result>;
+  materialExport(id: string): Promise<Result<{ saved: boolean }>>;
   grantProject(): Promise<Result>; revokeProject(id: string): Promise<Result>;
   hostAdminStart(): Promise<Result>; hostAdminStop(): Promise<Result>; hostCancelCommands(): Promise<Result>;
   updateSettings(p: AstraSettings): Promise<Result>;
