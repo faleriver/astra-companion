@@ -2,6 +2,15 @@ import { dragonLandmarks } from './white-dragon-rig';
 import type { WhiteDragonOriginalPose } from './white-dragon-original-motion';
 
 export type WhiteDragonOriginalFace = Pick<WhiteDragonOriginalPose, 'eyeX' | 'eyeY' | 'leftBlink' | 'rightBlink' | 'blush'> & { mouth: number };
+/** Immutable, already registered local regions. Original-view experiment only.
+ * The live compositor remains the sole writer of lids and audio mouth opening. */
+export type WhiteDragonFaceRegion = 'eyeL' | 'eyeR' | 'mouth' | 'effects';
+export type WhiteDragonFaceExpression = {
+  readonly id: 'soft_smile' | 'listening' | 'shy';
+  readonly width: number;
+  readonly height: number;
+  readonly regions: Readonly<Record<WhiteDragonFaceRegion, Uint8ClampedArray>>;
+};
 const unit = (value: number) => Math.max(0, Math.min(1, value));
 const ink = [64, 46, 74];
 const smooth = (low: number, high: number, value: number) => {
@@ -20,6 +29,30 @@ export function createOriginalDragonFace(artwork: HTMLCanvasElement) {
   const original = ctx.getImageData(left, top, width, height);
   const working = ctx.createImageData(width, height);
   let altered = false;
+  let expression: WhiteDragonFaceExpression | undefined;
+  const base = ctx.createImageData(width, height);
+  base.data.set(original.data);
+
+  function select(next?: WhiteDragonFaceExpression): void {
+    if (next === expression) return;
+    if (next && (next.width !== width || next.height !== height
+      || Object.values(next.regions).some(region => region.length !== original.data.length))) {
+      throw new Error('DRAGON_FACE_EXPRESSION_REGISTRATION');
+    }
+    base.data.set(original.data);
+    if (next) {
+      // Disjoint region masks avoid two owners of the same pixel. Effects
+      // are a base layer too: they can never overpaint a newly closed lid.
+      for (const region of Object.values(next.regions)) {
+        for (let p = 0; p < region.length; p += 4) {
+          if (original.data[p + 3] < 245) continue;
+          const alpha = region[p + 3] / 255;
+          for (let k = 0; k < 3; k++) base.data[p + k] += (region[p + k] - base.data[p + k]) * alpha;
+        }
+      }
+    }
+    expression = next;
+  }
   const { leftEye, rightEye, leftCheek, rightCheek, mouth, eyeSlopes } = dragonLandmarks;
 
   function eye(feature: typeof leftEye, slope: number, closed: number, gazeX: number, gazeY: number): void {
@@ -44,26 +77,27 @@ export function createOriginalDragonFace(artwork: HTMLCanvasElement) {
       const dx = tx - x0, dy = ty - y0;
       const a = (y0 * width + x0) * 4, b = (y0 * width + x1) * 4, c = (y1 * width + x0) * 4, d = (y1 * width + x1) * 4;
       const p = (row * width + col) * 4;
-      if (original.data[p + 3] < 245) continue;
+      if (base.data[p + 3] < 245) continue;
       const lash = smooth(.83, 1, closed) * (1 - smooth(.50, 1, Math.abs(x))) * (1 - smooth(.045, .095, Math.abs(y)));
       for (let k = 0; k < 3; k++) {
-        const top = original.data[a + k] * (1 - dx) + original.data[b + k] * dx;
-        const bottom = original.data[c + k] * (1 - dx) + original.data[d + k] * dx;
+        const top = base.data[a + k] * (1 - dx) + base.data[b + k] * dx;
+        const bottom = base.data[c + k] * (1 - dx) + base.data[d + k] * dx;
         const moved = (top * (1 - dy) + bottom * dy) * (1 - lash) + ink[k] * lash;
-        working.data[p + k] = original.data[p + k] * (1 - feather) + moved * feather;
+        working.data[p + k] = base.data[p + k] * (1 - feather) + moved * feather;
       }
     }
   }
 
   return {
-    apply(face: WhiteDragonOriginalFace): void {
-      const active = Boolean(face.eyeX || face.eyeY || face.leftBlink || face.rightBlink || face.blush || face.mouth > .01);
+    apply(face: WhiteDragonOriginalFace, next?: WhiteDragonFaceExpression): void {
+      select(next);
+      const active = Boolean(expression || face.eyeX || face.eyeY || face.leftBlink || face.rightBlink || face.blush || face.mouth > .01);
       if (!active) {
         if (altered) ctx.putImageData(original, left, top);
         altered = false;
         return;
       }
-      working.data.set(original.data);
+      working.data.set(base.data);
       eye(leftEye, eyeSlopes[0], unit(face.leftBlink), face.eyeX, face.eyeY);
       eye(rightEye, eyeSlopes[1], unit(face.rightBlink), face.eyeX, face.eyeY);
       const opening = unit(face.mouth);
@@ -73,7 +107,7 @@ export function createOriginalDragonFace(artwork: HTMLCanvasElement) {
           if (working.data[p + 3] < 245) continue;
           const cheek = ([x, y, rx, ry]: typeof leftCheek) => 1 - smooth(.10, 1, ((u - x) / rx) ** 2 + ((v - y) / ry) ** 2);
           const tint = Math.max(cheek(leftCheek), cheek(rightCheek)) * unit(face.blush)
-            * smooth(3, 14, original.data[p] - original.data[p + 1]);
+            * smooth(3, 14, base.data[p] - base.data[p + 1]);
           working.data[p] += 3 * tint; working.data[p + 1] -= 17 * tint; working.data[p + 2] -= 8 * tint;
           const mx = (u - mouth[0]) / mouth[2];
           const my = ((v - mouth[1]) / mouth[3] - .14 * opening) / (.12 + .88 * opening);

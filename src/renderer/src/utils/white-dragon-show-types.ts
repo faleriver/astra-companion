@@ -1,3 +1,4 @@
+import type { WhiteDragonFaceExpression } from './white-dragon-original-face';
 import type { WhiteDragonPerformancePose } from './white-dragon-performance-motion';
 import type { WhiteDragonFlightFrame } from './white-dragon-flight';
 
@@ -31,6 +32,9 @@ export type WhiteDragonShowFrame = {
   phase: string;
   pose?: Partial<WhiteDragonPerformancePose>;
   art?: WhiteDragonShowArt;
+  /** Original-view experiment: local base regions are solved by the face
+   * compositor before live lids/lips and projection, never overlaid on top. */
+  face?: WhiteDragonFaceExpression;
   /** Whole-character displacement in units of fitted character height. */
   lift?: number;
   x?: number;

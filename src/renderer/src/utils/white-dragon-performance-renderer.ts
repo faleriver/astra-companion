@@ -1,5 +1,5 @@
 import { createWhiteDragonLiveShowTile } from './white-dragon-live-show-tile';
-import { createOriginalDragonFace } from './white-dragon-original-face';
+import { createOriginalDragonFace, type WhiteDragonFaceExpression } from './white-dragon-original-face';
 import { createWhiteDragonGpuWarp, sampleWhiteDragonWarpAlpha, type WhiteDragonWarpFrame } from './white-dragon-gpu-warp';
 import { armTorsoArt, type Point } from './white-dragon-arm-torso-art';
 import { bindWhiteDragonHead, prepareWhiteDragonHead, whiteDragonHeadSource } from './white-dragon-head-keyforms';
@@ -460,6 +460,7 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
   const backingMap = new Float32Array(map.length);
   const neutralFace = { eyeX: 0, eyeY: 0, leftBlink: 0, rightBlink: 0, blush: 0, mouth: 0 };
   let previousFace = neutralFace;
+  let previousFaceExpression: WhiteDragonFaceExpression | undefined;
   let previousYaw = 0;
   let gpu: ReturnType<typeof createWhiteDragonGpuWarp>;
   let gpuShowSupported = true;
@@ -692,10 +693,13 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
     displacement = gpu ? travel : { x: Math.round(travel.x), y: Math.round(travel.y) };
     materialWasActive = materials.active;
     const { gazeX = 0, gazeY = 0, leftBlink = 0, rightBlink = 0, blush = 0 } = pose ?? {};
-    const hasFace = Boolean(gazeX || gazeY || leftBlink || rightBlink || blush || opening);
+    const hasFace = Boolean(gazeX || gazeY || leftBlink || rightBlink || blush || opening || show?.face);
     const turn = bounded(pose?.headYaw || pose?.headTurn);
     const yaw = Math.abs(turn) > .001 ? turn : 0;
-    if (yaw !== previousYaw || gazeX !== previousFace.eyeX || gazeY !== previousFace.eyeY
+    // Source planes do not have accepted off-angle keyforms. They remain
+    // opt-in, original-view candidates; no automatic chat route selects them.
+    const expression = yaw === 0 ? show?.face : undefined;
+    if (expression !== previousFaceExpression || yaw !== previousYaw || gazeX !== previousFace.eyeX || gazeY !== previousFace.eyeY
       || leftBlink !== previousFace.leftBlink || rightBlink !== previousFace.rightBlink
       || blush !== previousFace.blush || opening !== previousFace.mouth) {
       const faceStart = performance.now(), uploadBefore = frameCosts.uploadMs;
@@ -703,7 +707,8 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       // The authored left/right shapes carry those pixels into the new view.
       const restored = turnArt.restore();
       previousFace = { eyeX: gazeX, eyeY: gazeY, leftBlink, rightBlink, blush, mouth: opening };
-      face.apply(previousFace);
+      face.apply(previousFace, expression);
+      previousFaceExpression = expression;
       const turned = turnArt.apply(yaw);
       const rect = restored || turned ? headRect : faceRect;
       updateSourcePatch(rect, readSourcePatch(rect));
@@ -939,6 +944,7 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       turnArt.restore();
       face.apply(neutralFace);
       previousFace = neutralFace;
+      previousFaceExpression = undefined;
       previousYaw = 0;
       tailWasActive = false;
       stanceWasActive = false;
