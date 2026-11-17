@@ -1,0 +1,333 @@
+{
+  "source": "ChatGPT built-in image generation and local assembly",
+  "canvas_px": [
+    2048,
+    3072
+  ],
+  "unique_drawings_across_previews": 51,
+  "separate_image_api_requests": 0,
+  "formal_pass_count": 0,
+  "actions": [
+    {
+      "action_id": "HEART_001",
+      "preview": "drafts/HEART_001/builtin-round-03-polish/HEART_001-builtin-blocking-24fps.mp4",
+      "manifest": "drafts/HEART_001/builtin-round-03-polish/manifest.json",
+      "manifest_sha256": "6f340ea12840a0d785771c9c6bfdacaa7e1074ce8caa99a9bdab858f4a080d48",
+      "proof_of_playback": {
+        "avg_frame_rate": "24/1",
+        "duration": "4.000000",
+        "nb_read_frames": "96"
+      },
+      "unique_drawings_in_preview": 34,
+      "held_exposures": 55,
+      "original_pose_exposures": 7,
+      "minimum_horizontal_alpha128_margin_px": 234,
+      "clipped_by_registration": 0,
+      "source_receipts": [
+        {
+          "frame_id": "HEART_001_F0046",
+          "raw": "generated/HEART_001/round-03/HEART_001_F0046/raw.png",
+          "raw_sha256": "b911e97b7c00127c89f4e9c41b7ea80a7c542d0c938d1b2138b74488cf45ac64",
+          "receipt": "generated/HEART_001/round-03/HEART_001_F0046/metadata.json",
+          "receipt_sha256": "2451560c616181256445849a880fae75d78c9bc0ca6645d01e3c954710c56837",
+          "selected_for_preview": true
+        },
+        {
+          "frame_id": "HEART_001_F0047",
+          "raw": "generated/HEART_001/round-03/HEART_001_F0047/raw.png",
+          "raw_sha256": "e6f54bc161c82c80070c8ba0b1c8bd5e8b8a8ab9bf94d95bd6f91ca9b3e09b99",
+          "receipt": "generated/HEART_001/round-03/HEART_001_F0047/metadata.json",
+          "receipt_sha256": "7979b7b6c4a015f4598e217ea8ea832d2f281d59c35b69828318f0d24f24dd61",
+          "selected_for_preview": true
+        },
+        {
+          "frame_id": "HEART_001_F0092",
+          "raw": "generated/HEART_001/round-03/HEART_001_F0092/raw.png",
+          "raw_sha256": "4d7c6247ddecb6b9b8d37701ded83e995384928f6a72a9af0071d5a6695bf6bb",
+          "receipt": "generated/HEART_001/round-03/HEART_001_F0092/metadata.json",
+          "receipt_sha256": "8a61cf4cbb5975ac06f32c2e0186214596b26e04a74512245758c0e98005443c",
+          "selected_for_preview": false
+        },
+        {
+          "frame_id": "HEART_001_F0094",
+          "raw": "generated/HEART_001/round-03/HEART_001_F0094/raw.png",
+          "raw_sha256": "70a713848d94e3c86ed0289f8ddd79e6915bed02340c9fe0d1e4b08efc4d979b",
+          "receipt": "generated/HEART_001/round-03/HEART_001_F0094/metadata.json",
+          "receipt_sha256": "022bd048f732069538f0799b6f02033f4ee32e503c18f2226be8572fd6f0d1e9",
+          "selected_for_preview": false
+        },
+        {
+          "frame_id": "HEART_001_F0077",
+          "raw": "generated/HEART_001/retakes-03/HEART_001_F0077/raw.png",
+          "raw_sha256": "c3ae6e5f428d96430d79201ef2a1691858535d06bf0a38397892a2bbe261439b",
+          "receipt": "generated/HEART_001/retakes-03/HEART_001_F0077/metadata.json",
+          "receipt_sha256": "96d66301022906cb30b8e24a15e557d2fc86af908f644655f048a312497e5859",
+          "selected_for_preview": false
+        },
+        {
+          "frame_id": "HEART_001_F0079",
+          "raw": "generated/HEART_001/retakes-03/HEART_001_F0079/raw.png",
+          "raw_sha256": "a67bb66a8825e446c58258d2b1e54aa80c367db2afbd9cdbccf71f4ba870f9eb",
+          "receipt": "generated/HEART_001/retakes-03/HEART_001_F0079/metadata.json",
+          "receipt_sha256": "0381794b87d797c9d90cf5954fedd3f9d9c26a53cf18aee147d60dc52d419052",
+          "selected_for_preview": false
+        },
+        {
+          "frame_id": "HEART_001_F0079",
+          "raw": "generated/HEART_001/retakes-04/HEART_001_F0079/raw.png",
+          "raw_sha256": "9ffafac74bf3ebed3b3e3bb3870dcf0bb089b8718445a6be4cef6eeaf3641193",
+          "receipt": "generated/HEART_001/retakes-04/HEART_001_F0079/metadata.json",
+          "receipt_sha256": "fd067415f4721bb5847a00ec25f76c74a3fed7343b82fc1554039d13e0f4ed8a",
+          "selected_for_preview": true
+        },
+        {
+          "frame_id": "HEART_001_F0077",
+          "raw": "generated/HEART_001/retakes-05/HEART_001_F0077/raw.png",
+          "raw_sha256": "c65680279e6021249eb8bb54d117f67f098b3460e8fbd17d41684243f93554ee",
+          "receipt": "generated/HEART_001/retakes-05/HEART_001_F0077/metadata.json",
+          "receipt_sha256": "e734bcc9f0fa7c69d12bf78edc49d5a98b2e4af930152935232dc08832f1d761",
+          "selected_for_preview": false
+        },
+        {
+          "frame_id": "HEART_001_F0094",
+          "raw": "generated/HEART_001/retakes-05/HEART_001_F0094/raw.png",
+          "raw_sha256": "dbc4a3eeb21cd0641f5b82854818c38c2e9531ff9c495659595a6e4f68d5d3b8",
+          "receipt": "generated/HEART_001/retakes-05/HEART_001_F0094/metadata.json",
+          "receipt_sha256": "be081dcf47b6739b52a09d307c27036dcb7531833c879c5a503af52a2d9653ad",
+          "selected_for_preview": true
+        },
+        {
+          "frame_id": "HEART_001_F0077",
+          "raw": "generated/HEART_001/retakes-06/HEART_001_F0077/raw.png",
+          "raw_sha256": "dbd60eaf65f97eeb6a981c2771fcc604f6b6e8d741df4a7a453887856046d7b5",
+          "receipt": "generated/HEART_001/retakes-06/HEART_001_F0077/metadata.json",
+          "receipt_sha256": "c6ca10dc19b898437a218a7c57fc615d946c032feda856879c6ef1326d45cedf",
+          "selected_for_preview": false
+        },
+        {
+          "frame_id": "HEART_001_F0078",
+          "raw": "generated/HEART_001/retakes-06/HEART_001_F0078/raw.png",
+          "raw_sha256": "e7c42c7684f637bc8c77874bb9542f2b0b9ad0ba3f81f340b7e3e7aee53355be",
+          "receipt": "generated/HEART_001/retakes-06/HEART_001_F0078/metadata.json",
+          "receipt_sha256": "50373cf6bcf8042a3dedb3469c2aa54fccecd7e20e7f4f142a6dfb0ee3635767",
+          "selected_for_preview": false
+        }
+      ],
+      "formal_pass_count": 0
+    },
+    {
+      "action_id": "ARMS_CROSSED_001",
+      "preview": "drafts/ARMS_CROSSED_001/builtin-round-01/ARMS_CROSSED_001-builtin-blocking-24fps.mp4",
+      "manifest": "drafts/ARMS_CROSSED_001/builtin-round-01/manifest.json",
+      "manifest_sha256": "532cd9208f84e9b3244180f57f6ce8439af710e13f19673a9b0cc09939b70ee6",
+      "proof_of_playback": {
+        "avg_frame_rate": "24/1",
+        "duration": "4.000000",
+        "nb_read_frames": "96"
+      },
+      "unique_drawings_in_preview": 8,
+      "held_exposures": 71,
+      "original_pose_exposures": 17,
+      "minimum_horizontal_alpha128_margin_px": 242,
+      "clipped_by_registration": 0,
+      "source_receipts": [
+        {
+          "frame_id": "ARMS_CROSSED_001_F0024",
+          "raw": "generated/ARMS_CROSSED_001/round-01/ARMS_CROSSED_001_F0024/raw.png",
+          "raw_sha256": "58bec4289eff80fad0cf2b4c3845dfbc5191d87a153b13b896754a2902db66c8",
+          "receipt": "generated/ARMS_CROSSED_001/round-01/ARMS_CROSSED_001_F0024/metadata.json",
+          "receipt_sha256": "53d0b0e938dbf394666299311e95c0c3d635747f45c792c8f9f3491c86393ad1",
+          "selected_for_preview": true
+        },
+        {
+          "frame_id": "ARMS_CROSSED_001_F0036",
+          "raw": "generated/ARMS_CROSSED_001/round-01/ARMS_CROSSED_001_F0036/raw.png",
+          "raw_sha256": "b96dc0feeb68f8588d502c4190aba21b36f630fea861b3589234cde9e8dea534",
+          "receipt": "generated/ARMS_CROSSED_001/round-01/ARMS_CROSSED_001_F0036/metadata.json",
+          "receipt_sha256": "f46ae306bee6c5780d43c6c267592d28999607a697e8b162501d1d3e51481e0d",
+          "selected_for_preview": false
+        },
+        {
+          "frame_id": "ARMS_CROSSED_001_F0048",
+          "raw": "generated/ARMS_CROSSED_001/round-01/ARMS_CROSSED_001_F0048/raw.png",
+          "raw_sha256": "1f0ae7697830970eda52df2b75b31919b4f784e1ecb299699a93c92fd692c1ca",
+          "receipt": "generated/ARMS_CROSSED_001/round-01/ARMS_CROSSED_001_F0048/metadata.json",
+          "receipt_sha256": "ac143bc402f8f6d70678467d384674f62a46a0517feec0c3de5e6b9ffbf51ba6",
+          "selected_for_preview": false
+        },
+        {
+          "frame_id": "ARMS_CROSSED_001_F0078",
+          "raw": "generated/ARMS_CROSSED_001/round-01/ARMS_CROSSED_001_F0078/raw.png",
+          "raw_sha256": "c1e4370d0eefba2396cd54684376bc99afabbc5722a102762c142cd9523478a9",
+          "receipt": "generated/ARMS_CROSSED_001/round-01/ARMS_CROSSED_001_F0078/metadata.json",
+          "receipt_sha256": "7d5d6643e51d1bb526c38de8c956a1137ddd8b09eddfaeccae6642e977994d25",
+          "selected_for_preview": false
+        },
+        {
+          "frame_id": "ARMS_CROSSED_001_F0086",
+          "raw": "generated/ARMS_CROSSED_001/round-01/ARMS_CROSSED_001_F0086/raw.png",
+          "raw_sha256": "19950dc994953115777854d09f3eae5ec1bd54dd1d17b84144623fa96f74a378",
+          "receipt": "generated/ARMS_CROSSED_001/round-01/ARMS_CROSSED_001_F0086/metadata.json",
+          "receipt_sha256": "6cce2ed6b4912cdf3539f1f26b256977a1d6a89fbecda244f3c97cfd72719004",
+          "selected_for_preview": true
+        },
+        {
+          "frame_id": "ARMS_CROSSED_001_F0036",
+          "raw": "generated/ARMS_CROSSED_001/retakes-02/ARMS_CROSSED_001_F0036/raw.png",
+          "raw_sha256": "106f9ed83aaa54332af0e0c700bcd81e2e0286086584b5047a7ac091d5e812b4",
+          "receipt": "generated/ARMS_CROSSED_001/retakes-02/ARMS_CROSSED_001_F0036/metadata.json",
+          "receipt_sha256": "70dac403c47ad3af34013698f920cd24ec6af38948f608181c5cc6c6f211d7c5",
+          "selected_for_preview": true
+        },
+        {
+          "frame_id": "ARMS_CROSSED_001_F0048",
+          "raw": "generated/ARMS_CROSSED_001/retakes-02/ARMS_CROSSED_001_F0048/raw.png",
+          "raw_sha256": "690f32581c222c8c80692ff7a2d9d85470a239ee3be7b7e06eb0fca952b391b9",
+          "receipt": "generated/ARMS_CROSSED_001/retakes-02/ARMS_CROSSED_001_F0048/metadata.json",
+          "receipt_sha256": "d02015cd5c3d1f49caa3b2c3ad67978483adb94fc64b50d7de947cfea6177637",
+          "selected_for_preview": true
+        },
+        {
+          "frame_id": "ARMS_CROSSED_001_F0078",
+          "raw": "generated/ARMS_CROSSED_001/retakes-02/ARMS_CROSSED_001_F0078/raw.png",
+          "raw_sha256": "3557226eeb195b0b764697749af45d8dfe1924c08fd04ecb1ebf712f0f57d318",
+          "receipt": "generated/ARMS_CROSSED_001/retakes-02/ARMS_CROSSED_001_F0078/metadata.json",
+          "receipt_sha256": "ea8ceef4bab6dd3407d7c5bf0fb78739cf63a1937869777ff72aae6866a2f630",
+          "selected_for_preview": true
+        },
+        {
+          "frame_id": "ARMS_CROSSED_001_F0016",
+          "raw": "generated/ARMS_CROSSED_001/inbetweens-01/ARMS_CROSSED_001_F0016/raw.png",
+          "raw_sha256": "a86cc2097d634b07811d190094a7fa2bbd42e0142de8e63246b42765605aa5e5",
+          "receipt": "generated/ARMS_CROSSED_001/inbetweens-01/ARMS_CROSSED_001_F0016/metadata.json",
+          "receipt_sha256": "96345f6b7c7b7ece0e2aad272efcd37d316598c7558b53020b6d8601bd56979e",
+          "selected_for_preview": true
+        },
+        {
+          "frame_id": "ARMS_CROSSED_001_F0062",
+          "raw": "generated/ARMS_CROSSED_001/inbetweens-01/ARMS_CROSSED_001_F0062/raw.png",
+          "raw_sha256": "f4869a0b5ff99492e1ba16f123edc5d44bbf64d29f729af436fb4b1e4441e406",
+          "receipt": "generated/ARMS_CROSSED_001/inbetweens-01/ARMS_CROSSED_001_F0062/metadata.json",
+          "receipt_sha256": "7fe322f19e4f38d11c85f744f99517db645abaf1a678a986c401c4b3f0c1f0f0",
+          "selected_for_preview": true
+        },
+        {
+          "frame_id": "ARMS_CROSSED_001_F0082",
+          "raw": "generated/ARMS_CROSSED_001/inbetweens-01/ARMS_CROSSED_001_F0082/raw.png",
+          "raw_sha256": "a1c0f09d05d9833c37183685bfa4f34b57a1253bca8274003599e5bf9df2239b",
+          "receipt": "generated/ARMS_CROSSED_001/inbetweens-01/ARMS_CROSSED_001_F0082/metadata.json",
+          "receipt_sha256": "783153fbeafdcbd24706df721b1315ccd7c09f97736bbd674394f7a0a3f61605",
+          "selected_for_preview": true
+        }
+      ],
+      "formal_pass_count": 0
+    },
+    {
+      "action_id": "WINGS_001",
+      "preview": "drafts/WINGS_001/builtin-round-01/WINGS_001-builtin-blocking-24fps.mp4",
+      "manifest": "drafts/WINGS_001/builtin-round-01/manifest.json",
+      "manifest_sha256": "df19e0d13b2e4ebb649e14ce5a2dfc1bcfab7b069572d5bde379466d1c341ece",
+      "proof_of_playback": {
+        "avg_frame_rate": "24/1",
+        "duration": "3.000000",
+        "nb_read_frames": "72"
+      },
+      "unique_drawings_in_preview": 9,
+      "held_exposures": 54,
+      "original_pose_exposures": 9,
+      "minimum_horizontal_alpha128_margin_px": 240,
+      "clipped_by_registration": 0,
+      "source_receipts": [
+        {
+          "frame_id": "WINGS_001_F0016",
+          "raw": "generated/WINGS_001/round-01/WINGS_001_F0016/raw.png",
+          "raw_sha256": "a1082027900c86d2a8abf4b018f8330f0efc11f333eb37fd70f70b18182454e4",
+          "receipt": "generated/WINGS_001/round-01/WINGS_001_F0016/metadata.json",
+          "receipt_sha256": "bf79a0bc35eab917629245359af5d93affbee4ae5686db3e240365ffcc8a3c74",
+          "selected_for_preview": true
+        },
+        {
+          "frame_id": "WINGS_001_F0024",
+          "raw": "generated/WINGS_001/round-01/WINGS_001_F0024/raw.png",
+          "raw_sha256": "97f9e78278297f79cf3c92139f8213e875fa7a8a316124176effe7eb0031185f",
+          "receipt": "generated/WINGS_001/round-01/WINGS_001_F0024/metadata.json",
+          "receipt_sha256": "8aa3d8945efce8aec1e89a40f408bf5998f2e3f9180eb7e3a7c40de40e4fac4d",
+          "selected_for_preview": true
+        },
+        {
+          "frame_id": "WINGS_001_F0034",
+          "raw": "generated/WINGS_001/round-01/WINGS_001_F0034/raw.png",
+          "raw_sha256": "697f056f14b3a045515dbdbd0e5f433110f212678a31a0a81d1d19caaee5ec71",
+          "receipt": "generated/WINGS_001/round-01/WINGS_001_F0034/metadata.json",
+          "receipt_sha256": "f3fb5e1e213c410f796d80c158d67d90e78ef1aba56f974b7e3097877b9fac9a",
+          "selected_for_preview": true
+        },
+        {
+          "frame_id": "WINGS_001_F0050",
+          "raw": "generated/WINGS_001/round-01/WINGS_001_F0050/raw.png",
+          "raw_sha256": "29affac9e50271bf4146969261894081b74e4a563dec278401ed2be856c385e9",
+          "receipt": "generated/WINGS_001/round-01/WINGS_001_F0050/metadata.json",
+          "receipt_sha256": "b25b09e191d5598cd46ce3052d9b59e956de6b08c178ddf4e146c2abea4188b1",
+          "selected_for_preview": true
+        },
+        {
+          "frame_id": "WINGS_001_F0058",
+          "raw": "generated/WINGS_001/round-01/WINGS_001_F0058/raw.png",
+          "raw_sha256": "412b3f984f58744be4a350edc943db9d5bac9d396c64c55ce6adc7fd23db1140",
+          "receipt": "generated/WINGS_001/round-01/WINGS_001_F0058/metadata.json",
+          "receipt_sha256": "0ead1d97be4095997c0087097cf283fd37e388132fc97209c93d5267e175be8e",
+          "selected_for_preview": false
+        },
+        {
+          "frame_id": "WINGS_001_F0058",
+          "raw": "generated/WINGS_001/retakes-02/WINGS_001_F0058/raw.png",
+          "raw_sha256": "c99aee0b2f2403274bcbc6b086c4b18d5a7968ff85ddbf6bbf96e4a0eede7cb7",
+          "receipt": "generated/WINGS_001/retakes-02/WINGS_001_F0058/metadata.json",
+          "receipt_sha256": "9a2858f5088eefa675d82893f0bc51b53dfed5083a91e9734f4085564c6839ce",
+          "selected_for_preview": false
+        },
+        {
+          "frame_id": "WINGS_001_F0058",
+          "raw": "generated/WINGS_001/retakes-03/WINGS_001_F0058/raw.png",
+          "raw_sha256": "de548ecc954d3b72d166753de82f9428505da3e43c5f23d8618d483e3f631dfd",
+          "receipt": "generated/WINGS_001/retakes-03/WINGS_001_F0058/metadata.json",
+          "receipt_sha256": "ea1989af000a24a1cb384c7237a210988832588e8810a6e737c39b8bece0a921",
+          "selected_for_preview": true
+        },
+        {
+          "frame_id": "WINGS_001_F0066",
+          "raw": "generated/WINGS_001/inbetweens-01/WINGS_001_F0066/raw.png",
+          "raw_sha256": "361ff258ef97f668eb62fca9acb8f61ba12261000f52f38f40122c85b8ef83df",
+          "receipt": "generated/WINGS_001/inbetweens-01/WINGS_001_F0066/metadata.json",
+          "receipt_sha256": "3a5fc75b7484c4327273c53988e4524921db214d2cf5da5c64fa84d5bc2a7da1",
+          "selected_for_preview": true
+        },
+        {
+          "frame_id": "WINGS_001_F0008",
+          "raw": "generated/WINGS_001/inbetweens-02/WINGS_001_F0008/raw.png",
+          "raw_sha256": "db7884b6eaff865fcda424d5233d1b1bcc2caaf63473bd1211b19e09e17b9bd3",
+          "receipt": "generated/WINGS_001/inbetweens-02/WINGS_001_F0008/metadata.json",
+          "receipt_sha256": "1edd00b30cf48b97ca128f4e16b494ca139c532205f538da6568462c9cd1c60d",
+          "selected_for_preview": true
+        },
+        {
+          "frame_id": "WINGS_001_F0029",
+          "raw": "generated/WINGS_001/inbetweens-02/WINGS_001_F0029/raw.png",
+          "raw_sha256": "46e653c9fe319b768e35841f618555f8c435cf92009a54e1586468dc7a745ce5",
+          "receipt": "generated/WINGS_001/inbetweens-02/WINGS_001_F0029/metadata.json",
+          "receipt_sha256": "92c46638ae5e2654b30d68a8ce5aabd9e8c6632e0f07b125cac0163c85b211da",
+          "selected_for_preview": true
+        },
+        {
+          "frame_id": "WINGS_001_F0042",
+          "raw": "generated/WINGS_001/inbetweens-02/WINGS_001_F0042/raw.png",
+          "raw_sha256": "89ded209318030ee0f30de24216a363b5be7ea20c507c8608bdd9442f8610a84",
+          "receipt": "generated/WINGS_001/inbetweens-02/WINGS_001_F0042/metadata.json",
+          "receipt_sha256": "c9da37790070dbeb71a4cf1646de0380952930472c7b4a4d73e9717fe2c0c24e",
+          "selected_for_preview": true
+        }
+      ],
+      "formal_pass_count": 0
+    }
+  ]
+}
