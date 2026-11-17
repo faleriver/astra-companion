@@ -6,7 +6,7 @@
 
 - [输入与母版审计](00_IDENTITY/MASTER_QA.md) · [母版对照](00_IDENTITY/MASTER_REVIEW.html)
 - [六动作的分镜与坐标说明](motion_design/README.md) · [逐帧任务](generation/jobs/batch01.jsonl)
-- [本地制作与试片](reports/LOCAL_PRODUCTION.md) · [本次交付报告](ASTRA_EXTREME_BATCH01/FINAL_REPORT.md)
+- [内置生图 · 比心首批新画](reports/BUILTIN_HEART_01.md) · [本次交付报告](ASTRA_EXTREME_BATCH01/FINAL_REPORT.md)
 
 ## 本机审核
 
@@ -23,9 +23,9 @@ python3 -m factory.review --port 8765
 
 ## 生产和出包
 
-六个动作的制作画布固定为 2048×3072，24 FPS。图二原画为身份依据，候选批准附带精确文件与 SHA-256。D 正面与 A 原姿的精修方向已确认，正式母版的批准文件待完成。本次生产模式为 `local_only: true`，使用本地可编辑素材和逐帧绘制工具。
+六个动作的制作画布固定为 2048×3072，24 FPS。图二原画为身份依据，候选批准附带精确文件与 SHA-256。D 正面与 A 原姿的精修方向已确认，正式母版的批准文件待完成。按用户确认，由 ChatGPT 内置工具生成整张关键画和中间画，在本机配准并组装。独立付费 API 的调度开关继续关闭。
 
-从关键画开始审核，随后处理依赖它们的分解画与中间画。头、手、脚、肩臂、服饰和翼尾在画面里分别验收，动画的重心、接触、姿态与遮挡在时间线上验收。用 `factory.queue_cli local-references` 核查当前参考文件，用 `import-local` 提交带有源文件和制作方法记录的本地透明 PNG。[本地制作说明](reports/LOCAL_PRODUCTION.md)
+从全身关键画开始审核，并使用相邻已检查的图作中间画参考。头、手、脚、肩臂、服饰和翼尾在画面里分别验收，动画的重心、接触、姿态与遮挡在时间线上验收。通过后用 `factory.queue_cli local-references` 核查当前参考文件，用 `import-local` 提交带有源文件和制作方法记录的本地透明 PNG。[首批生图与组装说明](reports/BUILTIN_HEART_01.md)
 
 ```bash
 python3 -m factory.queue_cli export

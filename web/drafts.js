@@ -42,7 +42,9 @@ async function loadDrafts() {
     button.textContent = names[draft.action_id] || draft.action_id;
     if (draft.version) {
       const label = document.createElement("small");
-      label.textContent = draft.version;
+      label.textContent = draft.version.startsWith("builtin-round-")
+        ? "内置生图 · 第 " + draft.version.slice("builtin-round-".length) + " 批"
+        : draft.version;
       button.append(label);
     }
     button.addEventListener("click", () => selectDraft(draft, button));

@@ -50,7 +50,7 @@ def collect_drafts(root: Path) -> dict:
         versions = [action_dir] + sorted((
             item for item in action_dir.iterdir()
             if item.is_dir() and not item.is_symlink() and DRAFT_NAME.fullmatch(item.name)
-        ), reverse=True)
+        ), key=lambda item: (item.name.startswith("builtin-"), item.name), reverse=True)
         for version in versions:
             manifest = version / "manifest.json"
             try:
