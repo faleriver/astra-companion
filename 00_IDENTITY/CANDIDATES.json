@@ -1,5 +1,5 @@
 {
-  "approval_status": "PENDING",
+  "approval_status": "APPROVED_VISUAL_REFERENCES",
   "candidates": [
     {
       "master": "MASTER_00",
@@ -1515,6 +1515,51 @@
       "identity_status": "REJECT",
       "structure_status": "UNKNOWN",
       "retake_of": null
+    },
+    {
+      "master": "MASTER_00",
+      "candidate": "D5",
+      "canonical_source_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+      "image_path": "00_IDENTITY/MASTER_00/candidates/D5/candidate.png",
+      "image_sha256": "dd47ff66bbc1837dc6cb2d0021be69b7b68a3f01ab7e097f33d9e16b3e87bc3f",
+      "creation_receipt": "00_IDENTITY/MASTER_00/candidates/D5/metadata.json",
+      "files": {
+        "candidate.png": {
+          "path": "00_IDENTITY/MASTER_00/candidates/D5/candidate.png",
+          "sha256": "dd47ff66bbc1837dc6cb2d0021be69b7b68a3f01ab7e097f33d9e16b3e87bc3f"
+        },
+        "matte-comparison.jpg": {
+          "path": "00_IDENTITY/MASTER_00/candidates/D5/matte-comparison.jpg",
+          "sha256": "8b5c25034fc8df2587378f49fb8d0114128fb176eb84ab14bbc563aab13dd510"
+        },
+        "matte-detail-comparison.jpg": {
+          "path": "00_IDENTITY/MASTER_00/candidates/D5/matte-detail-comparison.jpg",
+          "sha256": "cf71fd3dd45e3962de34669b2b8c826d5a7c4e1bbc730165531ae6bbf4719faa"
+        },
+        "metadata.json": {
+          "path": "00_IDENTITY/MASTER_00/candidates/D5/metadata.json",
+          "sha256": "c8acebca110739bc22b3eb98b268f53400b6120fd6e100b7480ef3c37645c320"
+        },
+        "paint-review.json": {
+          "path": "00_IDENTITY/MASTER_00/candidates/D5/paint-review.json",
+          "sha256": "3641eb2a803be0789b50b3e79de2f4bf47355329099aa50455261beb9a98c0a3"
+        },
+        "prompt.txt": {
+          "path": "00_IDENTITY/MASTER_00/candidates/D5/prompt.txt",
+          "sha256": "cce1bb257090bc53f87098aa812827d75a6cea3a8e301691a80c802a133f0dd7"
+        },
+        "raw.png": {
+          "path": "00_IDENTITY/MASTER_00/candidates/D5/raw.png",
+          "sha256": "c9aedec5a05a7a60bf584c8f4d8e928fbc271d69ec1aec2e499a17134cd1cc48"
+        },
+        "registered.png": {
+          "path": "00_IDENTITY/MASTER_00/candidates/D5/registered.png",
+          "sha256": "76f0245972f2e18f944020e77f3343f75447c9c67f9eb8e112c66814ac078a71"
+        }
+      },
+      "status": "UNKNOWN",
+      "user_approved": false,
+      "visual_review": "D5 可辨双手各五指，胸绣线更硬，鞋尖下缘多一层灰线。作为正面返修对照留档。"
     }
   ],
   "review_sheet": "00_IDENTITY/candidate-contact-sheet.png",
@@ -1529,11 +1574,68 @@
     "next_art_stage": "MASTER_00 原姿身份核对、透明边和逐层补画，MASTER_01 确认画布配准与局部原图边缘"
   },
   "recommended_candidate": {
-    "MASTER_00": "D",
+    "MASTER_00": "D4",
     "MASTER_01": "A"
   },
   "latest_retouch": {
-    "MASTER_00": "D4",
+    "MASTER_00": "D5",
     "MASTER_01": "A"
+  },
+  "visual_decision": {
+    "approved": true,
+    "masters": [
+      {
+        "role": "MASTER_00",
+        "path": "00_IDENTITY/MASTER_00/candidates/D4/registered.png",
+        "sha256": "669b64c4bedfabf8119c7a2f6e78ba101f75e6186fa5c69fc1b3071b216ca8aa"
+      },
+      {
+        "role": "MASTER_01",
+        "path": "00_IDENTITY/MASTER_01/candidates/A/registered.png",
+        "sha256": "4d46911d3c709927105f9f88c898e080c834f53673b5092af910882cff8031db"
+      }
+    ],
+    "visual_direction_confirmed": true,
+    "canonical_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+    "user_reply": "选效果最好的",
+    "confirmation_scope": "用户将视觉定稿选择交给执行方。批准这两张注册图作为本批固定身份参考及原姿依据。",
+    "earlier_direction_reply": "按 D 正面 + A 原姿继续精修",
+    "selected_candidates": {
+      "MASTER_00": "D4",
+      "MASTER_01": "A"
+    },
+    "structure_qa": {
+      "MASTER_00_visible_structure": "APPROVED_AS_REFERENCE",
+      "MASTER_00_hidden_surfaces": "PENDING",
+      "MASTER_01_source_layer_readback": "VERIFIED",
+      "animation_frame_acceptance": "PENDING",
+      "inferred_visible_overlap_candidates": [
+        {
+          "path": "00_IDENTITY/MASTER_00/structure-candidates/shoulders/D4-shoulder-elbow-structure.ora",
+          "sha256": "76fc2db5ef634b29c9508b0108ff38db29b22fb8a4aa17c07296f5caabbf58a0",
+          "layers": 4,
+          "visible_layers": 2,
+          "visible_composite_verified": true,
+          "structure_status": "UNKNOWN"
+        },
+        {
+          "path": "00_IDENTITY/MASTER_00/structure-candidates/tail-root/D4-tail-root-and-lining.ora",
+          "sha256": "9f515cda5ea5375a1a7b59a71019ee1783a70517a017edb956ec23be80baf951",
+          "layers": 5,
+          "visible_layers": 2,
+          "visible_composite_verified": true,
+          "structure_status": "UNKNOWN"
+        },
+        {
+          "path": "00_IDENTITY/MASTER_00/structure-candidates/wing-roots/D4-wing-root-structure.ora",
+          "sha256": "b26291623c2b15638e4dda5ba597bfc0f9c914127d3bea9c9da1f66bd44bad53",
+          "layers": 4,
+          "visible_layers": 2,
+          "visible_composite_verified": true,
+          "structure_status": "UNKNOWN"
+        }
+      ]
+    },
+    "selection_reason": "D4 胸前交叉纹更细，鞋尖边缘更干净，正面手部和鞋位可读。A 源自原画 PSD 并保留待机姿态。"
   }
 }

@@ -1,14 +1,57 @@
 {
-  "approved": false,
-  "masters": [],
+  "approved": true,
+  "masters": [
+    {
+      "role": "MASTER_00",
+      "path": "00_IDENTITY/MASTER_00/candidates/D4/registered.png",
+      "sha256": "669b64c4bedfabf8119c7a2f6e78ba101f75e6186fa5c69fc1b3071b216ca8aa"
+    },
+    {
+      "role": "MASTER_01",
+      "path": "00_IDENTITY/MASTER_01/candidates/A/registered.png",
+      "sha256": "4d46911d3c709927105f9f88c898e080c834f53673b5092af910882cff8031db"
+    }
+  ],
   "visual_direction_confirmed": true,
-  "reason": "两种母版待用户确认及相应美术／结构核验",
   "canonical_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
-  "user_reply": "按 D 正面 + A 原姿继续精修",
-  "confirmation_scope": "继续精修的美术方向",
+  "user_reply": "选效果最好的",
+  "confirmation_scope": "用户将视觉定稿选择交给执行方。批准这两张注册图作为本批固定身份参考及原姿依据。",
+  "earlier_direction_reply": "按 D 正面 + A 原姿继续精修",
   "selected_candidates": {
-    "MASTER_00": "D",
+    "MASTER_00": "D4",
     "MASTER_01": "A"
   },
-  "next_art_stage": "MASTER_00 原姿身份核对、透明边和逐层补画，MASTER_01 确认画布配准与局部原图边缘"
+  "structure_qa": {
+    "MASTER_00_visible_structure": "APPROVED_AS_REFERENCE",
+    "MASTER_00_hidden_surfaces": "PENDING",
+    "MASTER_01_source_layer_readback": "VERIFIED",
+    "animation_frame_acceptance": "PENDING",
+    "inferred_visible_overlap_candidates": [
+      {
+        "path": "00_IDENTITY/MASTER_00/structure-candidates/shoulders/D4-shoulder-elbow-structure.ora",
+        "sha256": "76fc2db5ef634b29c9508b0108ff38db29b22fb8a4aa17c07296f5caabbf58a0",
+        "layers": 4,
+        "visible_layers": 2,
+        "visible_composite_verified": true,
+        "structure_status": "UNKNOWN"
+      },
+      {
+        "path": "00_IDENTITY/MASTER_00/structure-candidates/tail-root/D4-tail-root-and-lining.ora",
+        "sha256": "9f515cda5ea5375a1a7b59a71019ee1783a70517a017edb956ec23be80baf951",
+        "layers": 5,
+        "visible_layers": 2,
+        "visible_composite_verified": true,
+        "structure_status": "UNKNOWN"
+      },
+      {
+        "path": "00_IDENTITY/MASTER_00/structure-candidates/wing-roots/D4-wing-root-structure.ora",
+        "sha256": "b26291623c2b15638e4dda5ba597bfc0f9c914127d3bea9c9da1f66bd44bad53",
+        "layers": 4,
+        "visible_layers": 2,
+        "visible_composite_verified": true,
+        "structure_status": "UNKNOWN"
+      }
+    ]
+  },
+  "selection_reason": "D4 胸前交叉纹更细，鞋尖边缘更干净，正面手部和鞋位可读。A 源自原画 PSD 并保留待机姿态。"
 }

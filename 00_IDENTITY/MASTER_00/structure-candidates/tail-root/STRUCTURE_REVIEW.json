@@ -1,0 +1,182 @@
+{
+  "status": "UNKNOWN",
+  "generation": {
+    "attempts": 2,
+    "external_api": false,
+    "tool": "ChatGPT built-in image_gen"
+  },
+  "scope_zh": "在 D4 正面坐标提取尾根和右侧衔接段；只取不含人物、衣料的单根尾巴。另有能完整隔离的一块浅紫衬布表面，范围不含可见皮肤、垂饰和外侧白裙。原画左腿旁可见的浅紫布条逐像素取样，只供颜色和材质依据；待核实它与隐藏裁片的连接关系。",
+  "limitations_zh": "骶骨起点、尾根受力与遮挡顺序由作画推定，原画不能证明。未作尾巴旋转动画、完整裙衬裁片、腰线连接、真实裙下遮挡或三维验证。正式 D4、现成外露尾曲线和尾端未改。",
+  "master_sha256": "7c22cb1a8af9a2d0e68b2f5a8a8c4ef2c9ec067b2784c9c0e81796baf9ce9f96",
+  "master_canvas": [
+    1009,
+    1558
+  ],
+  "reference_crop_xyxy": [
+    149,
+    524,
+    962,
+    1325
+  ],
+  "sample_exact_visible_d4_lavender_fabric_crop_xyxy": [
+    239,
+    505,
+    250,
+    585
+  ],
+  "tail": {
+    "raw_sha256": "de9d23db314d1ffc599fa73dd2d2ee7b95eb19deba421cdd6e575dd5b38ebb30",
+    "raw_canvas": [
+      1254,
+      1254
+    ],
+    "visible_overlap_shift_xy": [
+      -8,
+      6
+    ],
+    "patch_match_evidence": [
+      {
+        "crop_xy": [
+          634,
+          330
+        ],
+        "score": 0.797
+      },
+      {
+        "crop_xy": [
+          655,
+          350
+        ],
+        "score": 0.719
+      }
+    ],
+    "proximal_inferred_shift_y_source_y_target_x_extra": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        151,
+        184,
+        54
+      ],
+      [
+        226,
+        243,
+        19
+      ],
+      [
+        307,
+        307,
+        0
+      ],
+      [
+        801,
+        801,
+        0
+      ]
+    ],
+    "alpha_bounds_in_d4": [
+      508,
+      713,
+      873,
+      962
+    ],
+    "actual_sacral_attachment_ground_truth": null
+  },
+  "lining": {
+    "raw_sha256": "567958c685f5a39dd33749fc8fc107a1e02b2ebd724828dd55c247a6842a435f",
+    "raw_canvas": [
+      1254,
+      1254
+    ],
+    "same_crop_shift_xy": [
+      0,
+      6
+    ],
+    "mask_polygon_in_crop": [
+      [
+        384,
+        340
+      ],
+      [
+        431,
+        344
+      ],
+      [
+        465,
+        359
+      ],
+      [
+        482,
+        413
+      ],
+      [
+        494,
+        479
+      ],
+      [
+        483,
+        550
+      ],
+      [
+        492,
+        635
+      ],
+      [
+        472,
+        695
+      ],
+      [
+        420,
+        691
+      ],
+      [
+        378,
+        669
+      ],
+      [
+        354,
+        608
+      ],
+      [
+        350,
+        542
+      ],
+      [
+        358,
+        480
+      ],
+      [
+        355,
+        433
+      ],
+      [
+        363,
+        381
+      ]
+    ],
+    "alpha_bounds_in_d4": [
+      480,
+      847,
+      662,
+      1237
+    ],
+    "whole_garment_accepted": false
+  },
+  "ora_readback": {
+    "planes": 5,
+    "visible_candidate_planes": 2,
+    "decoded_rgba_planes": 5,
+    "crc_verified": true,
+    "recomposited_pixels_match": true
+  },
+  "files_sha256": {
+    "D4-tail-root.png": "5d1bd7f1f2cca9d0aca923d98cc9f3c1d28870d63e0c5e74177adaeca2283c36",
+    "D4-lining-center-patch.png": "a21df44e8cd985095b3aa4fc30fd986c092c0f96f0c77b427d80c11252962ce6",
+    "D4-visible-lining-swatch.png": "682a2ac6497be85f50ebac62dfb068a70af6bb48c8237874811fe167bf3daa25",
+    "D4-tail-root-and-lining.ora": "9f515cda5ea5375a1a7b59a71019ee1783a70517a017edb956ec23be80baf951",
+    "D4-tail-root-comparison.png": "61c48e3014be234754f94b7576a2f98ca18b3e063965ace9adea7e4dbf25c113"
+  }
+}

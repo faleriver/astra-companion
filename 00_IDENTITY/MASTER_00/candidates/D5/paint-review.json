@@ -1,0 +1,26 @@
+{
+  "case": "MASTER_00/D5",
+  "approval": "UNKNOWN",
+  "raw_sha256": "c9aedec5a05a7a60bf584c8f4d8e928fbc271d69ec1aec2e499a17134cd1cc48",
+  "refined_sha256": "dd47ff66bbc1837dc6cb2d0021be69b7b68a3f01ab7e097f33d9e16b3e87bc3f",
+  "compared_with": "00_IDENTITY/MASTER_00/candidates/D4/candidate.png",
+  "reason": "For visual comparison. The generated drawing is flat and does not provide underlying shoulder, wing root or garment layers.",
+  "registration": {
+    "scale": 1.6966211358734724,
+    "offset_xy": [
+      177,
+      187
+    ],
+    "source_shoe_bottoms": [
+      1475,
+      1475
+    ],
+    "target_ground_y": 2690,
+    "alpha_ge_128_bounds": [
+      265,
+      329,
+      1798,
+      2711
+    ]
+  }
+}

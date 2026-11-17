@@ -1,0 +1,625 @@
+{
+  "approval": {
+    "approved": true,
+    "masters": [
+      {
+        "role": "MASTER_00",
+        "path": "00_IDENTITY/MASTER_00/candidates/D4/registered.png",
+        "sha256": "669b64c4bedfabf8119c7a2f6e78ba101f75e6186fa5c69fc1b3071b216ca8aa"
+      },
+      {
+        "role": "MASTER_01",
+        "path": "00_IDENTITY/MASTER_01/candidates/A/registered.png",
+        "sha256": "4d46911d3c709927105f9f88c898e080c834f53673b5092af910882cff8031db"
+      }
+    ],
+    "visual_direction_confirmed": true,
+    "canonical_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+    "user_reply": "选效果最好的",
+    "confirmation_scope": "用户将视觉定稿选择交给执行方。批准这两张注册图作为本批固定身份参考及原姿依据。",
+    "earlier_direction_reply": "按 D 正面 + A 原姿继续精修",
+    "selected_candidates": {
+      "MASTER_00": "D4",
+      "MASTER_01": "A"
+    },
+    "structure_qa": {
+      "MASTER_00_visible_structure": "APPROVED_AS_REFERENCE",
+      "MASTER_00_hidden_surfaces": "PENDING",
+      "MASTER_01_source_layer_readback": "VERIFIED",
+      "animation_frame_acceptance": "PENDING",
+      "inferred_visible_overlap_candidates": [
+        {
+          "path": "00_IDENTITY/MASTER_00/structure-candidates/shoulders/D4-shoulder-elbow-structure.ora",
+          "sha256": "76fc2db5ef634b29c9508b0108ff38db29b22fb8a4aa17c07296f5caabbf58a0",
+          "layers": 4,
+          "visible_layers": 2,
+          "visible_composite_verified": true,
+          "structure_status": "UNKNOWN"
+        },
+        {
+          "path": "00_IDENTITY/MASTER_00/structure-candidates/tail-root/D4-tail-root-and-lining.ora",
+          "sha256": "9f515cda5ea5375a1a7b59a71019ee1783a70517a017edb956ec23be80baf951",
+          "layers": 5,
+          "visible_layers": 2,
+          "visible_composite_verified": true,
+          "structure_status": "UNKNOWN"
+        },
+        {
+          "path": "00_IDENTITY/MASTER_00/structure-candidates/wing-roots/D4-wing-root-structure.ora",
+          "sha256": "b26291623c2b15638e4dda5ba597bfc0f9c914127d3bea9c9da1f66bd44bad53",
+          "layers": 4,
+          "visible_layers": 2,
+          "visible_composite_verified": true,
+          "structure_status": "UNKNOWN"
+        }
+      ]
+    },
+    "selection_reason": "D4 胸前交叉纹更细，鞋尖边缘更干净，正面手部和鞋位可读。A 源自原画 PSD 并保留待机姿态。"
+  },
+  "generation_receipts": [
+    {
+      "frame_id": "ARMS_CROSSED_001_F0048",
+      "receipt_path": "generated/ARMS_CROSSED_001/locked-keys-01/ARMS_CROSSED_001_F0048/metadata.json",
+      "receipt_sha256": "485432d3b0843a3675a7c208beda68d734f8f89333edd24ae005c65e04aa8345",
+      "raw_sha256": "efc5e8cf6474ee3a671d803609fa28593c224cc4694b89b641c6f065231c6f4c",
+      "reference_lock_sha256": "1064b54e971a7b4e5eae591b8ff1853573d3e9da1b13dd195ed6f8daa5b9071f"
+    },
+    {
+      "frame_id": "ARMS_CROSSED_001_F0024",
+      "receipt_path": "generated/ARMS_CROSSED_001/locked-keys-02/ARMS_CROSSED_001_F0024/metadata.json",
+      "receipt_sha256": "e81e68e5baa69666b805d5e6c3e3ee92be5e759130559b569d6a35cf81b3ed44",
+      "raw_sha256": "4ef0161cf182d13a7f00e370867235dbc38eee744b71ed734713210b6774eaff",
+      "reference_lock_sha256": "4260b994b863adfbef95bec0dbcb1958509ff4fa459e77a6244dfdd0c826046b"
+    },
+    {
+      "frame_id": "ARMS_CROSSED_001_F0078",
+      "receipt_path": "generated/ARMS_CROSSED_001/locked-keys-02/ARMS_CROSSED_001_F0078/metadata.json",
+      "receipt_sha256": "30bc210c547377a4103b5a9e470b4b66a8b00881b174b759bb6a67148d011b97",
+      "raw_sha256": "f424208d6df53ac025a50fd3b0a0dc6d8a7cfd494abf5ba3393b9ffc931fd660",
+      "reference_lock_sha256": "93e96ebe9eaa8eae9af8fa51717502c094299679007e49c0fad5ee578b37e5e4"
+    },
+    {
+      "frame_id": "DANCE_001_F0036",
+      "receipt_path": "generated/DANCE_001/locked-keys-01/DANCE_001_F0036/metadata.json",
+      "receipt_sha256": "5651922cac44cc8ce3cac7b6701100a13540fe6cc1feb091cba15def1dbbcaa8",
+      "raw_sha256": "49f34b585abdad7d8d061648d67d104aef69af67c0658645fd30acc900baa259",
+      "reference_lock_sha256": "ec17e0e8bf5ff5a6e880175cef82963b35bf88b8f0281eaa68b634aa1cf373dd"
+    },
+    {
+      "frame_id": "HEART_001_F0048",
+      "receipt_path": "generated/HEART_001/locked-keys-01/HEART_001_F0048/metadata.json",
+      "receipt_sha256": "63d8dadcb75e8609885081569119928f3605a8d91e6928a68a14e0499ac5d87b",
+      "raw_sha256": "fd252c58e6c12735254a55ceb8694acfc2ad2e64e10b64c6ba00169707008325",
+      "reference_lock_sha256": "62e0549f2e2fe71357520181b2a3aaa215f8a46a5a1d3b6549c589726b70ede7"
+    },
+    {
+      "frame_id": "HEART_001_F0024",
+      "receipt_path": "generated/HEART_001/locked-keys-02/HEART_001_F0024/metadata.json",
+      "receipt_sha256": "078c89e91298a3141de08387e860dc66e112533b85ad3f2aada7e5635e18e46d",
+      "raw_sha256": "3ac0febeb0d6815c120ceb8c06e6cf1ae18d0b7c8a8b3e565a07ac6765e774bb",
+      "reference_lock_sha256": "c6bfb0e7787974ae6c1a17f9de4feebd375d180a39bd98cee6e04be793dc535a"
+    },
+    {
+      "frame_id": "HEART_001_F0060",
+      "receipt_path": "generated/HEART_001/locked-keys-02/HEART_001_F0060/metadata.json",
+      "receipt_sha256": "b7b5fa02cd456c0205aac9a216e35cf5a69a44c95fdaa8b463a3afbfe78736f7",
+      "raw_sha256": "e38234f138c6b2b479fadbc5990793b3ac6c786954db0c15cabf63f311e7beeb",
+      "reference_lock_sha256": "91268ffb6cfe132960e0327e5afb347b819ace8954c8c22d9b070272f5f84e64"
+    },
+    {
+      "frame_id": "HEART_001_F0036",
+      "receipt_path": "generated/HEART_001/locked-keys-03/HEART_001_F0036/metadata.json",
+      "receipt_sha256": "81bd7380f0b709e0d7a72130b39286bf20de550b0c35bd291d91a747f3863b98",
+      "raw_sha256": "eaab707e973b5f75dd751cc017d4655131da15be8955e77b08f84da25fd4268d",
+      "reference_lock_sha256": "d0c0596f428688f34355a9b10ce6437f8a590237c1e1f71eb3a878aaf4a5fe02"
+    },
+    {
+      "frame_id": "HEART_001_F0078",
+      "receipt_path": "generated/HEART_001/locked-keys-03/HEART_001_F0078/metadata.json",
+      "receipt_sha256": "9a057157f30cd92aba3c7312e45070a015923b1a23a69965d88340fc28e7da87",
+      "raw_sha256": "69aa2b5a9bc673deef901d53097009d7703b44a86301f092e3c0d4454bed515c",
+      "reference_lock_sha256": "2bd0d5c28560bfc51129753a5b41b76f1158c2e5fef5a3d54be7126087b68d09"
+    },
+    {
+      "frame_id": "HEART_001_F0086",
+      "receipt_path": "generated/HEART_001/locked-keys-03/HEART_001_F0086/metadata.json",
+      "receipt_sha256": "e82c87070c6e69bf9079ab1cca879794e972fc40656e97f19cae1006c071f6eb",
+      "raw_sha256": "a9c54867947a76c5f57228ec54447247bf37f4f131fac317c15af4a1ba95af99",
+      "reference_lock_sha256": "6f8296b2db2a4a3cba46856a623276ac594075c355bccde842091886506e204f"
+    },
+    {
+      "frame_id": "JUMP_LAND_001_F0074",
+      "receipt_path": "generated/JUMP_LAND_001/locked-keys-01/JUMP_LAND_001_F0074/metadata.json",
+      "receipt_sha256": "dda301b04d49c07d9a51a7d95164e37fe665dca2a4356191343cb1417eac0400",
+      "raw_sha256": "7432fb04f0a1fbb94ccc58792861df10441ecdfd859d909253ef8c56b1786db7",
+      "reference_lock_sha256": "08585bce18171ce0b6c1e0723b8210f7ce82707ab15fd351da785b0118971910"
+    },
+    {
+      "frame_id": "WALK_001_F0052",
+      "receipt_path": "generated/WALK_001/locked-keys-01/WALK_001_F0052/metadata.json",
+      "receipt_sha256": "668b0d3dafb3ecf29a4ab876b2735c7ee11b7988bcf0277b86e79de4a426dda4",
+      "raw_sha256": "99021a98d589628d83c15c298e672d4b363aa2a9d60930889f5e590897d6e68d",
+      "reference_lock_sha256": "c80e4eb0525a54fb0e0e0d9f41bdb26ff4f5c3fc51a00b67ffe8170bb4376c47"
+    },
+    {
+      "frame_id": "WALK_001_F0012",
+      "receipt_path": "generated/WALK_001/locked-keys-02/WALK_001_F0012/metadata.json",
+      "receipt_sha256": "9668eaf53fa0945e78476575b6c229e1e9b12266eb3cf08068049f3708916f11",
+      "raw_sha256": "475d1d5a473f07c0378b50b15938a5601828a7081cf1ddb8cb61fa52883aa2a8",
+      "reference_lock_sha256": "605488ae9bd018ac7c596bf6e35db71ffd209c93b1df3268e77da706eb68b968"
+    },
+    {
+      "frame_id": "WALK_001_F0032",
+      "receipt_path": "generated/WALK_001/locked-keys-02/WALK_001_F0032/metadata.json",
+      "receipt_sha256": "b668a975ddd5dc257ae8be9b9413362cb26db28ee6a3750eff1e23b2a6d8f6fd",
+      "raw_sha256": "f7b4525759f7926cc15c70292d4ed1fde7bba1b73a2b6a0d84b91bb176d4bd1f",
+      "reference_lock_sha256": "b86edd4f1d371c158fec92d2c3a5d3f85ab3aedd76df91bb8185e08ff46ea19b"
+    },
+    {
+      "frame_id": "WALK_001_F0072",
+      "receipt_path": "generated/WALK_001/locked-keys-02/WALK_001_F0072/metadata.json",
+      "receipt_sha256": "3de3cdd17f63cc666acb4fdc15c31b7d8bb5666bc408641b122a3bbb6334fee7",
+      "raw_sha256": "a1665d861abd4c67c8d8199f845c61c85ab7e253781127c01fffb25689645484",
+      "reference_lock_sha256": "53a964e286e2c787e7bb63c72cabef7eab42d3ede53913cd55d8ab1b0f447d2c"
+    },
+    {
+      "frame_id": "WALK_001_F0110",
+      "receipt_path": "generated/WALK_001/locked-keys-02/WALK_001_F0110/metadata.json",
+      "receipt_sha256": "b9faa1ec58a94f3b9335af2ebcc969f369fb695a2d9285ab546cd9914f6e77c9",
+      "raw_sha256": "807f9ed04f2c01b68ea01ddac41915c3d84af040d2d1711d89787dc7a85439ea",
+      "reference_lock_sha256": "0ce14d25ee0536d0be0cac76a19d97659a0efa5de322212f4c15581835ae2127"
+    },
+    {
+      "frame_id": "WALK_001_F0012",
+      "receipt_path": "generated/WALK_001/locked-keys-walk-retakes-03/WALK_001_F0012/metadata.json",
+      "receipt_sha256": "6db16d361d7b9e7ab1edee33d7277e23821ddffbeff3175fef910c9174460a23",
+      "raw_sha256": "62081cef4d7f19777924ef021dace025a172130e7c178fe8fd2654d8bc137be3",
+      "reference_lock_sha256": "605488ae9bd018ac7c596bf6e35db71ffd209c93b1df3268e77da706eb68b968"
+    },
+    {
+      "frame_id": "WALK_001_F0032",
+      "receipt_path": "generated/WALK_001/locked-keys-walk-retakes-03/WALK_001_F0032/metadata.json",
+      "receipt_sha256": "d60fc29c395b2c264aedcf5243b0f18bc8855aa24bff1e4fb1dbdd8c2853c0ef",
+      "raw_sha256": "0a038229c5b857e4c2f38517568b85a2dcb9c2144485881b1db3c411de9a845a",
+      "reference_lock_sha256": "b86edd4f1d371c158fec92d2c3a5d3f85ab3aedd76df91bb8185e08ff46ea19b"
+    },
+    {
+      "frame_id": "WALK_001_F0072",
+      "receipt_path": "generated/WALK_001/locked-keys-walk-retakes-03/WALK_001_F0072/metadata.json",
+      "receipt_sha256": "83d0f4c0449c243dbbaa816568f9b9a43159563a57d96a3fe3a40ec77cae0a1f",
+      "raw_sha256": "9a9159b156df2051cf8f74a5990254bd05f9d2957c69a03c1f89964331919385",
+      "reference_lock_sha256": "53a964e286e2c787e7bb63c72cabef7eab42d3ede53913cd55d8ab1b0f447d2c"
+    },
+    {
+      "frame_id": "WINGS_001_F0034",
+      "receipt_path": "generated/WINGS_001/locked-keys-01/WINGS_001_F0034/metadata.json",
+      "receipt_sha256": "09c8b3284f0baa05ed7382b87025f733b9071f6d37524c98bebc0df07bc2df6d",
+      "raw_sha256": "98465137f0de06d73c31ea671e6dd87d8ce280dafe35f2ae92ac9e89b2f62a4e",
+      "reference_lock_sha256": "2ad782c1bed195457fa0747b3aff43b1135b042340de17bc51e6f6cc5c0a7ffd"
+    },
+    {
+      "frame_id": "ARMS_CROSSED_001_F0024",
+      "receipt_path": "generated/ARMS_CROSSED_001/locked-retakes-01/ARMS_CROSSED_001_F0024/metadata.json",
+      "receipt_sha256": "d28680f1077985ccfb979ad0dc36790a19cadf03e98b2b79f37558cccfb8dc2e",
+      "raw_sha256": "56300de0f155322f5774f6070848064e52f9d05e9514016ddbe7db6204b0bffc",
+      "reference_lock_sha256": "4260b994b863adfbef95bec0dbcb1958509ff4fa459e77a6244dfdd0c826046b"
+    },
+    {
+      "frame_id": "ARMS_CROSSED_001_F0048",
+      "receipt_path": "generated/ARMS_CROSSED_001/locked-retakes-01/ARMS_CROSSED_001_F0048/metadata.json",
+      "receipt_sha256": "763fd457bc1c0d2980683b2607523d9a2c3dfdce98515f1c21d182d7a3c48abb",
+      "raw_sha256": "b0386a2360ccb90c68b0508bbfd28e9057504b89d1d1af8485a5293cfa72529f",
+      "reference_lock_sha256": "1064b54e971a7b4e5eae591b8ff1853573d3e9da1b13dd195ed6f8daa5b9071f"
+    },
+    {
+      "frame_id": "ARMS_CROSSED_001_F0078",
+      "receipt_path": "generated/ARMS_CROSSED_001/locked-retakes-01/ARMS_CROSSED_001_F0078/metadata.json",
+      "receipt_sha256": "4db04602e446f7f65961d7df01e03a6d22eda4cb2e801771ff8de176a4d9e29e",
+      "raw_sha256": "a536488cd291d81fec102a27c4c3b22e3f56f453879f4def286123bc74a8edbd",
+      "reference_lock_sha256": "93e96ebe9eaa8eae9af8fa51717502c094299679007e49c0fad5ee578b37e5e4"
+    },
+    {
+      "frame_id": "ARMS_CROSSED_001_F0024",
+      "receipt_path": "generated/ARMS_CROSSED_001/locked-retakes-02/ARMS_CROSSED_001_F0024/metadata.json",
+      "receipt_sha256": "de141dc75247231601c48ac1b703fed77c21bbcfcfde31fdc2754a7f2b3e7e81",
+      "raw_sha256": "ed6a33066e47ba33ed408b0391126788d424660136313627fff4e978f2943427",
+      "reference_lock_sha256": "4260b994b863adfbef95bec0dbcb1958509ff4fa459e77a6244dfdd0c826046b"
+    },
+    {
+      "frame_id": "ARMS_CROSSED_001_F0048",
+      "receipt_path": "generated/ARMS_CROSSED_001/locked-retakes-02/ARMS_CROSSED_001_F0048/metadata.json",
+      "receipt_sha256": "5d8fe7b193ae21591bffa1cfeca7ae2b81b6cc0b13c2b47cf4d16ea139c7b8e1",
+      "raw_sha256": "4fc269ca02848f054d68503721cef3f3a17916fc2e2b3a3bf6178c6bebb06a56",
+      "reference_lock_sha256": "1064b54e971a7b4e5eae591b8ff1853573d3e9da1b13dd195ed6f8daa5b9071f"
+    },
+    {
+      "frame_id": "DANCE_001_F0036",
+      "receipt_path": "generated/DANCE_001/locked-retakes-01/DANCE_001_F0036/metadata.json",
+      "receipt_sha256": "3710d3b5b4c8a4e8b347452b34bc2db604dc991d85ac2162f1be98310a22842c",
+      "raw_sha256": "0e987b85159487d3cac3349a15864259b80ae3a40f3556823b7878878c6011bd",
+      "reference_lock_sha256": "ec17e0e8bf5ff5a6e880175cef82963b35bf88b8f0281eaa68b634aa1cf373dd"
+    },
+    {
+      "frame_id": "HEART_001_F0036",
+      "receipt_path": "generated/HEART_001/locked-retakes-02/HEART_001_F0036/metadata.json",
+      "receipt_sha256": "b6256fd224ea4fe8b005ec41db50714c10895f697d618d58348b298ee3ed001c",
+      "raw_sha256": "0fb8034b6129d701e5932ee7f9144d1cda1118fffaf2252fe650e66926bb8859",
+      "reference_lock_sha256": "d0c0596f428688f34355a9b10ce6437f8a590237c1e1f71eb3a878aaf4a5fe02"
+    },
+    {
+      "frame_id": "HEART_001_F0078",
+      "receipt_path": "generated/HEART_001/locked-retakes-02/HEART_001_F0078/metadata.json",
+      "receipt_sha256": "c2f74751bd1ebc6faa9cc2f0e2821d9a0641ce6f6c76c3494ac6cbd7516abf68",
+      "raw_sha256": "ce20c642fb4cb9d656cb881ce237da218ad3522fb39ce0444ca48b6fb126c03a",
+      "reference_lock_sha256": "2bd0d5c28560bfc51129753a5b41b76f1158c2e5fef5a3d54be7126087b68d09"
+    },
+    {
+      "frame_id": "JUMP_LAND_001_F0074",
+      "receipt_path": "generated/JUMP_LAND_001/locked-retakes-01/JUMP_LAND_001_F0074/metadata.json",
+      "receipt_sha256": "36fe042e4506c37b0cedcda9f8946f34355a3eff25ffa4fa68661e17cf6f6730",
+      "raw_sha256": "db204e398e2553f91aae0efa32ef19b0a17aecba88877d72975e04c35874f583",
+      "reference_lock_sha256": "08585bce18171ce0b6c1e0723b8210f7ce82707ab15fd351da785b0118971910"
+    },
+    {
+      "frame_id": "WINGS_001_F0034",
+      "receipt_path": "generated/WINGS_001/locked-retakes-01/WINGS_001_F0034/metadata.json",
+      "receipt_sha256": "1e09e3b01ce49e31177553a9590ae7571fd9aa578cb51a2d73cff51b233fcb32",
+      "raw_sha256": "f0ffc619214a62603efd43a3aa53e9a3dbf081cc514394453f309435e5356c30",
+      "reference_lock_sha256": "2ad782c1bed195457fa0747b3aff43b1135b042340de17bc51e6f6cc5c0a7ffd"
+    },
+    {
+      "frame_id": "WINGS_001_F0034",
+      "receipt_path": "generated/WINGS_001/locked-retakes-02/WINGS_001_F0034/metadata.json",
+      "receipt_sha256": "032aa1938e16881f10b2a7d62af3d0e17f2bacc6463e87b9b36be0d35d3036ec",
+      "raw_sha256": "7cf344d9c9864a9c3ab45c4cec62caa1e36e7441e69ac240ccdf9e61089d38c2",
+      "reference_lock_sha256": "2ad782c1bed195457fa0747b3aff43b1135b042340de17bc51e6f6cc5c0a7ffd"
+    }
+  ],
+  "real_new_action_drawings": 31,
+  "local_generated_frames": [
+    {
+      "frame_id": "HEART_001_F0024",
+      "sha256": "80d53de7669d55416774934be3882a61853b2db48b055376d1ac5b8239414843",
+      "path": "frames/HEART_001/HEART_001_F0024/attempt-0001.png"
+    },
+    {
+      "frame_id": "HEART_001_F0048",
+      "sha256": "3706b7ed7396c269da95a804e37648255f1d516776a7ef2bcf1bdd0c3fdd938a",
+      "path": "frames/HEART_001/HEART_001_F0048/attempt-0001.png"
+    },
+    {
+      "frame_id": "HEART_001_F0060",
+      "sha256": "219702e5ff018582e71dcb902cb77f91b196bac492cf4a152d8af7e7da7a057d",
+      "path": "frames/HEART_001/HEART_001_F0060/attempt-0001.png"
+    },
+    {
+      "frame_id": "HEART_001_F0086",
+      "sha256": "e64ab11f6f7acc76be812ebe7e7c17e80c8acc4b94746f87d921f506ba6ca3e9",
+      "path": "frames/HEART_001/HEART_001_F0086/attempt-0001.png"
+    }
+  ],
+  "runtime_quality": [
+    {
+      "frame_id": "HEART_001_F0024",
+      "identity_status": "UNKNOWN",
+      "anatomy_status": "UNKNOWN",
+      "costume_status": "UNKNOWN",
+      "temporal_status": "UNKNOWN",
+      "visual_status": "UNKNOWN",
+      "runtime_status": "PASS",
+      "alpha_verified": true,
+      "output_hash": "80d53de7669d55416774934be3882a61853b2db48b055376d1ac5b8239414843",
+      "checks": {
+        "size": [
+          2048,
+          3072
+        ],
+        "mode": "RGBA",
+        "alpha_verified": true,
+        "bbox": [
+          248,
+          337,
+          1813,
+          2717
+        ],
+        "crop_regions": {
+          "face": [
+            827,
+            479,
+            1266,
+            885
+          ],
+          "hair_and_horns": [
+            561,
+            337,
+            1485,
+            1313
+          ],
+          "shoulders": [
+            592,
+            717,
+            1485,
+            1313
+          ],
+          "hands": [
+            435,
+            765,
+            1673,
+            1742
+          ],
+          "costume": [
+            545,
+            979,
+            1610,
+            2408
+          ],
+          "feet": [
+            670,
+            2312,
+            1454,
+            2717
+          ],
+          "wings_and_tail": [
+            248,
+            1003,
+            1813,
+            2717
+          ]
+        },
+        "foreground_fraction": 0.366513,
+        "issues": []
+      },
+      "similarity_crop_mae": {
+        "face": 47.8052,
+        "hair_and_horns": 99.1386,
+        "costume": 27.6109,
+        "wings_and_tail": 72.7594
+      },
+      "duplicate_frames": [],
+      "neighbor_warnings": [],
+      "source_identity_issues": []
+    },
+    {
+      "frame_id": "HEART_001_F0048",
+      "identity_status": "UNKNOWN",
+      "anatomy_status": "UNKNOWN",
+      "costume_status": "UNKNOWN",
+      "temporal_status": "UNKNOWN",
+      "visual_status": "UNKNOWN",
+      "runtime_status": "PASS",
+      "alpha_verified": true,
+      "output_hash": "3706b7ed7396c269da95a804e37648255f1d516776a7ef2bcf1bdd0c3fdd938a",
+      "checks": {
+        "size": [
+          2048,
+          3072
+        ],
+        "mode": "RGBA",
+        "alpha_verified": true,
+        "bbox": [
+          224,
+          329,
+          1802,
+          2720
+        ],
+        "crop_regions": {
+          "face": [
+            807,
+            472,
+            1250,
+            879
+          ],
+          "hair_and_horns": [
+            539,
+            329,
+            1471,
+            1310
+          ],
+          "shoulders": [
+            571,
+            711,
+            1471,
+            1310
+          ],
+          "hands": [
+            413,
+            759,
+            1660,
+            1740
+          ],
+          "costume": [
+            523,
+            974,
+            1597,
+            2410
+          ],
+          "feet": [
+            650,
+            2313,
+            1440,
+            2720
+          ],
+          "wings_and_tail": [
+            224,
+            998,
+            1802,
+            2720
+          ]
+        },
+        "foreground_fraction": 0.360905,
+        "issues": []
+      },
+      "similarity_crop_mae": {
+        "face": 45.9383,
+        "hair_and_horns": 103.8155,
+        "costume": 28.3596,
+        "wings_and_tail": 75.2389
+      },
+      "duplicate_frames": [],
+      "neighbor_warnings": [],
+      "source_identity_issues": []
+    },
+    {
+      "frame_id": "HEART_001_F0060",
+      "identity_status": "UNKNOWN",
+      "anatomy_status": "UNKNOWN",
+      "costume_status": "UNKNOWN",
+      "temporal_status": "UNKNOWN",
+      "visual_status": "UNKNOWN",
+      "runtime_status": "PASS",
+      "alpha_verified": true,
+      "output_hash": "219702e5ff018582e71dcb902cb77f91b196bac492cf4a152d8af7e7da7a057d",
+      "checks": {
+        "size": [
+          2048,
+          3072
+        ],
+        "mode": "RGBA",
+        "alpha_verified": true,
+        "bbox": [
+          249,
+          340,
+          1806,
+          2721
+        ],
+        "crop_regions": {
+          "face": [
+            825,
+            482,
+            1262,
+            888
+          ],
+          "hair_and_horns": [
+            560,
+            340,
+            1480,
+            1317
+          ],
+          "shoulders": [
+            591,
+            720,
+            1480,
+            1317
+          ],
+          "hands": [
+            435,
+            768,
+            1666,
+            1745
+          ],
+          "costume": [
+            544,
+            982,
+            1604,
+            2412
+          ],
+          "feet": [
+            669,
+            2316,
+            1448,
+            2721
+          ],
+          "wings_and_tail": [
+            249,
+            1006,
+            1806,
+            2721
+          ]
+        },
+        "foreground_fraction": 0.354818,
+        "issues": []
+      },
+      "similarity_crop_mae": {
+        "face": 48.7744,
+        "hair_and_horns": 102.71,
+        "costume": 29.0503,
+        "wings_and_tail": 75.0678
+      },
+      "duplicate_frames": [],
+      "neighbor_warnings": [],
+      "source_identity_issues": []
+    },
+    {
+      "frame_id": "HEART_001_F0086",
+      "identity_status": "UNKNOWN",
+      "anatomy_status": "UNKNOWN",
+      "costume_status": "UNKNOWN",
+      "temporal_status": "UNKNOWN",
+      "visual_status": "UNKNOWN",
+      "runtime_status": "PASS",
+      "alpha_verified": true,
+      "output_hash": "e64ab11f6f7acc76be812ebe7e7c17e80c8acc4b94746f87d921f506ba6ca3e9",
+      "checks": {
+        "size": [
+          2048,
+          3072
+        ],
+        "mode": "RGBA",
+        "alpha_verified": true,
+        "bbox": [
+          248,
+          358,
+          1806,
+          2702
+        ],
+        "crop_regions": {
+          "face": [
+            824,
+            498,
+            1261,
+            898
+          ],
+          "hair_and_horns": [
+            559,
+            358,
+            1479,
+            1320
+          ],
+          "shoulders": [
+            590,
+            733,
+            1479,
+            1320
+          ],
+          "hands": [
+            434,
+            779,
+            1666,
+            1741
+          ],
+          "costume": [
+            544,
+            990,
+            1604,
+            2398
+          ],
+          "feet": [
+            668,
+            2303,
+            1448,
+            2702
+          ],
+          "wings_and_tail": [
+            248,
+            1014,
+            1806,
+            2702
+          ]
+        },
+        "foreground_fraction": 0.352013,
+        "issues": []
+      },
+      "similarity_crop_mae": {
+        "face": 44.8076,
+        "hair_and_horns": 101.6378,
+        "costume": 27.5051,
+        "wings_and_tail": 74.6828
+      },
+      "duplicate_frames": [],
+      "neighbor_warnings": [],
+      "source_identity_issues": []
+    }
+  ],
+  "api_submissions": 0,
+  "formal_pass_count": 0
+}

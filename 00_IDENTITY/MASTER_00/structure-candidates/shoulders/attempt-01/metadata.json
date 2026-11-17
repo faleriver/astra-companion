@@ -1,0 +1,26 @@
+{
+  "attempt": "attempt-01",
+  "started_at": "2026-11-17T11:01:44.200Z",
+  "finished_at": "2026-11-17T11:02:26.564Z",
+  "tool": "ChatGPT built-in image_gen",
+  "generation_model": null,
+  "origin_path": "/home/s/.codex/generated_images/01a1e7d3-f11b-7391-8737-7512e43b388e/exec-61eb56c6-01f8-4cfe-9f28-038d019b45b5.png",
+  "status": "UNKNOWN",
+  "input_references": [
+    {
+      "path": "/home/s/Projects/astra-companion/output/astra-extreme-frame-factory/00_IDENTITY/MASTER_00/structure-candidates/shoulders/inputs/D4-upper-body-reference.png",
+      "sha256": "f4958d1863b4bf41a824a94144e6b97826b1921260b9e76a67dd90107f2823ce"
+    }
+  ],
+  "prompt_sha256": "ba906e9360c71ddf63e92feb7222d3328b2bdd3935a1afc667b36e90189ddc3a",
+  "raw_sha256": "dc4ca9ea9d4ba8ddb74f6db9f6c98d8e6012b290015c81947ec961835a5f126c",
+  "size": [
+    1374,
+    1145
+  ],
+  "mode": "RGBA",
+  "alpha_extrema": [
+    0,
+    255
+  ]
+}

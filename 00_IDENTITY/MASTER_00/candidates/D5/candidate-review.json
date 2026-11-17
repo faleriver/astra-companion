@@ -1,0 +1,45 @@
+{
+  "master": "MASTER_00",
+  "candidate": "D5",
+  "canonical_source_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+  "image_path": "00_IDENTITY/MASTER_00/candidates/D5/candidate.png",
+  "image_sha256": "dd47ff66bbc1837dc6cb2d0021be69b7b68a3f01ab7e097f33d9e16b3e87bc3f",
+  "creation_receipt": "00_IDENTITY/MASTER_00/candidates/D5/metadata.json",
+  "files": {
+    "candidate.png": {
+      "path": "00_IDENTITY/MASTER_00/candidates/D5/candidate.png",
+      "sha256": "dd47ff66bbc1837dc6cb2d0021be69b7b68a3f01ab7e097f33d9e16b3e87bc3f"
+    },
+    "matte-comparison.jpg": {
+      "path": "00_IDENTITY/MASTER_00/candidates/D5/matte-comparison.jpg",
+      "sha256": "8b5c25034fc8df2587378f49fb8d0114128fb176eb84ab14bbc563aab13dd510"
+    },
+    "matte-detail-comparison.jpg": {
+      "path": "00_IDENTITY/MASTER_00/candidates/D5/matte-detail-comparison.jpg",
+      "sha256": "cf71fd3dd45e3962de34669b2b8c826d5a7c4e1bbc730165531ae6bbf4719faa"
+    },
+    "metadata.json": {
+      "path": "00_IDENTITY/MASTER_00/candidates/D5/metadata.json",
+      "sha256": "c8acebca110739bc22b3eb98b268f53400b6120fd6e100b7480ef3c37645c320"
+    },
+    "paint-review.json": {
+      "path": "00_IDENTITY/MASTER_00/candidates/D5/paint-review.json",
+      "sha256": "3641eb2a803be0789b50b3e79de2f4bf47355329099aa50455261beb9a98c0a3"
+    },
+    "prompt.txt": {
+      "path": "00_IDENTITY/MASTER_00/candidates/D5/prompt.txt",
+      "sha256": "cce1bb257090bc53f87098aa812827d75a6cea3a8e301691a80c802a133f0dd7"
+    },
+    "raw.png": {
+      "path": "00_IDENTITY/MASTER_00/candidates/D5/raw.png",
+      "sha256": "c9aedec5a05a7a60bf584c8f4d8e928fbc271d69ec1aec2e499a17134cd1cc48"
+    },
+    "registered.png": {
+      "path": "00_IDENTITY/MASTER_00/candidates/D5/registered.png",
+      "sha256": "76f0245972f2e18f944020e77f3343f75447c9c67f9eb8e112c66814ac078a71"
+    }
+  },
+  "status": "UNKNOWN",
+  "user_approved": false,
+  "visual_review": "D5 可辨双手各五指，胸绣线更硬，鞋尖下缘多一层灰线。作为正面返修对照留档。"
+}

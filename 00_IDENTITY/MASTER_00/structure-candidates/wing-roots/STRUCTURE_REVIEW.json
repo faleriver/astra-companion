@@ -1,0 +1,69 @@
+{
+  "status": "UNKNOWN",
+  "description_zh": "D4 同视角的左右翼根过渡候选。01 提供两条独立的翼骨、近翼膜和推绘肩胛端；02 保有前景上下文，但后发与近翼骨没有足够分开，未采用。",
+  "accuracy_zh": "原画只有外露翼骨、后缘与膜。肩胛附近的根垫、转折和皮肤结构均为推绘，不能确认物理解剖与完整绑定。左右向外渐隐的重叠只用于接合评估。D4 原图及外翼轮廓未替换。",
+  "master_sha256": "7c22cb1a8af9a2d0e68b2f5a8a8c4ef2c9ec067b2784c9c0e81796baf9ce9f96",
+  "attempt_01_raw_sha256": "ad8b5d07316a68c039e28f0d9bc93723b91afd0183ee002b0f38667bf8506500",
+  "master_canvas": [
+    1009,
+    1558
+  ],
+  "reference_crop_xyxy": [
+    43,
+    288,
+    968,
+    908
+  ],
+  "raw_canvas": [
+    1532,
+    1026
+  ],
+  "registration": {
+    "crop_resize": [
+      925,
+      620
+    ],
+    "origin": [
+      43,
+      288
+    ],
+    "left_overlap_offset_xy": [
+      -5,
+      3
+    ],
+    "right_overlap_offset_xy": [
+      -7,
+      4
+    ],
+    "basis": "Visible wing-bone patch matching on D4 crop, then local seam review. Match locations in crop are left [172,273] and [192,258], right [753,270] and [805,305].",
+    "left_right_scaffold_landmarks_ground_truth": null
+  },
+  "independent_native_alpha_bounds": {
+    "left": [
+      206,
+      385,
+      423,
+      597
+    ],
+    "right": [
+      576,
+      386,
+      804,
+      597
+    ]
+  },
+  "ora": {
+    "planes": 4,
+    "visible_editable_planes": 2,
+    "no_alpha_overlap_between_roots": true,
+    "crc_passed": true,
+    "decoded_all_planes": true,
+    "recomposition_matches": true
+  },
+  "files_sha256": {
+    "screen-left-wing-root.png": "e49fd1eccc7087c898e6547dc367e12c7e18cd5b8228b4e14ebbb7620ce79238",
+    "screen-right-wing-root.png": "8ee7fde50f48311bd92ef3452f4c12ad415951271f637c64a7a3e9b7564de6e4",
+    "D4-wing-root-structure.ora": "b26291623c2b15638e4dda5ba597bfc0f9c914127d3bea9c9da1f66bd44bad53",
+    "D4-wing-root-comparison.png": "2539538d84037f0fd57afdfc2fde9ed0077e745fcba180a473c94f821c2c659c"
+  }
+}

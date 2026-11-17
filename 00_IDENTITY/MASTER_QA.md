@@ -24,13 +24,16 @@
 | MASTER-00 | D | REWORK | D 继承 B 的正面方向，留白与双掌可读性最好。暗底查看仍有手间和翼尖弱色点。脸、胸前纹样、两脚接地和隐藏肩腋需确认。 |
 | MASTER-00 | D2 | REWORK | 保留 D 构图，重配领口和胸衣纹样。Alpha 1–31 的像素增至 62,288，手与翼下仍有薄边。 |
 | MASTER-00 | D3 | REWORK | 保留 D 构图，尝试清理透明缝隙。Alpha 1–31 的像素为 51,654，仍高于 D 的 51,005。裙褶和轮廓线偏硬。 |
-| MASTER-00 | D4 | UNKNOWN | 以 D 原像素本地重做透明边。原始 RGB 和 Alpha≥128 主轮廓逐点相同，形象及肩腋结构仍待美术审核。 |
-| MASTER-01 | A | UNKNOWN | 透明图来自随附 PSD 合成层。位移配准后，739,621 个完全不透明像素与正式原画对应 RGB 逐点相同。局部浅边、角尖和共用画布内落位待复核。 |
+| MASTER-00 | D4 | 已选视觉参考 | 以 D 原像素本地重做透明边。原始 RGB 和 Alpha≥128 主轮廓逐点相同。隐藏结构待核验。 |
+| MASTER-00 | D5 | UNKNOWN | 以 D4 作正面编辑并参考 A。胸绣线更硬，鞋尖外缘有轻微重复灰线，作为返修对照。 |
+| MASTER-01 | A | 已选待机参考 | 透明图来自随附 PSD 合成层。位移配准后，739,621 个完全不透明像素与正式原画对应 RGB 逐点相同。局部浅边、角尖和共用画布内落位待复核。 |
 | MASTER-01 | B | REJECT | 两手原姿方向可辨。近看有脸、发束、胸衣和腰饰重绘，裙摆贴右边。 |
 | MASTER-01 | C | REJECT | 原姿方向可辨。脸、手指间隙及发束、礼服纹样有重绘。 |
 
-用户已确认按 D 正面和 A 原姿继续精修。D4 在完全本地的编辑中清掉了轮廓邻域以外的 22,678 个非零 Alpha 像素，原尺寸 Alpha 1–31 像素从 51,005 降到 6,754。近轮廓的半透明边缘仍保留。双鞋接地站位已配准到 2048×3072。D4 的三层 ORA 包含原图、清边合成和可独立编辑的灰度遮罩。当前批准记录为 `approved: false`。[清边对照](MASTER_00/candidates/D4/edge-comparison.png) · [D4 制作图](MASTER_00/candidates/D4/registered.png) · [D4 遮罩 ORA](MASTER_00/candidates/D4/matte-editable.ora)
+用户回复「选效果最好的」，将母版选择交给执行方。核对全身和 1:1 局部后，选用 D4 正面结构参考和 A 原始不对称待机参考。D4 的胸前交叉绣线更接近原画的细线，鞋尖和翼尖外缘较干净。正面脸保留紫瞳，眼睑较原画倾头表现更平，下颌更对称。双手各可追踪五指，肩臂的可见轮廓连续。D4 的三层 ORA 含原图、清边合成及可独立编辑的灰度遮罩。袖下肩腋、背侧翼根、尾根和裙下隐藏面仍需补画并读回。注册 PNG 的批准与 SHA-256 已登记。[选用记录](APPROVAL.json) · [局部对照](MASTER_00/candidates/D5/matte-detail-comparison.jpg) · [D4 制作图](MASTER_00/candidates/D4/registered.png) · [D4 遮罩 ORA](MASTER_00/candidates/D4/matte-editable.ora)
 
 原姿 A 已放入 2048×3072 画布。可见人物外缘最小余量为 246 px（Alpha≥128），保留同一图二姿态和脚位关系。注册版 ORA 逐层读回 43 层，原姿合成预览加随附 PSD 的 42 个可编辑像素层。编辑时可展开隐藏的源图层组，原 Photoshop 文件也随包保存。[注册图](MASTER_01/candidates/A/registered.png) · [可编辑源](MASTER_01/candidates/A/registered.ora) · [读回记录](MASTER_01/candidates/A/registration.json)
 
 前一轮内置图像工具生成八张候选，A（MASTER-01）为 PSD 无损提取。生成模型 ID 未从内置工具返回。本轮 D4 由本机遮罩清理产生。原始提示词、输入参考、时间、文件哈希、返修关系和审核意见见各候选目录以及 [候选记录](CANDIDATES.json)。
+
+已配准并实际读回袖下肩腋、左右翼根和尾根及局部裙衬的补绘 ORA。查看真实透明画片的对位关系与仍待核实的隐藏结构。[袖下肩腋](MASTER_00/structure-candidates/shoulders/STRUCTURE_REVIEW.json) · [左右翼根](MASTER_00/structure-candidates/wing-roots/STRUCTURE_REVIEW.json) · [尾根与裙衬](MASTER_00/structure-candidates/tail-root/STRUCTURE_REVIEW.json)

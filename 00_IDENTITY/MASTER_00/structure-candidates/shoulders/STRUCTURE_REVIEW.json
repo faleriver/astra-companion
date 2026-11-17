@@ -1,0 +1,104 @@
+{
+  "status": "UNKNOWN",
+  "description_zh": "原姿 D4 正面下的左右袖内肩臂推绘。肩根、肘窝延续 D4 现有可见段。选择 01 的腋线和肘部体积，02 保留作历史备选。",
+  "scope_zh": "两张真实可编辑画片有独立非重叠 Alpha，按原尺寸配准。深侧肩腋、背后结构和独立曲面尚待验证，未标绑定关节中心。这里没有替换生产 D4。",
+  "master_sha256": "7c22cb1a8af9a2d0e68b2f5a8a8c4ef2c9ec067b2784c9c0e81796baf9ce9f96",
+  "raw_attempt_sha256": "dc4ca9ea9d4ba8ddb74f6db9f6c98d8e6012b290015c81947ec961835a5f126c",
+  "reference_crop_xyxy_in_D4": [
+    140,
+    248,
+    868,
+    855
+  ],
+  "native_D4_canvas": [
+    1009,
+    1558
+  ],
+  "generation_raw_canvas": [
+    1374,
+    1145
+  ],
+  "registration": {
+    "method": "Resample the selected source to the exact reference crop and insert at its known origin.",
+    "resize": [
+      728,
+      607
+    ],
+    "paste_offset": [
+      140,
+      248
+    ],
+    "reference_patch_deltas_xy_after_resize": {
+      "collar_crest": [
+        0,
+        0
+      ],
+      "screen_left_cuff": [
+        0,
+        0
+      ],
+      "screen_right_cuff": [
+        0,
+        0
+      ],
+      "center_cutout": [
+        0,
+        0
+      ],
+      "screen_left_waist_knot": [
+        0,
+        0
+      ],
+      "screen_right_waist_knot": [
+        0,
+        1
+      ],
+      "screen_left_finger_root": [
+        0,
+        0
+      ],
+      "screen_right_finger_root": [
+        1,
+        1
+      ],
+      "nose_to_jaw": [
+        0,
+        0
+      ],
+      "earring": [
+        0,
+        0
+      ]
+    }
+  },
+  "editable_plane_bounds_in_D4": {
+    "screen_left": [
+      251,
+      359,
+      444,
+      664
+    ],
+    "screen_right": [
+      569,
+      359,
+      755,
+      664
+    ]
+  },
+  "ora_quality": {
+    "plane_count": 4,
+    "visible_independent_painted_planes": 2,
+    "all_RGBA_read_back": true,
+    "visible_stack_recomposite_matches": true
+  },
+  "articulated_elbow_center": {
+    "screen_left": null,
+    "screen_right": null
+  },
+  "asset_sha256": {
+    "screen-left-shoulder-elbow.png": "d1beafd77fb1d6c3ddfc40098ced50f59e0d7d7365a9c514eab6dfa365f5b999",
+    "screen-right-shoulder-elbow.png": "6604504688c8255475067c5816a8a9c10532c8a1599cc23482da67ff8b29bdb0",
+    "D4-shoulder-elbow-structure.ora": "76fc2db5ef634b29c9508b0108ff38db29b22fb8a4aa17c07296f5caabbf58a0",
+    "D4-comparison.png": "81f1466721291f7d8862e6e5d6687c622fcde3fa083f0656e950ac463f1625b1"
+  }
+}
