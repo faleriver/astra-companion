@@ -43,6 +43,27 @@
             <figcaption>动作阶段图 · 点击查看原尺寸</figcaption>
           </figure>
         </div>
+        <section id="draftFrames" hidden aria-labelledby="draftFramesHeading">
+          <h2 id="draftFramesHeading">逐帧查看</h2>
+          <div class="header-actions view-controls">
+            <button type="button" id="draftBack">上一帧</button>
+            <label>帧位 <input id="draftScrub" type="range" min="0" value="0" step="1"></label>
+            <button type="button" id="draftNext">下一帧</button>
+            <label>背景
+              <select id="draftBackground">
+                <option value="checker">透明棋盘格</option>
+                <option value="dark">深色</option>
+                <option value="light">浅色</option>
+              </select>
+            </label>
+            <a id="draftFrameLink" class="button" target="_blank" rel="noopener" hidden>打开原尺寸</a>
+          </div>
+          <p id="draftFrameInfo" class="muted" aria-live="polite"></p>
+          <div id="draftFrameStage" class="artboards" data-bg="checker">
+            <figure><img id="draftFrame" alt="" hidden><figcaption>试片帧</figcaption></figure>
+            <figure><img src="/masters/MASTER_01/candidates/A/registered.png" alt="原始不对称待机姿态" loading="lazy"><figcaption>原姿 A</figcaption></figure>
+          </div>
+        </section>
       </section>
     </main>
   </body>

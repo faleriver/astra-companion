@@ -27,6 +27,10 @@ class BuiltinRevisionTest(TestCase):
         plan.write_text("".join(json.dumps({
             "frame_id": self._id(index), "frame_index": index, "action_id": self.action, "fps": 24,
             "pose_phase": "WING_BONES_OPEN", "role": "key",
+            "foot_contacts": {
+                "sl": {"mode": "air", "canvas_xy": [30, 70 - index]},
+                "sr": {"mode": "air", "canvas_xy": [42, 64 - index]},
+            },
         }) + "\n" for index in range(8)), encoding="utf-8")
         self._art(self.root / MASTER_A, (60, 100, 140, 255), (10, 8, 54, 85), size=(64, 96))
 
@@ -107,3 +111,23 @@ class BuiltinRevisionTest(TestCase):
         self._art(original, (88, 67, 122, 255), (10, 8, 54, 85))
         with self.assertRaisesRegex(ValueError, "no longer matches"):
             prepare_revision(self.root, self.action, Path("revision/changed"), previous=prior)
+
+    def test_timeline_placement_preserves_airborne_target_and_reports_other_shoe(self):
+        source = Path("generated/new")
+        image = self._drawing(source, 4)
+        seed = self._json("shoe.json", {self._id(4): {
+            "raw_sha256": hashlib.sha256(image.read_bytes()).hexdigest(),
+            "anchor": "far", "near": [30, 72], "far": [41, 70],
+        }})
+        output = Path("revision/airborne")
+        report = prepare_revision(self.root, self.action, output, sources=[source],
+                                  measurements=seed, scale=1.0, follow_plan=True)
+        tracking = report["frames"][self._id(4)]["timeline_tracking"]
+        self.assertEqual(tracking["projected_shoe_points"]["far"], [42, 60])
+        self.assertEqual(tracking["delta_from_plan_xy"]["near"], [1, -4])
+        self.assertEqual(tracking["planned_contacts"]["far"]["mode"], "air")
+        self.assertFalse(report["ground_verified"])
+        centered = prepare_revision(self.root, self.action, Path("revision/centered"), sources=[source],
+                                    measurements=seed, scale=1.0, follow_plan=True, center_x=True)
+        tracked = centered["frames"][self._id(4)]["timeline_tracking"]
+        self.assertEqual(tracked["delta_from_plan_xy"], {"near": [0, -4], "far": [-1, 0]})

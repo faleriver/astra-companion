@@ -1,0 +1,767 @@
+{
+  "source": "00_IDENTITY/source/white-dragon-906x1400.png",
+  "source_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+  "canvas": [
+    2048,
+    3072
+  ],
+  "actual_selected_independent_drawings": 94,
+  "formal_pass_count": 0,
+  "new_action_drawings_this_round": 79,
+  "new_master_candidates_this_round": 1,
+  "actions": [
+    {
+      "action_id": "HEART_001",
+      "manifest": "drafts/HEART_001/builtin-round-04/manifest.json",
+      "manifest_sha256": "993e558fe762ee8933191c9f61cee654a92025acf9fc9d81348a887cd8a07b07",
+      "preview": "drafts/HEART_001/builtin-round-04/HEART_001-builtin-blocking-24fps.mp4",
+      "decoded": {
+        "avg_frame_rate": "24/1",
+        "duration": "4.000000",
+        "nb_read_frames": "96"
+      },
+      "frame_count": 96,
+      "independent_drawings": 35,
+      "holds": 54,
+      "reference_exposures": 7,
+      "formal_pass_count": 0,
+      "minimum_canvas_margin_px": 234,
+      "boundary_review_below_96px": [],
+      "attempts_in_this_round": [
+        {
+          "frame_id": "HEART_001_F0036",
+          "raw": "generated/HEART_001/inbetweens-03/HEART_001_F0036/raw.png",
+          "raw_sha256": "a42291b79eb4ef2ceee666adf84c493a8e4ab7a9320b9622ca5639b1a2a2eb01",
+          "metadata": "generated/HEART_001/inbetweens-03/HEART_001_F0036/metadata.json",
+          "metadata_sha256": "65015fc72dcc1b9b857b7ebd6da33082cad53682897d78c082aade6f71cbb84f",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "HEART_001_F0042",
+          "raw": "generated/HEART_001/inbetweens-03/HEART_001_F0042/raw.png",
+          "raw_sha256": "1f949b3427a26ab622a22f1a49a367d545e022e429ed396e4c0fd82b82fed6a7",
+          "metadata": "generated/HEART_001/inbetweens-03/HEART_001_F0042/metadata.json",
+          "metadata_sha256": "8178517388eddc691f2c880c23beef9e0e3753fd2af7c4f16d3a356c5ba49e03",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "HEART_001_F0051",
+          "raw": "generated/HEART_001/inbetweens-03/HEART_001_F0051/raw.png",
+          "raw_sha256": "0a20482f85712ac008c3712ad22ae1b5101aa3d158984133dc09e2cfd3ba85f3",
+          "metadata": "generated/HEART_001/inbetweens-03/HEART_001_F0051/metadata.json",
+          "metadata_sha256": "1f314d29af0df85d2973bc2f198cc5e2de9f65421799bc4b243be528487eba2b",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "HEART_001_F0092",
+          "raw": "generated/HEART_001/inbetweens-03/HEART_001_F0092/raw.png",
+          "raw_sha256": "da0ef8ac234a37cab0d6273ee04a62dcdde48d3eea225cec654de4c4dd634c4f",
+          "metadata": "generated/HEART_001/inbetweens-03/HEART_001_F0092/metadata.json",
+          "metadata_sha256": "c12eddb30970b511d872351fbeeca908949ddefeb43812afe6993e4db45a26b2",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "HEART_001_F0076",
+          "raw": "generated/HEART_001/inbetweens-04/HEART_001_F0076/raw.png",
+          "raw_sha256": "d950ef2e96cc0e47c0bc397c867951cf25ed10b6b76279b0160667b2dedffdd7",
+          "metadata": "generated/HEART_001/inbetweens-04/HEART_001_F0076/metadata.json",
+          "metadata_sha256": "514be110df0a8daf4eebc91614e5a181a6dbc9afd2da6274ecafdcea4dbaf8f6",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "HEART_001_F0077",
+          "raw": "generated/HEART_001/inbetweens-04/HEART_001_F0077/raw.png",
+          "raw_sha256": "73d79b2f8612cfc3f42f6cc3a47c4bb5522b89f7c14441eac030c99bea1e1fa4",
+          "metadata": "generated/HEART_001/inbetweens-04/HEART_001_F0077/metadata.json",
+          "metadata_sha256": "1878d8584cf47cecc5a87e791b84280cf68e081f486d5cfa8684d8b30e53cca1",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "HEART_001_F0078",
+          "raw": "generated/HEART_001/inbetweens-04/HEART_001_F0078/raw.png",
+          "raw_sha256": "e5bf5e86407506989fb55fedc8f28bce82e9cca4b9aa0d4220a663760700a7f2",
+          "metadata": "generated/HEART_001/inbetweens-04/HEART_001_F0078/metadata.json",
+          "metadata_sha256": "91e6cc6944db49c135212defe74e1a7318d289058b1ab34e4bd1d5710b11349b",
+          "selected_for_current_preview": false
+        }
+      ]
+    },
+    {
+      "action_id": "ARMS_CROSSED_001",
+      "manifest": "drafts/ARMS_CROSSED_001/builtin-round-03/manifest.json",
+      "manifest_sha256": "8c94964579c94114aa24ff6ef1ea13079548df6f9d2b06fe971b2722f548139c",
+      "preview": "drafts/ARMS_CROSSED_001/builtin-round-03/ARMS_CROSSED_001-builtin-blocking-24fps.mp4",
+      "decoded": {
+        "avg_frame_rate": "24/1",
+        "duration": "4.000000",
+        "nb_read_frames": "96"
+      },
+      "frame_count": 96,
+      "independent_drawings": 11,
+      "holds": 68,
+      "reference_exposures": 17,
+      "formal_pass_count": 0,
+      "minimum_canvas_margin_px": 240,
+      "boundary_review_below_96px": [],
+      "attempts_in_this_round": [
+        {
+          "frame_id": "ARMS_CROSSED_001_F0008",
+          "raw": "generated/ARMS_CROSSED_001/inbetweens-03/ARMS_CROSSED_001_F0008/raw.png",
+          "raw_sha256": "8fc4376f1fabea0e63b3e5959fc1b653c403c5f4185b89c18a17b6c711f610f5",
+          "metadata": "generated/ARMS_CROSSED_001/inbetweens-03/ARMS_CROSSED_001_F0008/metadata.json",
+          "metadata_sha256": "9180eaa4247f2feb120ca51753f358274670d11f1faa1da41a6e4389af164981",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "ARMS_CROSSED_001_F0020",
+          "raw": "generated/ARMS_CROSSED_001/inbetweens-03/ARMS_CROSSED_001_F0020/raw.png",
+          "raw_sha256": "0d260fe69386d64a003060f2a4d111a688a720e8b94cf58786010cf1b95557ee",
+          "metadata": "generated/ARMS_CROSSED_001/inbetweens-03/ARMS_CROSSED_001_F0020/metadata.json",
+          "metadata_sha256": "e7eb4027fd7643e42c151278b2487ac0cda4cf07d4538b17a6a4dcec4dea9c3b",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "ARMS_CROSSED_001_F0084",
+          "raw": "generated/ARMS_CROSSED_001/inbetweens-03/ARMS_CROSSED_001_F0084/raw.png",
+          "raw_sha256": "21a7d6559984c9ec324badd965fd844d42dcd24f264a0ea66e9be99d1f7d9559",
+          "metadata": "generated/ARMS_CROSSED_001/inbetweens-03/ARMS_CROSSED_001_F0084/metadata.json",
+          "metadata_sha256": "f15c4c0794a25accc773b31d88477959db8066c06136e7770ba9bd70391fe6b1",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "ARMS_CROSSED_001_F0012",
+          "raw": "generated/ARMS_CROSSED_001/inbetweens-04/ARMS_CROSSED_001_F0012/raw.png",
+          "raw_sha256": "eb611830d78fa60a5f31433722a8dc5a3c28851396a66328e294b84033d4276f",
+          "metadata": "generated/ARMS_CROSSED_001/inbetweens-04/ARMS_CROSSED_001_F0012/metadata.json",
+          "metadata_sha256": "e48bc0891188dd0954f77361725c79362711ca7817ef705bd7025bdbebb08ab0",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "ARMS_CROSSED_001_F0084",
+          "raw": "generated/ARMS_CROSSED_001/inbetweens-04/ARMS_CROSSED_001_F0084/raw.png",
+          "raw_sha256": "a1461b8c3bfec9209b7588532a2bc01bbc43fbcb2e191c2d8fe21b2bb6d13df0",
+          "metadata": "generated/ARMS_CROSSED_001/inbetweens-04/ARMS_CROSSED_001_F0084/metadata.json",
+          "metadata_sha256": "7a6dc6bed9617807ab052803eee6be5603fe577a8300a237ca922304f4a5aa2f",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "ARMS_CROSSED_001_F0042",
+          "raw": "generated/ARMS_CROSSED_001/inbetweens-05/ARMS_CROSSED_001_F0042/raw.png",
+          "raw_sha256": "6dadfc5996077f1c5451d7a9ac42fd21a54322c930687a1892f6406ae933e192",
+          "metadata": "generated/ARMS_CROSSED_001/inbetweens-05/ARMS_CROSSED_001_F0042/metadata.json",
+          "metadata_sha256": "6c37f3927dbffed5ca7d1b80c613b49fbcc706a7783d34c60bb01f5fed19f74b",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "ARMS_CROSSED_001_F0074",
+          "raw": "generated/ARMS_CROSSED_001/inbetweens-05/ARMS_CROSSED_001_F0074/raw.png",
+          "raw_sha256": "367a1eb91989e40c506a4209e65e5c14439fe65b7af8660cf531a3ee4dffdd84",
+          "metadata": "generated/ARMS_CROSSED_001/inbetweens-05/ARMS_CROSSED_001_F0074/metadata.json",
+          "metadata_sha256": "604e012a5bd0ff8fb1a0bb8ec3433da36a359961b16ad7aa59cd2a05e4c203b0",
+          "selected_for_current_preview": true
+        }
+      ]
+    },
+    {
+      "action_id": "WALK_001",
+      "manifest": "drafts/WALK_001/builtin-round-03/manifest.json",
+      "manifest_sha256": "e79dafe9fd4ffcf85c96528e54c263aaa01eb50486a3002126bdb9668af4725b",
+      "preview": "drafts/WALK_001/builtin-round-03/WALK_001-builtin-blocking-24fps.mp4",
+      "decoded": {
+        "avg_frame_rate": "24/1",
+        "duration": "5.000000",
+        "nb_read_frames": "120"
+      },
+      "frame_count": 120,
+      "independent_drawings": 12,
+      "holds": 95,
+      "reference_exposures": 13,
+      "formal_pass_count": 0,
+      "minimum_canvas_margin_px": 241,
+      "boundary_review_below_96px": [],
+      "attempts_in_this_round": [
+        {
+          "frame_id": "WALK_001_F0012",
+          "raw": "generated/WALK_001/round-01/WALK_001_F0012/raw.png",
+          "raw_sha256": "2b2e886c69ec02af2c040561b1f208c0929a5110f933bc111299dd4d8477c988",
+          "metadata": "generated/WALK_001/round-01/WALK_001_F0012/metadata.json",
+          "metadata_sha256": "d53d514532a77a3f7728565ba5fb5bbb20c1a6bc64652722e98a22bfbdde3bd3",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "WALK_001_F0022",
+          "raw": "generated/WALK_001/round-01/WALK_001_F0022/raw.png",
+          "raw_sha256": "a9b6e0b1797d860cf57618262e4fb2214c796ed414cde5b69bc8f5da98143e0e",
+          "metadata": "generated/WALK_001/round-01/WALK_001_F0022/metadata.json",
+          "metadata_sha256": "160b7fa35365dd8898bd68ec14ddfc6eefd0a39e74e5cf5fc2dccaf6ba355815",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "WALK_001_F0032",
+          "raw": "generated/WALK_001/round-01/WALK_001_F0032/raw.png",
+          "raw_sha256": "5c07650e567f139d4ff4a041d386e9ea4a68138f81421efefddcd608dd49bb4b",
+          "metadata": "generated/WALK_001/round-01/WALK_001_F0032/metadata.json",
+          "metadata_sha256": "8be397af3a9aa323842ca7dc1dfccc0e72f22523a5cc3a58a72165001eed26db",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "WALK_001_F0042",
+          "raw": "generated/WALK_001/round-01/WALK_001_F0042/raw.png",
+          "raw_sha256": "24048714e5a25b105458fce781ba0ecef8af6a66960e827daf3efa094b30ba51",
+          "metadata": "generated/WALK_001/round-01/WALK_001_F0042/metadata.json",
+          "metadata_sha256": "604313520a08abb3a2a04f219e70cabe11ee19587965288e4eb5ac196986fc1d",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "WALK_001_F0092",
+          "raw": "generated/WALK_001/round-01/WALK_001_F0092/raw.png",
+          "raw_sha256": "ce38616e2584769180ab7928008cfe505eeb7b43f0363468e33490d7b8edf26b",
+          "metadata": "generated/WALK_001/round-01/WALK_001_F0092/metadata.json",
+          "metadata_sha256": "97bf7ceb2ce61072c545ec32131761679f34c54178ec8de0b6e626a14633c51a",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "WALK_001_F0012",
+          "raw": "generated/WALK_001/retakes-01/WALK_001_F0012/raw.png",
+          "raw_sha256": "dfacafc09546eab30473151467fcdadbd43e1206103d36324995900e4314d2e5",
+          "metadata": "generated/WALK_001/retakes-01/WALK_001_F0012/metadata.json",
+          "metadata_sha256": "499d313da95bd3a6fe67c2190cde069d0791fc35fbf7b38d5019d3a8cb84752b",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "WALK_001_F0032",
+          "raw": "generated/WALK_001/retakes-01/WALK_001_F0032/raw.png",
+          "raw_sha256": "22da4565bb4749a00bb5268612f5a669eda7d9b070558eca09be8efb8dff6df2",
+          "metadata": "generated/WALK_001/retakes-01/WALK_001_F0032/metadata.json",
+          "metadata_sha256": "b163c748958be4f53337aeb65237fea629127a5978d20de703176d092d931b7b",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "WALK_001_F0042",
+          "raw": "generated/WALK_001/retakes-01/WALK_001_F0042/raw.png",
+          "raw_sha256": "a6676437a0a9d22686450c58b73062de17ac43005d63ceaff5e11cc0e5948a3b",
+          "metadata": "generated/WALK_001/retakes-01/WALK_001_F0042/metadata.json",
+          "metadata_sha256": "0e69973e981fc0d389cab2dd23e12a1c107c25eaeca99c102cdda60f695e79a9",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "WALK_001_F0092",
+          "raw": "generated/WALK_001/retakes-01/WALK_001_F0092/raw.png",
+          "raw_sha256": "d8806235d43fba98cb5f625b0788defc8745dd071f99905dedfccd390cc00a63",
+          "metadata": "generated/WALK_001/retakes-01/WALK_001_F0092/metadata.json",
+          "metadata_sha256": "2d90190eae8a72baf1c5b322ebfbdb789597c29bd88e52bb7fde7898f4235f93",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "WALK_001_F0012",
+          "raw": "generated/WALK_001/pose-guided-01/WALK_001_F0012/raw.png",
+          "raw_sha256": "e4003826a5a050720e668e44bf5749017445177b1ed8567c626784883fffccef",
+          "metadata": "generated/WALK_001/pose-guided-01/WALK_001_F0012/metadata.json",
+          "metadata_sha256": "fd1caf9d3a10adb7792818bce3a2605930f2722b664a214b60593d83345063e7",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "WALK_001_F0032",
+          "raw": "generated/WALK_001/pose-guided-01/WALK_001_F0032/raw.png",
+          "raw_sha256": "29b432632dcdc52fed6b40b9064a9a33478b38655347e2e7125de0d07eeb3e7c",
+          "metadata": "generated/WALK_001/pose-guided-01/WALK_001_F0032/metadata.json",
+          "metadata_sha256": "517307e25cf94a928fa03ce6fc9d0ea5cc2e7f0a0918abd19be93e6005c9c141",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "WALK_001_F0052",
+          "raw": "generated/WALK_001/pose-guided-01/WALK_001_F0052/raw.png",
+          "raw_sha256": "843070349ff2f280bd154ae7809019690409058dfb53ee571b71ca06518af700",
+          "metadata": "generated/WALK_001/pose-guided-01/WALK_001_F0052/metadata.json",
+          "metadata_sha256": "46d1d0b0dca1a321febeb4cccb8ae272b5fe5580ae5fe9c6093233ae81caedf8",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "WALK_001_F0062",
+          "raw": "generated/WALK_001/pose-guided-01/WALK_001_F0062/raw.png",
+          "raw_sha256": "4a9ddf5a32b96467e2075352fde40b15c22993441babfa74eb0c0a0c7ebe9532",
+          "metadata": "generated/WALK_001/pose-guided-01/WALK_001_F0062/metadata.json",
+          "metadata_sha256": "cdb73b87ef81e53a23eeb7f35de45449c9943b6a6730ebd0110138c35b6b4538",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "WALK_001_F0072",
+          "raw": "generated/WALK_001/pose-guided-01/WALK_001_F0072/raw.png",
+          "raw_sha256": "fdc8db65e1be417f996f670258c959e49e93dac98394ea1be4e45f7061fe55c6",
+          "metadata": "generated/WALK_001/pose-guided-01/WALK_001_F0072/metadata.json",
+          "metadata_sha256": "e7961f1e76f50ddabb3df93ef4c60e67cceddf5dabc4e02002e73ed16335dcd7",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "WALK_001_F0082",
+          "raw": "generated/WALK_001/pose-guided-01/WALK_001_F0082/raw.png",
+          "raw_sha256": "ed63c396154d4c5ddb698d7c2c60ece029ca0f274b2787c2eea8cca43e9eaa0d",
+          "metadata": "generated/WALK_001/pose-guided-01/WALK_001_F0082/metadata.json",
+          "metadata_sha256": "558c8f9f8d8653c76e8dffb76db335545b6bf29ea70824a03e03a0249336fa02",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "WALK_001_F0092",
+          "raw": "generated/WALK_001/pose-guided-01/WALK_001_F0092/raw.png",
+          "raw_sha256": "16d4e9f2467f657240d6c6107cc21d14b7cc476e5adddb545b104ea12033082c",
+          "metadata": "generated/WALK_001/pose-guided-01/WALK_001_F0092/metadata.json",
+          "metadata_sha256": "c60bb45b8e5cbd5bb4b8209431015d9582463497219c1b682b9b47481390af44",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "WALK_001_F0012",
+          "raw": "generated/WALK_001/contact-retakes-02/WALK_001_F0012/raw.png",
+          "raw_sha256": "20cee3ca201554da1871a4f221548fa7484b93bc9b43d063f936f37333be1ce6",
+          "metadata": "generated/WALK_001/contact-retakes-02/WALK_001_F0012/metadata.json",
+          "metadata_sha256": "e31edf1b90bfb0b9ca39b92caaa4602c8c236efa98bb00e25a9f82a57f071212",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "WALK_001_F0032",
+          "raw": "generated/WALK_001/contact-retakes-02/WALK_001_F0032/raw.png",
+          "raw_sha256": "dedfaafeda1118aa63a8a3dd8e14957907ab1809db8f4a1d46deaebc979e0653",
+          "metadata": "generated/WALK_001/contact-retakes-02/WALK_001_F0032/metadata.json",
+          "metadata_sha256": "02da72ec02539f79b1b6d32d864e8bf61d7eecb82f1ff454248ed1c0a560cdb4",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "WALK_001_F0104",
+          "raw": "generated/WALK_001/contact-retakes-02/WALK_001_F0104/raw.png",
+          "raw_sha256": "b73d6a501f48f7f84390cfba51eefcce427a9d8a36100dbc784208445c1adf4a",
+          "metadata": "generated/WALK_001/contact-retakes-02/WALK_001_F0104/metadata.json",
+          "metadata_sha256": "1a3eb0d6b4b7aa101fd3c091e15181af3da23e5836c4c42ecd87badeaf505356",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "WALK_001_F0068",
+          "raw": "generated/WALK_001/inbetweens-04/WALK_001_F0068/raw.png",
+          "raw_sha256": "6bcd8170bd41547accd5afa559cdb892b2c433773f3558af820a1bf56403bf7a",
+          "metadata": "generated/WALK_001/inbetweens-04/WALK_001_F0068/metadata.json",
+          "metadata_sha256": "a61478033976be78109cc35b6c58ab56e17369294e29a405924f68c8cc800652",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "WALK_001_F0072",
+          "raw": "generated/WALK_001/inbetweens-04/WALK_001_F0072/raw.png",
+          "raw_sha256": "1188228d37b2ad5ae49c5b7ba902a1cabfeecedb0f651988adb8df20c1632058",
+          "metadata": "generated/WALK_001/inbetweens-04/WALK_001_F0072/metadata.json",
+          "metadata_sha256": "fad396aea48f16ad9501e5d8bfa29083129e1bb92d9d7bf11e1abb0a63a00efd",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "WALK_001_F0109",
+          "raw": "generated/WALK_001/inbetweens-04/WALK_001_F0109/raw.png",
+          "raw_sha256": "1ae71ca50fa8453c0ab67e93af4af4a9f28816cc0ef9383df47198c7105e483d",
+          "metadata": "generated/WALK_001/inbetweens-04/WALK_001_F0109/metadata.json",
+          "metadata_sha256": "c529eca5c90331d14b2362e2a73f26b89a9486712ee27e1e3c2a766654ac209c",
+          "selected_for_current_preview": true
+        }
+      ]
+    },
+    {
+      "action_id": "JUMP_LAND_001",
+      "manifest": "drafts/JUMP_LAND_001/builtin-round-02/manifest.json",
+      "manifest_sha256": "c0fc9f7d001d776d89f876fca82196efe6652a782d458b13a98067f57b9f9783",
+      "preview": "drafts/JUMP_LAND_001/builtin-round-02/JUMP_LAND_001-builtin-blocking-24fps.mp4",
+      "decoded": {
+        "avg_frame_rate": "24/1",
+        "duration": "5.000000",
+        "nb_read_frames": "120"
+      },
+      "frame_count": 120,
+      "independent_drawings": 14,
+      "holds": 93,
+      "reference_exposures": 13,
+      "formal_pass_count": 0,
+      "minimum_canvas_margin_px": 100,
+      "boundary_review_below_96px": [],
+      "attempts_in_this_round": [
+        {
+          "frame_id": "JUMP_LAND_001_F0024",
+          "raw": "generated/JUMP_LAND_001/round-01/JUMP_LAND_001_F0024/raw.png",
+          "raw_sha256": "5218b97e20dc8db4004fa7c317f8ea1101b4ee3439ddeeb5e193720970acdbf2",
+          "metadata": "generated/JUMP_LAND_001/round-01/JUMP_LAND_001_F0024/metadata.json",
+          "metadata_sha256": "6e88a0671dc714d468cf0bc786171b78077fa9fc47b40c0024ade9f9f00533a3",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "JUMP_LAND_001_F0035",
+          "raw": "generated/JUMP_LAND_001/round-01/JUMP_LAND_001_F0035/raw.png",
+          "raw_sha256": "91e7df28f3dec61f69b5a76a318df49c09987bb179dbf03c3856f0bebbb751a5",
+          "metadata": "generated/JUMP_LAND_001/round-01/JUMP_LAND_001_F0035/metadata.json",
+          "metadata_sha256": "2ddfcfd77ff3f071b1a76ad44b1c9c2cf96c1d9c4ffbb0226ccebe2a831ae1e8",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "JUMP_LAND_001_F0048",
+          "raw": "generated/JUMP_LAND_001/round-01/JUMP_LAND_001_F0048/raw.png",
+          "raw_sha256": "aa2da37337c49390dfe63bd1848d8e682ce3faac6b5734e22ace4569206ea3ba",
+          "metadata": "generated/JUMP_LAND_001/round-01/JUMP_LAND_001_F0048/metadata.json",
+          "metadata_sha256": "3cc98280d6398017d7de68c644b1340b4a655b841f66673f8e547c8cb4821bd4",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "JUMP_LAND_001_F0074",
+          "raw": "generated/JUMP_LAND_001/round-01/JUMP_LAND_001_F0074/raw.png",
+          "raw_sha256": "6abd5f0f292f0c2a34958dd94d7fb95a4220bb41de63e604565a618c29980f18",
+          "metadata": "generated/JUMP_LAND_001/round-01/JUMP_LAND_001_F0074/metadata.json",
+          "metadata_sha256": "594226d25fc5da1e1820fbede0c73a1c34062377a694373811f19b5a571d7e0d",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "JUMP_LAND_001_F0096",
+          "raw": "generated/JUMP_LAND_001/round-01/JUMP_LAND_001_F0096/raw.png",
+          "raw_sha256": "2a4a94028ef87f8d795b4b5ddfcfec4122d672ea633f4bccb2a505b51bd57079",
+          "metadata": "generated/JUMP_LAND_001/round-01/JUMP_LAND_001_F0096/metadata.json",
+          "metadata_sha256": "302c4e5bb57e28c137bfa12968c17cfdb920e393a2e7b69bc3817f2f2502f595",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "JUMP_LAND_001_F0104",
+          "raw": "generated/JUMP_LAND_001/round-01/JUMP_LAND_001_F0104/raw.png",
+          "raw_sha256": "62881db83f31757b504e215a5085b009b49af4a5228a209eea18d58da88cec17",
+          "metadata": "generated/JUMP_LAND_001/round-01/JUMP_LAND_001_F0104/metadata.json",
+          "metadata_sha256": "d88a469301708849125618d94e0895758eeb9fed9f8ee18d7053a58a282181a8",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "JUMP_LAND_001_F0112",
+          "raw": "generated/JUMP_LAND_001/round-01/JUMP_LAND_001_F0112/raw.png",
+          "raw_sha256": "22182a0a7cd6ba3ea65a0de2cdea0d9b72811485c432061717c24e2056b870f5",
+          "metadata": "generated/JUMP_LAND_001/round-01/JUMP_LAND_001_F0112/metadata.json",
+          "metadata_sha256": "cd8b629333585164a551158a80dcb9c7827e74e17f48c88e795ce964b578c25a",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "JUMP_LAND_001_F0012",
+          "raw": "generated/JUMP_LAND_001/inbetweens-01/JUMP_LAND_001_F0012/raw.png",
+          "raw_sha256": "d2f70ef90d79dbcd0d479e66266bea1aae3128399576aba7c95ee763325cb0dd",
+          "metadata": "generated/JUMP_LAND_001/inbetweens-01/JUMP_LAND_001_F0012/metadata.json",
+          "metadata_sha256": "8054f510115efd5e0f8b9edc70a1243228cc0fc329b37b47636314f6e781f720",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "JUMP_LAND_001_F0042",
+          "raw": "generated/JUMP_LAND_001/inbetweens-01/JUMP_LAND_001_F0042/raw.png",
+          "raw_sha256": "3968ca5286d8533ec5d7f03f35c3839df027d4844ebb02ea18a0ef5244f1d66f",
+          "metadata": "generated/JUMP_LAND_001/inbetweens-01/JUMP_LAND_001_F0042/metadata.json",
+          "metadata_sha256": "43e83e65255182fbcd351dcd98f50d9fd82a78e0c2fc77ff7192a7409201883f",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "JUMP_LAND_001_F0060",
+          "raw": "generated/JUMP_LAND_001/inbetweens-01/JUMP_LAND_001_F0060/raw.png",
+          "raw_sha256": "66164de6340b8d022934ca9756c645b1d2ea5e05c4ed7d9f6a76ae48e7d8082a",
+          "metadata": "generated/JUMP_LAND_001/inbetweens-01/JUMP_LAND_001_F0060/metadata.json",
+          "metadata_sha256": "13f0083ee13504f14aab34c84c6b87219fee99e2d7859ca0f69363d8f5577928",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "JUMP_LAND_001_F0084",
+          "raw": "generated/JUMP_LAND_001/inbetweens-01/JUMP_LAND_001_F0084/raw.png",
+          "raw_sha256": "dfa89c1e197425a9efa53a067e81da85b0457eada0f53d2a8de03bce4ec4e98f",
+          "metadata": "generated/JUMP_LAND_001/inbetweens-01/JUMP_LAND_001_F0084/metadata.json",
+          "metadata_sha256": "ffea22b9e61fae11f41f07988e098fd90d994e1bd79b94ca2dbd88a37cf209c0",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "JUMP_LAND_001_F0048",
+          "raw": "generated/JUMP_LAND_001/retakes-02/JUMP_LAND_001_F0048/raw.png",
+          "raw_sha256": "c6c86f7139cb2fd8ba30ff9b8ca6563034b5774249844ba0684f21d3875fd457",
+          "metadata": "generated/JUMP_LAND_001/retakes-02/JUMP_LAND_001_F0048/metadata.json",
+          "metadata_sha256": "9ee42fcd28707444084bc887c20f36156178735fa6f903a191c6b3045b91beeb",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "JUMP_LAND_001_F0074",
+          "raw": "generated/JUMP_LAND_001/retakes-02/JUMP_LAND_001_F0074/raw.png",
+          "raw_sha256": "85a565c647d3273ef97b1e507acab5815ddb4bdf205134841f464f7d24114ed8",
+          "metadata": "generated/JUMP_LAND_001/retakes-02/JUMP_LAND_001_F0074/metadata.json",
+          "metadata_sha256": "fbd8a08eb445e5c06024b9fac9ac092420f269de764fcfce795cb8eb70f9d7a1",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "JUMP_LAND_001_F0042",
+          "raw": "generated/JUMP_LAND_001/retakes-03/JUMP_LAND_001_F0042/raw.png",
+          "raw_sha256": "3505f2ac6da6f5707d599bf5b495f2a3a4d817d06aaf25ebfbfeacb977ce4afa",
+          "metadata": "generated/JUMP_LAND_001/retakes-03/JUMP_LAND_001_F0042/metadata.json",
+          "metadata_sha256": "57843de4b26dd92266e79383f4a504424c246fd4d655e41315a0d06868032db2",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "JUMP_LAND_001_F0060",
+          "raw": "generated/JUMP_LAND_001/retakes-03/JUMP_LAND_001_F0060/raw.png",
+          "raw_sha256": "cf942ad04d93b7e8970365ab7d772cf570849b93f55659266be31b5a2e218558",
+          "metadata": "generated/JUMP_LAND_001/retakes-03/JUMP_LAND_001_F0060/metadata.json",
+          "metadata_sha256": "1d588c44fc15ae302676279bf9b028e1811cb023daee15af568c78a673773e35",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "JUMP_LAND_001_F0074",
+          "raw": "generated/JUMP_LAND_001/retakes-03/JUMP_LAND_001_F0074/raw.png",
+          "raw_sha256": "c8ecb3202668fdac7a4e8170e31317fcc2cc05cc4528cc7bbd2b2dc3d720a5a4",
+          "metadata": "generated/JUMP_LAND_001/retakes-03/JUMP_LAND_001_F0074/metadata.json",
+          "metadata_sha256": "fa627f78a70a1beecf8ae00b83dfb27e3d2d50706a1373c776ad972aec1779cb",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "JUMP_LAND_001_F0084",
+          "raw": "generated/JUMP_LAND_001/retakes-03/JUMP_LAND_001_F0084/raw.png",
+          "raw_sha256": "94e9e790f87bb1395fc6e0a6da9faca36c048ffd5ca382e6c4a861522ebc3602",
+          "metadata": "generated/JUMP_LAND_001/retakes-03/JUMP_LAND_001_F0084/metadata.json",
+          "metadata_sha256": "49dbab6bddc8cb21bc0f24a5dc65e37bd8881c0853f3bae503badc5d6f375983",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "JUMP_LAND_001_F0096",
+          "raw": "generated/JUMP_LAND_001/retakes-03/JUMP_LAND_001_F0096/raw.png",
+          "raw_sha256": "8118dc755b74adfbc4bfc7f29eb409524aabc425da597b9010fc9a6c024e74f8",
+          "metadata": "generated/JUMP_LAND_001/retakes-03/JUMP_LAND_001_F0096/metadata.json",
+          "metadata_sha256": "9b68db18a196c8434d7deba77be9b6ded1b99fba26f84992f7356ed073b5211c",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "JUMP_LAND_001_F0100",
+          "raw": "generated/JUMP_LAND_001/retakes-03/JUMP_LAND_001_F0100/raw.png",
+          "raw_sha256": "6fbfabdc5fc3eea2193ad5cd0eb0bce2648bb2e7952e18c65f0ec8affc90d37a",
+          "metadata": "generated/JUMP_LAND_001/retakes-03/JUMP_LAND_001_F0100/metadata.json",
+          "metadata_sha256": "f51844dea78ef7f06028a6e4e4c1aafdd02f592941613416c39b9e012c7b6f0e",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "JUMP_LAND_001_F0038",
+          "raw": "generated/JUMP_LAND_001/inbetweens-02/JUMP_LAND_001_F0038/raw.png",
+          "raw_sha256": "53154adf2015f7d8bd48404b72afbcfb5a4bc8b349d698b2fac07d828e751b26",
+          "metadata": "generated/JUMP_LAND_001/inbetweens-02/JUMP_LAND_001_F0038/metadata.json",
+          "metadata_sha256": "e329afda63b93327a3ae673fb0cabb149474c9e96f659d80d51f741051368def",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "JUMP_LAND_001_F0108",
+          "raw": "generated/JUMP_LAND_001/inbetweens-02/JUMP_LAND_001_F0108/raw.png",
+          "raw_sha256": "f480c43e8730d27622061cfa6f93ab4ca9f55a5c18b609b5925cb016a37acf70",
+          "metadata": "generated/JUMP_LAND_001/inbetweens-02/JUMP_LAND_001_F0108/metadata.json",
+          "metadata_sha256": "668df50db18d035e4546d65a3b6e086457a603dde4e36bc4b45f73a6f129a251",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "JUMP_LAND_001_F0096",
+          "raw": "generated/JUMP_LAND_001/retakes-04/JUMP_LAND_001_F0096/raw.png",
+          "raw_sha256": "5a4c95f2a3f03e3559a14404216b4e04325d0f68367734c1a475fefa2ccdf215",
+          "metadata": "generated/JUMP_LAND_001/retakes-04/JUMP_LAND_001_F0096/metadata.json",
+          "metadata_sha256": "45cfcd3d6ae8cd0612e43d7330a165906da76a2c0a2d11d37513e9b909630f81",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "JUMP_LAND_001_F0096",
+          "raw": "generated/JUMP_LAND_001/retakes-05/JUMP_LAND_001_F0096/raw.png",
+          "raw_sha256": "de413cbee1063ae8e3ab2ab10cd53867c4b8a0238ebc193d44bc8186c0b88e71",
+          "metadata": "generated/JUMP_LAND_001/retakes-05/JUMP_LAND_001_F0096/metadata.json",
+          "metadata_sha256": "56a57752f533d35902a73ac1e806cea4f0a70dce0c7103c906e50c4cb943b19e",
+          "selected_for_current_preview": true
+        }
+      ]
+    },
+    {
+      "action_id": "DANCE_001",
+      "manifest": "drafts/DANCE_001/builtin-round-04/manifest.json",
+      "manifest_sha256": "8727426e0f61de68fd27c23641b054c6ad4e96a04bb7f3823fe87484b1f1bd01",
+      "preview": "drafts/DANCE_001/builtin-round-04/DANCE_001-builtin-blocking-24fps.mp4",
+      "decoded": {
+        "avg_frame_rate": "24/1",
+        "duration": "4.000000",
+        "nb_read_frames": "96"
+      },
+      "frame_count": 96,
+      "independent_drawings": 10,
+      "holds": 68,
+      "reference_exposures": 18,
+      "formal_pass_count": 0,
+      "minimum_canvas_margin_px": 120,
+      "boundary_review_below_96px": [],
+      "attempts_in_this_round": [
+        {
+          "frame_id": "DANCE_001_F0017",
+          "raw": "generated/DANCE_001/round-01/DANCE_001_F0017/raw.png",
+          "raw_sha256": "d51fe867186f05f3f64667e60bf5018db02357cb1458dad4d851929629587cdf",
+          "metadata": "generated/DANCE_001/round-01/DANCE_001_F0017/metadata.json",
+          "metadata_sha256": "9c9033f2226d11264e4af26ec5f8a0e931f45938f5b60d3494d94f5ba8b2b67e",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "DANCE_001_F0024",
+          "raw": "generated/DANCE_001/round-01/DANCE_001_F0024/raw.png",
+          "raw_sha256": "1f6e238630e35137e8d9b584069c7b0c54ed465e74eb311e0d885a01477ae318",
+          "metadata": "generated/DANCE_001/round-01/DANCE_001_F0024/metadata.json",
+          "metadata_sha256": "a10aa1d2723676b207b89dbeb6df0c23d7d9dbde2a7108b05b825c4f1df86129",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "DANCE_001_F0036",
+          "raw": "generated/DANCE_001/round-01/DANCE_001_F0036/raw.png",
+          "raw_sha256": "ea2fb042ad5e0c48964ffcafbaeb7fa61574ee578aee116928817d985dd01bd7",
+          "metadata": "generated/DANCE_001/round-01/DANCE_001_F0036/metadata.json",
+          "metadata_sha256": "ba91d98937882b643bcdddc55046fb178e665f41371e57ccca221bda92340ab1",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "DANCE_001_F0048",
+          "raw": "generated/DANCE_001/round-01/DANCE_001_F0048/raw.png",
+          "raw_sha256": "496ab4f798eb256c92012887f62298323e286eae7c089981f493bef67e75ffbf",
+          "metadata": "generated/DANCE_001/round-01/DANCE_001_F0048/metadata.json",
+          "metadata_sha256": "c7d8f77a1ab3065e49ead30358ab079d99d0d12e5ef47ca35ad2b0b8b2985a8a",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "DANCE_001_F0060",
+          "raw": "generated/DANCE_001/round-01/DANCE_001_F0060/raw.png",
+          "raw_sha256": "73fcbab71129f72a075066a8493b1e0840f7c562b4f5c5322c5f019752ce16bf",
+          "metadata": "generated/DANCE_001/round-01/DANCE_001_F0060/metadata.json",
+          "metadata_sha256": "b399fe0da12e0e5e083970a189b7e3fcc6c2a726253aabb6f40bdbd5309f76fc",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "DANCE_001_F0084",
+          "raw": "generated/DANCE_001/round-01/DANCE_001_F0084/raw.png",
+          "raw_sha256": "f1a6eb31021bab7877b0e6fabbe5743e6e3d7a3b486526ee57a1107dfff0a711",
+          "metadata": "generated/DANCE_001/round-01/DANCE_001_F0084/metadata.json",
+          "metadata_sha256": "b5477f55ca39ee46471c0540fcd93a37bc12a2eb903b0c5377e760efd5a549ec",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "DANCE_001_F0024",
+          "raw": "generated/DANCE_001/retakes-02/DANCE_001_F0024/raw.png",
+          "raw_sha256": "69e81f26a07099980736bc1e2a747ffbc5115773c9a2316d2e797fb7621072c7",
+          "metadata": "generated/DANCE_001/retakes-02/DANCE_001_F0024/metadata.json",
+          "metadata_sha256": "6db9e2e2558cc7757b91f2378adaf9d85b193f11d7e2cf1085b25239b518f073",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "DANCE_001_F0048",
+          "raw": "generated/DANCE_001/retakes-02/DANCE_001_F0048/raw.png",
+          "raw_sha256": "f4fec183ff2c7cd362df1cf9de0fdecf61f149d8a7d018fbbfd8774ba5fae057",
+          "metadata": "generated/DANCE_001/retakes-02/DANCE_001_F0048/metadata.json",
+          "metadata_sha256": "61163bbcbc51929becaefe2b0f5163ae7c2a6f5d240af38cba3444c8b68c4e97",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "DANCE_001_F0024",
+          "raw": "generated/DANCE_001/retakes-03/DANCE_001_F0024/raw.png",
+          "raw_sha256": "0825167910cf61ae4ab7f48dcbfe405ad580615d1df6ffe06840a807aa439507",
+          "metadata": "generated/DANCE_001/retakes-03/DANCE_001_F0024/metadata.json",
+          "metadata_sha256": "5f6b3112441887ae48a6c57753856742d9b60f9a22fd6f69a65a1f5a829242a8",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "DANCE_001_F0048",
+          "raw": "generated/DANCE_001/retakes-03/DANCE_001_F0048/raw.png",
+          "raw_sha256": "a043397130e5f20eb112807e53fc3bafba710278dfa6dcf6b92475c0e0ceed26",
+          "metadata": "generated/DANCE_001/retakes-03/DANCE_001_F0048/metadata.json",
+          "metadata_sha256": "1e9cc7f68ebd5110f2f6e162d5680ad5e48367734fac47d9479c43b2f458ede0",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "DANCE_001_F0030",
+          "raw": "generated/DANCE_001/inbetweens-03/DANCE_001_F0030/raw.png",
+          "raw_sha256": "99892cda8f2a8c19e341d7b59eef6740833f95fab1a93b0854ec14bb83ffa547",
+          "metadata": "generated/DANCE_001/inbetweens-03/DANCE_001_F0030/metadata.json",
+          "metadata_sha256": "bc6afc767787bc780ee6beffba56a3c0ba40e7f256ba5a742220100368422f64",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "DANCE_001_F0042",
+          "raw": "generated/DANCE_001/inbetweens-03/DANCE_001_F0042/raw.png",
+          "raw_sha256": "7fbf77bcb594b9d3ba546355e83a83e9f3e5b009d9548b8bcf65de2e2d606d27",
+          "metadata": "generated/DANCE_001/inbetweens-03/DANCE_001_F0042/metadata.json",
+          "metadata_sha256": "a872646a95dd247a90ae2f12db827a5cdea76f45e437c766e6a7e84c9af297fa",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "DANCE_001_F0072",
+          "raw": "generated/DANCE_001/inbetweens-03/DANCE_001_F0072/raw.png",
+          "raw_sha256": "d862cf7b0bd2f80420728d3cac28eced8afceeef5eb930f463969bce1f816667",
+          "metadata": "generated/DANCE_001/inbetweens-03/DANCE_001_F0072/metadata.json",
+          "metadata_sha256": "e53c2bca2087a74f5fa68190b40e6a99fae4f1127ea7be868319dfa3db4ed808",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "DANCE_001_F0078",
+          "raw": "generated/DANCE_001/inbetweens-03/DANCE_001_F0078/raw.png",
+          "raw_sha256": "3d6102459c6aa0939ea214bb36ddbfa910370c95c6e63bbdf4eaca3b6cc84685",
+          "metadata": "generated/DANCE_001/inbetweens-03/DANCE_001_F0078/metadata.json",
+          "metadata_sha256": "aa4bee3cbcd6acc3b3512754bd38a0e35e2d16ed9266ddfb9faf4d4ff5fd224c",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "DANCE_001_F0030",
+          "raw": "generated/DANCE_001/inbetweens-04/DANCE_001_F0030/raw.png",
+          "raw_sha256": "fceb15f8b0290f8abf111d74a0200a22bceaac9bcf166a89ddddc8ea5c33b877",
+          "metadata": "generated/DANCE_001/inbetweens-04/DANCE_001_F0030/metadata.json",
+          "metadata_sha256": "de6c8bafb5d8f80bceaecf9808642484f790b17feb9cf2a697a12aed14bf63a2",
+          "selected_for_current_preview": true
+        }
+      ]
+    },
+    {
+      "action_id": "WINGS_001",
+      "manifest": "drafts/WINGS_001/builtin-round-03/manifest.json",
+      "manifest_sha256": "93bdcba4fa56ae3a8061b717c33c8fc5b9bf66aebbf6f80ac1029bb8631cd609",
+      "preview": "drafts/WINGS_001/builtin-round-03/WINGS_001-builtin-blocking-24fps.mp4",
+      "decoded": {
+        "avg_frame_rate": "24/1",
+        "duration": "3.000000",
+        "nb_read_frames": "72"
+      },
+      "frame_count": 72,
+      "independent_drawings": 12,
+      "holds": 51,
+      "reference_exposures": 9,
+      "formal_pass_count": 0,
+      "minimum_canvas_margin_px": 240,
+      "boundary_review_below_96px": [],
+      "attempts_in_this_round": [
+        {
+          "frame_id": "WINGS_001_F0020",
+          "raw": "generated/WINGS_001/inbetweens-03/WINGS_001_F0020/raw.png",
+          "raw_sha256": "e6c3564ec42d3bff85db573a7cfc6cf87c0558e76e3354459302c4f71ffc8adc",
+          "metadata": "generated/WINGS_001/inbetweens-03/WINGS_001_F0020/metadata.json",
+          "metadata_sha256": "ec67036679c780964ef6a636700b91a789fd24d85b8cf63279b6b99bc941fd58",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "WINGS_001_F0046",
+          "raw": "generated/WINGS_001/inbetweens-03/WINGS_001_F0046/raw.png",
+          "raw_sha256": "663c0da78580a46cf88e304d833a1af26c4859c457cc8a113ee155651cd898fb",
+          "metadata": "generated/WINGS_001/inbetweens-03/WINGS_001_F0046/metadata.json",
+          "metadata_sha256": "90fae65268e70f9fb548e5a7af7299529dc97f265ef0c1e8032f6e606f3f6977",
+          "selected_for_current_preview": false
+        },
+        {
+          "frame_id": "WINGS_001_F0054",
+          "raw": "generated/WINGS_001/inbetweens-03/WINGS_001_F0054/raw.png",
+          "raw_sha256": "fbec1d872825fe4cb6c79a5af487d5d8bece4fe8ad0b874522cf3e6fc268b6e3",
+          "metadata": "generated/WINGS_001/inbetweens-03/WINGS_001_F0054/metadata.json",
+          "metadata_sha256": "75c4bca8aaea74806d521d19eafad8a5409e9ed56ef2e3cf49f329b66bcdf6e2",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "WINGS_001_F0020",
+          "raw": "generated/WINGS_001/inbetweens-04/WINGS_001_F0020/raw.png",
+          "raw_sha256": "26b82b8c4714aad86bed327e7e0ca0971dbb10dfbc2476d9973c27473159c373",
+          "metadata": "generated/WINGS_001/inbetweens-04/WINGS_001_F0020/metadata.json",
+          "metadata_sha256": "6f42cafc9715e7eb5ca558b233d165c7af4ceeda4b7111e24d45153e6b45f5b3",
+          "selected_for_current_preview": true
+        },
+        {
+          "frame_id": "WINGS_001_F0046",
+          "raw": "generated/WINGS_001/inbetweens-04/WINGS_001_F0046/raw.png",
+          "raw_sha256": "638705eaa89beca6bb10cf7b8047c9ebc9dab8aaef8a0b772fa35529920418ef",
+          "metadata": "generated/WINGS_001/inbetweens-04/WINGS_001_F0046/metadata.json",
+          "metadata_sha256": "3e700b18c13033787529cfbe34e93502b650279ff0d955642f1299f8952502b7",
+          "selected_for_current_preview": true
+        }
+      ]
+    }
+  ],
+  "approval": false
+}

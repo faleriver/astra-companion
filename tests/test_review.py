@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 from factory.quality import sha256
-from factory.review import EXPECTED_CHECKS, Review, ReviewError, collect_drafts
+from factory.review import EXPECTED_CHECKS, Review, ReviewError, collect_drafts, draft_sequence
 
 
 class QueueFixture:
@@ -127,6 +127,25 @@ class ReviewTest(unittest.TestCase):
         movie.unlink()
         movie.symlink_to(outside)
         self.assertEqual(collect_drafts(self.root), {})
+
+    def test_draft_sequence_resolves_only_declared_png_and_identifies_hold(self):
+        registered = self.root / "registered"
+        registered.mkdir()
+        image = registered / "frame.png"
+        image.write_bytes(self.output.read_bytes())
+        relative = "registered/frame.png"
+        manifest = {
+            "frames": [{"registered_path": relative, "registered_sha256": self.digest}],
+            "exposures": [
+                {"frame_index": 0, "displayed_file": relative, "independent_key_drawing": True},
+                {"frame_index": 1, "displayed_file": relative, "independent_key_drawing": False},
+            ],
+        }
+        timeline, media = draft_sequence(self.root, manifest)
+        self.assertEqual([frame["drawing"] for frame in timeline], [True, False])
+        self.assertEqual(media, {"0": (image, self.digest), "1": (image, self.digest)})
+        manifest["exposures"][1]["displayed_file"] = "registered/unlisted.png"
+        self.assertEqual(draft_sequence(self.root, manifest), ([], {}))
 
 
 if __name__ == "__main__":

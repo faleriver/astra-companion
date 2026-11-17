@@ -6,6 +6,7 @@
 
 - [输入与母版审计](00_IDENTITY/MASTER_QA.md) · [母版对照](00_IDENTITY/MASTER_REVIEW.html)
 - [六动作的分镜与坐标说明](motion_design/README.md) · [逐帧任务](generation/jobs/batch01.jsonl)
+- [六动作试片、当前返修与母版对照](reports/BUILTIN_BATCH01_SIX_ACTIONS.md)
 - [比心精修、抱臂及展翼试带](reports/BUILTIN_ACTIONS_03.md)
 - [比心补画与连贯度对照](reports/BUILTIN_HEART_02.md) · [比心首批新画](reports/BUILTIN_HEART_01.md) · [正式批次交付报告](ASTRA_EXTREME_BATCH01/FINAL_REPORT.md)
 

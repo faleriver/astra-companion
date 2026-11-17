@@ -38,6 +38,50 @@ DRAFT_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,71}$")
 BYTE_RANGE = re.compile(r"bytes=([0-9]{0,18})-([0-9]{0,18})\Z")
 
 
+def draft_sequence(version: Path, manifest: dict) -> tuple[list[dict], dict]:
+    """Resolve the declared exposures of a local preview to its registered PNGs."""
+    exposures = manifest.get("exposures")
+    frames = manifest.get("frames")
+    anchors = manifest.get("reference_frames", [])
+    if not isinstance(exposures, list) or not isinstance(frames, list) or not isinstance(anchors, list):
+        return [], {}
+    records = {}
+    for row in frames + anchors:
+        if not isinstance(row, dict):
+            return [], {}
+        name, digest = row.get("registered_path"), row.get("registered_sha256")
+        if not isinstance(name, str) or not re.fullmatch(r"registered/[A-Za-z0-9_-]+\.png", name):
+            return [], {}
+        if not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
+            return [], {}
+        try:
+            target = inside(version, name)
+        except ValueError:
+            return [], {}
+        if not target.is_file():
+            return [], {}
+        records[name] = target, digest
+    timeline, media = [], {}
+    for index, row in enumerate(exposures):
+        if not isinstance(row, dict) or row.get("frame_index") != index:
+            return [], {}
+        displayed = row.get("displayed_file")
+        if displayed is not None:
+            if not isinstance(displayed, str) or displayed not in records:
+                return [], {}
+            media[str(index)] = records[displayed]
+        timeline.append({
+            "index": index,
+            "frame_id": row.get("timeline_frame_id"),
+            "phase": row.get("phase"),
+            "displayed_frame_id": row.get("displayed_frame_id"),
+            "source_kind": row.get("source_kind"),
+            "drawing": row.get("independent_key_drawing") is True,
+            "has_png": displayed is not None,
+        })
+    return timeline, media
+
+
 def collect_drafts(root: Path) -> dict:
     drafts_dir = root / "drafts"
     if drafts_dir.is_symlink():
@@ -47,10 +91,10 @@ def collect_drafts(root: Path) -> dict:
         action_dir = drafts_dir / action_id
         if not action_dir.is_dir() or action_dir.is_symlink():
             continue
-        versions = [action_dir] + sorted((
+        versions = sorted((
             item for item in action_dir.iterdir()
             if item.is_dir() and not item.is_symlink() and DRAFT_NAME.fullmatch(item.name)
-        ), key=lambda item: (item.name.startswith("builtin-"), item.name), reverse=True)
+        ), key=lambda item: (item.name.startswith("builtin-"), item.name), reverse=True) + [action_dir]
         for version in versions:
             manifest = version / "manifest.json"
             try:
@@ -88,6 +132,7 @@ def collect_drafts(root: Path) -> dict:
                 if type(exposures) is not int and isinstance(frames, list):
                     exposures = len(frames)
                 fps = source.get("fps")
+                timeline, frame_media = draft_sequence(version, source)
                 found[slug] = {
                     "info": {
                         "id": slug, "action_id": action_id,
@@ -95,8 +140,11 @@ def collect_drafts(root: Path) -> dict:
                         "exposure_count": exposures if type(exposures) is int and exposures > 0 else None,
                         "unique_rgba_frames": unique if type(unique) is int and unique > 0 else None,
                         "fps": fps if type(fps) is int and fps > 0 else None,
+                        "has_timeline": bool(timeline),
                     },
                     "media": {"video": movie, "contact": sheet, "manifest": manifest},
+                    "timeline": timeline,
+                    "frame_media": frame_media,
                 }
             except (OSError, ValueError, TypeError):
                 continue
@@ -557,6 +605,16 @@ class Handler(BaseHTTPRequestHandler):
                 self._file(self.review.root / "web" / static[path])
             elif path == "/api/drafts":
                 self._json({"drafts": [item["info"] for item in self.review.drafts().values()]})
+            elif len(route) == 3 and route[:2] == ["api", "drafts"]:
+                draft = self.review.drafts().get(route[2])
+                if not draft or not draft["timeline"]:
+                    raise ReviewError("没有该离线逐帧时间轴")
+                self._json({"timeline": draft["timeline"]})
+            elif len(route) == 4 and route[:2] == ["drafts", "frame"]:
+                frame = self.review.drafts().get(route[2], {}).get("frame_media", {}).get(route[3])
+                if frame is None or sha256(frame[0]) != frame[1]:
+                    raise ReviewError("没有该离线帧，或文件哈希已变化")
+                self._file(frame[0])
             elif len(route) == 4 and route[:2] == ["drafts", "media"]:
                 resource = self.review.drafts().get(route[2], {}).get("media", {}).get(route[3])
                 if resource is None:

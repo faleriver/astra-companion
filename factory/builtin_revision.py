@@ -12,6 +12,7 @@ from .builtin_assembly import (
 )
 
 NEAR_SHOE_ROI_A = (910, 2635, 993, 2700)
+PLAN_FEET = {"near": "sl", "far": "sr"}
 
 
 def _a_shoe(root: Path, canvas: dict) -> dict:
@@ -67,26 +68,49 @@ def _previous(root: Path, action: str, path: Path | None) -> dict:
     return selected
 
 
-def _manual(frame: str, measured: dict, source: dict, scale: float, anchor: dict) -> dict:
+def _xy(value, label: str) -> tuple[float, float]:
+    if not isinstance(value, list) or len(value) != 2:
+        raise ValueError(f"{label} requires two coordinates")
+    return _finite(value[0], label), _finite(value[1], label)
+
+
+def _manual(frame: str, measured: dict, source: dict, scale: float, *,
+            reference: dict | None, plan: dict | None,
+            centered_offset_x: float | None) -> tuple[dict, dict | None]:
     if not isinstance(measured, dict) or measured.get("raw_sha256") != source["raw"]["sha256"]:
         raise ValueError(f"shoe note does not identify the selected source PNG for {frame}")
     points = {key: measured[key] for key in ("near", "far") if key in measured}
-    near = points.get("near")
-    if not isinstance(near, list) or len(near) != 2:
-        raise ValueError(f"a manually measured near shoe tip is required for {frame}")
-    x, y = (_finite(value, "near shoe tip") for value in near)
-    target_x, target_y = anchor["visible_tip_xy"]
+    tracking = None
+    if plan is None:
+        x, y = _xy(points.get("near"), f"measured near shoe tip for {frame}")
+        target_x, target_y = reference["visible_tip_xy"]
+        method = "Shared camera scale. Align a manually measured visible near shoe tip with the A reference ROI. Ground load remains unverified."
+    else:
+        name = measured.get("anchor")
+        if not isinstance(name, str) or name not in PLAN_FEET or name not in points:
+            raise ValueError(f"timeline placement requires the name and measured coordinates of a visible anchor shoe for {frame}")
+        x, y = _xy(points[name], f"measured {name} shoe for {frame}")
+        design = plan["foot_contacts"]
+        contact = design[PLAN_FEET[name]]
+        target_x, target_y = _xy(contact["canvas_xy"], f"planned {name} shoe position for {frame}")
+        method = "Shared camera scale. Align a measured shoe landmark with its planned screen position at this frame. Contact and anatomy require visual review."
+        tracking = {"anchor_shoe": name, "planned_contacts": {key: design[side] for key, side in PLAN_FEET.items()}}
+    offset_x = target_x - x * scale
+    if centered_offset_x is not None:
+        offset_x = centered_offset_x
+        method = "Shared camera scale and horizontally centered source canvas. Align a measured shoe landmark with its planned vertical position. Horizontal and other shoe errors remain visible."
     return {
         "schema": 1, "frame_id": frame, "source_sha256": source["raw"]["sha256"],
-        "scale": scale, "offset_x": target_x - x * scale, "offset_y": target_y - y * scale,
-        "method": "Shared camera scale. Align a manually measured visible near shoe tip with the A reference ROI. Ground load remains unverified.",
+        "scale": scale, "offset_x": offset_x, "offset_y": target_y - y * scale,
+        "method": method,
         "shoe_points": points,
-    }
+    }, tracking
 
 
 def prepare_revision(root: Path, action: str, output: Path, *,
                      previous: Path | None = None, sources: list[Path] | None = None,
-                     measurements: Path | None = None, scale: float | None = None) -> dict:
+                     measurements: Path | None = None, scale: float | None = None,
+                     follow_plan: bool = False, center_x: bool = False) -> dict:
     root = root.resolve()
     canvas, _, plan = _canvas_and_plan(root, action)
     previous = (root / previous).resolve(strict=True) if previous is not None else None
@@ -117,7 +141,8 @@ def prepare_revision(root: Path, action: str, output: Path, *,
             }
     if not selected:
         raise ValueError("no complete selected drawings")
-    if set(selected) - {row["frame_id"] for row in plan}:
+    plan_by_id = {row["frame_id"]: row for row in plan}
+    if set(selected) - plan_by_id.keys():
         raise ValueError("previous draft contains an unknown frame ID")
     measurements = (root / measurements).resolve(strict=True) if measurements is not None else None
     points = _read_json(measurements) if measurements is not None else {}
@@ -127,7 +152,11 @@ def prepare_revision(root: Path, action: str, output: Path, *,
         raise ValueError("manual shoe notes require an explicit positive shared scale")
     if measurements is None and scale is not None:
         raise ValueError("a supplied scale requires manually measured shoe points")
-    anchor = _a_shoe(root, canvas) if points else None
+    if follow_plan and not points:
+        raise ValueError("timeline placement requires measured shoe points")
+    if center_x and not follow_plan:
+        raise ValueError("a centered horizontal camera requires timeline placement")
+    anchor = _a_shoe(root, canvas) if points and not follow_plan else None
     target_bounds, _ = _reference(root, canvas)
     target.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".astra-revision-", dir=target.parent) as temp:
@@ -135,15 +164,20 @@ def prepare_revision(root: Path, action: str, output: Path, *,
         (stage / "placements").mkdir(parents=True)
         records = {}
         for frame, entry in sorted(selected.items()):
+            raw = _png(entry["folder"] / "raw.png")
             original = entry["placement"]
             sibling = entry["folder"] / "placement.json"
             if sibling.is_file() and original != sibling.resolve():
                 raise ValueError(f"unexpected source-side placement for {frame}")
-            writing = None
+            writing = tracking = None
             if frame in points:
                 if sibling.is_file():
                     raise ValueError(f"manual override conflicts with source-side placement for {frame}")
-                writing = _manual(frame, points[frame], entry["source"], scale, anchor)
+                writing, tracking = _manual(
+                    frame, points[frame], entry["source"], scale,
+                    reference=anchor, plan=plan_by_id[frame] if follow_plan else None,
+                    centered_offset_x=(canvas["width"] - scale * raw.width) / 2 if center_x else None,
+                )
             elif original and original != sibling.resolve():
                 writing = _read_json(original)
             if writing is not None:
@@ -151,7 +185,6 @@ def prepare_revision(root: Path, action: str, output: Path, *,
                 _write_json(placement_path, writing)
             else:
                 placement_path = original
-            raw = _png(entry["folder"] / "raw.png")
             bounds = _visible_bounds(raw)
             # A newly written sidecar lives under the factory until it is published.
             placement = _placement(root, placement_path, frame, entry["source"]["raw"], raw.size, bounds, target_bounds)
@@ -167,11 +200,22 @@ def prepare_revision(root: Path, action: str, output: Path, *,
                 "within_safe_inset": min(margins) >= canvas.get("safe_inset_px", 0),
                 "source_foreground_touches_edge": min(left, top, raw.width - right, raw.height - bottom) <= 2,
             }
+            if tracking:
+                observed = placement["projected_shoe_points"]
+                expected = tracking["planned_contacts"]
+                tracking["projected_shoe_points"] = observed
+                tracking["delta_from_plan_xy"] = {
+                    key: [round(value - target, 3) for value, target in zip(pair, expected[key]["canvas_xy"])]
+                    for key, pair in observed.items()
+                }
+                records[frame]["timeline_tracking"] = tracking
         choices = {frame: _relative(root, entry["folder"]) for frame, entry in sorted(selected.items())}
         _write_json(stage / "selection.json", choices)
         evidence = {
             "action_id": action, "previous_manifest": _file(root, previous) if previous else None,
             "shoe_notes": _file(root, measurements) if measurements else None, "shared_scale": scale, "a_shoe_anchor": anchor,
+            "follow_plan": follow_plan,
+            "center_x": center_x,
             "pending": pending, "frames": records, "ground_verified": False,
         }
         _write_json(stage / "revision.json", evidence)
@@ -189,11 +233,16 @@ def main(argv=None) -> int:
     parser.add_argument("--source-dir", type=Path, action="append", help="New source folders, applied from left to right")
     parser.add_argument("--shoe-points", type=Path)
     parser.add_argument("--scale", type=float)
+    parser.add_argument("--follow-plan", action="store_true",
+                        help="Use the selected shoe's per-frame planned canvas location")
+    parser.add_argument("--center-x", action="store_true",
+                        help="Keep the source canvas centered and align only the planned vertical position")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
         report = prepare_revision(args.root, args.action, args.output, previous=args.previous, sources=args.source_dir,
-                                  measurements=args.shoe_points, scale=args.scale)
+                                  measurements=args.shoe_points, scale=args.scale,
+                                  follow_plan=args.follow_plan, center_x=args.center_x)
     except (OSError, KeyError, TypeError, ValueError) as error:
         parser.exit(1, f"revision error: {error}\n")
     print(json.dumps({"selected": len(report["frames"]), "pending": len(report["pending"]),

@@ -189,6 +189,14 @@ h3 { font-size: .96rem; }
   border-radius: 6px;
 }
 .draft-visuals figcaption { color: var(--muted); text-align: center; }
+#draftFrames { margin-top: 1rem; }
+#draftFrameInfo { margin: .5rem 0; }
+#draftFrameStage img {
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
 @media (max-width: 770px) {
   .draft-workspace { display: block; }
   .draft-workspace nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
