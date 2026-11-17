@@ -1,0 +1,55 @@
+{
+  "master": "MASTER_01",
+  "candidate": "C",
+  "canonical_source_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+  "image_path": "00_IDENTITY/MASTER_01/candidates/C/candidate.png",
+  "image_sha256": "fd656530bccf743023fae59ecd5f9c9a3b144b1ddb72e962064e8be46bd4585d",
+  "image": {
+    "format": "PNG",
+    "mode": "RGBA",
+    "canvas": [
+      1009,
+      1559
+    ],
+    "alpha_extrema": [
+      0,
+      255
+    ],
+    "alpha_zero_pixels": 606028,
+    "alpha_1_to_31_pixels": 50050,
+    "alpha_255_pixels": 714,
+    "alpha_bounds": [
+      0,
+      9,
+      1009,
+      1559
+    ],
+    "alpha_ge_128_bounds": [
+      16,
+      15,
+      1005,
+      1544
+    ]
+  },
+  "creation": {
+    "tool": "built-in image_gen",
+    "generation_model": null,
+    "generation_model_note": "内置工具未披露实际模型名",
+    "generated_at": "2026-11-17T06:52:43.087Z",
+    "started_at": "2026-11-17T06:49:26.874Z",
+    "input_references": [
+      {
+        "path": "00_IDENTITY/source/white-dragon-906x1400.png",
+        "sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28"
+      }
+    ],
+    "prompt": "Use the supplied Figure 2 artwork as the only identity and wardrobe reference. Produce one complete anime-style 2D full-color production-candidate image of that exact adult character, Astra, in the original fine line and pale lavender shading style. Preserve the original face shape and eye spacing, violet irises, silver-white long hair and arrangement, two same-shaped ridged dragon horns, floral knot ornament and ear jewelry, adult figure and leg length, white high-collar formal gown with crossed chest embroidery, exact asymmetric open waist and lacing, twin knotted waist ornaments, waist chains and distinct pendants and tassels, asymmetrical slit skirt and embroidered train, both draped detachable sleeves, both original wings, and the long scaled tail visibly complete from the point it is occluded by the hips/skirt to the tip. Everything must be inside the frame with clear space around the horns, wing tips, fingertips, skirt hem, shoe soles and tail tip. Render actual transparent background, a single isolated clean character, no floor, shadow, effects, backdrop, text, added accents, added garments or design changes. Keep white fabric and silver hair opaque, including the embroidered folds.\nThis is the MASTER-01 default-pose candidate. Keep the exact original drawing's front-three-quarter view, size relationships, asymmetrical weight and head tilt, the viewer-left hand near the collar and viewer-right forearm and hand extended out/down, both foot positions, all back silhouettes and the entire asymmetric train. Use the original character outline, all line work and colors as closely as possible. Preserve the identical pose and hidden boundaries. The only requested global change is the removal of surrounding white background and top UI fragment, including through all the narrow gaps where the reference background shows. Do not alter contact, outline, lace or individual white pixels that belong to the character. For clarity, the white fabric remains opaque.\nCandidate C prioritizes cutout-edge fidelity around the tiny detached hair tufts, finger spaces and embroidered hem. Keep the visual stance identical down to the original shoe positions and lack of a cast shadow.\n",
+    "prompt_sha256": "c47506679a0a340d09366fe5bafb9860a0301a2cacd8ef2bc4c17163c733e8c8"
+  },
+  "status": "REJECT",
+  "user_approved": false,
+  "visual_review": "维持原姿方向，脸、手指间隙、发束与礼服纹样仍有重绘。",
+  "identity_status": "REJECT",
+  "structure_status": "UNKNOWN",
+  "retake_of": null
+}

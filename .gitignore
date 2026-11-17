@@ -1,0 +1,12 @@
+__pycache__/
+.venv/
+/ASTRA_EXTREME_BATCH01/
+/frames/
+/generation/ledger.jsonl
+/generation/*.sqlite3*
+/generation/*.lock
+/generation/locks/
+/generation/snapshots/
+/qa/*.sqlite3*
+/qa/automated/
+/qa/previews/

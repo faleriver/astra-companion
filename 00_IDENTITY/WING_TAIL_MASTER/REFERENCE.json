@@ -1,0 +1,13 @@
+{
+  "status": "REFERENCE_READBACK",
+  "canonical_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+  "reference": [
+    "00_IDENTITY/source/Astra-Figure2-source.psd",
+    "00_IDENTITY/source/figure2-upper-body.ora"
+  ],
+  "mapped_layers": [
+    "Figure2_Neutral/original_static",
+    "图二固定躯干、翼尾和服饰"
+  ],
+  "proof": "原包中的翼尾轮廓来自合成层。展翼动作需要另外画可见翼根衔接与反面，尾根隐藏区也待补。"
+}

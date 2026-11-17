@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "character": "ASTRA",
+  "version": "V2_EXTREME",
+  "batch": "ASTRA_EXTREME_BATCH01",
+  "timeline_source": "motion_design/actions.json",
+  "frame_count": 600,
+  "canvas": {
+    "width": 2048,
+    "height": 3072,
+    "coordinate_origin": "top-left",
+    "ground_y": 2690,
+    "far_ground_y": 2603,
+    "rest_root_x": 1024,
+    "safe_inset_px": 96,
+    "fps": 24,
+    "source_mapping": {
+      "source_width": 906,
+      "source_height": 1400,
+      "scale": 1.75,
+      "offset_x": 231,
+      "offset_y": 293
+    }
+  },
+  "rest_pose": {
+    "head_xy": [950, 662],
+    "chest_xy": [948, 923],
+    "pelvis_xy": [1015, 1240],
+    "sl_wrist_xy": [740, 947],
+    "sr_wrist_xy": [1355, 1327],
+    "sl_shoe_xy": [949, 2690],
+    "sr_shoe_xy": [1071, 2603],
+    "body_yaw_deg": 0,
+    "chest_roll_deg": 0,
+    "head_roll_deg": 0,
+    "sl_knee_flex_deg": 4,
+    "sr_knee_flex_deg": 8,
+    "sl_shoe_roll_deg": 0,
+    "sr_shoe_roll_deg": 0,
+    "sl_wing_open_deg": 0,
+    "sr_wing_open_deg": 0,
+    "hair_follow_deg": 0,
+    "sleeve_follow_deg": 0,
+    "skirt_follow_deg": 0,
+    "tail_follow_deg": 0
+  },
+  "production_targets_frames": [600, 2400, 5000, 10000]
+}

@@ -1,0 +1,15 @@
+{
+  "status": "REFERENCE_READBACK",
+  "canonical_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+  "reference": [
+    "00_IDENTITY/source/Astra-Figure2-source.psd",
+    "00_IDENTITY/source/A00_source_visible_parts.psd",
+    "00_IDENTITY/source/figure2-upper-body.ora"
+  ],
+  "mapped_layers": [
+    "Figure2_Neutral",
+    "Lower_Editing",
+    "Upper_Editing"
+  ],
+  "proof": "源 PSD 存在独立可见的手、前臂、肩片、腿脚和部分裙内补绘。正面 A-Pose 的肩腋被礼服遮挡区域仍待创作。"
+}

@@ -1,0 +1,2551 @@
+{
+  "audited_at": "2026-11-17T06:55:49.870516+00:00",
+  "archive": "/home/s/图片/Astra-WhiteDragon-Original-and-Layers.zip",
+  "archive_sha256": "88d04bb70f73b64e09c2a407e367b5509786daaa107f134e484b3030cfa7248c",
+  "crc_verified": true,
+  "canonical_sha256_matches": true,
+  "files": {
+    "white-dragon-906x1400.png": {
+      "path": "00_IDENTITY/source/white-dragon-906x1400.png",
+      "sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+      "bytes": 1317601,
+      "image": {
+        "format": "PNG",
+        "mode": "RGBA",
+        "size": [
+          906,
+          1400
+        ],
+        "alpha_min": 255,
+        "alpha_max": 255,
+        "alpha_zero_pixels": 0,
+        "alpha_opaque_pixels": 1268400,
+        "alpha_1_to_31_pixels": 0,
+        "alpha_bounds": [
+          0,
+          0,
+          906,
+          1400
+        ],
+        "alpha_at_least_128_bounds": [
+          0,
+          0,
+          906,
+          1400
+        ]
+      }
+    },
+    "Astra-Figure2-source.psd": {
+      "path": "00_IDENTITY/source/Astra-Figure2-source.psd",
+      "sha256": "e69574d33faf79405b7aa33a59d19a8d412fffb6599582f59252334d86ac4252",
+      "bytes": 7666207,
+      "structure": {
+        "canvas": [
+          903,
+          1379
+        ],
+        "merged": {
+          "format": null,
+          "mode": "RGBA",
+          "size": [
+            903,
+            1379
+          ],
+          "alpha_min": 0,
+          "alpha_max": 255,
+          "alpha_zero_pixels": 497257,
+          "alpha_opaque_pixels": 739621,
+          "alpha_1_to_31_pixels": 0,
+          "alpha_bounds": [
+            14,
+            0,
+            901,
+            1366
+          ],
+          "alpha_at_least_128_bounds": [
+            17,
+            0,
+            898,
+            1362
+          ]
+        },
+        "pixel_layers": 42,
+        "layers": [
+          {
+            "name": "Figure2_Neutral",
+            "kind": "group",
+            "bounds": [
+              0,
+              0,
+              903,
+              1379
+            ],
+            "visible": true
+          },
+          {
+            "name": "original_static",
+            "kind": "pixel",
+            "bounds": [
+              0,
+              0,
+              903,
+              1379
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                903,
+                1379
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 916972,
+              "alpha_opaque_pixels": 321080,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                14,
+                0,
+                901,
+                1362
+              ],
+              "alpha_at_least_128_bounds": [
+                17,
+                0,
+                898,
+                1358
+              ],
+              "decoded_sha256": "793e80f0c567624e8556255789e2f29483b5c5e7de36d7f54b1580529e1c409e"
+            }
+          },
+          {
+            "name": "chest_waist",
+            "kind": "pixel",
+            "bounds": [
+              316,
+              228,
+              496,
+              588
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                180,
+                360
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 20408,
+              "alpha_opaque_pixels": 44392,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                2,
+                2,
+                177,
+                358
+              ],
+              "alpha_at_least_128_bounds": [
+                2,
+                2,
+                177,
+                358
+              ],
+              "decoded_sha256": "5a59238ff72c6f597d78ea42a4cf07d47d7914e06d07a8422f7f064a7c70ef7a"
+            }
+          },
+          {
+            "name": "gown_skirt_back",
+            "kind": "pixel",
+            "bounds": [
+              244,
+              656,
+              538,
+              1338
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                294,
+                682
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 150672,
+              "alpha_opaque_pixels": 49701,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                7,
+                5,
+                292,
+                672
+              ],
+              "alpha_at_least_128_bounds": [
+                7,
+                5,
+                292,
+                672
+              ],
+              "decoded_sha256": "7eb7d275f4ba68e7accd34934d1cb14aa15de36ee4711c5d0ff6132a16a73169"
+            }
+          },
+          {
+            "name": "gown_skirt_slit",
+            "kind": "pixel",
+            "bounds": [
+              332,
+              649,
+              581,
+              1337
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                249,
+                688
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 147219,
+              "alpha_opaque_pixels": 24081,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                7,
+                2,
+                234,
+                684
+              ],
+              "alpha_at_least_128_bounds": [
+                7,
+                2,
+                234,
+                683
+              ],
+              "decoded_sha256": "a046cfd505e949d4ee5b99f482ade798272eeda93ff20ab9ef1bbbaf3805af56"
+            }
+          },
+          {
+            "name": "gown_skirt_outer_left",
+            "kind": "pixel",
+            "bounds": [
+              92,
+              784,
+              317,
+              1318
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                225,
+                534
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 62974,
+              "alpha_opaque_pixels": 56953,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                2,
+                2,
+                223,
+                529
+              ],
+              "alpha_at_least_128_bounds": [
+                3,
+                2,
+                223,
+                529
+              ],
+              "decoded_sha256": "0e8b4e447481a2b9e8b914a27256480637f6deab85bbad9b9a654c4b1970ce5e"
+            }
+          },
+          {
+            "name": "gown_skirt_outer_right",
+            "kind": "pixel",
+            "bounds": [
+              538,
+              1022,
+              901,
+              1370
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                363,
+                348
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 55855,
+              "alpha_opaque_pixels": 69753,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                2,
+                2,
+                359,
+                344
+              ],
+              "alpha_at_least_128_bounds": [
+                2,
+                2,
+                359,
+                340
+              ],
+              "decoded_sha256": "081119c89732b3392db8815b26583e1feda5b8dad19fd7c6557b0eab7b6ab160"
+            }
+          },
+          {
+            "name": "gown_left_skin",
+            "kind": "pixel",
+            "bounds": [
+              313,
+              655,
+              425,
+              1229
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                112,
+                574
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 43759,
+              "alpha_opaque_pixels": 20529,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                2,
+                3,
+                107,
+                549
+              ],
+              "alpha_at_least_128_bounds": [
+                2,
+                3,
+                107,
+                549
+              ],
+              "decoded_sha256": "f58a714e6e6d323d28cc947c62d93eae5d8af1eddb53a13d7af2905312953077"
+            }
+          },
+          {
+            "name": "gown_right_skin",
+            "kind": "pixel",
+            "bounds": [
+              443,
+              1178,
+              502,
+              1268
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                59,
+                90
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 3038,
+              "alpha_opaque_pixels": 2272,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                4,
+                2,
+                57,
+                73
+              ],
+              "alpha_at_least_128_bounds": [
+                4,
+                2,
+                57,
+                73
+              ],
+              "decoded_sha256": "8555b12b1ebbe824617002ffc12d9f6896ddb559da90316333b4f934a6dc7eb6"
+            }
+          },
+          {
+            "name": "gown_right_shoe",
+            "kind": "pixel",
+            "bounds": [
+              433,
+              1235,
+              518,
+              1301
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                85,
+                66
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 2521,
+              "alpha_opaque_pixels": 3089,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                2,
+                3,
+                83,
+                64
+              ],
+              "alpha_at_least_128_bounds": [
+                2,
+                3,
+                83,
+                64
+              ],
+              "decoded_sha256": "e0fceda827cc83dc23e88af79d20b6f9c097f55a5fee597ec61e6cf5eb050d61"
+            }
+          },
+          {
+            "name": "gown_left_shoe",
+            "kind": "pixel",
+            "bounds": [
+              364,
+              1185,
+              442,
+              1351
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                78,
+                166
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 4114,
+              "alpha_opaque_pixels": 8751,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                2,
+                3,
+                76,
+                164
+              ],
+              "alpha_at_least_128_bounds": [
+                2,
+                3,
+                76,
+                164
+              ],
+              "decoded_sha256": "26d27a56c33f06c4103e71d5aae19d8d1a4c384d1134cceb4be727891e74629f"
+            }
+          },
+          {
+            "name": "gown_left_thigh_ornament",
+            "kind": "pixel",
+            "bounds": [
+              320,
+              698,
+              377,
+              788
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                57,
+                90
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 3128,
+              "alpha_opaque_pixels": 2002,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                2,
+                2,
+                55,
+                88
+              ],
+              "alpha_at_least_128_bounds": [
+                2,
+                2,
+                55,
+                88
+              ],
+              "decoded_sha256": "a66075539fb635136ba4e5b073c5e0e5341c7bcebf39eb27b5eba941be946011"
+            }
+          },
+          {
+            "name": "gown_left_anklet",
+            "kind": "pixel",
+            "bounds": [
+              348,
+              1106,
+              419,
+              1220
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                71,
+                114
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 5268,
+              "alpha_opaque_pixels": 2826,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                2,
+                3,
+                69,
+                112
+              ],
+              "alpha_at_least_128_bounds": [
+                2,
+                3,
+                69,
+                112
+              ],
+              "decoded_sha256": "f41ae6ad62b9532380e33c44db3075fd07f63ef208ab3d659c9947f9a9f779ac"
+            }
+          },
+          {
+            "name": "upper_left_sleeve",
+            "kind": "pixel",
+            "bounds": [
+              186,
+              365,
+              352,
+              1047
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                166,
+                682
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 68179,
+              "alpha_opaque_pixels": 45033,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                2,
+                5,
+                164,
+                680
+              ],
+              "alpha_at_least_128_bounds": [
+                2,
+                5,
+                164,
+                680
+              ],
+              "decoded_sha256": "f1d623c25f3b04237cf99a9bae13859c32a7734686e6622d9625ecd1253c0c1f"
+            }
+          },
+          {
+            "name": "upper_left_forearm",
+            "kind": "pixel",
+            "bounds": [
+              278,
+              384,
+              329,
+              464
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                51,
+                80
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 1795,
+              "alpha_opaque_pixels": 2285,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                2,
+                2,
+                49,
+                78
+              ],
+              "alpha_at_least_128_bounds": [
+                2,
+                2,
+                49,
+                78
+              ],
+              "decoded_sha256": "c1646430e1eefc4ce88bcd4b81348952d5031a3576b41ee8e46477bafbf251f4"
+            }
+          },
+          {
+            "name": "upper_left_hand",
+            "kind": "pixel",
+            "bounds": [
+              277,
+              283,
+              357,
+              363
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                80,
+                80
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 3901,
+              "alpha_opaque_pixels": 2499,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                2,
+                2,
+                78,
+                77
+              ],
+              "alpha_at_least_128_bounds": [
+                2,
+                2,
+                78,
+                77
+              ],
+              "decoded_sha256": "5aa6c861b66be63b2bdb02ef84940a2689ddf3f9cc091adb04d3aae61de1a60b"
+            }
+          },
+          {
+            "name": "upper_left_cuff",
+            "kind": "pixel",
+            "bounds": [
+              268,
+              348,
+              319,
+              425
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                51,
+                77
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 2264,
+              "alpha_opaque_pixels": 1663,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                2,
+                3,
+                49,
+                75
+              ],
+              "alpha_at_least_128_bounds": [
+                2,
+                3,
+                49,
+                75
+              ],
+              "decoded_sha256": "c608646a03257c9bee0ca8574b51e1f55caed8240ecd596d2456b6ed2a3b8915"
+            }
+          },
+          {
+            "name": "upper_right_sleeve",
+            "kind": "pixel",
+            "bounds": [
+              478,
+              340,
+              693,
+              1077
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                215,
+                737
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 88474,
+              "alpha_opaque_pixels": 69976,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                2,
+                20,
+                213,
+                734
+              ],
+              "alpha_at_least_128_bounds": [
+                2,
+                20,
+                213,
+                734
+              ],
+              "decoded_sha256": "617525e6a047baa6118146150f036281c037a811ff43210bb31024964bd9f15f"
+            }
+          },
+          {
+            "name": "upper_right_skin",
+            "kind": "pixel",
+            "bounds": [
+              464,
+              255,
+              539,
+              356
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                75,
+                101
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 3699,
+              "alpha_opaque_pixels": 3876,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                2,
+                2,
+                73,
+                93
+              ],
+              "alpha_at_least_128_bounds": [
+                2,
+                2,
+                73,
+                93
+              ],
+              "decoded_sha256": "53b3bedbdb05eda67ad14fc33603aa7d8deb3d6b0b36282b19e90b2b0d0724e9"
+            }
+          },
+          {
+            "name": "upper_right_forearm",
+            "kind": "pixel",
+            "bounds": [
+              582,
+              487,
+              639,
+              566
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                57,
+                79
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 2861,
+              "alpha_opaque_pixels": 1642,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                2,
+                3,
+                50,
+                75
+              ],
+              "alpha_at_least_128_bounds": [
+                2,
+                3,
+                50,
+                75
+              ],
+              "decoded_sha256": "baa5f7701e57727df9e50f5ee0665d1df3787fd731b4f0718f92ddcb5bfa8f53"
+            }
+          },
+          {
+            "name": "upper_right_hand",
+            "kind": "pixel",
+            "bounds": [
+              635,
+              564,
+              736,
+              662
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                101,
+                98
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 6528,
+              "alpha_opaque_pixels": 3370,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                5,
+                5,
+                99,
+                96
+              ],
+              "alpha_at_least_128_bounds": [
+                5,
+                5,
+                99,
+                96
+              ],
+              "decoded_sha256": "b5bdb7f77348a5ed24a8cdc837543e9ca6eec947124c80136efb6d0e4e8043f6"
+            }
+          },
+          {
+            "name": "upper_right_cuff",
+            "kind": "pixel",
+            "bounds": [
+              606,
+              534,
+              663,
+              620
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                57,
+                86
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 3140,
+              "alpha_opaque_pixels": 1762,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                2,
+                2,
+                55,
+                84
+              ],
+              "alpha_at_least_128_bounds": [
+                2,
+                2,
+                55,
+                84
+              ],
+              "decoded_sha256": "fb1bf0c5e6b58c0627ebf26bbcd68fa5cf090d0b47812ce3e925fb3a7f0940ba"
+            }
+          },
+          {
+            "name": "upper_right_ornament",
+            "kind": "pixel",
+            "bounds": [
+              492,
+              309,
+              553,
+              403
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                61,
+                94
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 3648,
+              "alpha_opaque_pixels": 2086,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                2,
+                3,
+                59,
+                92
+              ],
+              "alpha_at_least_128_bounds": [
+                2,
+                3,
+                59,
+                92
+              ],
+              "decoded_sha256": "8bb43149bb1a2778c7e0038a288cc476145bff20216dc874695d69c35d472349"
+            }
+          },
+          {
+            "name": "Lower_Editing",
+            "kind": "group",
+            "bounds": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "visible": false
+          },
+          {
+            "name": "lower_body_lower_rear_skirt",
+            "kind": "pixel",
+            "bounds": [
+              0,
+              0,
+              903,
+              1379
+            ],
+            "visible": false,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                903,
+                1379
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 1195894,
+              "alpha_opaque_pixels": 49208,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                251,
+                661,
+                536,
+                1328
+              ],
+              "alpha_at_least_128_bounds": [
+                251,
+                661,
+                536,
+                1328
+              ],
+              "decoded_sha256": "dfc924dc59a53404fc6a4007b8a9ee92a502fdc0395b6f3e6500f3cbb2eceaad"
+            }
+          },
+          {
+            "name": "lower_body_lower_lining",
+            "kind": "pixel",
+            "bounds": [
+              310,
+              650,
+              452,
+              1337
+            ],
+            "visible": false,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                142,
+                687
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 47164,
+              "alpha_opaque_pixels": 36819,
+              "alpha_1_to_31_pixels": 4465,
+              "alpha_bounds": [
+                3,
+                8,
+                142,
+                664
+              ],
+              "alpha_at_least_128_bounds": [
+                5,
+                8,
+                142,
+                664
+              ],
+              "decoded_sha256": "8f1da13c3f3a5fc4bb76df8c221be5522320cf60a0eb3fa184b4266f360b7200"
+            }
+          },
+          {
+            "name": "lower_body_retake_lining_paint",
+            "kind": "pixel",
+            "bounds": [
+              310,
+              650,
+              452,
+              1337
+            ],
+            "visible": false,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                142,
+                687
+              ],
+              "alpha_min": 0,
+              "alpha_max": 125,
+              "alpha_zero_pixels": 88625,
+              "alpha_opaque_pixels": 0,
+              "alpha_1_to_31_pixels": 879,
+              "alpha_bounds": [
+                16,
+                65,
+                72,
+                480
+              ],
+              "alpha_at_least_128_bounds": null,
+              "decoded_sha256": "452a34c0e9598857c8fe08c5c32540a472b1f64cd2dd1fae9997015e648f8871"
+            }
+          },
+          {
+            "name": "lower_right_skin",
+            "kind": "pixel",
+            "bounds": [
+              443,
+              1178,
+              502,
+              1268
+            ],
+            "visible": false,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                59,
+                90
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 3038,
+              "alpha_opaque_pixels": 2272,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                4,
+                2,
+                57,
+                73
+              ],
+              "alpha_at_least_128_bounds": [
+                4,
+                2,
+                57,
+                73
+              ],
+              "decoded_sha256": "8555b12b1ebbe824617002ffc12d9f6896ddb559da90316333b4f934a6dc7eb6"
+            }
+          },
+          {
+            "name": "lower_right_shoe",
+            "kind": "pixel",
+            "bounds": [
+              433,
+              1235,
+              518,
+              1301
+            ],
+            "visible": false,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                85,
+                66
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 2521,
+              "alpha_opaque_pixels": 3089,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                2,
+                3,
+                83,
+                64
+              ],
+              "alpha_at_least_128_bounds": [
+                2,
+                3,
+                83,
+                64
+              ],
+              "decoded_sha256": "e0fceda827cc83dc23e88af79d20b6f9c097f55a5fee597ec61e6cf5eb050d61"
+            }
+          },
+          {
+            "name": "lower_body_lower_skin_hidden",
+            "kind": "pixel",
+            "bounds": [
+              310,
+              534,
+              429,
+              1229
+            ],
+            "visible": false,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                119,
+                695
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 59094,
+              "alpha_opaque_pixels": 22738,
+              "alpha_1_to_31_pixels": 135,
+              "alpha_bounds": [
+                4,
+                2,
+                114,
+                692
+              ],
+              "alpha_at_least_128_bounds": [
+                5,
+                2,
+                113,
+                692
+              ],
+              "decoded_sha256": "c4df0cbb33bfbae3074fbc911a2e1cf0594bfd1a798f5451c821ccf805561cb2"
+            }
+          },
+          {
+            "name": "lower_body_lower_skin_original",
+            "kind": "pixel",
+            "bounds": [
+              310,
+              534,
+              429,
+              1229
+            ],
+            "visible": false,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                119,
+                695
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 61592,
+              "alpha_opaque_pixels": 20845,
+              "alpha_1_to_31_pixels": 35,
+              "alpha_bounds": [
+                5,
+                125,
+                110,
+                670
+              ],
+              "alpha_at_least_128_bounds": [
+                5,
+                125,
+                110,
+                670
+              ],
+              "decoded_sha256": "f0d4365b04bcf7fab586d4677f301e43c80700ebe7f6392b3a97a30b77dd7117"
+            }
+          },
+          {
+            "name": "lower_body_lower_skin_correction",
+            "kind": "pixel",
+            "bounds": [
+              310,
+              534,
+              429,
+              1229
+            ],
+            "visible": false,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                119,
+                695
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 79444,
+              "alpha_opaque_pixels": 303,
+              "alpha_1_to_31_pixels": 433,
+              "alpha_bounds": [
+                8,
+                125,
+                110,
+                668
+              ],
+              "alpha_at_least_128_bounds": [
+                9,
+                125,
+                110,
+                667
+              ],
+              "decoded_sha256": "aa5b7fd4efda33c47cba5cc5eeaa22377d1da455dd137a42c6257c4fb37106cd"
+            }
+          },
+          {
+            "name": "lower_body_retake_knee_paint",
+            "kind": "pixel",
+            "bounds": [
+              310,
+              534,
+              429,
+              1229
+            ],
+            "visible": false,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                119,
+                695
+              ],
+              "alpha_min": 0,
+              "alpha_max": 224,
+              "alpha_zero_pixels": 71619,
+              "alpha_opaque_pixels": 0,
+              "alpha_1_to_31_pixels": 993,
+              "alpha_bounds": [
+                26,
+                241,
+                94,
+                419
+              ],
+              "alpha_at_least_128_bounds": [
+                26,
+                266,
+                94,
+                383
+              ],
+              "decoded_sha256": "6ad62786d6cd0d568ad0dd8e2e83901c58a4c8f7570b6149f717b1ca8944a00a"
+            }
+          },
+          {
+            "name": "lower_left_thigh_ornament",
+            "kind": "pixel",
+            "bounds": [
+              320,
+              698,
+              377,
+              788
+            ],
+            "visible": false,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                57,
+                90
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 3128,
+              "alpha_opaque_pixels": 2002,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                2,
+                2,
+                55,
+                88
+              ],
+              "alpha_at_least_128_bounds": [
+                2,
+                2,
+                55,
+                88
+              ],
+              "decoded_sha256": "a66075539fb635136ba4e5b073c5e0e5341c7bcebf39eb27b5eba941be946011"
+            }
+          },
+          {
+            "name": "lower_left_anklet",
+            "kind": "pixel",
+            "bounds": [
+              348,
+              1106,
+              419,
+              1220
+            ],
+            "visible": false,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                71,
+                114
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 5268,
+              "alpha_opaque_pixels": 2826,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                2,
+                3,
+                69,
+                112
+              ],
+              "alpha_at_least_128_bounds": [
+                2,
+                3,
+                69,
+                112
+              ],
+              "decoded_sha256": "f41ae6ad62b9532380e33c44db3075fd07f63ef208ab3d659c9947f9a9f779ac"
+            }
+          },
+          {
+            "name": "lower_left_shoe",
+            "kind": "pixel",
+            "bounds": [
+              364,
+              1185,
+              442,
+              1351
+            ],
+            "visible": false,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                78,
+                166
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 4114,
+              "alpha_opaque_pixels": 8751,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                2,
+                3,
+                76,
+                164
+              ],
+              "alpha_at_least_128_bounds": [
+                2,
+                3,
+                76,
+                164
+              ],
+              "decoded_sha256": "26d27a56c33f06c4103e71d5aae19d8d1a4c384d1134cceb4be727891e74629f"
+            }
+          },
+          {
+            "name": "lower_body_lower_apron",
+            "kind": "pixel",
+            "bounds": [
+              0,
+              0,
+              903,
+              1379
+            ],
+            "visible": false,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                903,
+                1379
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 587139,
+              "alpha_opaque_pixels": 650066,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                14,
+                0,
+                901,
+                1366
+              ],
+              "alpha_at_least_128_bounds": [
+                17,
+                0,
+                898,
+                1362
+              ],
+              "decoded_sha256": "2a5d3f72d0d688f7143bc7667ff29d460ef2d94a32d344f3c5f61e9f884589ad"
+            }
+          },
+          {
+            "name": "Upper_Editing",
+            "kind": "group",
+            "bounds": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "visible": false
+          },
+          {
+            "name": "upper_upper_torso_and_backing",
+            "kind": "pixel",
+            "bounds": [
+              440,
+              230,
+              903,
+              853
+            ],
+            "visible": false,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                463,
+                623
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 175412,
+              "alpha_opaque_pixels": 111427,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                0,
+                0,
+                407,
+                623
+              ],
+              "alpha_at_least_128_bounds": [
+                0,
+                0,
+                404,
+                623
+              ],
+              "decoded_sha256": "c7de1df7026ccd1f3f4ac7f2583f396089e11b1a6c2e6e847e295e81b3e9661c"
+            }
+          },
+          {
+            "name": "upper_upper_right_sleeve",
+            "kind": "pixel",
+            "bounds": [
+              440,
+              230,
+              903,
+              853
+            ],
+            "visible": false,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                463,
+                623
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 235674,
+              "alpha_opaque_pixels": 52775,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                40,
+                130,
+                251,
+                623
+              ],
+              "alpha_at_least_128_bounds": [
+                40,
+                130,
+                251,
+                623
+              ],
+              "decoded_sha256": "635fb0b421a3d77f4094483b13e2c459671ffc5ab7b9c42a67df29fd40f2c664"
+            }
+          },
+          {
+            "name": "upper_upper_right_shoulder",
+            "kind": "pixel",
+            "bounds": [
+              440,
+              230,
+              903,
+              853
+            ],
+            "visible": false,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                463,
+                623
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 284573,
+              "alpha_opaque_pixels": 3876,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                26,
+                27,
+                97,
+                118
+              ],
+              "alpha_at_least_128_bounds": [
+                26,
+                27,
+                97,
+                118
+              ],
+              "decoded_sha256": "8cf970696be633beb1fdd9dd3984a53e0924294ae32f316bbcd51f7d2e591881"
+            }
+          },
+          {
+            "name": "upper_upper_right_forearm",
+            "kind": "pixel",
+            "bounds": [
+              440,
+              230,
+              903,
+              853
+            ],
+            "visible": false,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                463,
+                623
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 286807,
+              "alpha_opaque_pixels": 1642,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                144,
+                260,
+                192,
+                332
+              ],
+              "alpha_at_least_128_bounds": [
+                144,
+                260,
+                192,
+                332
+              ],
+              "decoded_sha256": "386e81cf5114c9f9b251dd7d6a2f6611f7d45fda41fa3c227f4f01e0e31d1572"
+            }
+          },
+          {
+            "name": "upper_upper_right_shoulder_jewelry",
+            "kind": "pixel",
+            "bounds": [
+              440,
+              230,
+              903,
+              853
+            ],
+            "visible": false,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                463,
+                623
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 286363,
+              "alpha_opaque_pixels": 2086,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                54,
+                82,
+                111,
+                171
+              ],
+              "alpha_at_least_128_bounds": [
+                54,
+                82,
+                111,
+                171
+              ],
+              "decoded_sha256": "2b596f0f147f3e6012054df331c2f41b22879817e0dc23e763c31eb51fea89ef"
+            }
+          },
+          {
+            "name": "upper_upper_right_cuff",
+            "kind": "pixel",
+            "bounds": [
+              440,
+              230,
+              903,
+              853
+            ],
+            "visible": false,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                463,
+                623
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 286816,
+              "alpha_opaque_pixels": 1633,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                168,
+                306,
+                221,
+                388
+              ],
+              "alpha_at_least_128_bounds": [
+                168,
+                306,
+                221,
+                388
+              ],
+              "decoded_sha256": "3dbcb48f5e69180627656e862ca67298b1adccfce26f3afbd1759d58a1d752da"
+            }
+          },
+          {
+            "name": "upper_upper_right_hand",
+            "kind": "pixel",
+            "bounds": [
+              440,
+              230,
+              903,
+              853
+            ],
+            "visible": false,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                463,
+                623
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 284950,
+              "alpha_opaque_pixels": 3499,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                197,
+                336,
+                294,
+                430
+              ],
+              "alpha_at_least_128_bounds": [
+                197,
+                336,
+                294,
+                430
+              ],
+              "decoded_sha256": "dffd25c121593ff0923ae24311313331cb85d662621a581a46f9d163278fdf21"
+            }
+          }
+        ]
+      }
+    },
+    "A00_source_visible_parts.psd": {
+      "path": "00_IDENTITY/source/A00_source_visible_parts.psd",
+      "sha256": "6747b3ea346948f2c75cf8aa14bd75cd95feeafd0d9ab5b9b9e7a08745ff9d7f",
+      "bytes": 7402736,
+      "structure": {
+        "canvas": [
+          906,
+          1400
+        ],
+        "merged": {
+          "format": null,
+          "mode": "RGBA",
+          "size": [
+            906,
+            1400
+          ],
+          "alpha_min": 255,
+          "alpha_max": 255,
+          "alpha_zero_pixels": 0,
+          "alpha_opaque_pixels": 1268400,
+          "alpha_1_to_31_pixels": 0,
+          "alpha_bounds": [
+            0,
+            0,
+            906,
+            1400
+          ],
+          "alpha_at_least_128_bounds": [
+            0,
+            0,
+            906,
+            1400
+          ]
+        },
+        "pixel_layers": 18,
+        "layers": [
+          {
+            "name": "origin_screen_right_pendant_inner_visible",
+            "kind": "pixel",
+            "bounds": [
+              638,
+              614,
+              645,
+              641
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                7,
+                27
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 46,
+              "alpha_opaque_pixels": 75,
+              "alpha_1_to_31_pixels": 17,
+              "alpha_bounds": [
+                0,
+                0,
+                7,
+                27
+              ],
+              "alpha_at_least_128_bounds": [
+                0,
+                0,
+                6,
+                26
+              ],
+              "decoded_sha256": "79a285a97a8111515c8f31b9a984565ee8f64ffca714576bf5ff0cf9539c24b2"
+            }
+          },
+          {
+            "name": "origin_screen_right_pendant_outer_visible",
+            "kind": "pixel",
+            "bounds": [
+              608,
+              595,
+              617,
+              637
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                9,
+                42
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 123,
+              "alpha_opaque_pixels": 152,
+              "alpha_1_to_31_pixels": 16,
+              "alpha_bounds": [
+                0,
+                0,
+                9,
+                42
+              ],
+              "alpha_at_least_128_bounds": [
+                0,
+                0,
+                8,
+                42
+              ],
+              "decoded_sha256": "414c8984b626245c8ae8312b1cb7d88bf25efc14dfcdc8488578afc63c0cab7e"
+            }
+          },
+          {
+            "name": "origin_screen_right_wrist_cuff_visible",
+            "kind": "pixel",
+            "bounds": [
+              611,
+              560,
+              666,
+              616
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                55,
+                56
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 1675,
+              "alpha_opaque_pixels": 1188,
+              "alpha_1_to_31_pixels": 44,
+              "alpha_bounds": [
+                0,
+                0,
+                55,
+                56
+              ],
+              "alpha_at_least_128_bounds": [
+                0,
+                1,
+                54,
+                55
+              ],
+              "decoded_sha256": "fe7306aa3a4154165b879d7b816ab678d32a2b55c61a19ea6cbe981803e7a3a9"
+            }
+          },
+          {
+            "name": "origin_screen_right_forearm_visible",
+            "kind": "pixel",
+            "bounds": [
+              585,
+              514,
+              634,
+              583
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                49,
+                69
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 1731,
+              "alpha_opaque_pixels": 1435,
+              "alpha_1_to_31_pixels": 43,
+              "alpha_bounds": [
+                0,
+                0,
+                49,
+                69
+              ],
+              "alpha_at_least_128_bounds": [
+                1,
+                1,
+                49,
+                68
+              ],
+              "decoded_sha256": "095b92f37695662e9a8607dd0ed78c359de82558e5be819eae3f71b59c486302"
+            }
+          },
+          {
+            "name": "origin_screen_right_hand_P00_visible",
+            "kind": "pixel",
+            "bounds": [
+              640,
+              591,
+              735,
+              682
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                95,
+                91
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 5272,
+              "alpha_opaque_pixels": 2930,
+              "alpha_1_to_31_pixels": 76,
+              "alpha_bounds": [
+                0,
+                0,
+                95,
+                91
+              ],
+              "alpha_at_least_128_bounds": [
+                1,
+                1,
+                94,
+                90
+              ],
+              "decoded_sha256": "64f50618f99eeca6797c991a0c564b6e9f0429f27428c62212cde255cb7a288f"
+            }
+          },
+          {
+            "name": "origin_screen_left_pendant_back_visible",
+            "kind": "pixel",
+            "bounds": [
+              268,
+              382,
+              278,
+              422
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                10,
+                40
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 197,
+              "alpha_opaque_pixels": 107,
+              "alpha_1_to_31_pixels": 14,
+              "alpha_bounds": [
+                0,
+                0,
+                10,
+                40
+              ],
+              "alpha_at_least_128_bounds": [
+                1,
+                1,
+                10,
+                39
+              ],
+              "decoded_sha256": "9a1aa2e34f77001fdedd93a60d58150cf29019e6d3ec372bcb71d0d018c75456"
+            }
+          },
+          {
+            "name": "origin_screen_left_pendant_front_visible",
+            "kind": "pixel",
+            "bounds": [
+              290,
+              414,
+              300,
+              441
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                10,
+                27
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 92,
+              "alpha_opaque_pixels": 106,
+              "alpha_1_to_31_pixels": 16,
+              "alpha_bounds": [
+                0,
+                0,
+                10,
+                27
+              ],
+              "alpha_at_least_128_bounds": [
+                0,
+                1,
+                9,
+                26
+              ],
+              "decoded_sha256": "b9cb3482916ef00d8fd23517df4d8be37b5fe4c2723ea00a17a7d22ccbd52c12"
+            }
+          },
+          {
+            "name": "origin_screen_left_wrist_cuff_visible",
+            "kind": "pixel",
+            "bounds": [
+              276,
+              373,
+              315,
+              417
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                39,
+                44
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 542,
+              "alpha_opaque_pixels": 1007,
+              "alpha_1_to_31_pixels": 30,
+              "alpha_bounds": [
+                0,
+                0,
+                39,
+                44
+              ],
+              "alpha_at_least_128_bounds": [
+                0,
+                1,
+                38,
+                43
+              ],
+              "decoded_sha256": "0dbca9097052a5270b5a2beb8986a684692f04a79628e6e825d23b0348f830ab"
+            }
+          },
+          {
+            "name": "origin_screen_left_forearm_visible",
+            "kind": "pixel",
+            "bounds": [
+              287,
+              409,
+              324,
+              483
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                37,
+                74
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 931,
+              "alpha_opaque_pixels": 1526,
+              "alpha_1_to_31_pixels": 52,
+              "alpha_bounds": [
+                0,
+                0,
+                37,
+                74
+              ],
+              "alpha_at_least_128_bounds": [
+                1,
+                0,
+                37,
+                73
+              ],
+              "decoded_sha256": "48f6837dbe6a0c27d4b43b784b3774eca6109768ac22a016b5fd040f3bcac45b"
+            }
+          },
+          {
+            "name": "origin_screen_left_hand_P00_visible",
+            "kind": "pixel",
+            "bounds": [
+              280,
+              309,
+              356,
+              381
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                76,
+                72
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 2964,
+              "alpha_opaque_pixels": 2219,
+              "alpha_1_to_31_pixels": 51,
+              "alpha_bounds": [
+                0,
+                0,
+                76,
+                72
+              ],
+              "alpha_at_least_128_bounds": [
+                0,
+                0,
+                75,
+                71
+              ],
+              "decoded_sha256": "a94e2ec14b6b939c5ae6459ab8694dcf92ad69f46c995b3d46a4742b63a0f403"
+            }
+          },
+          {
+            "name": "origin_screen_left_sleeve_back_fragment_visible",
+            "kind": "pixel",
+            "bounds": [
+              263,
+              421,
+              342,
+              700
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                79,
+                279
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 15585,
+              "alpha_opaque_pixels": 5786,
+              "alpha_1_to_31_pixels": 114,
+              "alpha_bounds": [
+                0,
+                0,
+                79,
+                279
+              ],
+              "alpha_at_least_128_bounds": [
+                0,
+                2,
+                79,
+                279
+              ],
+              "decoded_sha256": "33f50548ea8509c59432f11b79763e5912cf53d6a58b961762e3124ce1ee5658"
+            }
+          },
+          {
+            "name": "origin_screen_left_sleeve_front_fragment_visible",
+            "kind": "pixel",
+            "bounds": [
+              168,
+              397,
+              287,
+              700
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                119,
+                303
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 29258,
+              "alpha_opaque_pixels": 6034,
+              "alpha_1_to_31_pixels": 141,
+              "alpha_bounds": [
+                0,
+                0,
+                119,
+                303
+              ],
+              "alpha_at_least_128_bounds": [
+                0,
+                1,
+                119,
+                303
+              ],
+              "decoded_sha256": "3335a5759c0f85d09f7212b517e629a8d674ef1ba0e0618816d213566fa3bf78"
+            }
+          },
+          {
+            "name": "origin_screen_right_sleeve_back_fragment_visible",
+            "kind": "pixel",
+            "bounds": [
+              484,
+              385,
+              615,
+              700
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                131,
+                315
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 35272,
+              "alpha_opaque_pixels": 5162,
+              "alpha_1_to_31_pixels": 148,
+              "alpha_bounds": [
+                0,
+                0,
+                131,
+                315
+              ],
+              "alpha_at_least_128_bounds": [
+                0,
+                0,
+                130,
+                315
+              ],
+              "decoded_sha256": "051a26341c7fbb41aa38d33bc5c4ecaad744520ac0ed6112d771bcf7e9f9f875"
+            }
+          },
+          {
+            "name": "origin_screen_right_sleeve_front_fragment_visible",
+            "kind": "pixel",
+            "bounds": [
+              509,
+              382,
+              632,
+              700
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                123,
+                318
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 23399,
+              "alpha_opaque_pixels": 14690,
+              "alpha_1_to_31_pixels": 191,
+              "alpha_bounds": [
+                0,
+                0,
+                123,
+                318
+              ],
+              "alpha_at_least_128_bounds": [
+                0,
+                0,
+                122,
+                317
+              ],
+              "decoded_sha256": "f2f61097bb107c73d493dfffb251b7a5a438ad36caeba873cd4e81e4bd0eb012"
+            }
+          },
+          {
+            "name": "origin_screen_right_upperarm_band_visible",
+            "kind": "pixel",
+            "bounds": [
+              495,
+              335,
+              548,
+              389
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                53,
+                54
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 982,
+              "alpha_opaque_pixels": 1681,
+              "alpha_1_to_31_pixels": 32,
+              "alpha_bounds": [
+                0,
+                0,
+                53,
+                54
+              ],
+              "alpha_at_least_128_bounds": [
+                0,
+                1,
+                53,
+                54
+              ],
+              "decoded_sha256": "f881213e127a847e0138090a2e07f3bb968ec9f5ff93b080cf82b245433d64cc"
+            }
+          },
+          {
+            "name": "origin_screen_right_chest_side_visible",
+            "kind": "pixel",
+            "bounds": [
+              474,
+              319,
+              501,
+              405
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                27,
+                86
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 1024,
+              "alpha_opaque_pixels": 1079,
+              "alpha_1_to_31_pixels": 41,
+              "alpha_bounds": [
+                0,
+                0,
+                27,
+                86
+              ],
+              "alpha_at_least_128_bounds": [
+                0,
+                0,
+                27,
+                85
+              ],
+              "decoded_sha256": "c609ee107ff0c5e917a280997ac347c9565e88fd73c42f504bc30bbc46c0dbe6"
+            }
+          },
+          {
+            "name": "origin_screen_right_shoulder_upperarm_visible",
+            "kind": "pixel",
+            "bounds": [
+              478,
+              279,
+              540,
+              364
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                62,
+                85
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 1722,
+              "alpha_opaque_pixels": 3284,
+              "alpha_1_to_31_pixels": 43,
+              "alpha_bounds": [
+                0,
+                0,
+                62,
+                85
+              ],
+              "alpha_at_least_128_bounds": [
+                0,
+                1,
+                62,
+                84
+              ],
+              "decoded_sha256": "80628146f9558b40891436f31e8fb29107ea8c604c62c2e865f6f4c224bbad4e"
+            }
+          },
+          {
+            "name": "source_rest_context",
+            "kind": "pixel",
+            "bounds": [
+              0,
+              0,
+              906,
+              1400
+            ],
+            "visible": true,
+            "pixels": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                906,
+                1400
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 47478,
+              "alpha_opaque_pixels": 1220922,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                0,
+                0,
+                906,
+                1400
+              ],
+              "alpha_at_least_128_bounds": [
+                0,
+                0,
+                906,
+                1400
+              ],
+              "decoded_sha256": "7b18a40bed919b1d89a8a062f41b1a7c7e6d2b935a814cd4d2ce7eb0134010de"
+            }
+          }
+        ]
+      }
+    },
+    "figure2-upper-body.ora": {
+      "path": "00_IDENTITY/source/figure2-upper-body.ora",
+      "sha256": "8d71cc6afde8343d903a72f7fc3214b8f2591226ea0357e331268e35ca03c593",
+      "bytes": 1253143,
+      "structure": {
+        "canvas": [
+          630,
+          630
+        ],
+        "layers": [
+          {
+            "name": "图二画面右侧原姿所有权",
+            "src": "data/layer-00.png",
+            "x": "0",
+            "y": "0",
+            "opacity": "1.0",
+            "visibility": "visible",
+            "composite-op": "svg:src-over",
+            "image": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                630,
+                630
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 365789,
+              "alpha_opaque_pixels": 30839,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                333,
+                29,
+                589,
+                449
+              ],
+              "alpha_at_least_128_bounds": [
+                333,
+                29,
+                589,
+                449
+              ]
+            },
+            "sha256": "ab76aa5e850e06074f0d040f3fa8631b08b4ca147002bd6d149250847f059d79"
+          },
+          {
+            "name": "图二画面左侧原姿所有权",
+            "src": "data/layer-01.png",
+            "x": "0",
+            "y": "0",
+            "opacity": "1.0",
+            "visibility": "visible",
+            "composite-op": "svg:src-over",
+            "image": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                630,
+                630
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 379404,
+              "alpha_opaque_pixels": 17452,
+              "alpha_1_to_31_pixels": 0,
+              "alpha_bounds": [
+                31,
+                58,
+                210,
+                449
+              ],
+              "alpha_at_least_128_bounds": [
+                39,
+                58,
+                210,
+                449
+              ]
+            },
+            "sha256": "c3db98857d32ac4276a4daa22c863fde2a7b466a3d196a23ae5aa9f8f65f7704"
+          },
+          {
+            "name": "图二固定躯干、翼尾和服饰",
+            "src": "data/layer-02.png",
+            "x": "0",
+            "y": "0",
+            "opacity": "1.0",
+            "visibility": "visible",
+            "composite-op": "svg:src-over",
+            "image": {
+              "format": null,
+              "mode": "RGBA",
+              "size": [
+                630,
+                630
+              ],
+              "alpha_min": 0,
+              "alpha_max": 255,
+              "alpha_zero_pixels": 114902,
+              "alpha_opaque_pixels": 280180,
+              "alpha_1_to_31_pixels": 66,
+              "alpha_bounds": [
+                0,
+                0,
+                630,
+                630
+              ],
+              "alpha_at_least_128_bounds": [
+                0,
+                0,
+                630,
+                630
+              ]
+            },
+            "sha256": "fa3985f6f44c871f07a89e2090a30193239e338611d0e56a1bd92ed0da949126"
+          }
+        ],
+        "merged": {
+          "format": null,
+          "mode": "RGBA",
+          "size": [
+            630,
+            630
+          ],
+          "alpha_min": 0,
+          "alpha_max": 255,
+          "alpha_zero_pixels": 66295,
+          "alpha_opaque_pixels": 328471,
+          "alpha_1_to_31_pixels": 66,
+          "alpha_bounds": [
+            0,
+            0,
+            630,
+            630
+          ],
+          "alpha_at_least_128_bounds": [
+            0,
+            0,
+            630,
+            630
+          ]
+        }
+      }
+    }
+  },
+  "default_pose": {
+    "source": "00_IDENTITY/source/Astra-Figure2-source.psd",
+    "source_sha256": "e69574d33faf79405b7aa33a59d19a8d412fffb6599582f59252334d86ac4252",
+    "source_crop_xyxy": [
+      0,
+      21,
+      903,
+      1400
+    ],
+    "opaque_pixels_compared_to_canonical": 739621,
+    "opaque_rgb_mismatches": 0,
+    "png_pixel_exact_to_psd_composite": true,
+    "method": "Export the embedded PSD composite, preserving its own transparency",
+    "generation_model": null,
+    "prompt": null,
+    "path": "00_IDENTITY/MASTER_01/candidates/A/candidate.png",
+    "output_sha256": "4b89f1f2630a416f76d5f41acad1546958f573cb38876df986a0b677bfb3ec7b",
+    "image": {
+      "format": "PNG",
+      "mode": "RGBA",
+      "size": [
+        903,
+        1379
+      ],
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "alpha_zero_pixels": 497257,
+      "alpha_opaque_pixels": 739621,
+      "alpha_1_to_31_pixels": 0,
+      "alpha_bounds": [
+        14,
+        0,
+        901,
+        1366
+      ],
+      "alpha_at_least_128_bounds": [
+        17,
+        0,
+        898,
+        1362
+      ]
+    }
+  }
+}

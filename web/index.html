@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Astra 逐帧审核</title>
+    <link rel="stylesheet" href="/review.css">
+    <script src="/review.js" defer></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <div>
+        <h1>Astra <span>逐帧审核</span></h1>
+        <span class="muted" id="batchSummary">正在读取生产记录</span>
+      </div>
+      <div class="header-actions">
+        <a class="button" href="/masters/" id="masters" hidden>母版候选</a>
+        <button type="button" id="refresh">刷新记录</button>
+        <a class="button" href="/api/export" download>导出审核报告</a>
+      </div>
+    </header>
+    <main class="workspace">
+      <aside class="actions" aria-labelledby="actionsLabel">
+        <h2 id="actionsLabel">动作</h2>
+        <nav id="actions"></nav>
+        <div class="legend" aria-label="时间轴状态图例">
+          <span data-state="PASS">通过</span>
+          <span data-state="REWORK">返修</span>
+          <span data-state="REJECT">拒收</span>
+          <span data-state="UNKNOWN">待审核</span>
+        </div>
+      </aside>
+      <section class="player" aria-labelledby="actionName">
+        <div class="section-heading">
+          <div>
+            <h2 id="actionName">动作预览</h2>
+            <p id="frameLabel" class="muted"></p>
+          </div>
+          <label>画面底色
+            <select id="background">
+              <option value="checker">透明棋盘格</option>
+              <option value="dark">深色</option>
+              <option value="light">浅色</option>
+            </select>
+          </label>
+        </div>
+        <div id="artboards" class="artboards" data-bg="checker">
+          <figure>
+            <canvas id="stage" width="720" height="1080" aria-label="所选帧预览"></canvas>
+            <figcaption id="stageStatus"></figcaption>
+          </figure>
+          <figure id="reference" hidden>
+            <canvas id="source" width="720" height="1080" aria-label="身份原画对照"></canvas>
+            <figcaption>身份原画</figcaption>
+          </figure>
+        </div>
+        <div class="view-controls">
+          <button type="button" id="toggleReference" aria-pressed="false">对照原画</button>
+          <label>查看局部
+            <select id="region">
+              <option value="">全身</option>
+              <option value="face">面部</option>
+              <option value="hair_and_horns">发型与龙角</option>
+              <option value="shoulders">肩臂和腋下</option>
+              <option value="hands">手的活动区域</option>
+              <option value="costume">礼服与配饰</option>
+              <option value="feet">腿脚与地面</option>
+              <option value="wings_and_tail">双翼与尾</option>
+            </select>
+          </label>
+          <label>放大
+            <input type="range" id="zoom" min="1" max="4" step="0.1" value="1">
+            <span id="zoomValue">1×</span>
+          </label>
+        </div>
+        <div class="playback">
+          <button type="button" id="prev" title="左方向键">上一帧</button>
+          <button class="primary" type="button" id="play" title="空格键">播放 24 FPS</button>
+          <button type="button" id="next" title="右方向键">下一帧</button>
+          <label><input type="checkbox" id="loop"> 循环</label>
+          <span class="muted" id="playStats"></span>
+        </div>
+        <div id="timeline" role="group" aria-label="按帧跳转"></div>
+      </section>
+      <aside class="inspector" aria-labelledby="inspectorLabel">
+        <h2 id="inspectorLabel">审核记录</h2>
+        <div class="badge" id="frameState" data-state="UNKNOWN">未选择</div>
+        <div id="technical"></div>
+        <section class="review-form" id="reviewForm" hidden>
+          <fieldset id="reviewChecks"></fieldset>
+          <label for="defect">缺陷或复核备注</label>
+          <textarea id="defect" rows="4" maxlength="900" placeholder="例如，右前臂收回时袖口切过手腕，邻帧出现白色断边。"></textarea>
+          <div class="review-actions">
+            <button type="button" id="pass">通过</button>
+            <button type="button" id="rework">返修</button>
+            <button type="button" id="reject">拒收</button>
+            <button type="button" id="requeue" hidden>加入返修队列</button>
+          </div>
+        </section>
+        <section id="history" aria-label="版本审核历史"></section>
+      </aside>
+    </main>
+    <div class="notification" id="feedback" role="status" hidden></div>
+  </body>
+</html>

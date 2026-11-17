@@ -1,0 +1,59 @@
+{
+  "master": "MASTER_00",
+  "candidate": "D",
+  "canonical_source_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+  "image_path": "00_IDENTITY/MASTER_00/candidates/D/candidate.png",
+  "image_sha256": "8691f1474706b0be031e6316b7554db97ee1ff9923c2db22024734f7b4e1d3f7",
+  "image": {
+    "format": "PNG",
+    "mode": "RGBA",
+    "canvas": [
+      1009,
+      1558
+    ],
+    "alpha_extrema": [
+      0,
+      255
+    ],
+    "alpha_zero_pixels": 744532,
+    "alpha_1_to_31_pixels": 51005,
+    "alpha_255_pixels": 949,
+    "alpha_bounds": [
+      0,
+      53,
+      983,
+      1536
+    ],
+    "alpha_ge_128_bounds": [
+      56,
+      85,
+      953,
+      1486
+    ]
+  },
+  "creation": {
+    "tool": "built-in image_gen",
+    "generation_model": null,
+    "generation_model_note": "内置工具未披露实际模型名",
+    "generated_at": "2026-11-17T06:54:15.768Z",
+    "started_at": "2026-11-17T06:53:37.357Z",
+    "input_references": [
+      {
+        "path": "00_IDENTITY/MASTER_00/candidates/B/candidate.png",
+        "sha256": "06d0abcd9d1d1aef823423d71a624c67b6e79c668a60ae31880ba93a8bd45554"
+      },
+      {
+        "path": "00_IDENTITY/source/white-dragon-906x1400.png",
+        "sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28"
+      }
+    ],
+    "prompt": "Refine image 1 into one studio-quality alpha matte cel for a 2D animation production A-pose reference. Image 2 is the official face and clothing reference. Preserve the face and hairstyle from image 2 as closely as a straight front projection allows. Use the same fitted high collar gown, cross lacing, original side openings, matching outlined knot waist hardware, thin waist chain and its original tassels and diamond drops. Keep the complete tail, both wings, sleeves, two original heels. Keep the straight front pose and level heels of image 1, elbows soft, arms about 22 degrees away from the torso, five individually connected fingers per hand. Keep the shoulder seam and armpit anatomically continuous. No separate objects. Show the entire anime figure with generous blank space on every side: artwork should fill only 80% of width and 84% of height. End the wing tips, tail and embroidered hem well inside the image. Isolate against actual transparency. There must be absolutely clean negative space in every gap between sleeve, forearm, waist, hair, horn and wings, especially under both wing tips and between the hands and dress. No sheens, haze, stains, cast shadows, highlights, outlines or colored speckles in negative space. Keep every white fabric pixel that is part of the character fully opaque and keep strand-edge antialiasing only on the contour. The isolated figure is high detail clean white and lavender 2D anime linework. No label, no frame, no swatch, no floor.\n",
+    "prompt_sha256": "5d16cbe4f2facccae3dd7043b2fab2e533d12b5e97450a8d6c98137e4f24515b"
+  },
+  "status": "REWORK",
+  "user_approved": false,
+  "visual_review": "当前最适合讨论正面方向。双掌、鞋和翼尖留白改善，手间和翼尖还有低 Alpha 色点。脸、服饰细节、鞋底接地和被袖片遮挡的肩腋需逐项确认。",
+  "identity_status": "UNKNOWN",
+  "structure_status": "UNKNOWN",
+  "retake_of": "MASTER_00/B"
+}

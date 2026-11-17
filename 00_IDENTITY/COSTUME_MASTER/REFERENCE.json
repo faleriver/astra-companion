@@ -1,0 +1,18 @@
+{
+  "status": "REFERENCE_READBACK",
+  "canonical_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+  "reference": [
+    "00_IDENTITY/source/Astra-Figure2-source.psd",
+    "00_IDENTITY/source/A00_source_visible_parts.psd"
+  ],
+  "mapped_layers": [
+    "chest_waist",
+    "gown_skirt_back",
+    "gown_skirt_slit",
+    "gown_skirt_outer_left",
+    "gown_skirt_outer_right",
+    "upper_left_sleeve",
+    "upper_right_sleeve"
+  ],
+  "proof": "保留可编辑胸腰、可见袖片、四块裙片、鞋履与腕饰。正面新增露出面仍待验证。"
+}

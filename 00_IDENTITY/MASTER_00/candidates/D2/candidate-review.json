@@ -1,0 +1,59 @@
+{
+  "master": "MASTER_00",
+  "candidate": "D2",
+  "canonical_source_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+  "image_path": "00_IDENTITY/MASTER_00/candidates/D2/candidate.png",
+  "image_sha256": "8e75ceb6359234dba32119023701c93f6d3aa94303928d1b65669aeea28dc5e5",
+  "image": {
+    "format": "PNG",
+    "mode": "RGBA",
+    "canvas": [
+      1010,
+      1558
+    ],
+    "alpha_extrema": [
+      0,
+      255
+    ],
+    "alpha_zero_pixels": 722523,
+    "alpha_1_to_31_pixels": 62288,
+    "alpha_255_pixels": 1150,
+    "alpha_bounds": [
+      0,
+      25,
+      994,
+      1558
+    ],
+    "alpha_ge_128_bounds": [
+      54,
+      82,
+      955,
+      1489
+    ]
+  },
+  "creation": {
+    "tool": "built-in image_gen",
+    "generation_model": null,
+    "generation_model_note": "内置工具未披露实际模型名",
+    "generated_at": "2026-11-17T07:00:18.524Z",
+    "started_at": "2026-11-17T06:59:41.768Z",
+    "input_references": [
+      {
+        "path": "00_IDENTITY/MASTER_00/candidates/D/candidate.png",
+        "sha256": "8691f1474706b0be031e6316b7554db97ee1ff9923c2db22024734f7b4e1d3f7"
+      },
+      {
+        "path": "00_IDENTITY/source/white-dragon-906x1400.png",
+        "sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28"
+      }
+    ],
+    "prompt": "Production retake D2 of master D, the first reference. Keep exactly its neutral straight-on A-pose, camera, level shoe contact, hand locations, left-to-right asymmetrical dress, both complete wings, original laid tail and generous margins. Second reference is the canonical original. Match its eyelid thickness, violet-colored irises, shape of the two cheeks and small chin, neck length, pale gray-purple shading, inner forehead locks, original narrow raised collar, thin crossed lace in the dress front, dark edge around the actual asymmetric waist cut-outs, the original knot closures, individual tassel positions and shoe hardware. Use the second image's characteristic line economy. Keep two clearly readable hands with correct wrist-to-palm connection, original cuff identity, exactly five fingers per hand. Preserve sleeve layering and leg lengths, and avoid placing the two feet over each other. The first reference is the intended pose, which remains full-body and entirely inside frame. Fix the matte: no faint white/gray/magenta haze, stray dots, backdrop texture, or fill in the gaps from sleeve to hand, under wing tips, inside tail curl, or between hair strands. Render an actual transparent PNG with full opacity inside the material, clean thin antialiasing only at the silhouette, no semi-transparent duplicate silhouette and no edge glow. No shadows, floor, text, backgrounds, added embellishment or other poses.\n",
+    "prompt_sha256": "5e5945d39b84086623e1e8a213ac1b3193ba5ea1147e8a70d71beac1721a1243"
+  },
+  "status": "REWORK",
+  "user_approved": false,
+  "visual_review": "领口和前胸纹样尝试重配，维持 D 的全身构图。低 Alpha 色点增多，肩腋仍被遮挡。保留 D 作为返修基准。",
+  "identity_status": "UNKNOWN",
+  "structure_status": "UNKNOWN",
+  "retake_of": "MASTER_00/D"
+}

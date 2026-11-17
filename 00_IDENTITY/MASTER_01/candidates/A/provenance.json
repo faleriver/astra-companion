@@ -1,0 +1,43 @@
+{
+  "source": "00_IDENTITY/source/Astra-Figure2-source.psd",
+  "source_sha256": "e69574d33faf79405b7aa33a59d19a8d412fffb6599582f59252334d86ac4252",
+  "source_crop_xyxy": [
+    0,
+    21,
+    903,
+    1400
+  ],
+  "opaque_pixels_compared_to_canonical": 739621,
+  "opaque_rgb_mismatches": 0,
+  "png_pixel_exact_to_psd_composite": true,
+  "method": "Export the embedded PSD composite, preserving its own transparency",
+  "generation_model": null,
+  "prompt": null,
+  "path": "00_IDENTITY/MASTER_01/candidates/A/candidate.png",
+  "output_sha256": "4b89f1f2630a416f76d5f41acad1546958f573cb38876df986a0b677bfb3ec7b",
+  "image": {
+    "format": "PNG",
+    "mode": "RGBA",
+    "size": [
+      903,
+      1379
+    ],
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "alpha_zero_pixels": 497257,
+    "alpha_opaque_pixels": 739621,
+    "alpha_1_to_31_pixels": 0,
+    "alpha_bounds": [
+      14,
+      0,
+      901,
+      1366
+    ],
+    "alpha_at_least_128_bounds": [
+      17,
+      0,
+      898,
+      1362
+    ]
+  }
+}

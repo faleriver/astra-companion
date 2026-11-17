@@ -1,0 +1,873 @@
+{
+  "source_candidate": "00_IDENTITY/MASTER_01/candidates/A/candidate.png",
+  "source_sha256": "4b89f1f2630a416f76d5f41acad1546958f573cb38876df986a0b677bfb3ec7b",
+  "png": "00_IDENTITY/MASTER_01/candidates/A/registered.png",
+  "png_sha256": "4d46911d3c709927105f9f88c898e080c834f53673b5092af910882cff8031db",
+  "ora": "00_IDENTITY/MASTER_01/candidates/A/registered.ora",
+  "ora_sha256": "6a218597fa24e42b3530e0ec729aab50657c2af74004d5db6837d78fbc6bc1fa",
+  "readback_verified": true,
+  "layers_read_back": 43,
+  "layers": [
+    {
+      "name": "A 原姿透明合成",
+      "group": null,
+      "source_bounds": [
+        0,
+        0,
+        903,
+        1379
+      ],
+      "registered_bounds": [
+        231,
+        330,
+        1811,
+        2743
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "ec1b92bd2b33b57665a32e8b6c90a2fb62a1e9f6a9b843f197a361f1c33fa8b3",
+      "visible_by_default": true
+    },
+    {
+      "name": "original_static",
+      "group": "Figure2_Neutral",
+      "source_bounds": [
+        0,
+        0,
+        903,
+        1379
+      ],
+      "registered_bounds": [
+        231,
+        330,
+        1811,
+        2743
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "25eb0d7521921749baba8500c63190d0f0776560318aa9f39c3cb1727b6b0f7e",
+      "visible_by_default": true
+    },
+    {
+      "name": "chest_waist",
+      "group": "Figure2_Neutral",
+      "source_bounds": [
+        316,
+        228,
+        496,
+        588
+      ],
+      "registered_bounds": [
+        784,
+        729,
+        1099,
+        1359
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "7840378ced47cf2906ae1f63e76f4cbd357a8185a7941d331e3552ed74d7ee11",
+      "visible_by_default": true
+    },
+    {
+      "name": "gown_skirt_back",
+      "group": "Figure2_Neutral",
+      "source_bounds": [
+        244,
+        656,
+        538,
+        1338
+      ],
+      "registered_bounds": [
+        658,
+        1478,
+        1172,
+        2671
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "44a5f0a9b4ffeeabac3c5cca03eb5cfed2b264fe5786fccac072106ab4915a6e",
+      "visible_by_default": true
+    },
+    {
+      "name": "gown_skirt_slit",
+      "group": "Figure2_Neutral",
+      "source_bounds": [
+        332,
+        649,
+        581,
+        1337
+      ],
+      "registered_bounds": [
+        812,
+        1466,
+        1248,
+        2670
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "9a08159c38016a890420330ddfd6d3e4ce3d76c7c006d11a57d03157fdcfb740",
+      "visible_by_default": true
+    },
+    {
+      "name": "gown_skirt_outer_left",
+      "group": "Figure2_Neutral",
+      "source_bounds": [
+        92,
+        784,
+        317,
+        1318
+      ],
+      "registered_bounds": [
+        392,
+        1702,
+        786,
+        2636
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "7790eaf0faf91c30324e08af06f4c6ef104b63d112b4fda24678d87dbec4d728",
+      "visible_by_default": true
+    },
+    {
+      "name": "gown_skirt_outer_right",
+      "group": "Figure2_Neutral",
+      "source_bounds": [
+        538,
+        1022,
+        901,
+        1370
+      ],
+      "registered_bounds": [
+        1172,
+        2118,
+        1808,
+        2727
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "57ba82a17916b82889d317b1d1c8375f92f3d9cc8035c7b5dcbe2531a6fc18ed",
+      "visible_by_default": true
+    },
+    {
+      "name": "gown_left_skin",
+      "group": "Figure2_Neutral",
+      "source_bounds": [
+        313,
+        655,
+        425,
+        1229
+      ],
+      "registered_bounds": [
+        779,
+        1476,
+        975,
+        2480
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "3f3a9bd3753f323f9f3c0835e247e0a5b6f924fec176e9f8486d083baaf5adb5",
+      "visible_by_default": true
+    },
+    {
+      "name": "gown_right_skin",
+      "group": "Figure2_Neutral",
+      "source_bounds": [
+        443,
+        1178,
+        502,
+        1268
+      ],
+      "registered_bounds": [
+        1006,
+        2391,
+        1110,
+        2549
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "36f85a432e02ef1a7203310fa81e7d2a9194acc93d7a9816a991838b4b2c923a",
+      "visible_by_default": true
+    },
+    {
+      "name": "gown_right_shoe",
+      "group": "Figure2_Neutral",
+      "source_bounds": [
+        433,
+        1235,
+        518,
+        1301
+      ],
+      "registered_bounds": [
+        989,
+        2491,
+        1138,
+        2606
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "75406aa4d63e2973e18e9686fdd060891983842c2c874801a78d59348cfa1d40",
+      "visible_by_default": true
+    },
+    {
+      "name": "gown_left_shoe",
+      "group": "Figure2_Neutral",
+      "source_bounds": [
+        364,
+        1185,
+        442,
+        1351
+      ],
+      "registered_bounds": [
+        868,
+        2404,
+        1004,
+        2694
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "7f0452e607e43a73630c925afff858db3139ea12ad43988cdd11925de459d887",
+      "visible_by_default": true
+    },
+    {
+      "name": "gown_left_thigh_ornament",
+      "group": "Figure2_Neutral",
+      "source_bounds": [
+        320,
+        698,
+        377,
+        788
+      ],
+      "registered_bounds": [
+        791,
+        1551,
+        891,
+        1709
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "866bd4b6ceaf05769a8c49f1cd0c801d4f8fd2991eb4f61939c298d9bfacd970",
+      "visible_by_default": true
+    },
+    {
+      "name": "gown_left_anklet",
+      "group": "Figure2_Neutral",
+      "source_bounds": [
+        348,
+        1106,
+        419,
+        1220
+      ],
+      "registered_bounds": [
+        840,
+        2265,
+        964,
+        2465
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "bc3135e0cee89523268f06df2d077d468d8eb397136451ce1dfbecde7718d654",
+      "visible_by_default": true
+    },
+    {
+      "name": "upper_left_sleeve",
+      "group": "Figure2_Neutral",
+      "source_bounds": [
+        186,
+        365,
+        352,
+        1047
+      ],
+      "registered_bounds": [
+        556,
+        968,
+        847,
+        2162
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "1ca31efb813af6d78ff7c1bc2952f4b058e3f2031c93c95904aac74fc6c57cf1",
+      "visible_by_default": true
+    },
+    {
+      "name": "upper_left_forearm",
+      "group": "Figure2_Neutral",
+      "source_bounds": [
+        278,
+        384,
+        329,
+        464
+      ],
+      "registered_bounds": [
+        718,
+        1002,
+        807,
+        1142
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "06069eba39ce6d9a8f10fa8748adf1d7fa3933eebe0f574c2de16caa905b2023",
+      "visible_by_default": true
+    },
+    {
+      "name": "upper_left_hand",
+      "group": "Figure2_Neutral",
+      "source_bounds": [
+        277,
+        283,
+        357,
+        363
+      ],
+      "registered_bounds": [
+        716,
+        825,
+        856,
+        965
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "077ac45b463a10c992a1376654e4eea409f078d736411c49eb48d0c849ddd6df",
+      "visible_by_default": true
+    },
+    {
+      "name": "upper_left_cuff",
+      "group": "Figure2_Neutral",
+      "source_bounds": [
+        268,
+        348,
+        319,
+        425
+      ],
+      "registered_bounds": [
+        700,
+        939,
+        789,
+        1074
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "834122f7e65421af647d95b904a730124a24ba1d17cf746ff492cba350548a8b",
+      "visible_by_default": true
+    },
+    {
+      "name": "upper_right_sleeve",
+      "group": "Figure2_Neutral",
+      "source_bounds": [
+        478,
+        340,
+        693,
+        1077
+      ],
+      "registered_bounds": [
+        1068,
+        925,
+        1444,
+        2214
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "4577e57878cd23df7a623ec9b106263f4c8d2219941287bea47a028dcb92c12d",
+      "visible_by_default": true
+    },
+    {
+      "name": "upper_right_skin",
+      "group": "Figure2_Neutral",
+      "source_bounds": [
+        464,
+        255,
+        539,
+        356
+      ],
+      "registered_bounds": [
+        1043,
+        776,
+        1174,
+        953
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "5842332a47bf3641b3a41b05f32b4bfbba3a05e848acef9447981f9cb12fc408",
+      "visible_by_default": true
+    },
+    {
+      "name": "upper_right_forearm",
+      "group": "Figure2_Neutral",
+      "source_bounds": [
+        582,
+        487,
+        639,
+        566
+      ],
+      "registered_bounds": [
+        1250,
+        1182,
+        1349,
+        1320
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "a6394463f8ce43864a95037a898399de71da3416c100129cb1a5f208200ea1fc",
+      "visible_by_default": true
+    },
+    {
+      "name": "upper_right_hand",
+      "group": "Figure2_Neutral",
+      "source_bounds": [
+        635,
+        564,
+        736,
+        662
+      ],
+      "registered_bounds": [
+        1342,
+        1317,
+        1519,
+        1488
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "3e81c83fc68fc5acade960b62502b2e09f1692b0fe2e4b8a00bd613f33a70bfb",
+      "visible_by_default": true
+    },
+    {
+      "name": "upper_right_cuff",
+      "group": "Figure2_Neutral",
+      "source_bounds": [
+        606,
+        534,
+        663,
+        620
+      ],
+      "registered_bounds": [
+        1292,
+        1264,
+        1391,
+        1415
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "89ba8e1d84ca309aafd99a9698f36352f61b89a642b8a88d08a5266e751a1d75",
+      "visible_by_default": true
+    },
+    {
+      "name": "upper_right_ornament",
+      "group": "Figure2_Neutral",
+      "source_bounds": [
+        492,
+        309,
+        553,
+        403
+      ],
+      "registered_bounds": [
+        1092,
+        870,
+        1199,
+        1035
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "9bc394fa0148705d76aa1798d92c5aee534c1ac09459568d297c44bfceee9715",
+      "visible_by_default": true
+    },
+    {
+      "name": "lower_body_lower_rear_skirt",
+      "group": "Lower_Editing",
+      "source_bounds": [
+        0,
+        0,
+        903,
+        1379
+      ],
+      "registered_bounds": [
+        231,
+        330,
+        1811,
+        2743
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "0c500778bd53c1b9292014ae9033cae5a2c7e44f1b91be0d23084791778edb5b",
+      "visible_by_default": true
+    },
+    {
+      "name": "lower_body_lower_lining",
+      "group": "Lower_Editing",
+      "source_bounds": [
+        310,
+        650,
+        452,
+        1337
+      ],
+      "registered_bounds": [
+        774,
+        1467,
+        1022,
+        2670
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "6ed0446216f89cf30fdb8a12534802d326220a7e9d34d72bc1a9cbd5c26f7800",
+      "visible_by_default": true
+    },
+    {
+      "name": "lower_body_retake_lining_paint",
+      "group": "Lower_Editing",
+      "source_bounds": [
+        310,
+        650,
+        452,
+        1337
+      ],
+      "registered_bounds": [
+        774,
+        1467,
+        1022,
+        2670
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "29cb08b8cfd825cd416ec9cbc74f886da7f2b9c0923ea590e9b1a6b98397f7b1",
+      "visible_by_default": true
+    },
+    {
+      "name": "lower_right_skin",
+      "group": "Lower_Editing",
+      "source_bounds": [
+        443,
+        1178,
+        502,
+        1268
+      ],
+      "registered_bounds": [
+        1006,
+        2391,
+        1110,
+        2549
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "68e45f476f0258f1d51eb3adbd6daf06aaeaecda37919597c434d637ca1d2ee0",
+      "visible_by_default": true
+    },
+    {
+      "name": "lower_right_shoe",
+      "group": "Lower_Editing",
+      "source_bounds": [
+        433,
+        1235,
+        518,
+        1301
+      ],
+      "registered_bounds": [
+        989,
+        2491,
+        1138,
+        2606
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "77c71cd4bf72e9cc18fbbc6e7d02707a0cb974d70e8e7c8178fec607de8eb48c",
+      "visible_by_default": true
+    },
+    {
+      "name": "lower_body_lower_skin_hidden",
+      "group": "Lower_Editing",
+      "source_bounds": [
+        310,
+        534,
+        429,
+        1229
+      ],
+      "registered_bounds": [
+        774,
+        1264,
+        982,
+        2480
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "ee37fb553ff8672a5ab3d4b7b45036405f721dfe9fce4847913fd4645e13b63c",
+      "visible_by_default": true
+    },
+    {
+      "name": "lower_body_lower_skin_original",
+      "group": "Lower_Editing",
+      "source_bounds": [
+        310,
+        534,
+        429,
+        1229
+      ],
+      "registered_bounds": [
+        774,
+        1264,
+        982,
+        2480
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "d4405cd0a18a5abd63a20d37d7a5b7c104dccdea0d1870ace8428c3c101b7004",
+      "visible_by_default": true
+    },
+    {
+      "name": "lower_body_lower_skin_correction",
+      "group": "Lower_Editing",
+      "source_bounds": [
+        310,
+        534,
+        429,
+        1229
+      ],
+      "registered_bounds": [
+        774,
+        1264,
+        982,
+        2480
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "9dab118baeb96d28806132adf70a535103af454e1795f1418e22ecc09728738c",
+      "visible_by_default": true
+    },
+    {
+      "name": "lower_body_retake_knee_paint",
+      "group": "Lower_Editing",
+      "source_bounds": [
+        310,
+        534,
+        429,
+        1229
+      ],
+      "registered_bounds": [
+        774,
+        1264,
+        982,
+        2480
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "0452364757f021e02d0eaa8e2ed84496d194c44604e8de994af50046ff723694",
+      "visible_by_default": true
+    },
+    {
+      "name": "lower_left_thigh_ornament",
+      "group": "Lower_Editing",
+      "source_bounds": [
+        320,
+        698,
+        377,
+        788
+      ],
+      "registered_bounds": [
+        791,
+        1551,
+        891,
+        1709
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "ab926f6a78d7b31a0580737f330d803c742439f4228a7b9d29b3da96b762075f",
+      "visible_by_default": true
+    },
+    {
+      "name": "lower_left_anklet",
+      "group": "Lower_Editing",
+      "source_bounds": [
+        348,
+        1106,
+        419,
+        1220
+      ],
+      "registered_bounds": [
+        840,
+        2265,
+        964,
+        2465
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "997c32af37591f7531b380b1569ce0b8c5202167629b918877a95ce9da5cc349",
+      "visible_by_default": true
+    },
+    {
+      "name": "lower_left_shoe",
+      "group": "Lower_Editing",
+      "source_bounds": [
+        364,
+        1185,
+        442,
+        1351
+      ],
+      "registered_bounds": [
+        868,
+        2404,
+        1004,
+        2694
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "5e91823dc6eb0e87215114089d4edb8006481caafd5dee0fd0842069b703c1af",
+      "visible_by_default": true
+    },
+    {
+      "name": "lower_body_lower_apron",
+      "group": "Lower_Editing",
+      "source_bounds": [
+        0,
+        0,
+        903,
+        1379
+      ],
+      "registered_bounds": [
+        231,
+        330,
+        1811,
+        2743
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "5918e064de8cc4ab05e0888bfcd81750490b1fbcfe0898521e7b88bfec4ddad2",
+      "visible_by_default": true
+    },
+    {
+      "name": "upper_upper_torso_and_backing",
+      "group": "Upper_Editing",
+      "source_bounds": [
+        440,
+        230,
+        903,
+        853
+      ],
+      "registered_bounds": [
+        1001,
+        732,
+        1811,
+        1822
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "1a80164e4d0a721ba01519c4c7b5a455d672ceebe57ad83c37576f32fe734001",
+      "visible_by_default": true
+    },
+    {
+      "name": "upper_upper_right_sleeve",
+      "group": "Upper_Editing",
+      "source_bounds": [
+        440,
+        230,
+        903,
+        853
+      ],
+      "registered_bounds": [
+        1001,
+        732,
+        1811,
+        1822
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "7cfb49607104c39a4c785efef7d94b691b929b75ebde0559616ea69441f2f276",
+      "visible_by_default": true
+    },
+    {
+      "name": "upper_upper_right_shoulder",
+      "group": "Upper_Editing",
+      "source_bounds": [
+        440,
+        230,
+        903,
+        853
+      ],
+      "registered_bounds": [
+        1001,
+        732,
+        1811,
+        1822
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "cc99bc897de4f1eba98f1416dc865c84419a11c566322b228c0b585949da617d",
+      "visible_by_default": true
+    },
+    {
+      "name": "upper_upper_right_forearm",
+      "group": "Upper_Editing",
+      "source_bounds": [
+        440,
+        230,
+        903,
+        853
+      ],
+      "registered_bounds": [
+        1001,
+        732,
+        1811,
+        1822
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "d86b7c74fbbfe9246fe7eba5ad72bf0a259220ba9c997789faff5ce591f21813",
+      "visible_by_default": true
+    },
+    {
+      "name": "upper_upper_right_shoulder_jewelry",
+      "group": "Upper_Editing",
+      "source_bounds": [
+        440,
+        230,
+        903,
+        853
+      ],
+      "registered_bounds": [
+        1001,
+        732,
+        1811,
+        1822
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "82c8a5c37e0542d4628b40bda47e2226e33471e1befdd2b7a02eb5fa1cf6e3f7",
+      "visible_by_default": true
+    },
+    {
+      "name": "upper_upper_right_cuff",
+      "group": "Upper_Editing",
+      "source_bounds": [
+        440,
+        230,
+        903,
+        853
+      ],
+      "registered_bounds": [
+        1001,
+        732,
+        1811,
+        1822
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "575bdd1b1e350f866a1d3016a91414b1b339f47c1b3520d4d6ab400fd1ed4169",
+      "visible_by_default": true
+    },
+    {
+      "name": "upper_upper_right_hand",
+      "group": "Upper_Editing",
+      "source_bounds": [
+        440,
+        230,
+        903,
+        853
+      ],
+      "registered_bounds": [
+        1001,
+        732,
+        1811,
+        1822
+      ],
+      "source_mode": "RGBA",
+      "png_sha256": "eb4654758da8b3dbee6e0b3499547097bd762650bc9995a61311de0b3eca6010",
+      "visible_by_default": true
+    }
+  ],
+  "canvas": {
+    "width": 2048,
+    "height": 3072,
+    "coordinate_origin": "top-left",
+    "ground_y": 2690,
+    "far_ground_y": 2603,
+    "rest_root_x": 1024,
+    "safe_inset_px": 96,
+    "fps": 24,
+    "source_mapping": {
+      "source_width": 906,
+      "source_height": 1400,
+      "scale": 1.75,
+      "offset_x": 231,
+      "offset_y": 293
+    }
+  },
+  "registered_alpha": {
+    "format": null,
+    "mode": "RGBA",
+    "size": [
+      2048,
+      3072
+    ],
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "alpha_zero_pixels": 3970530,
+    "alpha_opaque_pixels": 2234946,
+    "alpha_1_to_31_pixels": 31666,
+    "alpha_bounds": [
+      251,
+      330,
+      1811,
+      2724
+    ],
+    "alpha_at_least_128_bounds": [
+      260,
+      330,
+      1802,
+      2713
+    ]
+  },
+  "minimum_clearance_px_at_alpha_128": 246,
+  "method": "The visible pose is the supplied PSD composite on the shared canvas. Its original source layers are available in a hidden group."
+}

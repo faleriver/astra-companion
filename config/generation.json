@@ -1,0 +1,18 @@
+{
+  "model": "gpt-image-2.6-sunburst",
+  "size": "2048x3072",
+  "quality": "high",
+  "complexity": "high",
+  "pricing_usd_per_million": {
+    "input_text": "5.00",
+    "input_image": "8.00",
+    "output_image": "30.00"
+  },
+  "budget_usd": null,
+  "daily_budget_usd": null,
+  "reserve_per_attempt_usd": "0.50",
+  "max_concurrency": 1,
+  "timeout_seconds": 300,
+  "max_submissions_per_frame": 3,
+  "base_retry_seconds": 15
+}

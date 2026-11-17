@@ -1,0 +1,29 @@
+{
+  "scope": "Temporary fictional queue rows. No image files, live requests or animation acceptance.",
+  "runs": [
+    {
+      "planned_fixture_rows": 2400,
+      "held": 2400,
+      "requests": 0,
+      "initialize_seconds": 0.107,
+      "database_bytes": 3469312,
+      "reopen_deduplicated": true
+    },
+    {
+      "planned_fixture_rows": 5000,
+      "held": 5000,
+      "requests": 0,
+      "initialize_seconds": 0.153,
+      "database_bytes": 7163904,
+      "reopen_deduplicated": true
+    },
+    {
+      "planned_fixture_rows": 10000,
+      "held": 10000,
+      "requests": 0,
+      "initialize_seconds": 0.311,
+      "database_bytes": 14270464,
+      "reopen_deduplicated": true
+    }
+  ]
+}

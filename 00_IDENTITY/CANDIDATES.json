@@ -1,0 +1,1435 @@
+{
+  "approval_status": "PENDING",
+  "candidates": [
+    {
+      "master": "MASTER_00",
+      "candidate": "A",
+      "canonical_source_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+      "image_path": "00_IDENTITY/MASTER_00/candidates/A/candidate.png",
+      "image_sha256": "e33a3766331e0ed20688745b0dbb30abf25cbf99d8b6adb88d31c24de790df00",
+      "image": {
+        "format": "PNG",
+        "mode": "RGBA",
+        "canvas": [
+          1009,
+          1559
+        ],
+        "alpha_extrema": [
+          0,
+          255
+        ],
+        "alpha_zero_pixels": 568082,
+        "alpha_1_to_31_pixels": 91167,
+        "alpha_255_pixels": 502,
+        "alpha_bounds": [
+          0,
+          11,
+          1008,
+          1559
+        ],
+        "alpha_ge_128_bounds": [
+          16,
+          14,
+          986,
+          1535
+        ]
+      },
+      "creation": {
+        "tool": "built-in image_gen",
+        "generation_model": null,
+        "generation_model_note": "内置工具未披露实际模型名",
+        "generated_at": "2026-11-17T06:50:44.811Z",
+        "started_at": "2026-11-17T06:49:26.867Z",
+        "input_references": [
+          {
+            "path": "00_IDENTITY/source/white-dragon-906x1400.png",
+            "sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28"
+          }
+        ],
+        "prompt": "Use the supplied Figure 2 artwork as the only identity and wardrobe reference. Produce one complete anime-style 2D full-color production-candidate image of that exact adult character, Astra, in the original fine line and pale lavender shading style. Preserve the original face shape and eye spacing, violet irises, silver-white long hair and arrangement, two same-shaped ridged dragon horns, floral knot ornament and ear jewelry, adult figure and leg length, white high-collar formal gown with crossed chest embroidery, exact asymmetric open waist and lacing, twin knotted waist ornaments, waist chains and distinct pendants and tassels, asymmetrical slit skirt and embroidered train, both draped detachable sleeves, both original wings, and the long scaled tail visibly complete from the point it is occluded by the hips/skirt to the tip. Everything must be inside the frame with clear space around the horns, wing tips, fingertips, skirt hem, shoe soles and tail tip. Render actual transparent background, a single isolated clean character, no floor, shadow, effects, backdrop, text, added accents, added garments or design changes. Keep white fabric and silver hair opaque, including the embroidered folds.\nThis is the MASTER-00 structural candidate. Use an orthographic full-body front view, face forward with neutral expression, both shoulders with anatomically connected armpits, arms 20 to 25 degrees away from each side of the body with soft elbows, fully readable, non-overlapping hands, five fingers on each hand, wrists continuous with the forearms. Rest the heels and forefeet of both original shoes on the same baseline with a relaxed evenly weighted stance, pelvis level, original garment and slit still asymmetric; preserve their construction even in the changed pose. Two wings readable behind the shoulder blades and the tail clear of the shoe outlines. Natural apparel occlusion is allowed. Show front only, no inset, no turnaround, no diagram, no extra figures.\nCandidate A prioritizes a direct, neutral orthographic front reading and original torso and facial ratios. Preserve both shoes and both wing silhouettes without modifying the gown design.\n",
+        "prompt_sha256": "f8c3a14a683b2cfe2abeb69d012ee608e08151d23e74383cfa73f4190f4aebc2"
+      },
+      "status": "REWORK",
+      "user_approved": false,
+      "visual_review": "正面外形成立。两手偏垂，双脚贴近，头发与翼尖外侧有低 Alpha 色点。肩腋和手指需复核。",
+      "identity_status": "UNKNOWN",
+      "structure_status": "UNKNOWN",
+      "retake_of": null
+    },
+    {
+      "master": "MASTER_00",
+      "candidate": "B",
+      "canonical_source_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+      "image_path": "00_IDENTITY/MASTER_00/candidates/B/candidate.png",
+      "image_sha256": "06d0abcd9d1d1aef823423d71a624c67b6e79c668a60ae31880ba93a8bd45554",
+      "image": {
+        "format": "PNG",
+        "mode": "RGBA",
+        "canvas": [
+          1009,
+          1559
+        ],
+        "alpha_extrema": [
+          0,
+          255
+        ],
+        "alpha_zero_pixels": 558683,
+        "alpha_1_to_31_pixels": 98144,
+        "alpha_255_pixels": 549,
+        "alpha_bounds": [
+          0,
+          12,
+          1008,
+          1559
+        ],
+        "alpha_ge_128_bounds": [
+          13,
+          15,
+          995,
+          1540
+        ]
+      },
+      "creation": {
+        "tool": "built-in image_gen",
+        "generation_model": null,
+        "generation_model_note": "内置工具未披露实际模型名",
+        "generated_at": "2026-11-17T06:52:08.888Z",
+        "started_at": "2026-11-17T06:49:26.874Z",
+        "input_references": [
+          {
+            "path": "00_IDENTITY/source/white-dragon-906x1400.png",
+            "sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28"
+          }
+        ],
+        "prompt": "Use the supplied Figure 2 artwork as the only identity and wardrobe reference. Produce one complete anime-style 2D full-color production-candidate image of that exact adult character, Astra, in the original fine line and pale lavender shading style. Preserve the original face shape and eye spacing, violet irises, silver-white long hair and arrangement, two same-shaped ridged dragon horns, floral knot ornament and ear jewelry, adult figure and leg length, white high-collar formal gown with crossed chest embroidery, exact asymmetric open waist and lacing, twin knotted waist ornaments, waist chains and distinct pendants and tassels, asymmetrical slit skirt and embroidered train, both draped detachable sleeves, both original wings, and the long scaled tail visibly complete from the point it is occluded by the hips/skirt to the tip. Everything must be inside the frame with clear space around the horns, wing tips, fingertips, skirt hem, shoe soles and tail tip. Render actual transparent background, a single isolated clean character, no floor, shadow, effects, backdrop, text, added accents, added garments or design changes. Keep white fabric and silver hair opaque, including the embroidered folds.\nThis is the MASTER-00 structural candidate. Use an orthographic full-body front view, face forward with neutral expression, both shoulders with anatomically connected armpits, arms 20 to 25 degrees away from each side of the body with soft elbows, fully readable, non-overlapping hands, five fingers on each hand, wrists continuous with the forearms. Rest the heels and forefeet of both original shoes on the same baseline with a relaxed evenly weighted stance, pelvis level, original garment and slit still asymmetric; preserve their construction even in the changed pose. Two wings readable behind the shoulder blades and the tail clear of the shoe outlines. Natural apparel occlusion is allowed. Show front only, no inset, no turnaround, no diagram, no extra figures.\nCandidate B prioritizes clearly traceable shoulder–upper arm continuity and open relaxed palms. Allow the original sleeve fabric to fall behind the wrists so all ten fingertips can be inspected.\n",
+        "prompt_sha256": "f48e4e7535e2a2a183a5a2b74184b42723fe515650327576598ac7f2f0acdb42"
+      },
+      "status": "REWORK",
+      "user_approved": false,
+      "visual_review": "双手摊开更易检查。裙摆、腰饰和前胸线条有重绘；手与翼之间有低 Alpha 色点。D 从此图迭代。",
+      "identity_status": "UNKNOWN",
+      "structure_status": "UNKNOWN",
+      "retake_of": null
+    },
+    {
+      "master": "MASTER_00",
+      "candidate": "C",
+      "canonical_source_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+      "image_path": "00_IDENTITY/MASTER_00/candidates/C/candidate.png",
+      "image_sha256": "af8a022b5ba298a6734a5a20458d684056b19b358bc5b33e19f5cb97a49ddb26",
+      "image": {
+        "format": "PNG",
+        "mode": "RGBA",
+        "canvas": [
+          1009,
+          1559
+        ],
+        "alpha_extrema": [
+          0,
+          255
+        ],
+        "alpha_zero_pixels": 545964,
+        "alpha_1_to_31_pixels": 120509,
+        "alpha_255_pixels": 417,
+        "alpha_bounds": [
+          0,
+          0,
+          1009,
+          1559
+        ],
+        "alpha_ge_128_bounds": [
+          10,
+          19,
+          999,
+          1527
+        ]
+      },
+      "creation": {
+        "tool": "built-in image_gen",
+        "generation_model": null,
+        "generation_model_note": "内置工具未披露实际模型名",
+        "generated_at": "2026-11-17T06:51:23.718Z",
+        "started_at": "2026-11-17T06:49:26.874Z",
+        "input_references": [
+          {
+            "path": "00_IDENTITY/source/white-dragon-906x1400.png",
+            "sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28"
+          }
+        ],
+        "prompt": "Use the supplied Figure 2 artwork as the only identity and wardrobe reference. Produce one complete anime-style 2D full-color production-candidate image of that exact adult character, Astra, in the original fine line and pale lavender shading style. Preserve the original face shape and eye spacing, violet irises, silver-white long hair and arrangement, two same-shaped ridged dragon horns, floral knot ornament and ear jewelry, adult figure and leg length, white high-collar formal gown with crossed chest embroidery, exact asymmetric open waist and lacing, twin knotted waist ornaments, waist chains and distinct pendants and tassels, asymmetrical slit skirt and embroidered train, both draped detachable sleeves, both original wings, and the long scaled tail visibly complete from the point it is occluded by the hips/skirt to the tip. Everything must be inside the frame with clear space around the horns, wing tips, fingertips, skirt hem, shoe soles and tail tip. Render actual transparent background, a single isolated clean character, no floor, shadow, effects, backdrop, text, added accents, added garments or design changes. Keep white fabric and silver hair opaque, including the embroidered folds.\nThis is the MASTER-00 structural candidate. Use an orthographic full-body front view, face forward with neutral expression, both shoulders with anatomically connected armpits, arms 20 to 25 degrees away from each side of the body with soft elbows, fully readable, non-overlapping hands, five fingers on each hand, wrists continuous with the forearms. Rest the heels and forefeet of both original shoes on the same baseline with a relaxed evenly weighted stance, pelvis level, original garment and slit still asymmetric; preserve their construction even in the changed pose. Two wings readable behind the shoulder blades and the tail clear of the shoe outlines. Natural apparel occlusion is allowed. Show front only, no inset, no turnaround, no diagram, no extra figures.\nCandidate C prioritizes the original ornate coat of fabric and both grounded original shoes. Articulate the wing-bone connections behind both shoulders, with the tip of the original tail clear of the dress silhouette.\n",
+        "prompt_sha256": "cf078bceb7782696d5536f5622b00ad9c8054a34468a78d73c95112895d15666"
+      },
+      "status": "REWORK",
+      "user_approved": false,
+      "visual_review": "正面、裙摆和鞋履轮廓可读。两手较内弯，翼尾接近边缘，边缘低 Alpha 色点更多。",
+      "identity_status": "UNKNOWN",
+      "structure_status": "UNKNOWN",
+      "retake_of": null
+    },
+    {
+      "master": "MASTER_00",
+      "candidate": "D",
+      "canonical_source_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+      "image_path": "00_IDENTITY/MASTER_00/candidates/D/candidate.png",
+      "image_sha256": "8691f1474706b0be031e6316b7554db97ee1ff9923c2db22024734f7b4e1d3f7",
+      "image": {
+        "format": "PNG",
+        "mode": "RGBA",
+        "canvas": [
+          1009,
+          1558
+        ],
+        "alpha_extrema": [
+          0,
+          255
+        ],
+        "alpha_zero_pixels": 744532,
+        "alpha_1_to_31_pixels": 51005,
+        "alpha_255_pixels": 949,
+        "alpha_bounds": [
+          0,
+          53,
+          983,
+          1536
+        ],
+        "alpha_ge_128_bounds": [
+          56,
+          85,
+          953,
+          1486
+        ]
+      },
+      "creation": {
+        "tool": "built-in image_gen",
+        "generation_model": null,
+        "generation_model_note": "内置工具未披露实际模型名",
+        "generated_at": "2026-11-17T06:54:15.768Z",
+        "started_at": "2026-11-17T06:53:37.357Z",
+        "input_references": [
+          {
+            "path": "00_IDENTITY/MASTER_00/candidates/B/candidate.png",
+            "sha256": "06d0abcd9d1d1aef823423d71a624c67b6e79c668a60ae31880ba93a8bd45554"
+          },
+          {
+            "path": "00_IDENTITY/source/white-dragon-906x1400.png",
+            "sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28"
+          }
+        ],
+        "prompt": "Refine image 1 into one studio-quality alpha matte cel for a 2D animation production A-pose reference. Image 2 is the official face and clothing reference. Preserve the face and hairstyle from image 2 as closely as a straight front projection allows. Use the same fitted high collar gown, cross lacing, original side openings, matching outlined knot waist hardware, thin waist chain and its original tassels and diamond drops. Keep the complete tail, both wings, sleeves, two original heels. Keep the straight front pose and level heels of image 1, elbows soft, arms about 22 degrees away from the torso, five individually connected fingers per hand. Keep the shoulder seam and armpit anatomically continuous. No separate objects. Show the entire anime figure with generous blank space on every side: artwork should fill only 80% of width and 84% of height. End the wing tips, tail and embroidered hem well inside the image. Isolate against actual transparency. There must be absolutely clean negative space in every gap between sleeve, forearm, waist, hair, horn and wings, especially under both wing tips and between the hands and dress. No sheens, haze, stains, cast shadows, highlights, outlines or colored speckles in negative space. Keep every white fabric pixel that is part of the character fully opaque and keep strand-edge antialiasing only on the contour. The isolated figure is high detail clean white and lavender 2D anime linework. No label, no frame, no swatch, no floor.\n",
+        "prompt_sha256": "5d16cbe4f2facccae3dd7043b2fab2e533d12b5e97450a8d6c98137e4f24515b"
+      },
+      "status": "REWORK",
+      "user_approved": false,
+      "visual_review": "当前最适合讨论正面方向。双掌、鞋和翼尖留白改善，手间和翼尖还有低 Alpha 色点。脸、服饰细节、鞋底接地和被袖片遮挡的肩腋需逐项确认。",
+      "identity_status": "UNKNOWN",
+      "structure_status": "UNKNOWN",
+      "retake_of": "MASTER_00/B"
+    },
+    {
+      "master": "MASTER_00",
+      "candidate": "D2",
+      "canonical_source_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+      "image_path": "00_IDENTITY/MASTER_00/candidates/D2/candidate.png",
+      "image_sha256": "8e75ceb6359234dba32119023701c93f6d3aa94303928d1b65669aeea28dc5e5",
+      "image": {
+        "format": "PNG",
+        "mode": "RGBA",
+        "canvas": [
+          1010,
+          1558
+        ],
+        "alpha_extrema": [
+          0,
+          255
+        ],
+        "alpha_zero_pixels": 722523,
+        "alpha_1_to_31_pixels": 62288,
+        "alpha_255_pixels": 1150,
+        "alpha_bounds": [
+          0,
+          25,
+          994,
+          1558
+        ],
+        "alpha_ge_128_bounds": [
+          54,
+          82,
+          955,
+          1489
+        ]
+      },
+      "creation": {
+        "tool": "built-in image_gen",
+        "generation_model": null,
+        "generation_model_note": "内置工具未披露实际模型名",
+        "generated_at": "2026-11-17T07:00:18.524Z",
+        "started_at": "2026-11-17T06:59:41.768Z",
+        "input_references": [
+          {
+            "path": "00_IDENTITY/MASTER_00/candidates/D/candidate.png",
+            "sha256": "8691f1474706b0be031e6316b7554db97ee1ff9923c2db22024734f7b4e1d3f7"
+          },
+          {
+            "path": "00_IDENTITY/source/white-dragon-906x1400.png",
+            "sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28"
+          }
+        ],
+        "prompt": "Production retake D2 of master D, the first reference. Keep exactly its neutral straight-on A-pose, camera, level shoe contact, hand locations, left-to-right asymmetrical dress, both complete wings, original laid tail and generous margins. Second reference is the canonical original. Match its eyelid thickness, violet-colored irises, shape of the two cheeks and small chin, neck length, pale gray-purple shading, inner forehead locks, original narrow raised collar, thin crossed lace in the dress front, dark edge around the actual asymmetric waist cut-outs, the original knot closures, individual tassel positions and shoe hardware. Use the second image's characteristic line economy. Keep two clearly readable hands with correct wrist-to-palm connection, original cuff identity, exactly five fingers per hand. Preserve sleeve layering and leg lengths, and avoid placing the two feet over each other. The first reference is the intended pose, which remains full-body and entirely inside frame. Fix the matte: no faint white/gray/magenta haze, stray dots, backdrop texture, or fill in the gaps from sleeve to hand, under wing tips, inside tail curl, or between hair strands. Render an actual transparent PNG with full opacity inside the material, clean thin antialiasing only at the silhouette, no semi-transparent duplicate silhouette and no edge glow. No shadows, floor, text, backgrounds, added embellishment or other poses.\n",
+        "prompt_sha256": "5e5945d39b84086623e1e8a213ac1b3193ba5ea1147e8a70d71beac1721a1243"
+      },
+      "status": "REWORK",
+      "user_approved": false,
+      "visual_review": "领口和前胸纹样尝试重配，维持 D 的全身构图。低 Alpha 色点增多，肩腋仍被遮挡。保留 D 作为返修基准。",
+      "identity_status": "UNKNOWN",
+      "structure_status": "UNKNOWN",
+      "retake_of": "MASTER_00/D"
+    },
+    {
+      "master": "MASTER_00",
+      "candidate": "D3",
+      "canonical_source_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+      "image_path": "00_IDENTITY/MASTER_00/candidates/D3/candidate.png",
+      "image_sha256": "ac0acbe2d900965d02d51b7889f6176aa85d61741157ec220a6d647478547270",
+      "image": {
+        "format": "PNG",
+        "mode": "RGBA",
+        "canvas": [
+          1010,
+          1558
+        ],
+        "alpha_extrema": [
+          0,
+          255
+        ],
+        "alpha_zero_pixels": 727564,
+        "alpha_1_to_31_pixels": 51654,
+        "alpha_255_pixels": 1191,
+        "alpha_bounds": [
+          0,
+          25,
+          996,
+          1558
+        ],
+        "alpha_ge_128_bounds": [
+          47,
+          77,
+          958,
+          1491
+        ]
+      },
+      "creation": {
+        "tool": "built-in image_gen",
+        "generation_model": null,
+        "generation_model_note": "内置工具未披露实际模型名",
+        "generated_at": "2026-11-17T07:04:30.485Z",
+        "started_at": "2026-11-17T07:03:52.433Z",
+        "input_references": [
+          {
+            "path": "00_IDENTITY/MASTER_00/candidates/D/candidate.png",
+            "sha256": "8691f1474706b0be031e6316b7554db97ee1ff9923c2db22024734f7b4e1d3f7"
+          },
+          {
+            "path": "00_IDENTITY/source/white-dragon-906x1400.png",
+            "sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28"
+          }
+        ],
+        "prompt": "Produce a clean full-body animation cel from the first input D. This is a technical alpha-matte retake of that exact cel. Preserve its character fully, exact A-pose and garment outlines, existing finger count and lengths, face and violet eyes, hair, both intact wings, both shoes and tail. Maintain neutral frontal camera and 8% canvas side clearance. The second input is the character's canonical identity, especially the face proportions, white raised collar, silver lacing and original fabric embroidery. Keep the first input's art, framing, scale and proportions. Render flat and sharply controlled isolation like a cleanly cut-out animation production sprite. No translucent layer over the outside. Gaps between fingers, between each hand and sleeve, beneath the wing membranes, and inside the curled tail should be fully clear, like intentional clear holes in a clean sprite. Very fine clean anti-aliased line at contours only. No background, floor, haze, colored fringing, detached particles, outer glow, gradient, or text. One PNG on fully transparent background.\n",
+        "prompt_sha256": "37f9eb022e4891f272dd730243bc4183903378c89b18cd4c733fb22337390965"
+      },
+      "status": "REWORK",
+      "user_approved": false,
+      "visual_review": "维持 D 的主体和姿态，裙褶与边线更硬。翼下和指间仍有薄边，低 Alpha 像素略多于 D。保留 D 作为返修基准。",
+      "identity_status": "UNKNOWN",
+      "structure_status": "UNKNOWN",
+      "retake_of": "MASTER_00/D"
+    },
+    {
+      "master": "MASTER_01",
+      "candidate": "A",
+      "canonical_source_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+      "image_path": "00_IDENTITY/MASTER_01/candidates/A/candidate.png",
+      "image_sha256": "4b89f1f2630a416f76d5f41acad1546958f573cb38876df986a0b677bfb3ec7b",
+      "image": {
+        "format": "PNG",
+        "mode": "RGBA",
+        "canvas": [
+          903,
+          1379
+        ],
+        "alpha_extrema": [
+          0,
+          255
+        ],
+        "alpha_zero_pixels": 497257,
+        "alpha_1_to_31_pixels": 0,
+        "alpha_255_pixels": 739621,
+        "alpha_bounds": [
+          14,
+          0,
+          901,
+          1366
+        ],
+        "alpha_ge_128_bounds": [
+          17,
+          0,
+          898,
+          1362
+        ]
+      },
+      "creation": {
+        "source": "00_IDENTITY/source/Astra-Figure2-source.psd",
+        "source_sha256": "e69574d33faf79405b7aa33a59d19a8d412fffb6599582f59252334d86ac4252",
+        "source_crop_xyxy": [
+          0,
+          21,
+          903,
+          1400
+        ],
+        "opaque_pixels_compared_to_canonical": 739621,
+        "opaque_rgb_mismatches": 0,
+        "png_pixel_exact_to_psd_composite": true,
+        "method": "Export the embedded PSD composite, preserving its own transparency",
+        "generation_model": null,
+        "prompt": null,
+        "path": "00_IDENTITY/MASTER_01/candidates/A/candidate.png",
+        "output_sha256": "4b89f1f2630a416f76d5f41acad1546958f573cb38876df986a0b677bfb3ec7b",
+        "image": {
+          "format": "PNG",
+          "mode": "RGBA",
+          "size": [
+            903,
+            1379
+          ],
+          "alpha_min": 0,
+          "alpha_max": 255,
+          "alpha_zero_pixels": 497257,
+          "alpha_opaque_pixels": 739621,
+          "alpha_1_to_31_pixels": 0,
+          "alpha_bounds": [
+            14,
+            0,
+            901,
+            1366
+          ],
+          "alpha_at_least_128_bounds": [
+            17,
+            0,
+            898,
+            1362
+          ]
+        },
+        "tool": "PSD 合成层无损导出",
+        "input_references": [
+          {
+            "path": "00_IDENTITY/source/Astra-Figure2-source.psd",
+            "sha256": "e69574d33faf79405b7aa33a59d19a8d412fffb6599582f59252334d86ac4252"
+          }
+        ]
+      },
+      "status": "UNKNOWN",
+      "user_approved": false,
+      "visual_review": "由随附 PSD 透明合成层逐像素导出。对齐后 739,621 个全不透明像素与正式原画的对应 RGB 全部相同。暗底可见个别半透明浅边，角尖贴原 PSD 顶端。待用户确认和边缘验收。",
+      "identity_status": "UNKNOWN",
+      "structure_status": "UNKNOWN",
+      "retake_of": null,
+      "registered_variant": {
+        "source_candidate": "00_IDENTITY/MASTER_01/candidates/A/candidate.png",
+        "source_sha256": "4b89f1f2630a416f76d5f41acad1546958f573cb38876df986a0b677bfb3ec7b",
+        "png": "00_IDENTITY/MASTER_01/candidates/A/registered.png",
+        "png_sha256": "4d46911d3c709927105f9f88c898e080c834f53673b5092af910882cff8031db",
+        "ora": "00_IDENTITY/MASTER_01/candidates/A/registered.ora",
+        "ora_sha256": "6a218597fa24e42b3530e0ec729aab50657c2af74004d5db6837d78fbc6bc1fa",
+        "readback_verified": true,
+        "layers_read_back": 43,
+        "layers": [
+          {
+            "name": "A 原姿透明合成",
+            "group": null,
+            "source_bounds": [
+              0,
+              0,
+              903,
+              1379
+            ],
+            "registered_bounds": [
+              231,
+              330,
+              1811,
+              2743
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "ec1b92bd2b33b57665a32e8b6c90a2fb62a1e9f6a9b843f197a361f1c33fa8b3",
+            "visible_by_default": true
+          },
+          {
+            "name": "original_static",
+            "group": "Figure2_Neutral",
+            "source_bounds": [
+              0,
+              0,
+              903,
+              1379
+            ],
+            "registered_bounds": [
+              231,
+              330,
+              1811,
+              2743
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "25eb0d7521921749baba8500c63190d0f0776560318aa9f39c3cb1727b6b0f7e",
+            "visible_by_default": true
+          },
+          {
+            "name": "chest_waist",
+            "group": "Figure2_Neutral",
+            "source_bounds": [
+              316,
+              228,
+              496,
+              588
+            ],
+            "registered_bounds": [
+              784,
+              729,
+              1099,
+              1359
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "7840378ced47cf2906ae1f63e76f4cbd357a8185a7941d331e3552ed74d7ee11",
+            "visible_by_default": true
+          },
+          {
+            "name": "gown_skirt_back",
+            "group": "Figure2_Neutral",
+            "source_bounds": [
+              244,
+              656,
+              538,
+              1338
+            ],
+            "registered_bounds": [
+              658,
+              1478,
+              1172,
+              2671
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "44a5f0a9b4ffeeabac3c5cca03eb5cfed2b264fe5786fccac072106ab4915a6e",
+            "visible_by_default": true
+          },
+          {
+            "name": "gown_skirt_slit",
+            "group": "Figure2_Neutral",
+            "source_bounds": [
+              332,
+              649,
+              581,
+              1337
+            ],
+            "registered_bounds": [
+              812,
+              1466,
+              1248,
+              2670
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "9a08159c38016a890420330ddfd6d3e4ce3d76c7c006d11a57d03157fdcfb740",
+            "visible_by_default": true
+          },
+          {
+            "name": "gown_skirt_outer_left",
+            "group": "Figure2_Neutral",
+            "source_bounds": [
+              92,
+              784,
+              317,
+              1318
+            ],
+            "registered_bounds": [
+              392,
+              1702,
+              786,
+              2636
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "7790eaf0faf91c30324e08af06f4c6ef104b63d112b4fda24678d87dbec4d728",
+            "visible_by_default": true
+          },
+          {
+            "name": "gown_skirt_outer_right",
+            "group": "Figure2_Neutral",
+            "source_bounds": [
+              538,
+              1022,
+              901,
+              1370
+            ],
+            "registered_bounds": [
+              1172,
+              2118,
+              1808,
+              2727
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "57ba82a17916b82889d317b1d1c8375f92f3d9cc8035c7b5dcbe2531a6fc18ed",
+            "visible_by_default": true
+          },
+          {
+            "name": "gown_left_skin",
+            "group": "Figure2_Neutral",
+            "source_bounds": [
+              313,
+              655,
+              425,
+              1229
+            ],
+            "registered_bounds": [
+              779,
+              1476,
+              975,
+              2480
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "3f3a9bd3753f323f9f3c0835e247e0a5b6f924fec176e9f8486d083baaf5adb5",
+            "visible_by_default": true
+          },
+          {
+            "name": "gown_right_skin",
+            "group": "Figure2_Neutral",
+            "source_bounds": [
+              443,
+              1178,
+              502,
+              1268
+            ],
+            "registered_bounds": [
+              1006,
+              2391,
+              1110,
+              2549
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "36f85a432e02ef1a7203310fa81e7d2a9194acc93d7a9816a991838b4b2c923a",
+            "visible_by_default": true
+          },
+          {
+            "name": "gown_right_shoe",
+            "group": "Figure2_Neutral",
+            "source_bounds": [
+              433,
+              1235,
+              518,
+              1301
+            ],
+            "registered_bounds": [
+              989,
+              2491,
+              1138,
+              2606
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "75406aa4d63e2973e18e9686fdd060891983842c2c874801a78d59348cfa1d40",
+            "visible_by_default": true
+          },
+          {
+            "name": "gown_left_shoe",
+            "group": "Figure2_Neutral",
+            "source_bounds": [
+              364,
+              1185,
+              442,
+              1351
+            ],
+            "registered_bounds": [
+              868,
+              2404,
+              1004,
+              2694
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "7f0452e607e43a73630c925afff858db3139ea12ad43988cdd11925de459d887",
+            "visible_by_default": true
+          },
+          {
+            "name": "gown_left_thigh_ornament",
+            "group": "Figure2_Neutral",
+            "source_bounds": [
+              320,
+              698,
+              377,
+              788
+            ],
+            "registered_bounds": [
+              791,
+              1551,
+              891,
+              1709
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "866bd4b6ceaf05769a8c49f1cd0c801d4f8fd2991eb4f61939c298d9bfacd970",
+            "visible_by_default": true
+          },
+          {
+            "name": "gown_left_anklet",
+            "group": "Figure2_Neutral",
+            "source_bounds": [
+              348,
+              1106,
+              419,
+              1220
+            ],
+            "registered_bounds": [
+              840,
+              2265,
+              964,
+              2465
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "bc3135e0cee89523268f06df2d077d468d8eb397136451ce1dfbecde7718d654",
+            "visible_by_default": true
+          },
+          {
+            "name": "upper_left_sleeve",
+            "group": "Figure2_Neutral",
+            "source_bounds": [
+              186,
+              365,
+              352,
+              1047
+            ],
+            "registered_bounds": [
+              556,
+              968,
+              847,
+              2162
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "1ca31efb813af6d78ff7c1bc2952f4b058e3f2031c93c95904aac74fc6c57cf1",
+            "visible_by_default": true
+          },
+          {
+            "name": "upper_left_forearm",
+            "group": "Figure2_Neutral",
+            "source_bounds": [
+              278,
+              384,
+              329,
+              464
+            ],
+            "registered_bounds": [
+              718,
+              1002,
+              807,
+              1142
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "06069eba39ce6d9a8f10fa8748adf1d7fa3933eebe0f574c2de16caa905b2023",
+            "visible_by_default": true
+          },
+          {
+            "name": "upper_left_hand",
+            "group": "Figure2_Neutral",
+            "source_bounds": [
+              277,
+              283,
+              357,
+              363
+            ],
+            "registered_bounds": [
+              716,
+              825,
+              856,
+              965
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "077ac45b463a10c992a1376654e4eea409f078d736411c49eb48d0c849ddd6df",
+            "visible_by_default": true
+          },
+          {
+            "name": "upper_left_cuff",
+            "group": "Figure2_Neutral",
+            "source_bounds": [
+              268,
+              348,
+              319,
+              425
+            ],
+            "registered_bounds": [
+              700,
+              939,
+              789,
+              1074
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "834122f7e65421af647d95b904a730124a24ba1d17cf746ff492cba350548a8b",
+            "visible_by_default": true
+          },
+          {
+            "name": "upper_right_sleeve",
+            "group": "Figure2_Neutral",
+            "source_bounds": [
+              478,
+              340,
+              693,
+              1077
+            ],
+            "registered_bounds": [
+              1068,
+              925,
+              1444,
+              2214
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "4577e57878cd23df7a623ec9b106263f4c8d2219941287bea47a028dcb92c12d",
+            "visible_by_default": true
+          },
+          {
+            "name": "upper_right_skin",
+            "group": "Figure2_Neutral",
+            "source_bounds": [
+              464,
+              255,
+              539,
+              356
+            ],
+            "registered_bounds": [
+              1043,
+              776,
+              1174,
+              953
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "5842332a47bf3641b3a41b05f32b4bfbba3a05e848acef9447981f9cb12fc408",
+            "visible_by_default": true
+          },
+          {
+            "name": "upper_right_forearm",
+            "group": "Figure2_Neutral",
+            "source_bounds": [
+              582,
+              487,
+              639,
+              566
+            ],
+            "registered_bounds": [
+              1250,
+              1182,
+              1349,
+              1320
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "a6394463f8ce43864a95037a898399de71da3416c100129cb1a5f208200ea1fc",
+            "visible_by_default": true
+          },
+          {
+            "name": "upper_right_hand",
+            "group": "Figure2_Neutral",
+            "source_bounds": [
+              635,
+              564,
+              736,
+              662
+            ],
+            "registered_bounds": [
+              1342,
+              1317,
+              1519,
+              1488
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "3e81c83fc68fc5acade960b62502b2e09f1692b0fe2e4b8a00bd613f33a70bfb",
+            "visible_by_default": true
+          },
+          {
+            "name": "upper_right_cuff",
+            "group": "Figure2_Neutral",
+            "source_bounds": [
+              606,
+              534,
+              663,
+              620
+            ],
+            "registered_bounds": [
+              1292,
+              1264,
+              1391,
+              1415
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "89ba8e1d84ca309aafd99a9698f36352f61b89a642b8a88d08a5266e751a1d75",
+            "visible_by_default": true
+          },
+          {
+            "name": "upper_right_ornament",
+            "group": "Figure2_Neutral",
+            "source_bounds": [
+              492,
+              309,
+              553,
+              403
+            ],
+            "registered_bounds": [
+              1092,
+              870,
+              1199,
+              1035
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "9bc394fa0148705d76aa1798d92c5aee534c1ac09459568d297c44bfceee9715",
+            "visible_by_default": true
+          },
+          {
+            "name": "lower_body_lower_rear_skirt",
+            "group": "Lower_Editing",
+            "source_bounds": [
+              0,
+              0,
+              903,
+              1379
+            ],
+            "registered_bounds": [
+              231,
+              330,
+              1811,
+              2743
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "0c500778bd53c1b9292014ae9033cae5a2c7e44f1b91be0d23084791778edb5b",
+            "visible_by_default": true
+          },
+          {
+            "name": "lower_body_lower_lining",
+            "group": "Lower_Editing",
+            "source_bounds": [
+              310,
+              650,
+              452,
+              1337
+            ],
+            "registered_bounds": [
+              774,
+              1467,
+              1022,
+              2670
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "6ed0446216f89cf30fdb8a12534802d326220a7e9d34d72bc1a9cbd5c26f7800",
+            "visible_by_default": true
+          },
+          {
+            "name": "lower_body_retake_lining_paint",
+            "group": "Lower_Editing",
+            "source_bounds": [
+              310,
+              650,
+              452,
+              1337
+            ],
+            "registered_bounds": [
+              774,
+              1467,
+              1022,
+              2670
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "29cb08b8cfd825cd416ec9cbc74f886da7f2b9c0923ea590e9b1a6b98397f7b1",
+            "visible_by_default": true
+          },
+          {
+            "name": "lower_right_skin",
+            "group": "Lower_Editing",
+            "source_bounds": [
+              443,
+              1178,
+              502,
+              1268
+            ],
+            "registered_bounds": [
+              1006,
+              2391,
+              1110,
+              2549
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "68e45f476f0258f1d51eb3adbd6daf06aaeaecda37919597c434d637ca1d2ee0",
+            "visible_by_default": true
+          },
+          {
+            "name": "lower_right_shoe",
+            "group": "Lower_Editing",
+            "source_bounds": [
+              433,
+              1235,
+              518,
+              1301
+            ],
+            "registered_bounds": [
+              989,
+              2491,
+              1138,
+              2606
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "77c71cd4bf72e9cc18fbbc6e7d02707a0cb974d70e8e7c8178fec607de8eb48c",
+            "visible_by_default": true
+          },
+          {
+            "name": "lower_body_lower_skin_hidden",
+            "group": "Lower_Editing",
+            "source_bounds": [
+              310,
+              534,
+              429,
+              1229
+            ],
+            "registered_bounds": [
+              774,
+              1264,
+              982,
+              2480
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "ee37fb553ff8672a5ab3d4b7b45036405f721dfe9fce4847913fd4645e13b63c",
+            "visible_by_default": true
+          },
+          {
+            "name": "lower_body_lower_skin_original",
+            "group": "Lower_Editing",
+            "source_bounds": [
+              310,
+              534,
+              429,
+              1229
+            ],
+            "registered_bounds": [
+              774,
+              1264,
+              982,
+              2480
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "d4405cd0a18a5abd63a20d37d7a5b7c104dccdea0d1870ace8428c3c101b7004",
+            "visible_by_default": true
+          },
+          {
+            "name": "lower_body_lower_skin_correction",
+            "group": "Lower_Editing",
+            "source_bounds": [
+              310,
+              534,
+              429,
+              1229
+            ],
+            "registered_bounds": [
+              774,
+              1264,
+              982,
+              2480
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "9dab118baeb96d28806132adf70a535103af454e1795f1418e22ecc09728738c",
+            "visible_by_default": true
+          },
+          {
+            "name": "lower_body_retake_knee_paint",
+            "group": "Lower_Editing",
+            "source_bounds": [
+              310,
+              534,
+              429,
+              1229
+            ],
+            "registered_bounds": [
+              774,
+              1264,
+              982,
+              2480
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "0452364757f021e02d0eaa8e2ed84496d194c44604e8de994af50046ff723694",
+            "visible_by_default": true
+          },
+          {
+            "name": "lower_left_thigh_ornament",
+            "group": "Lower_Editing",
+            "source_bounds": [
+              320,
+              698,
+              377,
+              788
+            ],
+            "registered_bounds": [
+              791,
+              1551,
+              891,
+              1709
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "ab926f6a78d7b31a0580737f330d803c742439f4228a7b9d29b3da96b762075f",
+            "visible_by_default": true
+          },
+          {
+            "name": "lower_left_anklet",
+            "group": "Lower_Editing",
+            "source_bounds": [
+              348,
+              1106,
+              419,
+              1220
+            ],
+            "registered_bounds": [
+              840,
+              2265,
+              964,
+              2465
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "997c32af37591f7531b380b1569ce0b8c5202167629b918877a95ce9da5cc349",
+            "visible_by_default": true
+          },
+          {
+            "name": "lower_left_shoe",
+            "group": "Lower_Editing",
+            "source_bounds": [
+              364,
+              1185,
+              442,
+              1351
+            ],
+            "registered_bounds": [
+              868,
+              2404,
+              1004,
+              2694
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "5e91823dc6eb0e87215114089d4edb8006481caafd5dee0fd0842069b703c1af",
+            "visible_by_default": true
+          },
+          {
+            "name": "lower_body_lower_apron",
+            "group": "Lower_Editing",
+            "source_bounds": [
+              0,
+              0,
+              903,
+              1379
+            ],
+            "registered_bounds": [
+              231,
+              330,
+              1811,
+              2743
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "5918e064de8cc4ab05e0888bfcd81750490b1fbcfe0898521e7b88bfec4ddad2",
+            "visible_by_default": true
+          },
+          {
+            "name": "upper_upper_torso_and_backing",
+            "group": "Upper_Editing",
+            "source_bounds": [
+              440,
+              230,
+              903,
+              853
+            ],
+            "registered_bounds": [
+              1001,
+              732,
+              1811,
+              1822
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "1a80164e4d0a721ba01519c4c7b5a455d672ceebe57ad83c37576f32fe734001",
+            "visible_by_default": true
+          },
+          {
+            "name": "upper_upper_right_sleeve",
+            "group": "Upper_Editing",
+            "source_bounds": [
+              440,
+              230,
+              903,
+              853
+            ],
+            "registered_bounds": [
+              1001,
+              732,
+              1811,
+              1822
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "7cfb49607104c39a4c785efef7d94b691b929b75ebde0559616ea69441f2f276",
+            "visible_by_default": true
+          },
+          {
+            "name": "upper_upper_right_shoulder",
+            "group": "Upper_Editing",
+            "source_bounds": [
+              440,
+              230,
+              903,
+              853
+            ],
+            "registered_bounds": [
+              1001,
+              732,
+              1811,
+              1822
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "cc99bc897de4f1eba98f1416dc865c84419a11c566322b228c0b585949da617d",
+            "visible_by_default": true
+          },
+          {
+            "name": "upper_upper_right_forearm",
+            "group": "Upper_Editing",
+            "source_bounds": [
+              440,
+              230,
+              903,
+              853
+            ],
+            "registered_bounds": [
+              1001,
+              732,
+              1811,
+              1822
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "d86b7c74fbbfe9246fe7eba5ad72bf0a259220ba9c997789faff5ce591f21813",
+            "visible_by_default": true
+          },
+          {
+            "name": "upper_upper_right_shoulder_jewelry",
+            "group": "Upper_Editing",
+            "source_bounds": [
+              440,
+              230,
+              903,
+              853
+            ],
+            "registered_bounds": [
+              1001,
+              732,
+              1811,
+              1822
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "82c8a5c37e0542d4628b40bda47e2226e33471e1befdd2b7a02eb5fa1cf6e3f7",
+            "visible_by_default": true
+          },
+          {
+            "name": "upper_upper_right_cuff",
+            "group": "Upper_Editing",
+            "source_bounds": [
+              440,
+              230,
+              903,
+              853
+            ],
+            "registered_bounds": [
+              1001,
+              732,
+              1811,
+              1822
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "575bdd1b1e350f866a1d3016a91414b1b339f47c1b3520d4d6ab400fd1ed4169",
+            "visible_by_default": true
+          },
+          {
+            "name": "upper_upper_right_hand",
+            "group": "Upper_Editing",
+            "source_bounds": [
+              440,
+              230,
+              903,
+              853
+            ],
+            "registered_bounds": [
+              1001,
+              732,
+              1811,
+              1822
+            ],
+            "source_mode": "RGBA",
+            "png_sha256": "eb4654758da8b3dbee6e0b3499547097bd762650bc9995a61311de0b3eca6010",
+            "visible_by_default": true
+          }
+        ],
+        "canvas": {
+          "width": 2048,
+          "height": 3072,
+          "coordinate_origin": "top-left",
+          "ground_y": 2690,
+          "far_ground_y": 2603,
+          "rest_root_x": 1024,
+          "safe_inset_px": 96,
+          "fps": 24,
+          "source_mapping": {
+            "source_width": 906,
+            "source_height": 1400,
+            "scale": 1.75,
+            "offset_x": 231,
+            "offset_y": 293
+          }
+        },
+        "registered_alpha": {
+          "format": null,
+          "mode": "RGBA",
+          "size": [
+            2048,
+            3072
+          ],
+          "alpha_min": 0,
+          "alpha_max": 255,
+          "alpha_zero_pixels": 3970530,
+          "alpha_opaque_pixels": 2234946,
+          "alpha_1_to_31_pixels": 31666,
+          "alpha_bounds": [
+            251,
+            330,
+            1811,
+            2724
+          ],
+          "alpha_at_least_128_bounds": [
+            260,
+            330,
+            1802,
+            2713
+          ]
+        },
+        "minimum_clearance_px_at_alpha_128": 246,
+        "method": "The visible pose is the supplied PSD composite on the shared canvas. Its original source layers are available in a hidden group."
+      }
+    },
+    {
+      "master": "MASTER_01",
+      "candidate": "B",
+      "canonical_source_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+      "image_path": "00_IDENTITY/MASTER_01/candidates/B/candidate.png",
+      "image_sha256": "9abe5c5ce0cacf5c99a83452267395db939939fc33bb1fda5af47a3f003b6784",
+      "image": {
+        "format": "PNG",
+        "mode": "RGBA",
+        "canvas": [
+          1009,
+          1559
+        ],
+        "alpha_extrema": [
+          0,
+          255
+        ],
+        "alpha_zero_pixels": 604209,
+        "alpha_1_to_31_pixels": 48277,
+        "alpha_255_pixels": 838,
+        "alpha_bounds": [
+          0,
+          12,
+          1009,
+          1559
+        ],
+        "alpha_ge_128_bounds": [
+          15,
+          15,
+          1008,
+          1540
+        ]
+      },
+      "creation": {
+        "tool": "built-in image_gen",
+        "generation_model": null,
+        "generation_model_note": "内置工具未披露实际模型名",
+        "generated_at": "2026-11-17T06:50:02.171Z",
+        "started_at": "2026-11-17T06:49:26.874Z",
+        "input_references": [
+          {
+            "path": "00_IDENTITY/source/white-dragon-906x1400.png",
+            "sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28"
+          }
+        ],
+        "prompt": "Use the supplied Figure 2 artwork as the only identity and wardrobe reference. Produce one complete anime-style 2D full-color production-candidate image of that exact adult character, Astra, in the original fine line and pale lavender shading style. Preserve the original face shape and eye spacing, violet irises, silver-white long hair and arrangement, two same-shaped ridged dragon horns, floral knot ornament and ear jewelry, adult figure and leg length, white high-collar formal gown with crossed chest embroidery, exact asymmetric open waist and lacing, twin knotted waist ornaments, waist chains and distinct pendants and tassels, asymmetrical slit skirt and embroidered train, both draped detachable sleeves, both original wings, and the long scaled tail visibly complete from the point it is occluded by the hips/skirt to the tip. Everything must be inside the frame with clear space around the horns, wing tips, fingertips, skirt hem, shoe soles and tail tip. Render actual transparent background, a single isolated clean character, no floor, shadow, effects, backdrop, text, added accents, added garments or design changes. Keep white fabric and silver hair opaque, including the embroidered folds.\nThis is the MASTER-01 default-pose candidate. Keep the exact original drawing's front-three-quarter view, size relationships, asymmetrical weight and head tilt, the viewer-left hand near the collar and viewer-right forearm and hand extended out/down, both foot positions, all back silhouettes and the entire asymmetric train. Use the original character outline, all line work and colors as closely as possible. Preserve the identical pose and hidden boundaries. The only requested global change is the removal of surrounding white background and top UI fragment, including through all the narrow gaps where the reference background shows. Do not alter contact, outline, lace or individual white pixels that belong to the character. For clarity, the white fabric remains opaque.\nCandidate B prioritizes original fine line fidelity in the wide skirt and tail and near-exact original violet eyes, while resolving the background gaps between the wings and sleeves.\n",
+        "prompt_sha256": "52b5236a28c59e84eaaf55d07968994fc71fed6aadf5e19482998a6bc2c158f5"
+      },
+      "status": "REJECT",
+      "user_approved": false,
+      "visual_review": "人物外姿态相近，脸、发束、胸衣线和腰坠有重绘，裙摆右侧贴边。",
+      "identity_status": "REJECT",
+      "structure_status": "UNKNOWN",
+      "retake_of": null
+    },
+    {
+      "master": "MASTER_01",
+      "candidate": "C",
+      "canonical_source_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+      "image_path": "00_IDENTITY/MASTER_01/candidates/C/candidate.png",
+      "image_sha256": "fd656530bccf743023fae59ecd5f9c9a3b144b1ddb72e962064e8be46bd4585d",
+      "image": {
+        "format": "PNG",
+        "mode": "RGBA",
+        "canvas": [
+          1009,
+          1559
+        ],
+        "alpha_extrema": [
+          0,
+          255
+        ],
+        "alpha_zero_pixels": 606028,
+        "alpha_1_to_31_pixels": 50050,
+        "alpha_255_pixels": 714,
+        "alpha_bounds": [
+          0,
+          9,
+          1009,
+          1559
+        ],
+        "alpha_ge_128_bounds": [
+          16,
+          15,
+          1005,
+          1544
+        ]
+      },
+      "creation": {
+        "tool": "built-in image_gen",
+        "generation_model": null,
+        "generation_model_note": "内置工具未披露实际模型名",
+        "generated_at": "2026-11-17T06:52:43.087Z",
+        "started_at": "2026-11-17T06:49:26.874Z",
+        "input_references": [
+          {
+            "path": "00_IDENTITY/source/white-dragon-906x1400.png",
+            "sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28"
+          }
+        ],
+        "prompt": "Use the supplied Figure 2 artwork as the only identity and wardrobe reference. Produce one complete anime-style 2D full-color production-candidate image of that exact adult character, Astra, in the original fine line and pale lavender shading style. Preserve the original face shape and eye spacing, violet irises, silver-white long hair and arrangement, two same-shaped ridged dragon horns, floral knot ornament and ear jewelry, adult figure and leg length, white high-collar formal gown with crossed chest embroidery, exact asymmetric open waist and lacing, twin knotted waist ornaments, waist chains and distinct pendants and tassels, asymmetrical slit skirt and embroidered train, both draped detachable sleeves, both original wings, and the long scaled tail visibly complete from the point it is occluded by the hips/skirt to the tip. Everything must be inside the frame with clear space around the horns, wing tips, fingertips, skirt hem, shoe soles and tail tip. Render actual transparent background, a single isolated clean character, no floor, shadow, effects, backdrop, text, added accents, added garments or design changes. Keep white fabric and silver hair opaque, including the embroidered folds.\nThis is the MASTER-01 default-pose candidate. Keep the exact original drawing's front-three-quarter view, size relationships, asymmetrical weight and head tilt, the viewer-left hand near the collar and viewer-right forearm and hand extended out/down, both foot positions, all back silhouettes and the entire asymmetric train. Use the original character outline, all line work and colors as closely as possible. Preserve the identical pose and hidden boundaries. The only requested global change is the removal of surrounding white background and top UI fragment, including through all the narrow gaps where the reference background shows. Do not alter contact, outline, lace or individual white pixels that belong to the character. For clarity, the white fabric remains opaque.\nCandidate C prioritizes cutout-edge fidelity around the tiny detached hair tufts, finger spaces and embroidered hem. Keep the visual stance identical down to the original shoe positions and lack of a cast shadow.\n",
+        "prompt_sha256": "c47506679a0a340d09366fe5bafb9860a0301a2cacd8ef2bc4c17163c733e8c8"
+      },
+      "status": "REJECT",
+      "user_approved": false,
+      "visual_review": "维持原姿方向，脸、手指间隙、发束与礼服纹样仍有重绘。",
+      "identity_status": "REJECT",
+      "structure_status": "UNKNOWN",
+      "retake_of": null
+    }
+  ],
+  "review_sheet": "00_IDENTITY/candidate-contact-sheet.png",
+  "direction_confirmation": {
+    "visual_direction_confirmed": true,
+    "user_reply": "按 D 正面 + A 原姿继续精修",
+    "confirmation_scope": "继续精修的美术方向",
+    "selected_candidates": {
+      "MASTER_00": "D",
+      "MASTER_01": "A"
+    },
+    "next_art_stage": "MASTER_00 原姿身份核对、透明边和逐层补画，MASTER_01 确认画布配准与局部原图边缘"
+  },
+  "recommended_candidate": {
+    "MASTER_00": "D",
+    "MASTER_01": "A"
+  }
+}

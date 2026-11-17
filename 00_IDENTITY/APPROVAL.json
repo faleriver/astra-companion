@@ -1,0 +1,14 @@
+{
+  "approved": false,
+  "masters": [],
+  "visual_direction_confirmed": true,
+  "reason": "两种母版待用户确认及相应美术／结构核验",
+  "canonical_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+  "user_reply": "按 D 正面 + A 原姿继续精修",
+  "confirmation_scope": "继续精修的美术方向",
+  "selected_candidates": {
+    "MASTER_00": "D",
+    "MASTER_01": "A"
+  },
+  "next_art_stage": "MASTER_00 原姿身份核对、透明边和逐层补画，MASTER_01 确认画布配准与局部原图边缘"
+}

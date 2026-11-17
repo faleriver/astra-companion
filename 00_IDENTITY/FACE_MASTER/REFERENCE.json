@@ -1,0 +1,13 @@
+{
+  "status": "REFERENCE_READBACK",
+  "canonical_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+  "reference": [
+    "00_IDENTITY/source/white-dragon-906x1400.png",
+    "00_IDENTITY/source/Astra-Figure2-source.psd"
+  ],
+  "mapped_layers": [
+    "Figure2_Neutral/original_static"
+  ],
+  "proof": "脸和发束在原画合成层。旧 R2 67 层面部 ORA 可作历史参考，完整正面仍需人工核对；本次原包无独立脸部拆层。",
+  "historical_editable_source": "/home/s/图片/Astra_TwoPass_补齐_20261114/Astra_TwoPass_R2_20261111/Astra_TwoPass_R2_20261111/source_material/Astra_R2_face_source_view_material.ora"
+}

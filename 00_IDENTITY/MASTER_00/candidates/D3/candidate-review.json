@@ -1,0 +1,59 @@
+{
+  "master": "MASTER_00",
+  "candidate": "D3",
+  "canonical_source_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+  "image_path": "00_IDENTITY/MASTER_00/candidates/D3/candidate.png",
+  "image_sha256": "ac0acbe2d900965d02d51b7889f6176aa85d61741157ec220a6d647478547270",
+  "image": {
+    "format": "PNG",
+    "mode": "RGBA",
+    "canvas": [
+      1010,
+      1558
+    ],
+    "alpha_extrema": [
+      0,
+      255
+    ],
+    "alpha_zero_pixels": 727564,
+    "alpha_1_to_31_pixels": 51654,
+    "alpha_255_pixels": 1191,
+    "alpha_bounds": [
+      0,
+      25,
+      996,
+      1558
+    ],
+    "alpha_ge_128_bounds": [
+      47,
+      77,
+      958,
+      1491
+    ]
+  },
+  "creation": {
+    "tool": "built-in image_gen",
+    "generation_model": null,
+    "generation_model_note": "内置工具未披露实际模型名",
+    "generated_at": "2026-11-17T07:04:30.485Z",
+    "started_at": "2026-11-17T07:03:52.433Z",
+    "input_references": [
+      {
+        "path": "00_IDENTITY/MASTER_00/candidates/D/candidate.png",
+        "sha256": "8691f1474706b0be031e6316b7554db97ee1ff9923c2db22024734f7b4e1d3f7"
+      },
+      {
+        "path": "00_IDENTITY/source/white-dragon-906x1400.png",
+        "sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28"
+      }
+    ],
+    "prompt": "Produce a clean full-body animation cel from the first input D. This is a technical alpha-matte retake of that exact cel. Preserve its character fully, exact A-pose and garment outlines, existing finger count and lengths, face and violet eyes, hair, both intact wings, both shoes and tail. Maintain neutral frontal camera and 8% canvas side clearance. The second input is the character's canonical identity, especially the face proportions, white raised collar, silver lacing and original fabric embroidery. Keep the first input's art, framing, scale and proportions. Render flat and sharply controlled isolation like a cleanly cut-out animation production sprite. No translucent layer over the outside. Gaps between fingers, between each hand and sleeve, beneath the wing membranes, and inside the curled tail should be fully clear, like intentional clear holes in a clean sprite. Very fine clean anti-aliased line at contours only. No background, floor, haze, colored fringing, detached particles, outer glow, gradient, or text. One PNG on fully transparent background.\n",
+    "prompt_sha256": "37f9eb022e4891f272dd730243bc4183903378c89b18cd4c733fb22337390965"
+  },
+  "status": "REWORK",
+  "user_approved": false,
+  "visual_review": "维持 D 的主体和姿态，裙褶与边线更硬。翼下和指间仍有薄边，低 Alpha 像素略多于 D。保留 D 作为返修基准。",
+  "identity_status": "UNKNOWN",
+  "structure_status": "UNKNOWN",
+  "retake_of": "MASTER_00/D"
+}

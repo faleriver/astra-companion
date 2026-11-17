@@ -1,0 +1,62 @@
+{
+  "identity": "ASTRA / Figure 2",
+  "canonical_source": {
+    "path": "00_IDENTITY/source/white-dragon-906x1400.png",
+    "sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+    "width": 906,
+    "height": 1400,
+    "mode": "RGBA",
+    "alpha_extrema": [
+      255,
+      255
+    ]
+  },
+  "design_locks": {
+    "face": [
+      "原始脸型、眼距、眼睑外轮廓",
+      "紫色虹膜",
+      "原有成熟气质"
+    ],
+    "hair_and_head": [
+      "银白色长发与原始主发束",
+      "两个原形状龙角",
+      "原头饰、耳饰"
+    ],
+    "anatomy": [
+      "原头身比例",
+      "肩宽、胸腰、骨盆比例及腿长",
+      "同角色不同视角以真实透视解释比例变化"
+    ],
+    "costume": [
+      "白色高领礼服及胸前交叉纹饰",
+      "原腰部镂空、系带、两处盘结、腰链、吊坠和流苏",
+      "双侧飘袖",
+      "不对称开衩长裙、拖尾和原刺绣",
+      "原鞋履和腿饰"
+    ],
+    "appendages": [
+      "两翼背部连接、原翼骨和翼膜轮廓",
+      "原有鳞片龙尾轮廓、尾尖和归属"
+    ],
+    "identity_reference_priority": [
+      "SOURCE",
+      "approved MASTER_00 and MASTER_01",
+      "action keyframes",
+      "adjacent approved frames",
+      "part references"
+    ]
+  },
+  "masters": {
+    "MASTER_00": {
+      "use": "正面结构制作",
+      "pose": "中性 A-Pose，肩外展 20–25°，双肘微弯，双脚接地，同一视角只显示真实可见区域"
+    },
+    "MASTER_01": {
+      "use": "正式桌宠待机身份参考",
+      "pose": "原始不对称原姿。画面左手靠近领口，画面右手向外下方伸展。保持头倾、腿脚透视与礼服拖尾"
+    }
+  },
+  "artwork_canvas_contract": "config/production.json",
+  "candidate_review": "00_IDENTITY/MASTER_QA.md",
+  "approval_record": "00_IDENTITY/APPROVAL.json"
+}

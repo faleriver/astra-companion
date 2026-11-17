@@ -1,0 +1,19 @@
+{
+  "canvas": {"width": 2048, "height": 3072},
+  "minimum_clear_border_px": 12,
+  "minimum_foreground_fraction": 0.035,
+  "maximum_foreground_fraction": 0.8,
+  "neighbor_center_shift_canvas_fraction": 0.04,
+  "neighbor_height_change_fraction": 0.08,
+  "neighbor_width_change_fraction": 0.13,
+  "near_duplicate_sample_mae": 1.5,
+  "compare_regions": {
+    "face": [0.37, 0.06, 0.65, 0.23],
+    "hair_and_horns": [0.20, 0.00, 0.79, 0.41],
+    "shoulders": [0.22, 0.16, 0.79, 0.41],
+    "hands": [0.12, 0.18, 0.91, 0.59],
+    "costume": [0.19, 0.27, 0.87, 0.87],
+    "feet": [0.27, 0.83, 0.77, 1.0],
+    "wings_and_tail": [0.0, 0.28, 1.0, 1.0]
+  }
+}
