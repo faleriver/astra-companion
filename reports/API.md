@@ -1,5 +1,7 @@
 # 图像生成接口与费用
 
+这份文档保留此前的接口设计与历史核验。当前工作树设为 `local_only: true`，执行入口使用本地帧导入。[本地制作说明](LOCAL_PRODUCTION.md)
+
 ## 当前状态
 
 队列可离线初始化、查询、恢复和导出。生产配置请求 GPT-Image-2.6 Sunburst 以 2048×3072、高质量、高复杂度输出一张透明 PNG。2048×3072 的两边都是 16 的整数倍，总计 6,291,456 像素，长宽比为 3:2，符合官方文档列出的可配置尺寸范围。实际账号可用性、请求耗时、费用和返回的 alpha 仍待一帧实测。服务拒绝此配置时会保留失败记录。[OpenAI 图像生成指南](https://developers.openai.com/api/docs/guides/image-generation#customize-image-output)

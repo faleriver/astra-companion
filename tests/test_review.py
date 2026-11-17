@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 from factory.quality import sha256
-from factory.review import EXPECTED_CHECKS, Review, ReviewError
+from factory.review import EXPECTED_CHECKS, Review, ReviewError, collect_drafts
 
 
 class QueueFixture:
@@ -106,6 +106,27 @@ class ReviewTest(unittest.TestCase):
             self.assertEqual(thumbnail.mode, "RGBA")
         with self.assertRaises(ReviewError):
             self.review.media(self.plan["frame_id"], "0" * 64)
+
+
+    def test_drafts_resolve_manifest_media_and_prevent_outside_reads(self):
+        draft = self.root / "drafts/HEART_001/sample"
+        draft.mkdir(parents=True)
+        shot = draft / "contact-sheet.jpg"
+        shot.write_bytes(b"placeholder")
+        movie = draft / "preview.mp4"
+        movie.write_bytes(b"placeholder")
+        manifest = draft / "manifest.json"
+        record = {"action_id": "HEART_001", "fps": 24, "exposure_count": 96,
+                  "unique_rgba_frames": 95, "video": {"file": "preview.mp4"}}
+        manifest.write_text(json.dumps(record))
+        scan = collect_drafts(self.root)
+        self.assertEqual(scan["HEART_001--sample"]["info"]["unique_rgba_frames"], 95)
+        self.assertEqual(scan["HEART_001--sample"]["media"]["video"], movie)
+        outside = self.root / "outside.mp4"
+        outside.write_bytes(b"protected")
+        movie.unlink()
+        movie.symlink_to(outside)
+        self.assertEqual(collect_drafts(self.root), {})
 
 
 if __name__ == "__main__":

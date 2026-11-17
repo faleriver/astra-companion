@@ -1,4 +1,4 @@
-"""Persist a frame plan, its review decisions and its external request attempts."""
+"""Persist frame plans, review decisions and artwork attempts."""
 from __future__ import annotations
 
 from collections import Counter
@@ -21,6 +21,7 @@ from zoneinfo import ZoneInfo
 
 from PIL import Image, UnidentifiedImageError
 
+from .local_ingest import MAX_LOCAL_PNG, read_art
 from .provider import ImageRequest, ImageResult, MAX_IMAGE_BYTES, ProviderFailure, Reference, _assert_options
 
 PLAN = "generation/jobs/batch01.jsonl"
@@ -318,7 +319,14 @@ class Queue:
             "base_retry_seconds": _integer(config["base_retry_seconds"], "base_retry_seconds", 1, 600),
         }
 
-    def _read_reference(self, role: str, record: dict, *, allow_external=False) -> Reference:
+    def require_live(self) -> None:
+        if self._local_only():
+            raise QueueError("remote image generation is disabled in local-only mode")
+
+    def _local_only(self) -> bool:
+        return _read_json(self.root / "config/generation.json").get("local_only", False) is not False
+
+    def _read_reference(self, role: str, record: dict, *, allow_external=False, max_bytes=MAX_IMAGE_BYTES) -> Reference:
         raw_path, digest = record["path"], record["sha256"]
         path = (self.root / raw_path).resolve()
         if not allow_external and not path.is_relative_to(self.root):
@@ -326,9 +334,9 @@ class Queue:
         if not HASH.fullmatch(digest) or not path.is_file():
             raise QueueError(f"reference file or digest missing: {role}")
         with path.open("rb") as file:
-            content = file.read(MAX_IMAGE_BYTES + 1)
-        if _sha(content) != digest or len(content) > MAX_IMAGE_BYTES:
-            raise QueueError(f"reference hash or provider size limit failed: {role}")
+            content = file.read(max_bytes + 1)
+        if len(content) > max_bytes or _sha(content) != digest:
+            raise QueueError(f"reference hash or size limit failed: {role}")
         try:
             with Image.open(io.BytesIO(content)) as image:
                 mime = {"PNG": "image/png", "JPEG": "image/jpeg", "WEBP": "image/webp"}.get(image.format)
@@ -339,7 +347,7 @@ class Queue:
             raise QueueError(f"unsupported reference type: {role}")
         return Reference(role, str(raw_path), digest, mime, content)
 
-    def _base_references(self) -> dict[str, Reference]:
+    def _base_references(self, *, max_bytes=MAX_IMAGE_BYTES) -> dict[str, Reference]:
         try:
             approval = _read_json(self.root / "00_IDENTITY/APPROVAL.json")
             if approval.get("approved") is not True:
@@ -348,8 +356,9 @@ class Queue:
             if len(approval["masters"]) != 2 or set(masters) != {"MASTER_00", "MASTER_01"}:
                 raise QueueError("both MASTER_00 and MASTER_01 must be approved")
             lock = _read_json(self.root / "00_IDENTITY/IDENTITY_LOCK.json")
-            references = {"SOURCE": self._read_reference("SOURCE", lock["canonical_source"], allow_external=True)}
-            references.update({role: self._read_reference(role, record) for role, record in masters.items()})
+            references = {"SOURCE": self._read_reference("SOURCE", lock["canonical_source"],
+                                                         allow_external=True, max_bytes=max_bytes)}
+            references.update({role: self._read_reference(role, record, max_bytes=max_bytes) for role, record in masters.items()})
             if len({record.sha256 for record in references.values()}) != 3:
                 raise QueueError("canonical source and approved masters must be distinct")
             return references
@@ -403,6 +412,39 @@ class Queue:
         return list(db.execute("""SELECT j.frame_id, j.state, j.output_path, j.output_hash FROM dependencies d
             JOIN jobs j ON j.frame_id=d.dependency WHERE d.frame=? ORDER BY d.dependency""", (frame,)))
 
+    def _ordered_references(self, plan, base, parents, *, max_bytes=MAX_IMAGE_BYTES):
+        refs = dict(base)
+        for parent in parents:
+            role = parent["frame_id"]
+            refs[role] = self._read_reference(role, {"path": parent["output_path"], "sha256": parent["output_hash"]},
+                                              max_bytes=max_bytes)
+        return tuple(refs[key] for key in plan["references"])
+
+    @staticmethod
+    def _reference_audit(ordered):
+        return [{"role": ref.role, "path": ref.path, "sha256": ref.sha256} for ref in ordered]
+
+    def _record_claim(self, db, row, attempt, settings, now, *, local_refs=None):
+        frame, request_id = row["frame_id"], uuid4().hex
+        lock = self._lock_attempt(frame, attempt)
+        if lock is None:
+            raise QueueError("inconsistent attempt ownership")
+        plan = json.loads(row["plan"])
+        try:
+            db.execute("UPDATE jobs SET state='processing' WHERE frame_id=?", (frame,))
+            db.execute("""INSERT INTO attempts(frame,number,state,client_request_id,started_at,settings,reserve,
+                references_json,prompt) VALUES (?,?,?,?,?,?,?,?,?)""",
+                       (frame, attempt, "staging_local" if local_refs is not None else "claimed", request_id, now,
+                        _json(settings), settings["reserve"],
+                        None if local_refs is None else _json(local_refs), None if local_refs is None else plan["prompt"]))
+            self._event(db, frame, "local_import_staged" if local_refs is not None else "claimed",
+                        {"attempt": attempt, "client_request_id": request_id})
+            db.commit()
+        except BaseException:
+            os.close(lock)
+            raise
+        return Claim(frame, row["action_id"], attempt, request_id, plan, row["rework_note"], lock)
+
     def _claim(self, settings, frame_id, action_id):
         with self._tx() as db:
             now = self.clock()
@@ -431,21 +473,7 @@ class Queue:
                 db.execute("UPDATE jobs SET state='failed' WHERE frame_id=?", (frame,))
                 self._event(db, frame, "submission_limit")
                 return None
-            attempt, request_id = last + 1, uuid4().hex
-            lock = self._lock_attempt(frame, attempt)
-            if lock is None:
-                raise QueueError("inconsistent attempt ownership")
-            try:
-                db.execute("UPDATE jobs SET state='processing' WHERE frame_id=?", (frame,))
-                db.execute("""INSERT INTO attempts(frame,number,state,client_request_id,started_at,settings,reserve)
-                    VALUES (?,?,'claimed',?,?,?,?)""",
-                           (frame, attempt, request_id, now, _json(settings), settings["reserve"]))
-                self._event(db, frame, "claimed", {"attempt": attempt, "client_request_id": request_id})
-                db.commit()
-            except BaseException:
-                os.close(lock)
-                raise
-            return Claim(frame, row["action_id"], attempt, request_id, json.loads(row["plan"]), row["rework_note"], lock)
+            return self._record_claim(db, row, last + 1, settings, now)
 
     def _submit(self, claim, base, settings):
         with self._tx() as db:
@@ -463,13 +491,8 @@ class Queue:
                                {"state": "queued", "attempt_state": "unsubmitted", "charge": 0,
                                 "error": "rate_limit_before_send", "next_at": cooldown["next_at"]})
                 return None
-            refs = dict(base)
-            for parent in parents:
-                refs[parent["frame_id"]] = self._read_reference(parent["frame_id"], {
-                    "path": parent["output_path"], "sha256": parent["output_hash"],
-                })
-            ordered = tuple(refs[key] for key in claim.plan["references"])
-            audit = [{"role": item.role, "path": item.path, "sha256": item.sha256} for item in ordered]
+            ordered = self._ordered_references(claim.plan, base, parents)
+            audit = self._reference_audit(ordered)
             prompt = claim.plan["prompt"]
             if claim.rework_note:
                 prompt += "\n\nCorrection for this frame: " + claim.rework_note
@@ -508,7 +531,6 @@ class Queue:
     def _persist_result(self, claim: Claim, response: ImageResult, settings: dict) -> dict:
         charge = _spent(response.usage, settings)
         valid_png, defect = _png_defect(response.content, settings["size"])
-        png, receipt = self._paths(claim.frame, claim.action, claim.number)
         values = {
             "state": "failed" if defect else "generated",
             "attempt_state": "complete_unpriced" if charge is None else "complete",
@@ -517,13 +539,21 @@ class Queue:
             "charge": charge,
             "error": defect,
         }
-        if valid_png:
-            if png.exists():
-                raise QueueError("attempt output already exists")
-            _atomic_write(png, response.content)
-            values.update(output_path=str(png.relative_to(self.root)), output_hash=_sha(response.content))
-        _atomic_write(receipt, _json({"client_request_id": claim.request_id, **values}).encode())
+        return self._write_attempt(claim, values, response.content if valid_png else None)
+
+    def _write_attempt(self, claim: Claim, values: dict, content: bytes | None) -> dict:
+        png, receipt = self._paths(claim.frame, claim.action, claim.number)
+        if png.exists() or receipt.exists():
+            raise QueueError("attempt output or receipt already exists")
+        if content is not None:
+            _atomic_write(png, content)
+            values.update(output_path=str(png.relative_to(self.root)), output_hash=_sha(content))
+        self._write_receipt(receipt, claim.request_id, values)
         return values
+
+    @staticmethod
+    def _write_receipt(path: Path, request_id: str, values: dict) -> None:
+        _atomic_write(path, _json({"client_request_id": request_id, **values}).encode())
 
     def _record_failure(self, claim, failure, settings):
         with self._tx() as db:
@@ -548,6 +578,7 @@ class Queue:
 
     def process_one(self, provider, *, frame_id: str | None = None, action_id: str | None = None) -> str | None:
         """Dispatch at most one edit and return its frame ID, including terminal attempts."""
+        self.require_live()
         settings = self._settings()
         if settings["budget"] is None or settings["daily_budget"] is None:
             raise QueueError("both total and daily live budgets must be configured before dispatch")
@@ -582,12 +613,83 @@ class Queue:
         finally:
             os.close(claim.lock)
 
+    def _local_references(self, db, job):
+        parents = self._available_parents(db, job["frame_id"])
+        if any(parent["state"] != "approved" for parent in parents):
+            raise QueueError("approve all anchor frames before importing this drawing")
+        base = self._base_references(max_bytes=MAX_LOCAL_PNG)
+        return self._reference_audit(self._ordered_references(
+            json.loads(job["plan"]), base, parents, max_bytes=MAX_LOCAL_PNG,
+        ))
+
+    def local_references(self, frame_id: str) -> list[dict]:
+        """Report the exact approved references to use when drawing a frame."""
+        with self._tx() as db:
+            job = db.execute("SELECT * FROM jobs WHERE frame_id=?", (frame_id,)).fetchone()
+            if job is None:
+                raise QueueError(f"unknown frame: {frame_id}")
+            return self._local_references(db, job)
+
+    def _local_size(self) -> str:
+        canvas = _read_json(self.root / "config/production.json")["canvas"]
+        width = _integer(canvas["width"], "canvas.width", 1, 3840)
+        height = _integer(canvas["height"], "canvas.height", 1, 3840)
+        return f"{width}x{height}"
+
+    @staticmethod
+    def _local_result(provenance):
+        return {"state": "generated", "attempt_state": "complete", "origin": "local",
+                "charge": 0, "local_provenance": provenance}
+
+    def import_local(self, frame_id: str, png: Path, provenance_path: Path) -> dict:
+        """Append a byte-identical local artwork attempt for formal visual review."""
+        # Reject an unfrozen identity before staging any formal attempt or output.
+        self._base_references(max_bytes=MAX_LOCAL_PNG)
+        art = read_art(self.root, frame_id, png, provenance_path)
+        size = self._local_size()
+        _, defect = _png_defect(art.content, size)
+        if defect:
+            raise QueueError(f"local artwork failed canvas or alpha validation: {defect}")
+        provenance = art.provenance
+        digest = provenance["input_sha256"]
+        settings = {"origin": "local", "size": size, "reserve": 0, "local_provenance": provenance}
+        self.recover()
+        with self._tx() as db:
+            job = db.execute("SELECT * FROM jobs WHERE frame_id=?", (frame_id,)).fetchone()
+            if job is None:
+                raise QueueError(f"unknown frame: {frame_id}")
+            references = self._local_references(db, job)
+            if provenance["reference_sha256"] != {ref["role"]: ref["sha256"] for ref in references}:
+                raise QueueError("local artwork provenance does not match the approved reference versions")
+            if job["state"] in QA_STATES and job["output_hash"] == digest:
+                current = db.execute("SELECT settings FROM attempts WHERE frame=? AND number=?",
+                                     (frame_id, job["output_attempt"])).fetchone()
+                if current and json.loads(current["settings"]).get("local_provenance") == provenance:
+                    self._read_reference(frame_id, {"path": job["output_path"], "sha256": digest}, max_bytes=MAX_LOCAL_PNG)
+                    return {"frame_id": frame_id, "attempt": job["output_attempt"], "state": job["state"],
+                            "output_hash": digest, "output_path": job["output_path"]}
+            if job["state"] not in {"held", "queued", "waiting"} or job["cancel_requested"]:
+                raise QueueError("frame is unavailable for local import; use the existing rework or retry flow if needed")
+            if db.execute("SELECT 1 FROM attempts WHERE frame=? AND output_hash=?", (frame_id, digest)).fetchone():
+                raise QueueError("these bytes were already archived; revised artwork needs a new digest")
+            next_attempt = db.execute("SELECT COALESCE(MAX(number),0)+1 FROM attempts WHERE frame=?",
+                                      (frame_id,)).fetchone()[0]
+            claim = self._record_claim(db, job, next_attempt, settings, self.clock(), local_refs=references)
+        try:
+            values = self._write_attempt(claim, self._local_result(provenance), art.content)
+            with self._tx() as db:
+                state = self._complete(db, claim.frame, claim.number, values)
+            return {"frame_id": frame_id, "attempt": claim.number, "state": state,
+                    "output_hash": digest, "output_path": values["output_path"]}
+        finally:
+            os.close(claim.lock)
+
     def recover(self) -> int:
-        """Reconcile interrupted workers without ever replaying a submitted edit."""
+        """Reconcile interrupted workers without replaying a submitted edit."""
         count = 0
         with self._tx() as db:
             active = list(db.execute("""SELECT j.action_id, a.* FROM attempts a JOIN jobs j ON j.frame_id=a.frame
-                WHERE a.state IN ('claimed','submitted')"""))
+                WHERE a.state IN ('claimed','submitted','staging_local')"""))
             for row in active:
                 frame, attempt = row["frame"], row["number"]
                 lock = self._lock_attempt(frame, attempt)
@@ -597,6 +699,8 @@ class Queue:
                     if row["state"] == "claimed":
                         result = {"state": "queued", "attempt_state": "unsubmitted", "charge": 0,
                                   "error": "worker_interrupted_before_submission"}
+                    elif row["state"] == "staging_local":
+                        result = self._recover_local(row)
                     else:
                         result = self._read_receipt(row)
                         if result is None:
@@ -607,6 +711,26 @@ class Queue:
                 finally:
                     os.close(lock)
         return count
+
+    def _recover_local(self, row):
+        png, receipt = self._paths(row["frame"], row["action_id"], row["number"])
+        settings = json.loads(row["settings"])
+        provenance = settings["local_provenance"]
+        if png.is_file():
+            with png.open("rb") as file:
+                content = file.read(MAX_LOCAL_PNG + 1)
+            digest = _sha(content)
+            if (len(content) <= MAX_LOCAL_PNG and digest == provenance["input_sha256"]
+                    and _png_defect(content, settings["size"])[1] is None):
+                values = self._local_result(provenance)
+                values.update(output_path=str(png.relative_to(self.root)), output_hash=digest)
+                if not receipt.exists():
+                    self._write_receipt(receipt, row["client_request_id"], values)
+                    return values
+                if self._read_receipt(row) == {"client_request_id": row["client_request_id"], **values}:
+                    return values
+        return {"state": "queued", "attempt_state": "unsubmitted", "charge": 0,
+                "error": "local_import_interrupted_before_verified_archive"}
 
     def _read_receipt(self, row):
         png, receipt = self._paths(row["frame"], row["action_id"], row["number"])
@@ -672,7 +796,7 @@ class Queue:
         """Explicitly restart a cancelled or failed frame with reconciled billing."""
         if not reason.strip() or len(reason) > 900:
             raise QueueError("retry requires a short reason")
-        settings = self._settings()
+        limit = None if self._local_only() else self._settings()["max_submissions_per_frame"]
         with self._tx() as db:
             row = db.execute("SELECT state FROM jobs WHERE frame_id=?", (frame_id,)).fetchone()
             if not row or row["state"] not in {"failed", "cancelled"}:
@@ -682,7 +806,7 @@ class Queue:
                 raise QueueError("reconcile billing before restarting this frame")
             submissions = db.execute(
                 "SELECT COUNT(submitted_at) FROM attempts WHERE frame=?", (frame_id,)).fetchone()[0]
-            if submissions >= settings["max_submissions_per_frame"]:
+            if limit is not None and submissions >= limit:
                 raise QueueError("submission limit reached")
             db.execute("UPDATE jobs SET state='queued', cancel_requested=0 WHERE frame_id=?", (frame_id,))
             self._event(db, frame_id, "retry_queued", {"note": reason, "previous": row["state"]})
@@ -692,7 +816,7 @@ class Queue:
         row = db.execute("SELECT * FROM jobs WHERE frame_id=?", (frame_id,)).fetchone()
         if not row or row["state"] not in (*states, *idempotent) or not expected or row["output_hash"] != expected:
             raise QueueError("frame state or output digest changed")
-        record = self._read_reference(frame_id, {"path": row["output_path"], "sha256": expected})
+        record = self._read_reference(frame_id, {"path": row["output_path"], "sha256": expected}, max_bytes=MAX_LOCAL_PNG)
         authenticity = db.execute("SELECT references_json FROM attempts WHERE frame=? AND number=?",
                                   (frame_id, row["output_attempt"])).fetchone()
         return row, record, json.loads(authenticity["references_json"])
@@ -716,7 +840,7 @@ class Queue:
             row, _, provenance = self._verify_output(db, frame_id, expected_output_sha256, QA_STATES, (target,))
             if row["state"] != target:
                 if decision == "approve":
-                    source = {role: ref.sha256 for role, ref in self._base_references().items()}
+                    source = {role: ref.sha256 for role, ref in self._base_references(max_bytes=MAX_LOCAL_PNG).items()}
                     parents = self._available_parents(db, frame_id)
                     source.update({item["frame_id"]: item["output_hash"] for item in parents if item["state"] == "approved"})
                     if any(source.get(ref["role"]) != ref["sha256"] for ref in provenance):
@@ -731,7 +855,7 @@ class Queue:
     def rework(self, frame_id: str, defect: str, *, expected_output_sha256: str) -> dict:
         if not defect.strip() or len(defect) > 900:
             raise QueueError("rework requires a short defect description")
-        settings = self._settings()
+        limit = None if self._local_only() else self._settings()["max_submissions_per_frame"]
         with self._tx() as db:
             row, _, _ = self._verify_output(db, frame_id, expected_output_sha256, (*QA_STATES, "rework"), ("queued",))
             if row["state"] == "queued":
@@ -740,7 +864,7 @@ class Queue:
                 return self._snapshot(db)
             submissions = db.execute(
                 "SELECT COUNT(submitted_at) FROM attempts WHERE frame=?", (frame_id,)).fetchone()[0]
-            if submissions >= settings["max_submissions_per_frame"]:
+            if limit is not None and submissions >= limit:
                 raise QueueError("submission limit reached")
             self._invalidate_dependents(db, frame_id)
             db.execute("UPDATE jobs SET state='queued', next_at=0, rework_note=? WHERE frame_id=?", (defect, frame_id))
@@ -763,8 +887,9 @@ class Queue:
                 attempt[field] = json.loads(attempt[field] or "null")
             attempt["reserve_nano_usd"] = attempt.pop("reserve")
             attempt["charge_nano_usd"] = attempt.pop("charge")
+            attempt["origin"] = attempt["settings"].get("origin", "api")
             dispatch_ts = attempt["submitted_at"] if attempt["submitted_at"] is not None else attempt["started_at"]
-            attempt["billing_day"], _ = _billing_day(dispatch_ts)
+            attempt["billing_day"] = None if attempt["origin"] == "local" else _billing_day(dispatch_ts)[0]
             attempts.append(attempt)
         for row in db.execute("SELECT * FROM events ORDER BY sequence"):
             event = dict(row)
@@ -773,6 +898,8 @@ class Queue:
             events.append(event)
         return {"version": 1, "jobs": jobs, "attempts": attempts, "events": events,
                 "counts": dict(Counter(job["state"] for job in jobs)),
+                "local_completed_attempts": sum(attempt["origin"] == "local" and attempt["state"] == "complete"
+                                                for attempt in attempts),
                 "billing": {
                     "api_submissions": sum(attempt["submitted_at"] is not None for attempt in attempts),
                     "reported_cost_nano_usd": sum(attempt["charge_nano_usd"] or 0 for attempt in attempts),
@@ -796,7 +923,7 @@ class Queue:
     def export(self) -> Path:
         with self._tx() as db:
             state = self._snapshot(db)
-            rows = [{"record": "summary", "version": state["version"], "counts": state["counts"], "billing": state["billing"]}]
+            rows = [{"record": "summary", **{key: state[key] for key in ("version", "counts", "billing", "local_completed_attempts")}}]
             for key, kind in (("jobs", "job"), ("attempts", "attempt"), ("events", "event")):
                 rows.extend({"record": kind, **item} for item in state[key])
             path = self.root / LEDGER

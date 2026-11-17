@@ -5,6 +5,7 @@ import argparse
 import json
 import mimetypes
 import os
+import re
 import shutil
 import sqlite3
 import tempfile
@@ -30,6 +31,78 @@ SYNCHRONIZED_STATES = {
 }
 
 
+DRAFT_IDS = (
+    "HEART_001", "ARMS_CROSSED_001", "WALK_001", "JUMP_LAND_001", "DANCE_001", "WINGS_001",
+)
+DRAFT_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,71}$")
+BYTE_RANGE = re.compile(r"bytes=([0-9]{0,18})-([0-9]{0,18})\Z")
+
+
+def collect_drafts(root: Path) -> dict:
+    drafts_dir = root / "drafts"
+    if drafts_dir.is_symlink():
+        return {}
+    found = {}
+    for action_id in DRAFT_IDS:
+        action_dir = drafts_dir / action_id
+        if not action_dir.is_dir() or action_dir.is_symlink():
+            continue
+        versions = [action_dir] + sorted((
+            item for item in action_dir.iterdir()
+            if item.is_dir() and not item.is_symlink() and DRAFT_NAME.fullmatch(item.name)
+        ), reverse=True)
+        for version in versions:
+            manifest = version / "manifest.json"
+            try:
+                if manifest.is_symlink() or not 0 < manifest.stat().st_size <= 6 * 1024 * 1024:
+                    continue
+                source = json.loads(manifest.read_text(encoding="utf-8"))
+                if not isinstance(source, dict) or source.get("action_id") != action_id:
+                    continue
+                preview = source.get("preview") or source.get("video") or {}
+                if not isinstance(preview, dict):
+                    continue
+                media = preview.get("file") or preview.get("path")
+                if not isinstance(media, str):
+                    continue
+                movie = inside(version, media)
+                if movie.suffix.lower() != ".mp4" or not movie.is_file():
+                    continue
+                contact_name = preview.get("contact_sheet")
+                sheet_names = [contact_name] if isinstance(contact_name, str) else []
+                sheet_names += ["contact-sheet.png", "contact-sheet.jpg", "contact-sheet.jpeg"]
+                sheet = next(
+                    (item for name in sheet_names if (item := inside(version, name)).is_file()
+                     and item.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}),
+                    None,
+                )
+                if sheet is None:
+                    continue
+                slug = action_id if version == action_dir else f"{action_id}--{version.name}"
+                frames = source.get("frames")
+                exposures = source.get("exposure_count") or source.get("frame_count")
+                if type(exposures) is not int:
+                    raw_exposures = source.get("exposures")
+                    exposures = len(raw_exposures) if isinstance(raw_exposures, list) else raw_exposures
+                unique = source.get("unique_rgba_frames") or source.get("distinct_full_rgba_drawings")
+                if type(exposures) is not int and isinstance(frames, list):
+                    exposures = len(frames)
+                fps = source.get("fps")
+                found[slug] = {
+                    "info": {
+                        "id": slug, "action_id": action_id,
+                        "version": version.name if version != action_dir else None,
+                        "exposure_count": exposures if type(exposures) is int and exposures > 0 else None,
+                        "unique_rgba_frames": unique if type(unique) is int and unique > 0 else None,
+                        "fps": fps if type(fps) is int and fps > 0 else None,
+                    },
+                    "media": {"video": movie, "contact": sheet, "manifest": manifest},
+                }
+            except (OSError, ValueError, TypeError):
+                continue
+    return found
+
+
 class ReviewError(Exception):
     pass
 
@@ -50,6 +123,7 @@ class Review:
         self.lock = threading.RLock()
         self._jobs_cache: tuple[float, dict] = (0, {})
         self._pending_previews: dict[str, threading.Lock] = {}
+        self._drafts_cache: tuple[float, dict] = (0, {})
         with self._db() as db:
             db.execute("PRAGMA journal_mode = WAL")
             db.executescript("""
@@ -370,6 +444,16 @@ class Review:
                 temporary.unlink(missing_ok=True)
         return target
 
+
+    def drafts(self) -> dict:
+        with self.lock:
+            now = time.monotonic()
+            if now - self._drafts_cache[0] < 2.0:
+                return self._drafts_cache[1]
+            result = collect_drafts(self.root)
+            self._drafts_cache = now, result
+            return result
+
     def prepare_previews(self) -> int:
         count = 0
         for row in self._jobs().values():
@@ -391,12 +475,16 @@ class Handler(BaseHTTPRequestHandler):
         return self.server.review
 
     def _response(self, code: int, size: int, mime: str, *,
-                  cache=False, filename=None, master_page=False) -> None:
+                  cache=False, filename=None, master_page=False, ranges=None) -> None:
         self.send_response(code)
         self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(size))
         self.send_header("Cache-Control", "private, max-age=86400, immutable" if cache else "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        if ranges is not None:
+            self.send_header("Accept-Ranges", "bytes")
+            if ranges:
+                self.send_header("Content-Range", ranges)
         style_sources = "'self' 'unsafe-inline'" if master_page else "'self'"
         self.send_header(
             "Content-Security-Policy",
@@ -421,6 +509,36 @@ class Handler(BaseHTTPRequestHandler):
             )
             shutil.copyfileobj(stream, self.wfile)
 
+
+    def _video(self, path: Path) -> None:
+        with path.open("rb") as stream:
+            total = os.fstat(stream.fileno()).st_size
+            header = self.headers.get("Range")
+            if header is None:
+                self._response(200, total, "video/mp4", ranges="")
+                shutil.copyfileobj(stream, self.wfile)
+                return
+            requested = BYTE_RANGE.fullmatch(header)
+            start, end = requested.groups() if requested else ("", "")
+            if start:
+                first, last = int(start), min(total - 1, int(end) if end else total - 1)
+            elif end:
+                first, last = max(0, total - int(end)), total - 1
+            else:
+                first, last = total, total - 1
+            if first > last:
+                self._response(416, 0, "video/mp4", ranges=f"bytes */{total}")
+                return
+            length = last - first + 1
+            self._response(206, length, "video/mp4", ranges=f"bytes {first}-{last}/{total}")
+            stream.seek(first)
+            while length:
+                data = stream.read(min(length, 64 * 1024))
+                if not data:
+                    break
+                self.wfile.write(data)
+                length -= len(data)
+
     def _host_allowed(self) -> bool:
         return self.headers.get("Host") == f"127.0.0.1:{self.server.server_port}"
 
@@ -431,9 +549,22 @@ class Handler(BaseHTTPRequestHandler):
         path = unquote(urlsplit(self.path).path)
         route = path.strip("/").split("/")
         try:
-            static = {"/": "index.html", "/review.js": "review.js", "/review.css": "review.css"}
+            static = {
+                "/": "index.html", "/review.js": "review.js", "/review.css": "review.css",
+                "/drafts/": "drafts.html", "/drafts.js": "drafts.js",
+            }
             if path in static:
                 self._file(self.review.root / "web" / static[path])
+            elif path == "/api/drafts":
+                self._json({"drafts": [item["info"] for item in self.review.drafts().values()]})
+            elif len(route) == 4 and route[:2] == ["drafts", "media"]:
+                resource = self.review.drafts().get(route[2], {}).get("media", {}).get(route[3])
+                if resource is None:
+                    raise ReviewError("没有该离线试片资源")
+                if route[3] == "video":
+                    self._video(resource)
+                else:
+                    self._file(resource)
             elif path == "/api/overview":
                 self._json(self.review.overview())
             elif len(route) == 3 and route[:2] == ["api", "frame"]:

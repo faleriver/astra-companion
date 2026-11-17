@@ -6,7 +6,7 @@
 
 - [输入与母版审计](00_IDENTITY/MASTER_QA.md) · [母版对照](00_IDENTITY/MASTER_REVIEW.html)
 - [六动作的分镜与坐标说明](motion_design/README.md) · [逐帧任务](generation/jobs/batch01.jsonl)
-- [生产 API、预算、暂停和恢复](reports/API.md) · [本次交付报告](ASTRA_EXTREME_BATCH01/FINAL_REPORT.md)
+- [本地制作与试片](reports/LOCAL_PRODUCTION.md) · [本次交付报告](ASTRA_EXTREME_BATCH01/FINAL_REPORT.md)
 
 ## 本机审核
 
@@ -23,9 +23,9 @@ python3 -m factory.review --port 8765
 
 ## 生产和出包
 
-六个动作的制作画布固定为 2048×3072，24 FPS。图二原画为身份依据，候选批准附带精确文件与 SHA-256。D 正面与 A 原姿的精修方向已确认，正式母版的批准文件待完成。当前总预算、北京时间自然日预算均为空。获得账号图像编辑权限后，从本机进程环境读取 `OPENAI_API_KEY`，按明确的日额和总额配置生产。
+六个动作的制作画布固定为 2048×3072，24 FPS。图二原画为身份依据，候选批准附带精确文件与 SHA-256。D 正面与 A 原姿的精修方向已确认，正式母版的批准文件待完成。本次生产模式为 `local_only: true`，使用本地可编辑素材和逐帧绘制工具。
 
-从关键画开始审核，随后才派发依赖它们的分解画与中间画。头、手、脚、肩臂、服饰和翼尾在画面里分别验收，动画的重心、接触、姿态与遮挡在时间线上验收。推荐的小批次在 4–8 帧，以关键画起步，每次请求只生产一个目标帧。用首个关键画校验透明度、尺寸、账单和参考图后再扩批。[OpenAI Images 接口](https://developers.openai.com/api/reference/resources/images/methods/edit)
+从关键画开始审核，随后处理依赖它们的分解画与中间画。头、手、脚、肩臂、服饰和翼尾在画面里分别验收，动画的重心、接触、姿态与遮挡在时间线上验收。用 `factory.queue_cli local-references` 核查当前参考文件，用 `import-local` 提交带有源文件和制作方法记录的本地透明 PNG。[本地制作说明](reports/LOCAL_PRODUCTION.md)
 
 ```bash
 python3 -m factory.queue_cli export

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Astra 离线动作试片</title>
+    <link rel="stylesheet" href="/review.css">
+    <script src="/drafts.js" defer></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <div>
+        <h1>Astra <span>离线动作试片</span></h1>
+        <span class="muted" id="draftSummary">正在读取试片</span>
+      </div>
+      <div class="header-actions">
+        <a class="button" href="/masters/">母版候选</a>
+        <a class="button" href="/">逐帧审核</a>
+      </div>
+    </header>
+    <main class="draft-workspace">
+      <aside class="actions" aria-labelledby="draftActionsLabel">
+        <h2 id="draftActionsLabel">可查看的试片</h2>
+        <nav id="draftActions"></nav>
+      </aside>
+      <section class="draft-content" id="draftContent" hidden aria-labelledby="draftActionName">
+        <div class="section-heading">
+          <div>
+            <h2 id="draftActionName"></h2>
+            <p id="draftMeta" class="muted"></p>
+          </div>
+          <a class="button" id="draftManifest" download="manifest.json">出处与哈希</a>
+        </div>
+        <div class="draft-visuals">
+          <figure>
+            <video id="draftVideo" controls playsinline preload="metadata" aria-label="离线动作试片视频"></video>
+            <figcaption>动作试片</figcaption>
+          </figure>
+          <figure>
+            <a id="draftSheetLink" target="_blank" rel="noopener">
+              <img id="draftSheet" alt="动作阶段接触图">
+            </a>
+            <figcaption>动作阶段图 · 点击查看原尺寸</figcaption>
+          </figure>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

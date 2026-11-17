@@ -22,6 +22,12 @@ def make_parser() -> argparse.ArgumentParser:
     work.add_argument("--limit", type=int, default=1)
     work.add_argument("--frame")
     work.add_argument("--action")
+    references = commands.add_parser("local-references", help="List verified reference paths and SHA-256 digests")
+    references.add_argument("frame")
+    ingest = commands.add_parser("import-local", help="Submit one local PNG for formal review")
+    ingest.add_argument("frame")
+    ingest.add_argument("png", type=Path)
+    ingest.add_argument("--provenance", type=Path, required=True)
     cancel = commands.add_parser("cancel", help="Cancel unfinished work for one frame or the queue")
     selection = cancel.add_mutually_exclusive_group(required=True)
     selection.add_argument("--all", action="store_true")
@@ -59,12 +65,13 @@ def main(argv=None) -> int:
             case "status":
                 result = queue.snapshot()
                 if not args.full:
-                    result = {key: result[key] for key in ("counts", "billing")}
+                    result = {key: result[key] for key in ("counts", "billing", "local_completed_attempts")}
             case "recover":
                 result = {"recovered": queue.recover()}
             case "export":
                 result = {"exported": str(queue.export())}
             case "work":
+                queue.require_live()
                 queue.initialize()
                 provider = OpenAIImageProvider()
                 attempted = []
@@ -76,6 +83,14 @@ def main(argv=None) -> int:
                     if queue.frame_state(frame) in {"failed", "uncertain"}:
                         break
                 result = {"attempted": attempted, "counts": queue.snapshot()["counts"]}
+            case "local-references":
+                queue.initialize()
+                references = queue.local_references(args.frame)
+                result = {"frame_id": args.frame, "references": references,
+                          "reference_sha256": {ref["role"]: ref["sha256"] for ref in references}}
+            case "import-local":
+                queue.initialize()
+                result = queue.import_local(args.frame, args.png, args.provenance)
             case "cancel":
                 result = {"cancelled_or_requested": queue.cancel(args.frame)}
             case "resolve":

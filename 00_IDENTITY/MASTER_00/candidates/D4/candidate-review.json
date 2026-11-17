@@ -1,0 +1,100 @@
+{
+  "candidate": "D4",
+  "canonical_source_sha256": "3fe241d03899653c8071b9178d3ddd268163548b772fd5865bce8e5afe436c28",
+  "creation": {
+    "generation_model": null,
+    "input_references": [
+      {
+        "path": "00_IDENTITY/MASTER_00/candidates/D/candidate.png",
+        "sha256": "8691f1474706b0be031e6316b7554db97ee1ff9923c2db22024734f7b4e1d3f7"
+      }
+    ],
+    "method": "Deterministic matte correction on D, with original RGB preserved at the native resolution.",
+    "network_requests": 0,
+    "tool": "local Pillow"
+  },
+  "editable_layers_read_back": 3,
+  "files": {
+    "candidate.png": {
+      "path": "00_IDENTITY/MASTER_00/candidates/D4/candidate.png",
+      "sha256": "7c22cb1a8af9a2d0e68b2f5a8a8c4ef2c9ec067b2784c9c0e81796baf9ce9f96"
+    },
+    "edge-comparison.png": {
+      "path": "00_IDENTITY/MASTER_00/candidates/D4/edge-comparison.png",
+      "sha256": "62c605757383d78498bac285630913d68b21e39181592c0ada35025da1c6873c"
+    },
+    "mask.png": {
+      "path": "00_IDENTITY/MASTER_00/candidates/D4/mask.png",
+      "sha256": "d304356475b3fd0ac438f68a25cc6b2d6503605c66873b061f5a9409072a6aed"
+    },
+    "matte-editable.ora": {
+      "path": "00_IDENTITY/MASTER_00/candidates/D4/matte-editable.ora",
+      "sha256": "db7dde6a312c53e4572aaed70bdb65f0e8d63a089f261d9e62b480be580cf19f"
+    },
+    "registered.png": {
+      "path": "00_IDENTITY/MASTER_00/candidates/D4/registered.png",
+      "sha256": "669b64c4bedfabf8119c7a2f6e78ba101f75e6186fa5c69fc1b3071b216ca8aa"
+    }
+  },
+  "identity_status": "UNKNOWN",
+  "image": {
+    "alpha_bounds": [
+      55,
+      84,
+      955,
+      1489
+    ],
+    "alpha_extrema": [
+      0,
+      255
+    ],
+    "alpha_ge_128_bounds": [
+      56,
+      85,
+      953,
+      1486
+    ],
+    "canvas": [
+      1009,
+      1558
+    ],
+    "format": "PNG",
+    "mode": "RGBA"
+  },
+  "image_path": "00_IDENTITY/MASTER_00/candidates/D4/candidate.png",
+  "image_sha256": "7c22cb1a8af9a2d0e68b2f5a8a8c4ef2c9ec067b2784c9c0e81796baf9ce9f96",
+  "master": "MASTER_00",
+  "matte_stats": {
+    "opaque_pixels_after": 720719,
+    "opaque_pixels_before": 949,
+    "outside_edge_positive_alpha_after": 0,
+    "outside_edge_positive_alpha_before": 22678,
+    "unchanged_alpha_ge_128_silhouette": true,
+    "unchanged_native_rgb": true,
+    "weak_alpha_1_to_31_after": 6754,
+    "weak_alpha_1_to_31_before": 51005
+  },
+  "registration": {
+    "alpha_ge_128_bounds": [
+      270,
+      330,
+      1796,
+      2714
+    ],
+    "offset_xy": [
+      175,
+      185
+    ],
+    "scale": 1.7015140591204037,
+    "source_shoe_bottoms": [
+      1472,
+      1472
+    ],
+    "target_ground_y": 2690
+  },
+  "retake_of": "MASTER_00/D",
+  "status": "UNKNOWN",
+  "structure_status": "UNKNOWN",
+  "user_approved": false,
+  "visual_review": "D4 是 D 的本地透明边修整。保留原有颜色及主轮廓。正面脸、礼服和遮挡结构继续待审核。"
+}

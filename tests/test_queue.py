@@ -1,4 +1,5 @@
 import base64
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timezone
 from email.message import Message
 import hashlib
@@ -15,6 +16,7 @@ from PIL import Image
 
 from factory.provider import ImageRequest, ImageResult, OpenAIImageProvider, ProviderFailure, Reference
 from factory.queue import Queue, QueueError
+from factory.queue_cli import main
 
 
 def picture(color=(128, 5, 18, 255), *, size=(1024, 1024), transparent=True):
@@ -59,7 +61,7 @@ class QueueTest(TestCase):
         self.config_path = self.root / "config/generation.json"
         self.config_path.parent.mkdir()
         self.config = json.loads((Path(__file__).resolve().parents[1] / "config/generation.json").read_text())
-        self.config.update(size="1024x1024", budget_usd="20", daily_budget_usd="5")
+        self.config.update(local_only=False, size="1024x1024", budget_usd="20", daily_budget_usd="5")
         self.save_config()
         self.identity = self.root / "00_IDENTITY"
         self.identity.mkdir()
@@ -105,6 +107,127 @@ class QueueTest(TestCase):
 
     def check(self, frame, decision="approve"):
         self.queue.review(frame, decision, "visual review", expected_output_sha256=self.job(frame)["output_hash"])
+
+    def configure_local(self):
+        self.config.update(local_only=True, model="unused", budget_usd=None, daily_budget_usd=None)
+        self.save_config()
+        (self.root / "config/production.json").write_text(json.dumps({"canvas": {"width": 1024, "height": 1024}}))
+
+    def art(self, frame, *, filename=None, content=None, references=None):
+        inputs = self.root / "local"
+        inputs.mkdir(exist_ok=True)
+        png = inputs / f"{filename or frame}.png"
+        png.write_bytes(picture() if content is None else content)
+        editable = inputs / "drawing.ora"
+        editable.write_bytes(b"fixture source project")
+        metadata = {
+            "schema": 1, "frame_id": frame, "png_sha256": hashlib.sha256(png.read_bytes()).hexdigest(),
+            "tool": "Krita", "method": "painted chest and forearm layers", "artist": "fixture illustrator",
+            "reference_sha256": references if references is not None else {
+                ref["role"]: ref["sha256"] for ref in self.queue.local_references(frame)
+            },
+            "source_files": [{"path": "drawing.ora", "sha256": hashlib.sha256(editable.read_bytes()).hexdigest()}],
+        }
+        provenance = png.with_suffix(".json")
+        provenance.write_text(json.dumps(metadata))
+        return png, provenance
+
+    def test_local_only_never_constructs_or_calls_remote_provider(self):
+        self.configure_local()
+        with mock.patch("factory.queue_cli.OpenAIImageProvider") as provider, redirect_stderr(io.StringIO()) as error:
+            self.assertEqual(main(["--root", str(self.root), "work", "--live"]), 1)
+            provider.assert_not_called()
+            self.assertIn("disabled", error.getvalue())
+        provider = Provider(response())
+        with self.assertRaisesRegex(QueueError, "local-only"):
+            self.queue.process_one(provider)
+        self.assertEqual(provider.calls, [])
+
+    def test_local_import_is_byte_exact_idempotent_and_never_billed(self):
+        self.configure_local()
+        png, provenance = self.art("A1")
+        with redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(main(["--root", str(self.root), "import-local", "A1", str(png), "--provenance", str(provenance)]), 0)
+        result = json.loads(output.getvalue())
+        self.assertEqual(result["state"], "generated")
+        self.assertEqual(result, self.queue.import_local("A1", png, provenance))
+        attempt, = self.queue.snapshot()["attempts"]
+        self.assertEqual(attempt["origin"], "local")
+        self.assertIsNone(attempt["submitted_at"])
+        self.assertEqual(attempt["charge_nano_usd"], 0)
+        self.assertEqual(attempt["settings"]["local_provenance"]["method"], "painted chest and forearm layers")
+        archived = self.root / result["output_path"]
+        self.assertEqual(png.read_bytes(), archived.read_bytes())
+        receipt = json.loads(archived.with_suffix(".receipt.json").read_text())
+        self.assertEqual(receipt["origin"], "local")
+        self.assertEqual(receipt["client_request_id"], attempt["client_request_id"])
+        self.assertEqual(receipt["local_provenance"], attempt["settings"]["local_provenance"])
+        state = self.queue.snapshot()
+        self.assertEqual(state["local_completed_attempts"], 1)
+        self.assertEqual(state["billing"]["api_submissions"], 0)
+        self.assertEqual(state["billing"]["budget_committed_nano_usd"], 0)
+
+    def test_local_art_requires_frozen_identity_and_matching_reference_revision(self):
+        self.configure_local()
+        png, provenance = self.art("A1")
+        self.approve_identity(False)
+        with self.assertRaisesRegex(QueueError, "explicit approval"):
+            self.queue.import_local("A1", png, provenance)
+        self.approve_identity()
+        self.masters[0] = {"role": "MASTER_00", **self.reference("new-master.png", (4, 4, 255, 255))}
+        self.approve_identity()
+        with self.assertRaisesRegex(QueueError, "approved reference versions"):
+            self.queue.import_local("A1", png, provenance)
+        self.assertEqual(self.queue.snapshot()["attempts"], [])
+        self.assertFalse((self.root / "frames").exists())
+
+    def test_local_art_validates_source_hash_alpha_and_canvas_before_claiming(self):
+        self.configure_local()
+        for image, defect in ((picture(transparent=False), "transpar"), (picture(size=(400, 400)), "dimensions")):
+            with self.subTest(defect=defect):
+                png, provenance = self.art("A1", content=image)
+                with self.assertRaisesRegex(QueueError, defect):
+                    self.queue.import_local("A1", png, provenance)
+        png, provenance = self.art("A1")
+        (png.parent / "drawing.ora").write_bytes(b"tampered fixture")
+        with self.assertRaisesRegex(ValueError, "editable source digest"):
+            self.queue.import_local("A1", png, provenance)
+        self.assertEqual(self.queue.snapshot()["attempts"], [])
+
+    def test_local_art_rework_preserves_old_bytes_and_blocks_descendant_approval(self):
+        self.configure_local()
+        base, base_proof = self.art("A1")
+        result = self.queue.import_local("A1", base, base_proof)
+        with self.assertRaisesRegex(QueueError, "anchor frames"):
+            self.queue.local_references("B1")
+        self.check("A1")
+        b1, b1_proof = self.art("B1")
+        self.queue.import_local("B1", b1, b1_proof)
+        self.check("B1")
+        self.queue.rework("A1", "correct hand shape", expected_output_sha256=result["output_hash"])
+        with self.assertRaisesRegex(QueueError, "already archived"):
+            self.queue.import_local("A1", base, base_proof)
+        revised, revised_proof = self.art("A1", filename="revision", content=picture((5, 9, 200, 255)))
+        replacement = self.queue.import_local("A1", revised, revised_proof)
+        self.assertEqual(replacement["attempt"], 2)
+        self.assertEqual((self.root / result["output_path"]).read_bytes(), base.read_bytes())
+        self.check("A1")
+        with self.assertRaisesRegex(QueueError, "outdated"):
+            self.check("B1")
+        self.assertEqual(self.queue.snapshot()["billing"]["api_submissions"], 0)
+
+    def test_recover_interrupted_local_archive_after_png_commit_preserves_attempt(self):
+        self.configure_local()
+        png, provenance = self.art("A1")
+        with mock.patch.object(self.queue, "_write_receipt", side_effect=RuntimeError("simulated crash")):
+            with self.assertRaisesRegex(RuntimeError, "simulated"):
+                self.queue.import_local("A1", png, provenance)
+        self.assertEqual(self.queue.snapshot()["attempts"][0]["state"], "staging_local")
+        self.assertEqual(self.queue.recover(), 1)
+        job = self.job("A1")
+        self.assertEqual(job["state"], "generated")
+        self.assertEqual(job["output_attempt"], 1)
+        self.assertEqual(self.queue.import_local("A1", png, provenance)["attempt"], 1)
 
     def test_gate_and_plan_are_idempotent(self):
         self.assertEqual(self.queue.initialize(), 3)

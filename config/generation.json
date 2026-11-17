@@ -1,4 +1,5 @@
 {
+  "local_only": true,
   "model": "gpt-image-2.6-sunburst",
   "size": "2048x3072",
   "quality": "high",

@@ -1,0 +1,108 @@
+{
+  "actions": [
+    {
+      "action_id": "HEART_001",
+      "duration_seconds": 4.0,
+      "exposures": 96,
+      "manifest": "drafts/HEART_001/local-stance-study-02/manifest.json",
+      "manifest_sha256": "b0df35918375d8e34066a7ea1c70865458ef22afff54e306946327fafae10803",
+      "minimum_visible_margin_px": 245,
+      "sha256_verified_pngs": 95,
+      "unique_rgba_files": 95,
+      "unique_visual_rgba_pixels": 95,
+      "video": "drafts/HEART_001/local-stance-study-02/HEART_001-local-preview-24fps.mp4",
+      "video_sha256": "179ba3e11c2c297c4e287051fc2b14829c51088840791ada90b5f0a4df1b2d97"
+    },
+    {
+      "action_id": "ARMS_CROSSED_001",
+      "duration_seconds": 4.0,
+      "exposures": 96,
+      "manifest": "drafts/ARMS_CROSSED_001/manifest.json",
+      "manifest_sha256": "186e0ab4e2814331e14458112a2ce87b00b114011fc0ae3ed127dd2ffe449310",
+      "minimum_visible_margin_px": 246,
+      "sha256_verified_pngs": 95,
+      "unique_rgba_files": 95,
+      "unique_visual_rgba_pixels": 95,
+      "video": "drafts/ARMS_CROSSED_001/cross-preview.mp4",
+      "video_sha256": "34cfacef0485742c816fb8aedad073471be7ddb527d5cbf1608cdb87d6041a15"
+    },
+    {
+      "action_id": "WALK_001",
+      "duration_seconds": 5.0,
+      "exposures": 120,
+      "manifest": "drafts/WALK_001/manifest.json",
+      "manifest_sha256": "afa1d9cc3fa9c4d5791ce8f97bc1a597f13d42a20f3ea157dba617f82c61f0ab",
+      "minimum_visible_margin_px": 223,
+      "sha256_verified_pngs": 120,
+      "unique_rgba_files": 120,
+      "unique_visual_rgba_pixels": 120,
+      "video": "drafts/WALK_001/preview-24fps.mp4",
+      "video_sha256": "33e273141bfb46c06bf82fd5d81978b82553597d8492a86218316150b60d5705"
+    },
+    {
+      "action_id": "JUMP_LAND_001",
+      "duration_seconds": 5.0,
+      "exposures": 120,
+      "manifest": "drafts/JUMP_LAND_001/manifest.json",
+      "manifest_sha256": "db215262810ef7e4a8b8570232a5755bac9e947e5b7e553a770ed9b2f33c2393",
+      "minimum_visible_margin_px": 149,
+      "sha256_verified_pngs": 120,
+      "unique_rgba_files": 120,
+      "unique_visual_rgba_pixels": 120,
+      "video": "drafts/JUMP_LAND_001/preview-24fps.mp4",
+      "video_sha256": "6e39e381610f053ad044151ee592f52ee4ef35d898ad693c622ee6beb7bed7e1"
+    },
+    {
+      "action_id": "DANCE_001",
+      "duration_seconds": 4.0,
+      "exposures": 96,
+      "manifest": "drafts/DANCE_001/local-weight-transfer-02-registered/manifest.json",
+      "manifest_sha256": "4e536d7d138b3bd8d669abcad153458d815105b6f228969de3fbb66539c542f4",
+      "minimum_visible_margin_px": 245,
+      "sha256_verified_pngs": 95,
+      "unique_rgba_files": 95,
+      "unique_visual_rgba_pixels": 95,
+      "video": "drafts/DANCE_001/local-weight-transfer-02-registered/DANCE_001-local-preview-24fps.mp4",
+      "video_sha256": "b13ec26bb260c065671bdd066b790e30c0e5ac3fe50cdb178027fd549930e3e6"
+    },
+    {
+      "action_id": "WINGS_001",
+      "duration_seconds": 3.0,
+      "exposures": 72,
+      "manifest": "drafts/WINGS_001/manifest.json",
+      "manifest_sha256": "ae464b00e7d4d58bd526e9836eb9d9b5d3dc4eeca54e116a2b237a9296f407f3",
+      "minimum_visible_margin_px": 246,
+      "sha256_verified_pngs": 71,
+      "unique_rgba_files": 71,
+      "unique_visual_rgba_pixels": 71,
+      "video": "drafts/WINGS_001/wing-preview.mp4",
+      "video_sha256": "673dbd6f0a8e29e594995c4ad7c11ba651f0f445c71a23a5558ca4de33b19007"
+    }
+  ],
+  "approval": "UNKNOWN",
+  "canvas": [
+    2048,
+    3072
+  ],
+  "duplicate_exposure_frame_ids": [
+    [
+      "HEART_001_F0000",
+      "HEART_001_F0095",
+      "DANCE_001_F0000",
+      "DANCE_001_F0095"
+    ],
+    [
+      "ARMS_CROSSED_001_F0000",
+      "ARMS_CROSSED_001_F0095",
+      "WALK_001_F0119",
+      "JUMP_LAND_001_F0119",
+      "WINGS_001_F0000",
+      "WINGS_001_F0071"
+    ]
+  ],
+  "exposures": 600,
+  "formal_passes": 0,
+  "fps": 24,
+  "stage": "draft",
+  "unique_visual_rgba_pixels": 592
+}

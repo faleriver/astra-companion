@@ -2,6 +2,7 @@ __pycache__/
 .venv/
 /ASTRA_EXTREME_BATCH01/
 /frames/
+/drafts/
 /generation/ledger.jsonl
 /generation/*.sqlite3*
 /generation/*.lock
