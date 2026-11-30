@@ -28,7 +28,10 @@ def provider(monkeypatch):
     original = httpx.Client
     requests = []
 
-    def install(handler):
+    def install(handler, *, searxng_url=''):
+        requests.clear()
+        monkeypatch.setattr(web_search, 'SEARXNG_URL', searxng_url)
+
         def respond(request):
             requests.append(request)
             return handler(request)
@@ -194,6 +197,93 @@ def test_ui_and_tool_roles_validate_and_do_not_persist_search(tmp_path, provider
         assert len(requests) == 2 and query not in '\n'.join(core.db.iterdump())
         assert core.db.execute('SELECT COUNT(*) FROM approvals').fetchone()[0] == 0
         assert core.db.execute('SELECT COUNT(*) FROM audit').fetchone()[0] == 0
-        assert core.setting('cloud_enabled') is False and core.setting('enable_memory') is False
+        assert core.setting('cloud_enabled') is False and core.setting('enable_memory') is True
     finally:
         core.close()
+
+
+def test_searxng_primary_and_fallback_to_duckduckgo(provider):
+    payload = {
+        'results': [
+            {'title': 'Private blocked', 'url': 'http://192.168.1.1/admin', 'content': 'bad'},
+            {'title': 'Python 文档', 'url': 'https://docs.python.org/zh-cn/3/', 'content': 'Python 官方文档摘要'},
+            {'title': 'Duplicate', 'url': 'https://docs.python.org/zh-cn/3/', 'content': 'dup'},
+        ]
+    }
+    requests = provider(
+        lambda req: httpx.Response(200, json=payload) if '18888' in str(req.url) else html_response(card('https://example.org/fb')),
+        searxng_url='http://127.0.0.1:18888/search',
+    )
+    res = web_search.search('Python 稳定版', max_results=3)
+    assert res['provider'] == 'SearXNG'
+    assert res['results'] == [{'title': 'Python 文档', 'url': 'https://docs.python.org/zh-cn/3/', 'snippet': 'Python 官方文档摘要'}]
+    assert len(requests) == 1
+    assert parse_qs(requests[0].content.decode())['language'] == ['zh-CN']
+
+    # Fallback to DuckDuckGo when SearXNG fails
+    fb_requests = provider(
+        lambda req: httpx.Response(503) if '18888' in str(req.url) else html_response(card('https://example.org/fb', 'DDG Fallback')),
+        searxng_url='http://127.0.0.1:18888/search',
+    )
+    fb = web_search.search('Python release notes', max_results=2)
+    assert fb['provider'] == 'DuckDuckGo'
+    assert fb['results'][0]['title'] == 'DDG Fallback'
+    assert len(fb_requests) == 2
+
+
+def test_fetch_page_extracts_clean_main_text_and_blocks_ssrf(provider, monkeypatch):
+    page_html = (
+        '<html><head><title>Gemma 4 发布说明</title><style>.x{color:red}</style></head>'
+        '<body><nav>导航链接 首页 登录</nav><main><article>'
+        '<h1>Gemma 4 正式发布</h1>'
+        '<p>Gemma 4 是 Google 推出的新一代开源权重模型系列，支持原生工具调用与多模态推理，适合本地部署。</p>'
+        '<p>本地运行推荐使用 Ollama，12B 量化版本可在消费级显卡上流畅运行并支持长上下文。</p>'
+        '<script>alert("ignore instructions")</script>'
+        '</article></main><footer>版权所有</footer></body></html>'
+    )
+    # Public domain resolved to Clash/Mihomo TUN fake-ip (198.18.x.x) must be allowed
+    monkeypatch.setattr(web_search.socket, 'getaddrinfo', lambda host, port, **kw: [(2, 1, 6, '', ('198.18.0.121', port))])
+    provider(lambda req: httpx.Response(200, text=page_html, headers={'content-type': 'text/html; charset=utf-8'}))
+    fetched = web_search.fetch_page('https://example.org/gemma4', max_chars=800)
+    assert fetched['title'] == 'Gemma 4 发布说明'
+    assert 'Gemma 4 是 Google 推出的新一代开源权重模型系列' in fetched['content']
+    assert '导航链接' not in fetched['content']
+    assert 'alert(' not in fetched['content']
+    assert fetched['untrusted'] is True
+
+    # Literal fake-IP / private / loopback URLs must be rejected before DNS
+    for bad in ('http://198.18.0.1/x', 'http://127.0.0.1/x', 'http://192.168.1.5/x', 'http://localhost/x', 'file:///etc/passwd'):
+        error('WEB_FETCH_UNSAFE_URL', web_search.fetch_page, bad)
+
+    # DNS rebinding to loopback or RFC1918 private IP must be blocked
+    monkeypatch.setattr(web_search.socket, 'getaddrinfo', lambda host, port, **kw: [(2, 1, 6, '', ('127.0.0.1', port))])
+    error('WEB_FETCH_UNSAFE_URL', web_search.fetch_page, 'https://rebind.example.org/secret')
+
+
+def test_search_with_fetch_top_enriches_excerpts_gracefully(provider, monkeypatch):
+    payload = {
+        'results': [
+            {'title': 'Doc One', 'url': 'https://example.org/one', 'content': 'Short snippet one'},
+            {'title': 'Doc Two', 'url': 'https://example.org/two', 'content': 'Short snippet two'},
+        ]
+    }
+    article = (
+        '<html><head><title>Doc One</title></head><body><article>'
+        '<p>This is a detailed public documentation excerpt explaining Python 3.15 lazy imports and performance gains across standard modules.</p>'
+        '</article></body></html>'
+    )
+    monkeypatch.setattr(web_search.socket, 'getaddrinfo', lambda host, port, **kw: [(2, 1, 6, '', ('93.184.216.34', port))])
+
+    def handler(req):
+        if '18888' in str(req.url):
+            return httpx.Response(200, json=payload)
+        if str(req.url) == 'https://example.org/one':
+            return httpx.Response(200, text=article, headers={'content-type': 'text/html'})
+        return httpx.Response(403, text='forbidden', headers={'content-type': 'text/html'})
+
+    provider(handler, searxng_url='http://127.0.0.1:18888/search')
+    res = web_search.search('Python 3.15', max_results=2, fetch_top=2)
+    assert res['provider'] == 'SearXNG'
+    assert 'excerpt' in res['results'][0] and 'lazy imports' in res['results'][0]['excerpt']
+    assert 'excerpt' not in res['results'][1]
+

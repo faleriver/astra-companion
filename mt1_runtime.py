@@ -14,25 +14,25 @@ FIELDS = {'schema_version','max_rounds','modes'} | FLAGS
 MODE_FIELDS = {'think','num_ctx','num_predict','input_tokens','reserve_tokens',
                'memory_tokens','total_output_tokens','deadline_seconds'}
 BASE = {
-    'normal': {'think':False,'num_ctx':4096,'num_predict':768,'input_tokens':3072,
-        'reserve_tokens':256,'memory_tokens':384,'total_output_tokens':2304,'deadline_seconds':600},
-    'deep': {'think':True,'num_ctx':4096,'num_predict':2048,'input_tokens':1792,
-        'reserve_tokens':256,'memory_tokens':256,'total_output_tokens':4096,'deadline_seconds':180},
-    'summary': {'think':False,'num_ctx':4096,'num_predict':512,'input_tokens':3328,
-        'reserve_tokens':256,'memory_tokens':0,'total_output_tokens':512,'deadline_seconds':180},
+    'normal': {'think':False,'num_ctx':65536,'num_predict':8192,'input_tokens':57088,
+        'reserve_tokens':256,'memory_tokens':512,'total_output_tokens':131072,'deadline_seconds':1800},
+    'deep': {'think':True,'num_ctx':65536,'num_predict':16384,'input_tokens':48896,
+        'reserve_tokens':256,'memory_tokens':512,'total_output_tokens':131072,'deadline_seconds':1800},
+    'summary': {'think':False,'num_ctx':65536,'num_predict':1024,'input_tokens':64256,
+        'reserve_tokens':256,'memory_tokens':0,'total_output_tokens':1024,'deadline_seconds':180},
 }
-QUALIFIED_DEEP = {'think':True,'num_ctx':8192,'num_predict':4096,'input_tokens':3840,
-    'reserve_tokens':256,'memory_tokens':512,'total_output_tokens':4096,'deadline_seconds':300}
+QUALIFIED_DEEP = {'think':True,'num_ctx':65536,'num_predict':16384,'input_tokens':48896,
+    'reserve_tokens':256,'memory_tokens':512,'total_output_tokens':131072,'deadline_seconds':1800}
 
 def defaults():
     return {'schema_version':1,'enabled':True,'memory_enabled':True,'thinking_enabled':True,
-            'deep_8k_qualified':False,'max_rounds':3,'modes':deepcopy(BASE)}
+            'deep_8k_qualified':True,'max_rounds':30,'modes':deepcopy(BASE)}
 
 def validate_mt1(value):
     if not isinstance(value,dict) or set(value)!=FIELDS: raise ValueError('MT1_CONFIG_SCHEMA')
     if type(value['schema_version']) is not int or value['schema_version']!=1: raise ValueError('MT1_CONFIG_VERSION')
     if any(type(value[key]) is not bool for key in FLAGS): raise ValueError('MT1_FEATURE_FLAG')
-    if type(value['max_rounds']) is not int or value['max_rounds']!=3: raise ValueError('MT1_ROUND_BOUND')
+    if type(value['max_rounds']) is not int or not 1 <= value['max_rounds'] <= 30: raise ValueError('MT1_ROUND_BOUND')
     if not isinstance(value['modes'],dict) or set(value['modes'])!=set(BASE): raise ValueError('MT1_MODE_SCHEMA')
     for name,profile in value['modes'].items():
         if not isinstance(profile,dict) or set(profile)!=MODE_FIELDS: raise ValueError('MT1_PROFILE_SCHEMA')
@@ -40,10 +40,10 @@ def validate_mt1(value):
             raise ValueError('MT1_PROFILE_TYPE')
         expected = QUALIFIED_DEEP if name=='deep' and value['deep_8k_qualified'] else BASE[name]
         # Only a trusted, recorded deadline adjustment is variable; request data
-        # never supplies these fields. 8K qualification stays capped at 300s.
+        # never supplies these fields.
         if any(profile[key]!=expected[key] for key in MODE_FIELDS-{'deadline_seconds'}):
             raise ValueError('MT1_PROFILE_BOUND')
-        max_deadline=300 if name=='deep' else 600 if name=='normal' else 180
+        max_deadline=1800 if name in ('deep','normal') else 180
         if not 30<=profile['deadline_seconds']<=max_deadline: raise ValueError('MT1_DEADLINE_BOUND')
         if profile['input_tokens']+profile['num_predict']+profile['reserve_tokens']!=profile['num_ctx']:
             raise ValueError('MT1_TOTAL_BUDGET')

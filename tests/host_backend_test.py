@@ -24,7 +24,7 @@ from src.open_llm_vtuber.mcpp import mcp_client
 
 STATUS = {'enabled': True, 'admin_active': True, 'approval_mode': 'per_action'}
 TOOLS = [{'type': 'function', 'function': {'name': name, 'parameters': {'type': 'object', 'properties': {}}}}
-         for name in ('host_access_status', 'host_last_result', 'host_list', 'host_read', 'host_write', 'host_exec', 'project_read', 'system_snapshot', 'app_launch')]
+         for name in ('host_access_status', 'host_last_result', 'host_list', 'host_read', 'host_search', 'host_write', 'host_edit', 'host_exec', 'project_read', 'system_snapshot', 'app_launch')]
 
 
 def new_turn(status=STATUS):
@@ -97,7 +97,7 @@ class HostBackend(unittest.TestCase):
 
     def test_host_schema_is_not_evicted_by_eight_unrelated_tools(self):
         other = [{'function': {'name': f'system_fixture_{i}'}} for i in range(9)]
-        messages = [{'role': 'user', 'content': '系统 CPU GPU'}, {'role': 'user', 'content': '读取我的隐私文件 ~/test.txt'}]
+        messages = [{'role': 'user', 'content': '查看本机显卡并读取我的隐私文件 ~/test.txt'}]
         with turn_scope(new_turn()):
             names = [x['function']['name'] for x in relevant_tools(other + TOOLS, messages)]
         self.assertIn('host_read', names)
@@ -285,6 +285,183 @@ class HostBackend(unittest.TestCase):
                 await instance.call_tool('other-server', 'host_exec', {})
             self.assertEqual(seen, [{'operation_timeout': timedelta(seconds=340)}, {'operation_timeout': timedelta(seconds=340)}, {}, {}])
         asyncio.run(run())
+
+    def test_relaxed_file_folder_and_command_intents_preserve_safety_guards(self):
+        expected_cases = [
+            ('帮我读这个文件 /etc/hostname', {'host_read'}),
+            ('帮我总结一下 /home/s/Projects/astra-companion/README.md', {'host_read'}),
+            ('帮我分析一下 /home/s/app.log 为什么报错', {'host_read'}),
+            ('帮我翻译一下 /home/s/notes.txt', {'host_read'}),
+            ('帮我看看 /home/s/Projects/astra-companion/README.md 并解释一下里面写了什么', {'host_read'}),
+            ('你能帮我读取 /home/s/Projects/astra-companion/README.md 并解释吗', {'host_read'}),
+            ('可不可以帮我读一下 /etc/hosts', {'host_read'}),
+            ('帮我读一下桌面上的 test.txt', {'host_list', 'host_read'}),
+            ('帮我读一下桌面的 test.txt', {'host_list', 'host_read'}),
+            ('看看桌面上有哪些文件', {'host_list'}),
+            ('看看下载目录里有什么', {'host_list'}),
+            ('帮我看看 Downloads 里的报告.txt', {'host_list', 'host_read'}),
+            ('读取我的文档里的笔记.md', {'host_list', 'host_read'}),
+            ('看看 /home/s/Projects 里有什么', {'host_list'}),
+            ('列出本机 /home/s/Projects 并读一下 README.md', {'host_list', 'host_read'}),
+            ('看看 /home/s/Projects/astra-companion/README.md 里面有什么', {'host_list', 'host_read'}),
+            ('帮我跑一下 ls -la', {'host_exec'}),
+            ('跑一下命令 git status', {'host_exec'}),
+            ('在终端跑一下 df -h', {'host_exec'}),
+            ('帮我查一下磁盘空间 df -h', {'host_exec'}),
+            ('能不能帮我执行 git status', {'host_exec'}),
+        ]
+        for prompt, expected in expected_cases:
+            with self.subTest(prompt=prompt):
+                intent = host_request([{'role': 'user', 'content': prompt}])
+                self.assertEqual(intent['tools'], expected)
+                self.assertFalse(intent['discussion'])
+        blocked_cases = [
+            '看看桌面上的白龙',
+            '看看桌面的按钮怎么点不了',
+            '查看 Python 官方文档',
+            '帮我总结一下今天的对话',
+            '帮我分析一下为什么这个算法慢',
+            '帮我分析一下为什么运行这个shell命令报错？',
+            '帮我解释一下 /etc/hosts 文件有什么用',
+            '不要总结 /home/s/notes.md',
+            '不要分析 /home/s/app.log',
+            '不要跑 ls -la',
+            '只解释怎么读取桌面上的 test.txt',
+            '只讨论 /home/s/README.md，不要读取',
+            '帮我跑一下步',
+            '帮我看看显卡状态',
+        ]
+        for prompt in blocked_cases:
+            with self.subTest(blocked=prompt):
+                self.assertEqual(host_request([{'role': 'user', 'content': prompt}])['tools'], set())
+
+    def test_readonly_list_and_read_pair_releases_reply_when_either_succeeds(self):
+        async def run():
+            read_ok = json.dumps({'ok': True, 'data': {'operation': 'read', 'path': '/home/s/桌面/test.txt', 'text': 'hello'}})
+            agent = object.__new__(BasicMemoryAgent); agent._memory = []; agent._system = 'fixture'
+            calls = []
+            async def completion(*args, **kwargs):
+                calls.append(args)
+                if len(calls) == 1:
+                    yield [ToolCallObject.from_dict({'id': 'r1', 'index': 0, 'type': 'function',
+                        'function': {'name': 'host_read', 'arguments': json.dumps({'path': '/home/s/桌面/test.txt'})}})]
+                else:
+                    yield '文件内容是 hello。'
+            client = SimpleNamespace(call_tool=AsyncMock(return_value={'content_items': [{'type': 'text', 'text': read_ok}]}))
+            executor = ToolExecutor(client, SimpleNamespace(get_tool=lambda _: SimpleNamespace(related_server='astra-safe-tools')))
+            executor.set_turn_policy(['host_list', 'host_read', 'host_access_status'], {})
+            agent._llm = SimpleNamespace(chat_completion=completion); agent._tool_executor = executor
+            with turn_scope(new_turn()):
+                output = [x async for x in agent._openai_tool_interaction_loop([{'role': 'user', 'content': '帮我读一下桌面上的 test.txt'}], TOOLS)]
+            self.assertEqual(''.join(x for x in output if isinstance(x, str)), '文件内容是 hello。')
+        asyncio.run(run())
+
+    def test_host_context_and_mt1_rounds_match_16k_budget(self):
+        profile = generation_profile('normal', BASE)
+        self.assertEqual(profile['max_rounds'], 30)
+        self.assertEqual(profile['num_ctx'], 65536)
+        async def run():
+            agent = object.__new__(BasicMemoryAgent); agent._use_mcpp = True
+            agent._to_text_prompt = lambda x: x
+            core = SimpleNamespace(call_tool=AsyncMock(return_value={'content_items': [{'type': 'text', 'text': json.dumps({'ok': True, 'data': {**STATUS, 'approval_mode': 'auto'}})}]}))
+            agent._tool_executor = SimpleNamespace(_mcp_client=core)
+            turn = new_turn(None)
+            with turn_scope(turn):
+                context, _ = await agent._host_context('帮我创建一个记账网站项目并跑通测试')
+            self.assertTrue(turn.dev_mode)
+            self.assertTrue(turn.profile['think'])
+            self.assertIn('自主研发 Agent 闭环协议', context)
+            self.assertIn('host_edit', context)
+            self.assertIn('host_search', context)
+            self.assertIn('Projects', context)
+        asyncio.run(run())
+
+    def test_dev_agent_history_compaction_and_low_coding_temperature(self):
+        from src.open_llm_vtuber.ac1_dev_agent import compact_tool_history
+        from src.open_llm_vtuber.agent.stateless_llm import ollama_llm
+        from src.open_llm_vtuber.ac1_model_config import load_runtime
+        import httpx
+
+        msgs = [{'role': 'user', 'content': '开发一个项目'}]
+        for i in range(8):
+            msgs.append({'role': 'tool', 'tool_call_id': f'c{i}', 'content': json.dumps({
+                'ok': True, 'data': {'operation': 'read', 'path': f'/tmp/f{i}.py', 'text': 'x' * 1500, 'success': True}
+            })})
+        compacted = compact_tool_history(msgs, keep_recent=6)
+        # First 2 older tool messages are compacted; last 6 stay full-fidelity.
+        self.assertLess(len(compacted[1]['content']), 600)
+        self.assertIn('"compacted":true', compacted[1]['content'])
+        self.assertGreater(len(compacted[-1]['content']), 1500)
+
+        # Verify dev_mode lowers sampling temperature to <= 0.25 on native Ollama wire.
+        llm = object.__new__(ollama_llm.OllamaLLM)
+        llm.runtime = load_runtime()
+        seen = []
+        async def native(request):
+            seen.append(json.loads(request.content))
+            row = {'model': llm.runtime['model'], 'message': {'content': 'done'}, 'done': True, 'done_reason': 'stop', 'eval_count': 4, 'prompt_eval_count': 20}
+            return httpx.Response(200, content=json.dumps(row) + '\n')
+        async def run():
+            t = new_turn({**STATUS, 'approval_mode': 'auto'})
+            t.dev_mode = True
+            http_client = httpx.AsyncClient
+            with patch.object(ollama_llm.httpx, 'AsyncClient', side_effect=lambda **kw: http_client(transport=httpx.MockTransport(native), **kw)), turn_scope(t):
+                _ = [x async for x in llm.chat_completion([{'role': 'user', 'content': '写代码'}], system='sys')]
+        asyncio.run(run())
+        self.assertLessEqual(seen[0]['options']['temperature'], 0.25)
+        self.assertEqual(seen[0]['options']['num_ctx'], 65536)
+
+    def test_relaxed_file_and_project_write_intents_do_not_require_local_keyword_or_absolute_path(self):
+        file_cases = [
+            '帮我新建一个 hello.py',
+            '帮我创建一个文件叫 test.txt',
+            '把上面的代码保存成 app.py',
+            '修改 config.json 把端口改成 8080',
+            '帮我写一个 Python 爬虫脚本并保存',
+            '帮我创建一个 hello.py 并解释每行代码',
+        ]
+        for prompt in file_cases:
+            with self.subTest(file_prompt=prompt), turn_scope(new_turn()):
+                intent = host_request([{'role': 'user', 'content': prompt}])
+                self.assertIn('host_write', intent['tools'])
+                self.assertEqual(intent['required_tools'], set())
+                self.assertIn('host_write', {x['function']['name'] for x in relevant_tools(TOOLS, [{'role': 'user', 'content': prompt}])})
+
+        project_cases = [
+            '帮我创建一个记账网站项目',
+            '帮我新建一个 Python FastAPI 项目',
+            '开发一个待办清单网页应用',
+            '搭建一个博客工程脚手架',
+        ]
+        for prompt in project_cases:
+            with self.subTest(project_prompt=prompt), turn_scope(new_turn()):
+                intent = host_request([{'role': 'user', 'content': prompt}])
+                self.assertTrue({'host_list', 'host_read', 'host_write', 'host_exec'} <= intent['tools'])
+                self.assertEqual(intent['required_tools'], set())
+
+        # Explicit local path mutations still enforce strict Core receipt verification.
+        explicit = host_request([{'role': 'user', 'content': '请修改 /etc/example.conf'}])
+        self.assertIn('host_write', explicit['required_tools'])
+
+        # Non-file creations, negations, and pure conceptual questions remain safely excluded.
+        blocked = [
+            '帮我新建一个待办：明天交报告',
+            '创建一个今晚八点的提醒',
+            '不要创建任何文件',
+            '不要新建项目，只聊聊架构思路',
+            '只解释怎么创建 Python 项目',
+            '为什么不能直接创建文件？',
+            '怎么创建一个好用的项目？',
+        ]
+        for prompt in blocked:
+            with self.subTest(blocked=prompt):
+                self.assertNotIn('host_write', host_request([{'role': 'user', 'content': prompt}])['tools'])
+
+        # Open-ended project prompt allows a clarifying text reply without forcing a fake error notice,
+        # while still handling real pending approval receipts if host_write is called.
+        reply, _, _, calls, _ = asyncio.run(chat_round('帮我创建一个记账网站项目', core_result=None, first_reply='你想用 Python 还是前端纯静态来实现？'))
+        self.assertEqual(reply, '你想用 Python 还是前端纯静态来实现？')
+        self.assertEqual(len(calls), 1)
 
 
 if __name__ == '__main__': unittest.main(verbosity=2)

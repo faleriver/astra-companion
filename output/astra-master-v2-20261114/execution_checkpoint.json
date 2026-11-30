@@ -1,28 +1,25 @@
 {
-  "at": "2026-11-14T10:07:37.777919+00:00",
-  "source_commit": "cfc1ef3820858b57a7ad1ee22884811f3aa46659",
+  "at": "2026-11-14T18:52:07.054617+08:00",
+  "status": "paused_by_user",
+  "source_commit": "566f70fb18d20524cbcc1b8ae47fc707635dc906",
   "production_installed": true,
+  "production_final_acceptance_complete": false,
   "overall_plan_approved": false,
-  "release_review": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r11/review.json",
-  "regression": {
-    "passed": 168,
-    "failed": 0
+  "pause_handoff": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/pause-20261114/情况说明与交接.txt",
+  "pause_state": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/pause-20261114/PAUSED_STATE.json",
+  "current_build_record": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r12/installed-build.json",
+  "previous_recorded_release": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r11/review.json",
+  "warning": "Global release-candidate.json remains R11. Running build is R12; do not infer runtime from stale global pointer. Position-restore step failed; full production capture remains undone.",
+  "preservation_checks": {
+    "non_desktop_services": true,
+    "backend": true,
+    "files": true,
+    "chat": true,
+    "core_data": true
   },
-  "desktop_entry_verified_on_r11": false,
-  "unchanged_entry_previous_r10_test": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r10/entry-restart.json",
-  "non_desktop_processes_unchanged": true,
-  "chat_memory_hashes_unchanged": true,
-  "rollback": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/release-r11/rollback-desktop.py",
-  "task_tracker": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/phase0/task_tracker.json",
+  "active_implementation_tasks": [],
   "remaining_work": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/remaining-work.json",
-  "active_independent_work": [
-    "Palm return drawings",
-    "Q2 same-pose opaque structure references",
-    "B28 contact-edge separation"
-  ],
-  "material_catalog_addendum": {
-    "path": "/home/s/Projects/astra-companion/output/astra-master-v2-20261114/material-library/derived-review-v1/review.json",
-    "sha256": "5a9c4a6f422ad3111bb451c5082c4f8c197f82d626de14bee3ae8c8f166adbf9",
-    "bytes": 2198
-  }
+  "handoff_written": true,
+  "handoff_user_copy": "/home/s/图片/Astra_暂停交接_20261114/情况说明与交接.txt",
+  "documentation_finalized_at": "2026-11-14T19:00:52.872315+08:00"
 }

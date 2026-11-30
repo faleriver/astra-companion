@@ -19,7 +19,7 @@ def config():
 @pytest.mark.parametrize('changes',[
     {'model':'unknown:latest'}, {'base_url':'https://cloud.invalid/v1'},
     {'chat_url':'http://127.0.0.1:1234/api/chat'}, {'digest':'short'},
-    {'num_ctx':8192}, {'num_parallel':2}, {'max_loaded_models':2},
+    {'num_ctx':131072}, {'num_ctx':2048}, {'num_parallel':2}, {'max_loaded_models':2},
     {'think':True}, {'no_cloud':False}, {'num_predict':True}])
 def test_reject_invalid_config(config,changes):
     with pytest.raises(ValueError):runtime.validate_runtime(config|changes)

@@ -65,6 +65,11 @@ class AutoMemoryBackend(unittest.IsolatedAsyncioTestCase):
             return self.saved
         if path == '/api/memory/source/cancel':
             return {'cancelled': True}
+        if path == '/api/memory/auto/context':
+            return {**self.status, 'dialogue_style': getattr(self, 'existing_style', {}), 'memories': getattr(self, 'existing_memories', [])}
+        if path == '/api/memory/auto/reflect':
+            return {'memory_revision': 7, 'style_updated': bool(payload.get('dialogue_style')),
+                    'saved_ids': ['auto-mem-1'] if payload.get('memories') else [], 'updated_ids': [], 'skipped': 0}
         raise AssertionError(path)
 
     async def complete(self, messages, *, system, tools):
@@ -93,7 +98,7 @@ class AutoMemoryBackend(unittest.IsolatedAsyncioTestCase):
         self.assertIsNot(self.turn, internal)
         self.assertFalse(internal.active)
         self.assertFalse(internal.profile['think'])
-        self.assertEqual(internal.profile['num_ctx'], 4096)
+        self.assertGreaterEqual(internal.profile['num_ctx'], 4096)
         self.assertLessEqual(internal.profile['num_predict'], 256)
         self.assertEqual(internal.max_rounds, 1)
         self.assertEqual(self.calls[1], ('POST', '/api/memory/auto/source', {
@@ -204,7 +209,7 @@ class AutoMemoryBackend(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('tools', request)
         self.assertEqual([row['role'] for row in request['messages']], ['system', 'user'])
         self.assertFalse(request['truncate'])
-        self.assertEqual(request['options']['num_ctx'], 4096)
+        self.assertGreaterEqual(request['options']['num_ctx'], 4096)
         self.assertEqual(request['options']['num_predict'], 256)
         self.assertEqual(len(self.saved_events()), 1)
 
@@ -252,6 +257,11 @@ class AutoMemoryBackend(unittest.IsolatedAsyncioTestCase):
         async def finalized(**_kwargs):
             self.assertEqual(self.calls, [])
 
+        self.answer = {
+            'dialogue_style': '偏好先看例子再听原理，表达简洁直接',
+            'dialogue_style_traits': ['先看例子', '简洁直接'],
+            'memories': [{'type': 'preference', 'content': '用户学习时喜欢先看例子再讲原理。', 'topic_tags': ['学习方式']}],
+        }
         self.context.agent_engine.chat = chat
         self.patchers.enter_context(patch.object(single, 'process_user_input', AsyncMock(return_value=PREFERENCE)))
         self.patchers.enter_context(patch.object(single, 'process_agent_output', AsyncMock(return_value='ANSWER')))
@@ -259,11 +269,89 @@ class AutoMemoryBackend(unittest.IsolatedAsyncioTestCase):
         result = await single.process_single_conversation(self.context, self.send, 'fixture', b'synthetic microphone',
             metadata={'_mt1_turn': self.turn})
         self.assertEqual(result, 'ANSWER')
-        self.assertEqual(len(self.saved_events()), 1)
-        kinds = [event['type'] for event in self.events]
-        receipt_index = kinds.index('memory-auto-saved')
-        self.assertIn('transcript-entry', kinds[:receipt_index])
+        # Reply finishes immediately without blocking on reflection; reflection runs in background task.
         self.assertEqual(self.events[-1]['state'], 'completed')
+        task = getattr(self.context, '_ac1_reflect_task', None)
+        self.assertIsNotNone(task)
+        await task
+        paths = [path for _, path, _ in self.calls]
+        self.assertEqual(paths, ['/api/memory/auto/context', '/api/memory/auto/reflect'])
+        reflect_payload = self.calls[-1][2]
+        self.assertIn('先看例子', reflect_payload['dialogue_style'])
+        self.assertEqual(reflect_payload['memories'][0]['content'], '用户学习时喜欢先看例子再讲原理。')
+
+    async def test_reflection_sanitizes_fences_and_unsafe_items_and_cancels_on_new_turn(self):
+        self.existing_memories = [{'id': 'old-1', 'type': 'summary', 'content': '用户养了一只猫', 'source_kind': 'auto_summary'}]
+        async def fenced_complete(messages, *, system, tools):
+            turn = current_turn()
+            self.model_inputs.append((messages, system, tools, turn))
+            yield '```json\n' + json.dumps({
+                'dialogue_style': '喜欢轻松直接、少说废话的沟通方式',
+                'dialogue_style_traits': ['直接简洁', '带点幽默'],
+                'memories': [
+                    {'type': 'summary', 'content': '用户的 api_key: sk-secret123456', 'topic_tags': []},
+                    {'type': 'summary', 'content': '用户养了一只叫咪咪的布偶猫。', 'topic_tags': ['宠物'], 'replace_id': 'old-1'},
+                ],
+            }, ensure_ascii=False) + '\n```'
+            turn.final_content_seen = True
+
+        self.context.agent_engine._llm = SimpleNamespace(chat_completion=fenced_complete)
+        outcome = await auto.reflect_conversation(
+            self.context,
+            session_id=self.turn.session_id,
+            request_id=self.turn.request_id,
+            desktop_authorized=True,
+            allow_proposals=True,
+            pairs=[{'user': '我家布偶猫叫咪咪，以后说话直接点别太啰嗦', 'assistant': '好呀，记住了～'}],
+        )
+        self.assertIsNotNone(outcome)
+        body = self.calls[-1][2]
+        self.assertEqual(len(body['memories']), 1)
+        self.assertEqual(body['memories'][0]['replace_id'], 'old-1')
+        self.assertIn('咪咪', body['memories'][0]['content'])
+        self.assertIn('直接', body['dialogue_style'])
+
+        # Relevant tools never expose legacy manual memory_propose in chat.
+        tools = [{'type': 'function', 'function': {'name': name}} for name in ('memory_propose', 'memory_list', 'web_search')]
+        selected = ollama_llm.relevant_tools(tools, [{'role': 'user', 'content': '记住我喜欢吃辣'}])
+        self.assertNotIn('memory_propose', [t['function']['name'] for t in selected])
+
+    async def test_basic_memory_agent_preserves_chat_memory_when_bundle_subset_evolves(self):
+        from src.open_llm_vtuber.agent.agents.basic_memory_agent import BasicMemoryAgent
+        from src.open_llm_vtuber.ac1_generation import turn_scope
+        agent = object.__new__(BasicMemoryAgent)
+        agent._memory = [{'role': 'user', 'content': '第一轮问题'}, {'role': 'assistant', 'content': '第一轮回答'}]
+        agent._conversation_summary = '已有摘要'
+        agent._to_text_prompt = lambda x: x
+        bundles = [
+            {'enabled': True, 'memory_revision': 7, 'items': []},
+            {'enabled': True, 'memory_revision': 7, 'items': [{'id': 'm1', 'version': 1, 'type': 'summary', 'short_content': '用户喜欢火锅', 'source_kind': 'auto_summary', 'source_status': 'automatically_summarized_memory', 'scope': {'kind': 'personal'}, 'reason': 'auto_summarized_context'}]},
+            {'enabled': True, 'memory_revision': 8, 'items': []},
+        ]
+        idx = {'n': 0}
+        async def fake_bundle(query, session_id, limit, projects):
+            item = bundles[idx['n']]
+            idx['n'] += 1
+            return item
+        def make_turn(req_id):
+            t = GenerationTurn(req_id, self.turn.session_id, 'normal', generation_profile('normal', BASE), desktop_authorized=True)
+            t.sender = self.send
+            return t
+        client = SimpleNamespace(bundle=fake_bundle, revision=AsyncMock(side_effect=[7, 7, 7, 7, 8, 8]))
+        with patch('src.open_llm_vtuber.ac1_memory_client.MemoryClient', return_value=client):
+            with turn_scope(make_turn('turn-rev-1')):
+                await agent._accepted_memory_context('q1')
+                self.assertEqual(len(agent._memory), 2)
+            # Same revision, newly auto-saved memory appears -> keep current chat context!
+            with turn_scope(make_turn('turn-rev-2')):
+                await agent._accepted_memory_context('q2')
+                self.assertEqual(len(agent._memory), 2)
+                self.assertEqual(agent._conversation_summary, '已有摘要')
+            # Revision bumped (e.g. user reset memory) -> immediately wipe working memory!
+            with turn_scope(make_turn('turn-rev-3')):
+                await agent._accepted_memory_context('q3')
+                self.assertEqual(agent._memory, [])
+                self.assertEqual(agent._conversation_summary, '')
 
     async def test_pipeline_skips_proactive_multimodal_and_incomplete_turns(self):
         async def chat(_input):

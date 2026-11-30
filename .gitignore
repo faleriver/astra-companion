@@ -11,3 +11,6 @@ dist/
 *.log
 .env
 conf.yaml
+
+# Local SearXNG settings contain a private secret_key; commit settings.example.yml instead
+config/searxng/settings.yml

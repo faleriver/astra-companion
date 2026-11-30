@@ -241,6 +241,7 @@ class ProductMemory(unittest.IsolatedAsyncioTestCase):
 
     async def test_real_core_global_off_cannot_be_enabled_by_local_choices(self):
         async with isolated_core() as (client,ui,_):
+            await ui('settings.update',{'enable_memory':False})
             self.assertFalse((await ui())['settings']['enable_memory'])
             ctx=context();t=make_turn();local.bind_turn(ctx,t);ws=Socket();t.sender=ws.send_text
             agent=object.__new__(BasicMemoryAgent);agent._memory=[];agent._to_text_prompt=lambda value:value

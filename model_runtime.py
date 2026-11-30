@@ -31,8 +31,8 @@ def validate_runtime(data):
     if not isinstance(cfg['display_name'],str) or not 1<=len(cfg['display_name'])<=80: raise ValueError('MODEL_DISPLAY_NAME')
     if cfg['digest'] is not None and (not isinstance(cfg['digest'],str) or not re.fullmatch('[0-9a-f]{64}',cfg['digest'])):
         raise ValueError('MODEL_DIGEST_REQUIRED')
-    bounds={'num_ctx':(4096,4096),'num_predict':(128,2048),'num_predict_chat':(128,1024),
-            'num_predict_work':(384,2048),'top_k':(1,128),'keep_alive':(0,1800),
+    bounds={'num_ctx':(4096,65536),'num_predict':(128,16384),'num_predict_chat':(128,16384),
+            'num_predict_work':(384,16384),'top_k':(1,128),'keep_alive':(0,1800),
             'max_loaded_models':(1,1),'num_parallel':(1,1)}
     for key,(low,high) in bounds.items():
         value=cfg[key]

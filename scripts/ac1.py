@@ -129,6 +129,15 @@ def desktop_ready(entry):
     return bool(state and not state.get('closed') and not state.get('load_failure')
                 and all(state.get(k) for k in ('renderer_loaded', 'ready_to_show', 'react_mounted')))
 
+def activate_desktop(entry):
+    state = desktop_state(entry)
+    if state.get('closed') or state.get('launcher_activation_signal') != 'SIGUSR2':
+        return
+    try:
+        os.kill(state['pid'], signal.SIGUSR2)
+    except ProcessLookupError:
+        pass
+
 def model_available():
     try:
         return verify_identity(load_runtime(ROOT))['ok']
@@ -285,7 +294,7 @@ def backend_has_clients():
         return True  # Keep a running service when client state cannot be checked.
 
 
-def start(no_gui=False, service=None):
+def start(no_gui=False, service=None, activate=False):
     prepare()
     entries = read_pids()
     if (service is None and not no_gui and (DATA / 'legacy-chat-checkpoint.json').is_file()
@@ -302,6 +311,8 @@ def start(no_gui=False, service=None):
             message = f'{name}: already running'
             if name == 'desktop': message += '; renderer ready' if desktop_ready(entries[name]) else '; renderer not verified'
             print(message)
+            if name == 'desktop' and activate:
+                activate_desktop(entries[name])
             continue
         if name != 'desktop' and ready(name):
             print(f'{name}: using existing local service (will not stop it)')
@@ -339,6 +350,8 @@ def start(no_gui=False, service=None):
         if name == 'ollama':
             print(f"ollama: service ready; {load_runtime(ROOT)['model']} " + ('identity verified' if model_available() else 'not prepared/identity not verified'))
         elif name == 'desktop':
+            if activate:
+                activate_desktop(entries[name])
             print('desktop: renderer ready (visual desktop validation is separate)')
         else: print(f'{name}: service ready')
 
@@ -390,6 +403,7 @@ if __name__ == '__main__':
     parser.add_argument('command', choices=['start', 'stop', 'restart', 'status', '_worker'])
     parser.add_argument('service', nargs='?')
     parser.add_argument('--no-gui', action='store_true')
+    parser.add_argument('--activate', action='store_true', help='Open or restore the desktop app from its launcher')
     args = parser.parse_args()
     if args.command == '_worker': sys.exit(worker(args.service))
     if args.service and args.service not in ('ollama', 'core', 'backend', 'desktop'):
@@ -397,7 +411,7 @@ if __name__ == '__main__':
     prepare()
     with (STATE / 'launcher.lock').open('w') as lock:
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
-        if args.command == 'start': start(args.no_gui, args.service)
+        if args.command == 'start': start(args.no_gui, args.service, args.activate)
         elif args.command == 'stop': stop(args.service)
         elif args.command == 'restart':
             stop(args.service)

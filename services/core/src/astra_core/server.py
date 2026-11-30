@@ -18,7 +18,7 @@ from fastapi.responses import JSONResponse
 
 from .core import Core, uid
 from .schemas import (Request as ActionRequest, ToolRequest, MemoryBundleRequest,
-                      MemorySourceRequest, MemoryDraft, MemoryTicketID, AutoMemorySource, AutoMemorySave)
+                      MemorySourceRequest, MemoryDraft, MemoryTicketID, AutoMemorySource, AutoMemorySave, AutoMemoryReflect)
 from .security import CoreError, private_dir, write_secret
 
 
@@ -41,16 +41,27 @@ def create_app(core: Core, ui_token: str, tools_token: str, *, scheduler=True, m
             while True:
                 await asyncio.to_thread(core.tick)
                 await asyncio.sleep(1)
+
+        def _try_auto_start_admin():
+            try:
+                status = core.host_access.status()
+                if status.get('enabled') and status.get('auto_start_admin') and status.get('root_helper_installed') and not status.get('admin_active'):
+                    core.host_access.start()
+            except Exception:
+                pass  # User may dismiss auth or helper may be unavailable; Core keeps running.
+
         task = asyncio.create_task(loop()) if scheduler else None
+        admin_task = asyncio.create_task(asyncio.to_thread(_try_auto_start_admin)) if scheduler else None
         try:
             yield
         finally:
-            if task:
-                task.cancel()
-                try:
-                    await task
-                except asyncio.CancelledError:
-                    pass
+            for bg in (admin_task, task):
+                if bg:
+                    bg.cancel()
+                    try:
+                        await bg
+                    except asyncio.CancelledError:
+                        pass
             core.close()
 
     app = FastAPI(title="Astra Core", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
@@ -63,7 +74,7 @@ def create_app(core: Core, ui_token: str, tools_token: str, *, scheduler=True, m
         chunks, size = [], 0
         async for chunk in request.stream():
             size += len(chunk)
-            if size > 65536:
+            if size > 262144:
                 return JSONResponse(envelope(error="LIMIT_EXCEEDED"), status_code=413)
             chunks.append(chunk)
         request._body = b"".join(chunks)
@@ -133,6 +144,14 @@ def create_app(core: Core, ui_token: str, tools_token: str, *, scheduler=True, m
     @app.post('/api/memory/auto/save', dependencies=[Depends(auth('memory'))])
     def auto_memory_save(body: AutoMemorySave):
         return envelope(core.memory_api('auto.save', body.model_dump()))
+
+    @app.get('/api/memory/auto/context', dependencies=[Depends(auth('memory'))])
+    def auto_memory_context():
+        return envelope(core.memory_api('auto.context', {}))
+
+    @app.post('/api/memory/auto/reflect', dependencies=[Depends(auth('memory'))])
+    def auto_memory_reflect(body: AutoMemoryReflect):
+        return envelope(core.memory_api('auto.reflect', body.model_dump(exclude_none=True)))
 
     @app.post('/api/memory/source/cancel', dependencies=[Depends(auth('memory'))])
     def memory_cancel(body: MemoryTicketID):

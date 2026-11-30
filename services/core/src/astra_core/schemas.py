@@ -171,6 +171,23 @@ class AutoMemorySave(MemoryTicketID):
     topic_tags: list[Annotated[str, StringConstraints(min_length=1, max_length=40)]] = Field(default_factory=list, max_length=8)
 
 
+class AutoMemoryItem(Strict):
+    type: Literal["preference", "summary"] = "summary"
+    content: Annotated[str, StringConstraints(min_length=2, max_length=240)]
+    topic_tags: list[Annotated[str, StringConstraints(min_length=1, max_length=32)]] = Field(default_factory=list, max_length=6)
+    replace_id: ID | None = None
+
+
+class AutoMemoryReflect(Strict):
+    session_id: ID
+    request_id: ID
+    expected_memory_revision: int = Field(ge=0)
+    dialogue_style: Annotated[str, StringConstraints(max_length=320)] | None = None
+    dialogue_style_traits: list[Annotated[str, StringConstraints(min_length=1, max_length=40)]] = Field(default_factory=list, max_length=6)
+    memories: list[AutoMemoryItem] = Field(default_factory=list, max_length=5)
+    turns_observed_delta: int = Field(default=1, ge=1, le=50)
+
+
 class Approval(Strict):
     request_id: ID
     approve: bool
@@ -239,13 +256,27 @@ class HostRead(HostPath):
 
 
 class HostWrite(HostPath):
-    content: Annotated[str, StringConstraints(max_length=32768)]
+    content: Annotated[str, StringConstraints(max_length=131072)]
     create: bool = False
+    overwrite: bool = False
+    mkdirs: bool = True
     expected_sha256: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")] | None = None
 
 
+class HostEdit(HostPath):
+    old_text: Annotated[str, StringConstraints(min_length=1, max_length=65536)]
+    new_text: Annotated[str, StringConstraints(max_length=131072)]
+    replace_all: bool = False
+
+
+class HostSearch(HostPath):
+    pattern: Annotated[str, StringConstraints(max_length=300)] = ""
+    glob: Annotated[str, StringConstraints(min_length=1, max_length=100)] = "*"
+    max_results: int = Field(default=60, ge=1, le=150)
+
+
 class HostExec(Strict):
-    command: Annotated[str, StringConstraints(min_length=1, max_length=12000)]
+    command: Annotated[str, StringConstraints(min_length=1, max_length=24000)]
     cwd: Annotated[str, StringConstraints(min_length=1, max_length=4096, pattern=r"^/")] | None = None
     timeout_seconds: int = Field(default=60, ge=1, le=300)
     as_root: bool = False
@@ -254,6 +285,12 @@ class HostExec(Strict):
 class WebSearch(Strict):
     query: Annotated[str, StringConstraints(min_length=1, max_length=280)]
     max_results: int = Field(default=5, ge=1, le=5)
+    fetch_top: int = Field(default=0, ge=0, le=3)
+
+
+class WebFetch(Strict):
+    url: Annotated[str, StringConstraints(min_length=8, max_length=2048)]
+    max_chars: int = Field(default=2200, ge=200, le=3200)
 
 
 class TodoList(Strict):
@@ -262,7 +299,8 @@ class TodoList(Strict):
 
 UI_SCHEMAS = {
     "web.search": WebSearch,
-    "host.list": HostList, "host.read": HostRead, "host.write": HostWrite, "host.exec": HostExec,
+    "host.list": HostList, "host.read": HostRead, "host.search": HostSearch,
+    "host.write": HostWrite, "host.edit": HostEdit, "host.exec": HostExec,
     "host.admin.start": Empty, "host.admin.stop": Empty, "host.cancel": Empty,
     "system.snapshot": Empty, "service.status": ServiceID, "service.logs": ServiceLogs,
     "app.launch": AppID,
@@ -273,14 +311,17 @@ UI_SCHEMAS = {
     "memory.update": MemoryUpdate, "memory.delete": MemoryID, "memory.export": Empty,
     "memory.reject": ProposalID,
     "memory.proposal.update": ProposalUpdate,
+    "memory.reset_auto": Empty,
     "approval.resolve": Approval, "service.allow": ServiceAllow, "app.allow": AppAllow,
     "study.create": Study, "study.submit": StudySubmit,
 }
 
 TOOL_SCHEMAS = {
     "web_search": WebSearch,
-    "host_access_status": Empty, "host_last_result": Empty, "host_list": HostList, "host_read": HostRead,
-    "host_write": HostWrite, "host_exec": HostExec,
+    "web_fetch": WebFetch,
+    "host_access_status": Empty, "host_last_result": Empty,
+    "host_list": HostList, "host_read": HostRead, "host_search": HostSearch,
+    "host_write": HostWrite, "host_edit": HostEdit, "host_exec": HostExec,
     "project_roots": Empty,
     "system_snapshot": Empty, "project_list": ProjectList, "project_read": ProjectRead,
     "project_search": ProjectSearch, "service_status": ServiceID, "service_logs": ServiceLogs,

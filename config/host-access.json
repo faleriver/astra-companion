@@ -1,5 +1,6 @@
 {
   "schema_version": 1,
   "enabled": true,
-  "approval_mode": "per_action"
+  "approval_mode": "auto",
+  "auto_start_admin": true
 }

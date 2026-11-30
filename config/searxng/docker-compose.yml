@@ -1,0 +1,11 @@
+services:
+  searxng:
+    image: docker.io/searxng/searxng:latest
+    container_name: astra-searxng
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      GRANIAN_HOST: "127.0.0.1"
+      GRANIAN_PORT: "18888"
+    volumes:
+      - ./settings.yml:/etc/searxng/settings.yml:ro

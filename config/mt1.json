@@ -3,37 +3,37 @@
   "enabled": true,
   "memory_enabled": true,
   "thinking_enabled": true,
-  "deep_8k_qualified": false,
-  "max_rounds": 3,
+  "deep_8k_qualified": true,
+  "max_rounds": 30,
   "modes": {
     "normal": {
       "think": false,
-      "num_ctx": 4096,
-      "num_predict": 768,
-      "input_tokens": 3072,
+      "num_ctx": 65536,
+      "num_predict": 8192,
+      "input_tokens": 57088,
       "reserve_tokens": 256,
-      "memory_tokens": 384,
-      "total_output_tokens": 2304,
-      "deadline_seconds": 600
+      "memory_tokens": 512,
+      "total_output_tokens": 131072,
+      "deadline_seconds": 1800
     },
     "deep": {
       "think": true,
-      "num_ctx": 4096,
-      "num_predict": 2048,
-      "input_tokens": 1792,
+      "num_ctx": 65536,
+      "num_predict": 16384,
+      "input_tokens": 48896,
       "reserve_tokens": 256,
-      "memory_tokens": 256,
-      "total_output_tokens": 4096,
-      "deadline_seconds": 180
+      "memory_tokens": 512,
+      "total_output_tokens": 131072,
+      "deadline_seconds": 1800
     },
     "summary": {
       "think": false,
-      "num_ctx": 4096,
-      "num_predict": 512,
-      "input_tokens": 3328,
+      "num_ctx": 65536,
+      "num_predict": 1024,
+      "input_tokens": 64256,
       "reserve_tokens": 256,
       "memory_tokens": 0,
-      "total_output_tokens": 512,
+      "total_output_tokens": 1024,
       "deadline_seconds": 180
     }
   }

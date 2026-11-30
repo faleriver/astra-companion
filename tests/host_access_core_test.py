@@ -420,3 +420,64 @@ def test_last_result_after_restart_exposes_metadata_without_inventing_output(tmp
         ('host_write', {'path': '/tmp/x', 'content': 'x', 'create': True, 'approved': True})])
 def test_schema_rejects_unbounded_or_forged_permission_parameters(fixture, name, args):
     with pytest.raises(CoreError, match='INVALID_PARAMS'): fixture[0].call_tool(name, args)
+
+
+def test_auto_approval_mode_dev_tools_write_mkdirs_edit_and_search(fixture):
+    core, cfg, admin, path = fixture
+    cfg['approval_mode'] = 'auto'
+    assert core.state()['host_access']['approval_mode'] == 'auto'
+
+    # host_write auto-creates nested directories and supports >32KB content without per-action approval.
+    nested = path / 'app' / 'src' / 'main.py'
+    big_comment = '#' + ('a' * 40000) + '\n'
+    body = big_comment + 'def greet(name):\n    return f"hi {name}"\n'
+    written = core.call_tool('host_write', {'path': str(nested), 'content': body, 'create': True})
+    assert written['status'] == 'executed' and written['success'] is True and nested.is_file()
+
+    # host_write with overwrite=True replaces cleanly without needing expected_sha256.
+    overwritten = core.call_tool('host_write', {'path': str(nested), 'content': 'def greet(name):\n    return f"hello {name}"\n', 'overwrite': True})
+    assert overwritten['status'] == 'executed' and overwritten['success'] is True
+    assert 'hello' in nested.read_text()
+
+    # host_edit performs surgical search-and-replace and rejects missing/ambiguous targets cleanly.
+    edited = core.call_tool('host_edit', {'path': str(nested), 'old_text': 'hello', 'new_text': 'welcome'})
+    assert edited['status'] == 'executed' and edited['success'] is True and edited['result']['replacements'] == 1
+    assert 'welcome' in nested.read_text()
+    with pytest.raises(CoreError, match='EDIT_TARGET_NOT_FOUND'):
+        core.call_tool('host_edit', {'path': str(nested), 'old_text': 'NOT_PRESENT', 'new_text': 'x'})
+
+    dup = path / 'app' / 'dup.txt'
+    core.call_tool('host_write', {'path': str(dup), 'content': 'foo\nfoo\n', 'create': True})
+    with pytest.raises(CoreError, match='EDIT_TARGET_AMBIGUOUS'):
+        core.call_tool('host_edit', {'path': str(dup), 'old_text': 'foo', 'new_text': 'bar'})
+    all_res = core.call_tool('host_edit', {'path': str(dup), 'old_text': 'foo', 'new_text': 'bar', 'replace_all': True})
+    assert all_res['result']['replacements'] == 2 and dup.read_text() == 'bar\nbar\n'
+
+    # host_search finds files & literal matches while skipping junk dirs like node_modules/.git.
+    junk = path / 'app' / 'node_modules' / 'pkg.js'
+    junk.parent.mkdir(parents=True)
+    junk.write_text('welcome junk')
+    listed = core.call_tool('host_search', {'path': str(path / 'app'), 'glob': '*.py'})
+    assert [m['path'] for m in listed['matches']] == ['src/main.py']
+    found = core.call_tool('host_search', {'path': str(path / 'app'), 'pattern': 'welcome'})
+    assert len(found['matches']) == 1 and found['matches'][0]['path'] == 'src/main.py'
+
+    # Root execution under approval_mode=auto works seamlessly once admin session is active.
+    admin.active = True
+    root_res = core.call_tool('host_exec', {'command': 'id -u', 'as_root': True})
+    assert root_res['status'] == 'executed' and root_res['success'] is True and root_res['result']['as_root'] is True
+
+    # Large (>32KB) as_root=True write stages via private temp file and cleans it up.
+    import subprocess
+    orig_call = admin.call
+    def staging_call(op, params, **kw):
+        if op == 'exec' and '.astra-root-stage-' in params.get('command', ''):
+            proc = subprocess.run(['/bin/bash', '-lc', params['command']], capture_output=True, text=True, check=False)
+            return {'uid': 0, 'cwd': '/', 'exit_code': proc.returncode, 'output': proc.stdout + proc.stderr, 'output_bytes': len(proc.stdout + proc.stderr), 'truncated': False, 'timed_out': False, 'cancelled': False, 'duration_seconds': 0.01}
+        return orig_call(op, params, **kw)
+    admin.call = staging_call
+    big_root = path / 'app' / 'big_root.txt'
+    big_payload = 'R' * 45000
+    root_write = core.call_tool('host_write', {'path': str(big_root), 'content': big_payload, 'create': True, 'as_root': True})
+    assert root_write['status'] == 'executed' and root_write['success'] is True and root_write['result']['as_root'] is True
+    assert big_root.read_text() == big_payload

@@ -14,7 +14,7 @@
 
 ## 素材与保留的面容
 
-使用内置 image_gen 生成并保存三份透明分层素材。输入原图文件保持不变；精细版面容直接取原图像素。只有颈部下缘的运行时透明度做融合，面部区域颜色与透明度均有逐字节检查。
+使用内置 image_gen 生成并保存三份透明分层素材，没有调用收费 API 的本地 CLI。输入原图文件保持不变；精细版面容直接取原图像素，未用生成图替换。只有颈部下缘的运行时透明度做融合，面部区域颜色与透明度均有逐字节检查。
 
 | 生成素材（项目内最终位置） | 完整生成提示词 |
 | --- | --- |
@@ -30,23 +30,10 @@
 
 ## 验证与部署
 
-- 桌面源码提交：`3fb2925`。402 项前端 CPU 回归全部通过，main/node/web 三组类型检查通过。
-- Electron 与 web 分别构建，两套构建各自验证 15 项必需运行资产。未重新生成 deb/AppImage 安装包；现有桌面入口使用的项目构建已更新。
-- [24 秒连续样片](/home/s/Projects/astra-companion/docs/white-dragon-unified-20261106/white-dragon-unified-preview.mp4) 共 720 帧，采用单进程、串行 SwiftShader 软件渲染。最终招手可见，颈肩硬边改善，12.8 秒停步的近景变化指标由 5.62 降至 0.98。首轮失败样片保存在 `first-pass/`，没有用挑选的正确单帧代替完整动作检查。
-- 只重启 desktop worker；Core、Ollama、聊天/CPU 语音 backend 的进程身份保持一致。61 条原有聊天消息的逐条摘要核对一致。持久记忆及预览库重启前后均为 0 行，未创建或删除任何记忆。见 [保存核验](/home/s/Projects/astra-companion/docs/white-dragon-unified-20261106/preservation-verification.json)。
-- 从已运行的 Astra 原生窗口做一次只读 XGetImage 采样，确认正在显示精细白龙、720×1040 窗口具有真实 alpha（约 58.6% 透明像素）、无加载失败。未捕获桌面或其他应用，未操纵鼠标。见 [原生窗口图](/home/s/Projects/astra-companion/docs/white-dragon-unified-20261106/native-pet.png) 与 [元数据](/home/s/Projects/astra-companion/docs/white-dragon-unified-20261106/native-window.json)。
-- 部署后 NVIDIA 状态采样为 961 MiB 显存、14% GPU 利用率、52°C；这是当时全系统的瞬时值，不是性能基准。图形预览的 30 fps 是输出采样率，不代表 NVIDIA 实测帧率。本轮未重新进行物理麦克风、扬声器听感和真实鼠标操作验收。
-
-汇总见 [validation-summary.json](/home/s/Projects/astra-companion/docs/white-dragon-unified-20261106/validation-summary.json)。完整源代码补丁和精确版本更新至 `patches/desktop.patch`、`docs/upstream-lock.json`。
-
-## 关闭新外观与回退
-
-日常回退在设置中选择“原有版本”即可立即生效，聊天和后台服务继续运行。再次选择“精细动作 · 预览”即可恢复新版。
-
-部署前的 Electron/web 完整构建保存在 `/home/s/Projects/astra-companion/.runtime/backups/dragon-unified-before-20261106/`。这是本轮纯前端备份，不需要运行历史 G12/Q9 全工程回退。已打开网页可能继续使用缓存的前端，刷新一次后加载新构建。
+最终验证结果将在构建和部署完成后补齐。图形预览使用串行软件渲染，未同时启动多个 NVIDIA 图形测试进程；它证明连续帧能正确生成，不作为真实显卡性能或原生桌面肉眼验收。
 
 ## 仍然存在的美术边界
 
 这是二维分层预览版。正面立绘的横向步行仍带有舞台式侧移感；长裙遮挡腿部，真正的侧面迈步、完整转背和复杂手指抓握需要补齐真实几何或更多角度素材。收臂动作目前是胸前拢臂，不能等同于完整三维交叉抱臂。
 
-如果下一阶段要求自然侧面行走与 360° 转身，应制作保持这张脸与礼服设计的完整 VRM/三维人物，再完成蒙皮、关节修形、表情与裙发碰撞。实际资产缺口与官方接入资料见 [三维路径调研](/home/s/Projects/astra-companion/docs/white-dragon-unified-20261106/README.md)。
+如果下一阶段要求自然侧面行走与 360° 转身，应制作保持这张脸与礼服设计的完整 VRM/三维人物，再完成蒙皮、关节修形、表情与裙发碰撞。本轮没有用通用人物或把 PNG 挤出厚度来替代白龙。实际资产缺口与官方接入资料见 [三维路径调研](README.md)。

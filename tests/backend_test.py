@@ -238,6 +238,79 @@ assert h.delete_history('fixture', uid)
         self.assertEqual([e['tool_name'] for e in events],['project_roots','project_list'])
         self.assertEqual(client.call_tool.await_count,2)
 
+    def test_project_context_ignores_learning_or_javascript_substrings_and_empty_roots(self):
+        from types import SimpleNamespace
+        from unittest.mock import AsyncMock
+        import json
+        from src.open_llm_vtuber.agent.agents.basic_memory_agent import BasicMemoryAgent
+        from src.open_llm_vtuber.agent.input_types import BatchInput,TextData,TextSource
+        from src.open_llm_vtuber.agent.stateless_llm.ollama_llm import relevant_tools
+        tools=[{'function':{'name':'project_roots'}},{'function':{'name':'project_read'}}]
+        for prompt in ('老婆～带我学习javascrip好不好', '带我学习 Java 和 Spring', '什么是 Redis 缓存击穿？', '累死了刚写完一天代码'):
+            client=SimpleNamespace(call_tool=AsyncMock())
+            agent=object.__new__(BasicMemoryAgent);agent._use_mcpp=True
+            agent._tool_executor=SimpleNamespace(_mcp_client=client)
+            context,events=asyncio.run(agent._project_context(BatchInput(texts=[TextData(source=TextSource.INPUT,content=prompt)],images=[])))
+            self.assertEqual((context,events),('',[]))
+            client.call_tool.assert_not_called()
+            self.assertEqual(relevant_tools(tools,[{'role':'user','content':prompt}]),[])
+        # Even on explicit project inspection wording, empty authorized roots stays silent instead of spamming UI.
+        empty_client=SimpleNamespace(call_tool=AsyncMock(return_value={'content_items':[{'type':'text','text':json.dumps({'ok':True,'data':{'roots':[]}})}]}))
+        agent=object.__new__(BasicMemoryAgent);agent._use_mcpp=True
+        agent._tool_executor=SimpleNamespace(_mcp_client=empty_client)
+        context,events=asyncio.run(agent._project_context(BatchInput(texts=[TextData(source=TextSource.INPUT,content='帮我看看项目结构')],images=[])))
+        self.assertEqual((context,events),('',[]))
+
+    def test_casual_and_learning_messages_never_mistrigger_unrelated_tools_or_reminders(self):
+        from datetime import datetime
+        from src.open_llm_vtuber.ac1_host_tools import host_request
+        from src.open_llm_vtuber.ac1_tool_policy import turn_policy
+        from src.open_llm_vtuber.agent.stateless_llm.ollama_llm import relevant_tools
+        all_tools=[{'function':{'name':name}} for name in (
+            'project_roots','project_read','system_snapshot','service_status','service_logs',
+            'app_launch','todo_create','reminder_create','study_quiz','focus_set',
+        )]
+        now=datetime.fromisoformat('2026-11-27T18:00:00+08:00')
+        casual_prompts=(
+            '老婆～带我学习javascrip好不好',
+            '没问题，换个话题聊吧',
+            '温柔一点叫我老公嘛',
+            '快点叫我呀',
+            '给记账本增加预算提醒功能',
+            '这个报错是在提醒我少了分号',
+            '今天在公司开发了一个后端服务累死了，快哄哄我',
+            '什么是操作系统和 Java 内存模型？',
+            '专注看着我，别看别的地方',
+            '打开心扉聊聊嘛，你喜欢甜 / 咸还是辣',
+            '微服务架构是什么？',
+            '老婆，教我怎么写一个网页应用好不好',
+        )
+        for prompt in casual_prompts:
+            with self.subTest(prompt=prompt):
+                messages=[{'role':'user','content':prompt}]
+                self.assertEqual(relevant_tools(all_tools,messages),[])
+                policy=turn_policy(messages,now)
+                self.assertFalse(policy['reminder_intent'])
+                self.assertIsNone(policy['clarification'])
+                host=host_request(messages)
+                self.assertFalse(host['intent'])
+                self.assertFalse(host['dev_mode'])
+        # Previous unrelated turn does not leak system_snapshot into a new casual chat turn.
+        history=[
+            {'role':'user','content':'查看系统显卡'},
+            {'role':'assistant','content':'RTX 5060'},
+            {'role':'user','content':'老婆过来抱抱我'},
+        ]
+        self.assertEqual(relevant_tools(all_tools,history),[])
+        # Genuine tool requests still match cleanly.
+        self.assertEqual([t['function']['name'] for t in relevant_tools(all_tools,[{'role':'user','content':'查看本机显卡和显存占用'}])],['system_snapshot'])
+        self.assertEqual([t['function']['name'] for t in relevant_tools(all_tools,[{'role':'user','content':'查看后端日志'}])],['service_status','service_logs'])
+        self.assertEqual([t['function']['name'] for t in relevant_tools(all_tools,[{'role':'user','content':'帮我打开浏览器'}])],['app_launch'])
+        self.assertEqual([t['function']['name'] for t in relevant_tools(all_tools,[{'role':'user','content':'给我出几道测验题'}])],['study_quiz'])
+        self.assertEqual([t['function']['name'] for t in relevant_tools(all_tools,[{'role':'user','content':'切换到专注模式'}])],['focus_set'])
+        self.assertEqual([t['function']['name'] for t in relevant_tools(all_tools,[{'role':'user','content':'添加待办：买牛奶'}])],['todo_create'])
+        self.assertTrue(turn_policy([{'role':'user','content':'下午一点叫我起来喝水'}],now)['reminder_intent'])
+
     def test_metadata_only_logging(self):
         import io
         from loguru import logger

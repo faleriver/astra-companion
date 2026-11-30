@@ -62,6 +62,8 @@ def source(core, content="先举例，再讲原理", **extra):
 
 
 def test_default_disabled_feature_is_not_user_consent(core):
+    assert core.setting("enable_memory") is True
+    core.call_ui("settings.update", {"enable_memory": False})
     assert core.setting("enable_memory") is False
     error("MEMORY_DISABLED", candidate, core)
     assert bundle(core)["items"] == []

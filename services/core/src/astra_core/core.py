@@ -45,7 +45,7 @@ def timestamp(value: str | None) -> str | None:
         raise CoreError("INVALID_PARAMS") from None
 
 
-DEFAULTS = {"enable_memory": False, "auto_memory_enabled": False, "companion_style": "warm", "auto_web_search": True,
+DEFAULTS = {"enable_memory": True, "auto_memory_enabled": True, "companion_style": "warm", "auto_web_search": True,
             "voice_enabled": False, "cloud_enabled": False, "allow_project_content_to_cloud": False}
 
 
@@ -90,6 +90,7 @@ class Core:
         for key, value in DEFAULTS.items():
             self.db.execute("INSERT OR IGNORE INTO kv VALUES(?,?)", (key, json.dumps(value)))
         self.db.execute("INSERT OR IGNORE INTO kv VALUES('focus','\"rest\"')")
+        self.db.execute("INSERT OR IGNORE INTO kv VALUES('learned_dialogue_style','{}')")
         self.db.execute("UPDATE approvals SET status='expired' WHERE status IN ('pending','approved')")
         self.db.execute("UPDATE approvals SET status='unknown' WHERE status='executing'")
         # Restart must never replay overdue external notifications.
@@ -117,24 +118,40 @@ class Core:
         if self.memory: return self.memory.status()
         return {'memory_revision': 0, 'enabled': False, 'feature_enabled': False, 'auto_memory_enabled': False}
 
+    def learned_dialogue_style(self) -> dict:
+        row = self.db.execute("SELECT value FROM kv WHERE key='learned_dialogue_style'").fetchone()
+        if row is None:
+            return {}
+        try:
+            value = json.loads(row[0])
+            return value if isinstance(value, dict) else {}
+        except Exception:
+            return {}
+
     def companion_profile(self):
         with self.lock:
+            learned = self.learned_dialogue_style() if self.setting('enable_memory') is True else {}
+            summary = learned.get('summary') if isinstance(learned.get('summary'), str) else ''
+            traits = [t for t in learned.get('traits', []) if isinstance(t, str)] if isinstance(learned.get('traits'), list) else []
             return {'style': self.setting('companion_style'), 'focus': self.setting('focus'),
-                    'auto_web_search': self.setting('auto_web_search') is True}
+                    'auto_web_search': self.setting('auto_web_search') is True,
+                    'dialogue_style': summary, 'dialogue_style_traits': traits}
 
     def memory_api(self, action, params):
         with self.lock:
             if not self.memory:
                 if action == 'revision': return self.memory_status()
+                if action == 'auto.context': return {**self.memory_status(), 'dialogue_style': {}, 'memories': []}
                 if action == 'bundle': return {**self.memory_status(), 'items': [], 'budget': {'limit': params['budget_tokens'], 'estimated_tokens': 0, 'estimated': True}}
                 raise CoreError('MEMORY_FEATURE_DISABLED')
             self.memory.maintenance()
             if action == 'revision': return self.memory.status()
+            if action == 'auto.context': return self.memory.auto_context()
             if action == 'bundle': return self.memory.bundle(params)
             with self.memory.transaction():
                 operations = {'source': self.memory.source, 'draft': self.memory.draft,
                               'cancel': self.memory.cancel_source, 'auto.source': self.memory.auto_source,
-                              'auto.save': self.memory.auto_save}
+                              'auto.save': self.memory.auto_save, 'auto.reflect': self.memory.auto_reflect}
                 result = operations[action](params)
                 # Tickets are backend-only capabilities, not UI audit resources.
                 self.audit('memory.' + action, result.get('id'), 'executed')
@@ -220,6 +237,7 @@ class Core:
             result["audit"] = [dict(row) for row in self.db.execute("SELECT * FROM audit ORDER BY id DESC LIMIT 100")]
             result['memory_revision'] = self.memory_status()['memory_revision']
             result['mt1_memory_enabled'] = self.memory_status()['feature_enabled']
+            result['dialogue_style'] = self.learned_dialogue_style()
             result['host_access'] = self.host_access.status()
             if self.memory:
                 result['memories'] = [self.memory.public(row) for row in result['memories']]
@@ -231,7 +249,7 @@ class Core:
         row["params"] = json.loads(row["params"]) if isinstance(row["params"], str) else row["params"]
         if row.get("result"):
             row["result"] = json.loads(row["result"])
-        if row.get('action') in ('host.write', 'host.exec'):
+        if row.get('action') in ('host.write', 'host.edit', 'host.exec'):
             if row['status'] == 'pending' and row['id'] in self._host_pending:
                 row['params'] = dict(self._host_pending[row['id']])
             if row['id'] in self._host_results:
@@ -247,7 +265,7 @@ class Core:
             validated = self._validate(action, params, schemas.UI_SCHEMAS)
             with self.lock:
                 row = self.db.execute('SELECT action FROM approvals WHERE id=?', (validated['request_id'],)).fetchone()
-            if row and row['action'] in ('host.write', 'host.exec'):
+            if row and row['action'] in ('host.write', 'host.edit', 'host.exec'):
                 return self._resolve_host(**validated)
         with self.lock:
             if self.memory: self.memory.maintenance()
@@ -276,6 +294,8 @@ class Core:
     def call_tool(self, name: str, arguments: dict) -> dict:
         if name == 'web_search':
             return web_search.search(**self._validate(name, arguments, schemas.TOOL_SCHEMAS))
+        if name == 'web_fetch':
+            return web_search.fetch_page(**self._validate(name, arguments, schemas.TOOL_SCHEMAS))
         if name.startswith('host_'):
             return self._call_host(name, arguments, ui=False)
         with self.lock:
@@ -332,7 +352,7 @@ class Core:
             else:
                 status = self.host_access.require(params)
             if operation == 'last_result':
-                row = self.db.execute("SELECT * FROM approvals WHERE action IN ('host.write','host.exec') ORDER BY rowid DESC LIMIT 1").fetchone()
+                row = self.db.execute("SELECT * FROM approvals WHERE action IN ('host.write','host.edit','host.exec') ORDER BY rowid DESC LIMIT 1").fetchone()
                 if row is None: raise CoreError('NO_RESULT')
                 stored = json.loads(row['result']) if row['result'] else {}
                 complete = row['status'] == 'executed'
@@ -344,13 +364,15 @@ class Core:
                 if complete or stored: result['result'] = dict(cached if cached is not None else stored)
                 self.audit(name, row['id'], 'read')
                 return result
-            if operation in ('write', 'exec'):
+            if operation in ('write', 'edit', 'exec'):
                 action = 'host.' + operation
                 if operation == 'write':
-                    if len(params['content'].encode('utf-8')) > 32768: raise CoreError('LIMIT_EXCEEDED')
-                    if params['create'] and params.get('expected_sha256') or not params['create'] and not params.get('expected_sha256'):
-                        raise CoreError('EXPECTED_HASH_REQUIRED')
-                automatic = status['approval_mode'] == 'session_auto'
+                    if len(params['content'].encode('utf-8')) > 131072: raise CoreError('LIMIT_EXCEEDED')
+                    if not params.get('overwrite'):
+                        if params['create'] and params.get('expected_sha256') or not params['create'] and not params.get('expected_sha256'):
+                            raise CoreError('EXPECTED_HASH_REQUIRED')
+                automatic = status['approval_mode'] in ('session_auto', 'auto')
+                require_admin = status['approval_mode'] == 'session_auto' or bool(params.get('as_root'))
                 prepared = self._host_prepare(action, params, automatic=automatic)
                 if not automatic: return prepared
                 request_id = prepared['request_id']
@@ -361,8 +383,8 @@ class Core:
             result = self.host_access.stop()
         elif operation == 'cancel':
             result = self.host_access.cancel()
-        elif operation in ('write', 'exec'):
-            return self._execute_host(request_id, 'host.' + operation, params, lease=lease, require_admin=True)
+        elif operation in ('write', 'edit', 'exec'):
+            return self._execute_host(request_id, 'host.' + operation, params, lease=lease, require_admin=require_admin)
         else:
             result = self.host_access.call(operation, params)
         with self.lock: self.audit(name, None, 'executed')
@@ -424,7 +446,7 @@ class Core:
             # Only receipts, counts and outcome metadata survive restart.
             stored = {key: value for key, value in result.items() if key in (
                 'operation','as_root','authority','success','exit_code','timed_out','truncated','cancelled',
-                'duration_seconds','bytes_written','sha256','previous_sha256','created','output_bytes')}
+                'duration_seconds','bytes_written','sha256','previous_sha256','created','replacements','output_bytes')}
             self.db.execute("UPDATE approvals SET status='executed',result=? WHERE id=?", (json.dumps(stored), request_id))
             self._host_results[request_id] = result
             while len(self._host_results) > 20: self._host_results.pop(next(iter(self._host_results)))
@@ -454,7 +476,7 @@ class Core:
         row = self.db.execute("SELECT * FROM approvals WHERE id=?", (request_id,)).fetchone()
         if row is None:
             raise CoreError("NOT_FOUND")
-        if row['action'] in ('host.write', 'host.exec'):
+        if row['action'] in ('host.write', 'host.edit', 'host.exec'):
             return self._resolve_host(request_id, approve, params_hash)
         if row["status"] != "pending":
             raise CoreError("EXPIRED" if row["status"] == "expired" else "ALREADY_RESOLVED")
@@ -586,6 +608,7 @@ class Core:
             if action == 'memory.reject': return self.memory.reject(p)
             if action == 'memory.update': return self.memory.update(p)
             if action == 'memory.delete': return self.memory.delete(p)
+            if action == 'memory.reset_auto': return self.memory.reset_auto()
             if action == 'memory.export':
                 return {'format': 'astra-memory-v2', 'memory_revision': self.memory.revision(), 'exported_at': now(),
                         'memories': [self.memory.public(row) for row in self.all('memories')],
@@ -621,6 +644,10 @@ class Core:
         if action == "memory.delete":
             self.delete("memories", p["memory_id"])
             return {"id": p["memory_id"], "deleted": True}
+        if action == "memory.reset_auto":
+            self.db.execute("INSERT INTO kv(key,value) VALUES('learned_dialogue_style','{}') ON CONFLICT(key) DO UPDATE SET value='{}'")
+            self.db.execute("DELETE FROM entities WHERE kind IN ('memories','memory_proposals')")
+            return {"cleared": True}
         if action == "memory.export":
             return {"format": "astra-memory-v1", "exported_at": now(), "memories": self.all("memories", 1000), "warning": "未加密JSON；删除主库不清除外部导出/备份。"}
         if action == "study.create":

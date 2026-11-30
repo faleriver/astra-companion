@@ -1,0 +1,62 @@
+use_default_settings: true
+
+general:
+  instance_name: "Astra Local SearXNG"
+  debug: false
+
+search:
+  safe_search: 0
+  autocomplete: ""
+  default_lang: "all"
+  formats:
+    - html
+    - json
+
+server:
+  port: 18888
+  bind_address: "127.0.0.1"
+  secret_key: "CHANGE_ME"  # generate with: openssl rand -hex 32, or set SEARXNG_SECRET
+  limiter: false
+  image_proxy: false
+  method: "POST"
+
+outgoing:
+  request_timeout: 3.5
+  max_request_timeout: 6.0
+  pool_connections: 64
+  pool_maxsize: 20
+
+engines:
+  - name: google cse
+    disabled: false
+    weight: 1.5
+  - name: startpage
+    disabled: false
+    weight: 1.2
+  - name: bing
+    disabled: false
+    weight: 1.0
+  - name: wikipedia
+    disabled: false
+    weight: 1.0
+  - name: wikidata
+    disabled: false
+    weight: 0.7
+  - name: google
+    disabled: true
+  - name: duckduckgo
+    disabled: true
+  - name: baidu
+    disabled: true
+  - name: brave
+    disabled: true
+  - name: dogpile
+    disabled: true
+  - name: findborg
+    disabled: true
+  - name: mojeek
+    disabled: true
+  - name: yandex api
+    disabled: true
+  - name: wolframalpha_api
+    disabled: true

@@ -4,8 +4,8 @@
     "path": "upstream/Open-LLM-VTuber",
     "upstream_tag": "v1.2.1",
     "base_commit": "3afa41014b4548a0842e9ee2f576f4b164b48886",
-    "local_commit": "2c9aa2d155c4089311fbfeec6ccfabacd2a9da9f",
-    "patch_sha256": "ca46297fb57ebccdadc21e8ebf06293a3d5eacd9fe91514d9b06859d2e691c66",
+    "local_commit": "f915ce30eb3e2050fbe41a44d8fbf28c84c3e4b3",
+    "patch_sha256": "b65ad522ad01e96b44363c71917a82cf4ebad6f9d85989ab86885c4314a5044b",
     "submodules": "06a659b114fff788cf0daaa86e484576db4975bf frontend (06a659b)",
     "mcp_seed_sha256": "2b7bafeefb318e2709f8cb8c4d311b2d82e6b92bcfd6346566c5f88e63334a72"
   },
@@ -14,7 +14,7 @@
     "path": "apps/desktop",
     "upstream_tag": "v1.2.1",
     "base_commit": "7a2e214c3f266c294541127520dab7fce46787e7",
-    "local_commit": "3fb2925407bd69355e5e2561660fbfe57284742f",
-    "patch_sha256": "503db0a0f7bd5e17a198e620ea460408cd953b0551e995fd2d4da4bbc9b8be5c"
+    "local_commit": "566f70fb18d20524cbcc1b8ae47fc707635dc906",
+    "patch_sha256": "0bd3cfec9429dc9980d03c257f6b8139d86936765916ef4d6d24f603a461ded8"
   }
 ]

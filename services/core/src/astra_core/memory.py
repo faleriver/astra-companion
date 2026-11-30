@@ -29,11 +29,34 @@ CONCEPTS = {
     'go': ('golang', 'goroutine', 'channel', '协程', '通道', 'go'),
     'java': ('java', 'jvm', 'spring', 'redisson'),
     '408': ('408', '考研', '计算机网络', '操作系统', '数据结构', '计组', '复习进度'),
-    'style': ('先举例', '先例子', '例子优先', '先例后理', '先示例', '先演示', '再原理', '先看例子', '平时习惯', '我的习惯', '按我习惯', '讲解方式', '学习方式', '学习风格'),
+    'style': ('先举例', '先例子', '例子优先', '先例后理', '先示例', '先演示', '再原理', '先看例子', '平时习惯', '我的习惯', '按我习惯', '讲解方式', '学习方式', '学习风格', '对话风格', '说话方式'),
     'example': ('举例', '例子', '示例', '解释', '讲解', '原理'),
     'lock': ('互斥', '加锁', '锁', 'mutex', 'trylock'),
     'life': ('生活', '散步', '喝水', '作息', '运动', '休息偏好'),
+    'profile': ('记得', '记住', '关于我', '我是谁', '叫什么', '了解我', '认识我', '我的习惯', '我平时', '帮我推荐'),
+    'food': ('吃什么', '吃饭', '晚饭', '午饭', '早饭', '火锅', '辣', '口味', '甜', '咖啡', '奶茶', '菜'),
+    'pet': ('猫', '狗', '宠物', '小猫', '小狗', '布偶'),
 }
+
+MAX_AUTO_MEMORIES = 60
+
+
+def _bigram_similarity(first, second):
+    w1, b1, _ = features(first)
+    w2, b2, _ = features(second)
+    left, right = w1 | b1, w2 | b2
+    if not left or not right:
+        return 0.0
+    return len(left & right) / len(left | right)
+
+
+def _clean_auto_text(value, *, max_len):
+    cleaned = ' '.join(safe_content(value).split()).strip()
+    if not cleaned or len(cleaned) > max_len:
+        raise CoreError('INVALID_PARAMS')
+    if AUTO_BLOCKED.search(cleaned):
+        raise CoreError('AUTO_MEMORY_SOURCE_REJECTED')
+    return cleaned
 
 
 def features(value):
@@ -538,6 +561,179 @@ class MemoryStore:
         ticket = self.auto_tickets[key]
         self.auto_tickets[key] = {'expires_epoch': ticket['expires_epoch'], 'committed': True}
 
+    def auto_context(self):
+        status = self.status()
+        personal = [
+            row for row in self.core.all('memories')
+            if row.get('status') == 'accepted'
+            and not self.expired(row.get('expires_at'))
+            and row.get('scope', {}).get('kind') == 'personal'
+        ]
+        personal.sort(key=lambda row: row.get('updated_at', ''), reverse=True)
+        items = [
+            {
+                'id': row['id'],
+                'type': row.get('type', 'summary'),
+                'content': row['content'][:240],
+                'topic_tags': row.get('topic_tags', [])[:6],
+                'source_kind': row.get('source_kind', ''),
+            }
+            for row in personal[:40]
+        ]
+        return {**status, 'dialogue_style': self.core.learned_dialogue_style(), 'memories': items}
+
+    def auto_reflect(self, params):
+        self.require_auto_enabled()
+        revision = self.revision()
+        if params['expected_memory_revision'] != revision:
+            raise CoreError('MEMORY_REVISION_CHANGED')
+
+        style_updated = False
+        current_style = self.core.learned_dialogue_style()
+        raw_style = params.get('dialogue_style')
+        if isinstance(raw_style, str) and raw_style.strip():
+            cleaned_style = _clean_auto_text(raw_style, max_len=320)
+            cleaned_traits = []
+            for trait in params.get('dialogue_style_traits', []):
+                item = _clean_auto_text(trait, max_len=40)
+                if item not in cleaned_traits:
+                    cleaned_traits.append(item)
+            prev_turns = current_style.get('turns_observed', 0) if isinstance(current_style.get('turns_observed'), int) else 0
+            current_style = {
+                'summary': cleaned_style,
+                'traits': cleaned_traits[:6],
+                'updated_at': self.stamp(),
+                'turns_observed': prev_turns + int(params.get('turns_observed_delta', 1)),
+                'session_id': params['session_id'],
+            }
+            self.db.execute(
+                "INSERT INTO kv(key,value) VALUES('learned_dialogue_style',?) "
+                "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                (json.dumps(current_style, ensure_ascii=False),),
+            )
+            style_updated = True
+
+        existing_personal = [
+            row for row in self.core.all('memories')
+            if row.get('status') == 'accepted'
+            and not self.expired(row.get('expires_at'))
+            and row.get('scope', {}).get('kind') == 'personal'
+        ]
+        by_id = {row['id']: row for row in existing_personal}
+        saved_ids, updated_ids, skipped = [], [], 0
+        stamp = self.stamp()
+        source_kind = 'auto_summary'
+        source_ref = {
+            'kind': source_kind,
+            'session_id': params['session_id'],
+            'request_id': params['request_id'],
+        }
+
+        for entry in params.get('memories', []):
+            content = _clean_auto_text(entry['content'], max_len=240)
+            tags = []
+            for tag in entry.get('topic_tags', []):
+                clean_tag = _clean_auto_text(tag, max_len=32)
+                if clean_tag not in tags:
+                    tags.append(clean_tag)
+            kind = entry.get('type', 'summary')
+            replace_id = entry.get('replace_id')
+            target = None
+            if replace_id and replace_id in by_id:
+                candidate = by_id[replace_id]
+                if candidate.get('source_kind') in ('auto_summary', 'auto_user_statement'):
+                    target = candidate
+
+            norm_new = normalized(content)
+            if target is None:
+                duplicate = None
+                for old in existing_personal:
+                    old_norm = normalized(old['content'])
+                    if old_norm == norm_new or _bigram_similarity(content, old['content']) >= 0.72:
+                        duplicate = old
+                        break
+                if duplicate is not None:
+                    if (duplicate.get('source_kind') in ('auto_summary', 'auto_user_statement')
+                            and normalized(duplicate['content']) != norm_new
+                            and len(content) >= len(duplicate['content'])):
+                        target = duplicate
+                    else:
+                        skipped += 1
+                        continue
+
+            if target is not None:
+                if normalized(target['content']) == norm_new and target.get('topic_tags', []) == tags:
+                    skipped += 1
+                    continue
+                target = deepcopy(target)
+                target.update(
+                    type=kind,
+                    content=content,
+                    version=target.get('version', 1) + 1,
+                    topic_tags=tags or target.get('topic_tags', []),
+                    source_kind=source_kind,
+                    source_status='automatically_summarized_memory',
+                    source_ref=source_ref,
+                    updated_at=stamp,
+                )
+                self.core.put('memories', target)
+                by_id[target['id']] = target
+                existing_personal = [target if row['id'] == target['id'] else row for row in existing_personal]
+                updated_ids.append(target['id'])
+            else:
+                auto_rows = [row for row in existing_personal if row.get('source_kind') == source_kind]
+                if len(auto_rows) >= MAX_AUTO_MEMORIES:
+                    auto_rows.sort(key=lambda row: row.get('updated_at', ''))
+                    evict = auto_rows[0]
+                    self.remove('memories', evict)
+                    by_id.pop(evict['id'], None)
+                    existing_personal = [row for row in existing_personal if row['id'] != evict['id']]
+                memory_id = uuid.uuid4().hex
+                row = {
+                    'id': memory_id,
+                    'version': 1,
+                    'type': kind,
+                    'content': content,
+                    'status': 'accepted',
+                    'source_kind': source_kind,
+                    'source_status': 'automatically_summarized_memory',
+                    'source_ref': source_ref,
+                    'scope': {'kind': 'personal'},
+                    'topic_tags': tags,
+                    'expires_at': None,
+                    'dependency_ids': [],
+                    'created_at': stamp,
+                    'updated_at': stamp,
+                    'accepted_at': stamp,
+                    'allow_cloud': False,
+                    'memory_schema': 2,
+                }
+                self.core.put('memories', row)
+                by_id[memory_id] = row
+                existing_personal.append(row)
+                saved_ids.append(memory_id)
+
+        return {
+            'memory_revision': revision,
+            'style_updated': style_updated,
+            'dialogue_style': current_style,
+            'saved_ids': saved_ids,
+            'updated_ids': updated_ids,
+            'skipped': skipped,
+        }
+
+    def reset_auto(self):
+        self.db.execute(
+            "INSERT INTO kv(key,value) VALUES('learned_dialogue_style','{}') "
+            "ON CONFLICT(key) DO UPDATE SET value='{}'"
+        )
+        for kind in ('memories', 'memory_proposals'):
+            for row in self.core.all(kind):
+                self.remove(kind, row)
+        self.db.execute('DELETE FROM memory_auto_sources')
+        self.bump()
+        return {'cleared': True, 'memory_revision': self.revision()}
+
     def bundle(self, params):
         status = self.status()
         budget = params['budget_tokens']
@@ -548,7 +744,9 @@ class MemoryStore:
         if any(not self.project_allowed(key) for key in params.get('project_ids', [])): raise CoreError('SCOPE_UNAUTHORIZED')
         query = normalized(params['query'] + ' ' + ' '.join(params.get('topic_tags', [])))
         q_words, q_bigrams, q_concepts = features(query)
+        profile_recall = 'profile' in q_concepts
         ranked = []
+        auto_backfill = []
         for row in self.core.all('memories'):
             if row.get('status') != 'accepted' or self.expired(row.get('expires_at')): continue
             scope = row['scope']
@@ -558,14 +756,19 @@ class MemoryStore:
             except CoreError: continue
             words, bigrams, concepts = features(row['content'] + ' ' + ' '.join(row.get('topic_tags', [])))
             if ('java' in q_concepts and 'go' in concepts and 'java' not in concepts) or ('go' in q_concepts and 'java' in concepts and 'go' not in concepts): continue
+            is_auto_summary = row.get('source_kind') == 'auto_summary' and scope['kind'] == 'personal'
+            if is_auto_summary:
+                auto_backfill.append((row.get('updated_at', ''), row))
             common_words, common_bigrams, common_concepts = q_words & words, q_bigrams & bigrams, q_concepts & concepts
             short_match = len(normalized(params['query'])) <= 3 and normalized(params['query']) and normalized(params['query']) in normalized(row['content'])
             style = row['type'] == 'preference' and 'style' in concepts and bool(q_concepts & {'style', 'example', 'go', 'java', '408'})
-            score = 2 * len(common_words) + .5 * len(common_bigrams) + 3 * len(common_concepts) + (2 if short_match else 0) + (2 if style else 0)
-            if score < 2 or not (common_words or len(common_bigrams) >= 2 or common_concepts or short_match or style): continue
+            profile_boost = 2.5 if (is_auto_summary and profile_recall) else 0
+            score = 2 * len(common_words) + .5 * len(common_bigrams) + 3 * len(common_concepts) + (2 if short_match else 0) + (2 if style else 0) + profile_boost
+            if score < 2 or not (common_words or len(common_bigrams) >= 2 or common_concepts or short_match or style or profile_boost): continue
             ranked.append((score, row.get('updated_at', ''), style, row))
         ranked.sort(key=lambda item: (item[0], item[1]), reverse=True)
         used, generic, related = 0, 0, 0
+        included_ids = set()
         for score, _, style, row in ranked:
             if len(result['items']) >= 5: break
             if style and generic: continue
@@ -578,6 +781,23 @@ class MemoryStore:
             cost = estimated_tokens(json.dumps(item, ensure_ascii=False, separators=(',', ':')))
             if used + cost > budget: continue
             result['items'].append(item)
+            included_ids.add(row['id'])
             used += cost; generic += int(style); related += int(not style)
+        if len(result['items']) < 4 and auto_backfill:
+            auto_backfill.sort(key=lambda pair: pair[0], reverse=True)
+            added_backfill = 0
+            for _, row in auto_backfill:
+                if len(result['items']) >= 4 or added_backfill >= 3: break
+                if row['id'] in included_ids: continue
+                short = row['content'][:160]
+                item = {'id': row['id'], 'version': row['version'], 'type': row['type'],
+                    'short_content': short, 'source_kind': row['source_kind'], 'source_status': row.get('source_status'),
+                    'scope': row['scope'], 'reason': 'auto_summarized_context',
+                    'truncated': len(row['content']) > len(short)}
+                cost = estimated_tokens(json.dumps(item, ensure_ascii=False, separators=(',', ':')))
+                if used + cost > budget: continue
+                result['items'].append(item)
+                included_ids.add(row['id'])
+                used += cost; added_backfill += 1
         result['budget']['estimated_tokens'] = used
         return result

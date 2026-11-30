@@ -53,6 +53,8 @@ class WebSearchBackend(unittest.IsolatedAsyncioTestCase):
         self.turn.desktop_authorized = True
         self.invocations = []
         self.proposed = [call()]
+        self.companion = self.enterContext(patch('src.open_llm_vtuber.ac1_web_search.companion_note',
+                                                 AsyncMock(return_value='在事实段落外称呼一次「老公」')))
         self.client = SimpleNamespace(call_tool=AsyncMock(return_value={'content_items': [{'type': 'text', 'text': receipt()}]}))
         self.executor = ToolExecutor(self.client, SimpleNamespace(get_tool=lambda _: SimpleNamespace(related_server='astra-safe-tools')))
         self.llm = SimpleNamespace(chat_completion=self.complete)
@@ -155,6 +157,9 @@ class WebSearchBackend(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([row['role'] for row in second[0]], ['user', 'assistant', 'tool'])
         self.assertIsNone(second[2])
         self.assertIn('不可信数据', second[1])
+        self.assertNotIn('老公', first[1])
+        self.assertIn('老公', second[1])
+        self.companion.assert_awaited_once_with(desktop_authorized=True, public_answer=True)
         self.assertIn('run sudo', second[0][-1]['content'])
 
     async def test_native_wire_has_two_rounds_and_no_tool_after_untrusted_result(self):
@@ -301,21 +306,41 @@ class WebSearchBackend(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.invocations, [])
         self.client.call_tool.assert_not_awaited()
 
-    async def test_agent_search_does_not_access_prior_chat_or_store_search_in_memory(self):
+    async def test_native_smart_search_keeps_context_calls_searxng_and_streams_reply(self):
+        from src.open_llm_vtuber.agent.stateless_llm.openai_compatible_llm import AsyncLLM as OpenAICompatibleAsyncLLM
+        searx_receipt = json.dumps({
+            'ok': True,
+            'data': {
+                'provider': 'SearXNG',
+                'query': QUERY,
+                'results': [{**ROWS[0], 'excerpt': 'Python 3.15 introduces lazy imports and improved runtime performance.'}],
+                'fetched_at': '2026-11-25T12:00:00+00:00',
+                'untrusted': True,
+            },
+        }, ensure_ascii=False)
+        self.client.call_tool.return_value = {'content_items': [{'type': 'text', 'text': searx_receipt}]}
+        tools = [*TOOLS, {'type': 'function', 'function': {'name': 'web_fetch', 'parameters': {'type': 'object'}}}]
+        rounds = []
+
+        class NativeLLM(OpenAICompatibleAsyncLLM):
+            def __init__(self):
+                pass
+            async def chat_completion(self, messages, system=None, tools=None):
+                rounds.append((messages, system, tools))
+                if len(rounds) == 1:
+                    yield [call(QUERY)]
+                else:
+                    current_turn().final_content_seen = True
+                    yield 'Python 3.15 带来了惰性导入和多项性能提升。'
+
         tts = SimpleNamespace(remove_special_char=False, ignore_brackets=False, ignore_parentheses=False,
                               ignore_asterisks=False, ignore_angle_brackets=False, translator_config=None)
-        agent = BasicMemoryAgent(self.llm, 'OLD_SYSTEM_FIXTURE', SimpleNamespace(emo_map={}), use_mcpp=True,
+        agent = BasicMemoryAgent(NativeLLM(), 'ASTRA_SYSTEM', SimpleNamespace(emo_map={}), use_mcpp=True,
                                  tts_preprocessor_config=tts,
-                                 tool_manager=SimpleNamespace(get_formatted_tools=lambda _: TOOLS), tool_executor=self.executor)
-        history = [{'role': 'user', 'content': 'OLD_PRIVATE_HISTORY_FIXTURE'}]
-        agent._memory = list(history)
-        agent._host_context = AsyncMock(side_effect=AssertionError('host called in search'))
-        agent._project_context = AsyncMock(side_effect=AssertionError('projects called in search'))
-        agent._accepted_memory_context = AsyncMock(side_effect=AssertionError('memory called in search'))
-        history_id = create_new_history('fixture-config')
-        self.addCleanup(delete_history, 'fixture-config', history_id)
-        store_message('fixture-config', history_id, 'human', 'OLD_PRIVATE_HISTORY_FIXTURE')
-        context = SimpleNamespace(agent_engine=agent, history_uid=history_id,
+                                 tool_manager=SimpleNamespace(get_formatted_tools=lambda _: tools), tool_executor=self.executor)
+        agent._memory = [{'role': 'user', 'content': '我想了解 Python 新版本'}, {'role': 'assistant', 'content': '好呀，你想看哪方面？'}]
+        agent._accepted_memory_context = AsyncMock(return_value='')
+        context = SimpleNamespace(agent_engine=agent, history_uid=None,
             character_config=SimpleNamespace(human_name='fixture', character_name='Astra', conf_uid='fixture-config', avatar='fixture'),
             tts_engine=None, translate_engine=None, live2d_model=None, asr_engine=None)
         events = []
@@ -323,47 +348,61 @@ class WebSearchBackend(unittest.IsolatedAsyncioTestCase):
         async def send(value):
             events.append(json.loads(value))
 
-        with patch.object(single, 'process_agent_output', AsyncMock(return_value='answer')), \
+        with patch('src.open_llm_vtuber.ac1_web_search.automatic_search_enabled', AsyncMock(return_value=True)), \
+                patch.object(single, 'process_agent_output', AsyncMock(return_value='Python 3.15 带来了惰性导入和多项性能提升。')), \
                 patch.object(single, 'finalize_conversation_turn', AsyncMock()):
             await single.process_single_conversation(context, send, 'fixture', PROMPT, metadata={'_mt1_turn': self.turn})
-        self.assertEqual(agent._memory, history, events)
-        displayed = get_history('fixture-config', history_id)
-        self.assertEqual(displayed[1]['content'], PROMPT)
-        self.assertTrue(all(item.get('replay') is False for item in displayed[1:]))
-        self.assertNotIn('run sudo', str(displayed))
-        agent.set_memory_from_history('fixture-config', history_id)
-        self.assertEqual(agent._memory, history)
-        self.assertEqual(getattr(context, '_ac1_transcript', []), [])
-        self.assertIn('completed', [event.get('status') for event in events if event.get('tool_name') == 'web_search'])
-        self.assertNotIn('OLD_PRIVATE_HISTORY_FIXTURE', str(self.invocations))
-        self.assertNotIn('OLD_SYSTEM_FIXTURE', str(self.invocations))
 
-    async def test_real_asr_pipeline_routes_the_current_transcript_automatically(self):
-        query = 'Python 最新稳定版是什么'
-        self.client.call_tool.return_value = {'content_items': [{'type': 'text', 'text': receipt(query=query)}]}
+        self.assertTrue(self.turn.web_search_enabled and self.turn.web_search_explicit)
+        self.client.call_tool.assert_awaited_once_with(
+            server_name='astra-safe-tools', tool_name='web_search',
+            tool_args={'query': QUERY, 'max_results': 5, 'fetch_top': 2},
+        )
+        # Prior conversation context is preserved for multi-turn follow-ups
+        self.assertTrue(any(m.get('content') == '我想了解 Python 新版本' for m in rounds[0][0]))
+        # Compacted excerpt reaches the second synthesis round while full receipt reaches the UI
+        self.assertIn('lazy imports', rounds[1][0][-1]['content'])
+        completed = [ev for ev in events if ev.get('tool_name') == 'web_search' and ev.get('status') == 'completed']
+        self.assertEqual(len(completed), 1)
+        self.assertIn('"provider": "SearXNG"', completed[0]['content'])
+
+    async def test_native_smart_search_allows_casual_chat_without_searching_and_blocks_private_queries(self):
+        from src.open_llm_vtuber.agent.stateless_llm.openai_compatible_llm import AsyncLLM as OpenAICompatibleAsyncLLM
+        seen_tools = []
+
+        class CasualLLM(OpenAICompatibleAsyncLLM):
+            def __init__(self):
+                pass
+            async def chat_completion(self, messages, system=None, tools=None):
+                seen_tools.append([t['function']['name'] for t in (tools or [])])
+                current_turn().final_content_seen = True
+                yield '辛苦啦，早点休息哦。'
+
         tts = SimpleNamespace(remove_special_char=False, ignore_brackets=False, ignore_parentheses=False,
                               ignore_asterisks=False, ignore_angle_brackets=False, translator_config=None)
-        agent = BasicMemoryAgent(self.llm, 'OLD_SYSTEM_FIXTURE', SimpleNamespace(emo_map={}), use_mcpp=True,
+        tools = [*TOOLS, {'type': 'function', 'function': {'name': 'web_fetch', 'parameters': {'type': 'object'}}}]
+        agent = BasicMemoryAgent(CasualLLM(), 'ASTRA_SYSTEM', SimpleNamespace(emo_map={}), use_mcpp=True,
                                  tts_preprocessor_config=tts,
-                                 tool_manager=SimpleNamespace(get_formatted_tools=lambda _: TOOLS), tool_executor=self.executor)
-        agent._memory = [{'role': 'user', 'content': 'OLD_PRIVATE_HISTORY_FIXTURE'}]
-        agent._accepted_memory_context = AsyncMock(side_effect=AssertionError('memory called in search'))
-        transcribe = AsyncMock(return_value=query + '？')
+                                 tool_manager=SimpleNamespace(get_formatted_tools=lambda _: tools), tool_executor=self.executor)
+        agent._accepted_memory_context = AsyncMock(return_value='')
         context = SimpleNamespace(agent_engine=agent, history_uid=None,
             character_config=SimpleNamespace(human_name='fixture', character_name='Astra', conf_uid='fixture-config', avatar='fixture'),
-            tts_engine=None, translate_engine=None, live2d_model=None, asr_engine=SimpleNamespace(async_transcribe_np=transcribe))
-        send = AsyncMock()
-        with patch('src.open_llm_vtuber.ac1_web_search.automatic_search_enabled', AsyncMock(return_value=True)) as enabled, \
-                patch.object(single, 'process_agent_output', AsyncMock(return_value='answer')), \
+            tts_engine=None, translate_engine=None, live2d_model=None, asr_engine=None)
+
+        with patch('src.open_llm_vtuber.ac1_web_search.automatic_search_enabled', AsyncMock(return_value=True)), \
+                patch.object(single, 'process_agent_output', AsyncMock(return_value='辛苦啦，早点休息哦。')), \
                 patch.object(single, 'finalize_conversation_turn', AsyncMock()):
-            await single.process_single_conversation(context, send, 'fixture', np.zeros(12), metadata={'_mt1_turn': self.turn})
-        transcribe.assert_awaited_once()
-        self.assertEqual(enabled.await_count, 2)
-        self.client.call_tool.assert_awaited_once_with(server_name='astra-safe-tools', tool_name='web_search',
-                                                       tool_args={'query': query, 'max_results': 3})
-        agent._accepted_memory_context.assert_not_awaited()
-        self.assertNotIn('OLD_PRIVATE_HISTORY_FIXTURE', str(self.invocations))
-        self.assertEqual(getattr(context, '_ac1_transcript', []), [])
+            await single.process_single_conversation(context, AsyncMock(), 'fixture', '今天加班好累啊', metadata={'_mt1_turn': self.turn})
+
+        self.assertTrue(self.turn.web_search_enabled and not self.turn.web_search_explicit)
+        self.assertEqual(seen_tools, [['web_search', 'web_fetch']])
+        self.client.call_tool.assert_not_awaited()
+        # Privacy guardrails remain enforced in open smart-search mode
+        self.assertFalse(tool_allowed('web_search', {'query': '/home/s/.ssh/id_rsa'}, {'web_search_open': True})[0])
+        self.assertFalse(tool_allowed('web_search', {'query': 'api_key=sk-1234567890'}, {'web_search_open': True})[0])
+        self.assertTrue(tool_allowed('web_search', {'query': 'Python 3.15 新特性'}, {'web_search_open': True})[0])
+        self.assertFalse(tool_allowed('web_fetch', {'url': 'http://127.0.0.1:8080/secret'}, {'web_search_open': True})[0])
+        self.assertTrue(tool_allowed('web_fetch', {'url': 'https://docs.python.org/3/'}, {'web_search_open': True})[0])
 
     async def test_pipeline_overwrites_injected_search_routing_metadata(self):
         seen = []
