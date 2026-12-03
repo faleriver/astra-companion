@@ -1,0 +1,6 @@
+# Exclude generated artifacts, preview pages, upstream patch dumps, and docs from GitHub language stats
+docs/** linguist-documentation
+output/** linguist-generated=true
+patches/** linguist-generated=true
+*.html linguist-generated=true
+*.svg linguist-generated=true

@@ -1,139 +1,165 @@
-# Astra Companion · AC1
+<div align="center">
 
-Ubuntu 上的本地 Live2D AI 伴侣。基于可追溯的 Open-LLM-VTuber v1.2.1，
-增加独立安全核心、中文助手面板、离线语音及本地数据管理。
+# Astra Companion
 
-最新界面统一了普通窗口与桌宠聊天：会话侧栏、代码块复制、起步卡片、快捷操作、分类设置和断线恢复。
-完整窗口会保留侧栏和角色的显示偏好，可在快捷操作中恢复默认布局。
-最近对话保存在本机，重新打开 Astra 可继续上次会话。长期记忆在记忆库单独管理。
-使用方法和早期界面截图见[应用体验](docs/APP_EXPERIENCE.md)。
+**Local-first Linux desktop AI assistant with a zero-trust security core, consented versioned memory, offline speech pipeline, and reproducible upstream patching.**
 
-当前增量按成熟助手的交互方式整理了“设置与活动”、记忆库、聊天级记忆控制、
-权限与访问、真实操作记录和断线提示。使用方法与实测范围见
-[设置、记忆与权限](docs/PRODUCT_UX.md)。本机写入与命令仍逐次确认。
+**English** | [简体中文](./README.zh-CN.md)
 
-现在可在桌面端搜索网页、查看和打开来源；「深入」应用于当前对话的后续消息。
-本机已按用户选择启用自动记忆与亲密角色风格。用法、关闭方法和实测范围见
-[搜索、深入与自动记忆](docs/COMPANION_FEATURES.md)。
+[![Core CI](https://github.com/faleriver/astra-companion/actions/workflows/core-ci.yml/badge.svg?branch=main)](https://github.com/faleriver/astra-companion/actions/workflows/core-ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB.svg)](./services/core)
+[![MCP](https://img.shields.io/badge/Protocol-MCP%20Stdio-000000.svg)](./services/core/src/astra_core/mcp_server.py)
+[![Local LLM](https://img.shields.io/badge/Inference-Ollama%20Local-111827.svg)](./config/local-model.json)
 
-界面进一步精简了聊天输入区、图标与消息层级；角色新增平滑视线、微动作和点击点头。
-在 **设置 → 角色与语音 → 角色动作** 选择自然、安静或关闭增强，尊重系统减少动态效果。
-见[界面与动作说明](docs/VISUAL_MOTION.md)。
+</div>
 
-桌宠工具条的 **羽毛图标** 可播放打招呼、点头、好奇歪头和左右环顾；自然空闲时会
-偶尔环顾。新增轻量表情风格与彩色 emoji 显示，见[小魔女行为与 emoji](docs/CHARACTER_BEHAVIOR.md)。
+---
 
-MT1 固定现有 Gemma，增加经采纳的相关记忆召回、跨会话使用、版本失效与真实
-普通／深入模式。手动保存仍可预览采纳。历史技术题未达标，
-不会因开启 Thinking 或工程测试通过就称为可靠编程助手。
-见 [MT1 实测报告](docs/MT1_DEPLOY_REPORT.md)、[操作说明](docs/MT1_USAGE.md)
-和[关闭新特性](docs/MT1_RECOVERY.md)。[Q9](docs/Q9_DEPLOY_REPORT.md)
-与 [G12](docs/G12_DEPLOY_REPORT.md)报告保留为历史记录。
+## Overview
 
-表情维护已修复`[joy]`泄漏、无音频帧不触发表情及完成后立即复位；
-真实emoji和代码语义保留，见[表情修复记录](docs/EXPRESSION_FIX.md)。
+**Astra Companion** is a privacy-first, self-hosted desktop AI runtime built for Ubuntu (Wayland / XWayland). Built atop a pinned, patch-reproducible [Open-LLM-VTuber v1.2.1](https://github.com/Open-LLM-VTuber/Open-LLM-VTuber) base, it introduces an independent Python **Security Core** (`services/core`) that isolates model execution, tool permissions, file-system access, long-term memory, and optional host administration behind strict OS-level and role-based boundaries.
 
-按用户本轮明确授权，已开放[完整本机访问与root管理员通道](docs/HOST_ACCESS.md)。
-写文件和运行命令仍逐次由用户确认；权限页可随时停止命令或关闭管理员通道。
+All LLM inference, speech recognition (ASR), speech synthesis (TTS), and local retrieval run on-device — no cloud model API keys, no silent telemetry, and no unapproved tool side effects.
 
-## 启动和停止
+---
 
-本机工程目录：`/home/s/Projects/astra-companion`。
+## Architecture
+
+```mermaid
+flowchart LR
+  UI["Sandboxed Electron Renderer<br/>(no Node, no credentials)"] -->|Named IPC| MAIN["Trusted Electron Main"]
+  MAIN -->|Bearer ui.token<br/>0600 Unix Socket| CORE["Astra Security Core<br/>(FastAPI + SQLite)"]
+  UI -->|Authenticated Loopback WS| VT["Patched Open-LLM-VTuber v1.2.1"]
+  VT -->|Native Local API| OLLAMA["Ollama<br/>(Digest-Locked Gemma 4 12B QAT)"]
+  VT --> ASR["CPU SenseVoiceSmall INT8 ASR"]
+  VT --> TTS["CPU Piper TTS"]
+  VT -->|Bearer memory.token<br/>0600 Unix Socket| CORE
+  VT -->|MCP stdio| MCP["Astra Safe Tools Server"]
+  MCP -->|Bearer tools.token<br/>0600 Unix Socket| CORE
+  CORE --> DB["SQLite<br/>(Consents, Approvals, Memory, Audit)"]
+  CORE --> FS["Granted Read-Only Roots<br/>(dirfd Safe Traversal)"]
+  CORE -.->|Optional Per-Action Approved| ADMIN["Isolated Stdlib Admin Broker"]
+  CORE -->|Loopback HTTP| SEARX["Local SearXNG"]
+```
+
+---
+
+## Key Engineering Highlights
+
+### 1. Three-Role Credential & Trust Isolation
+- **Disjoint Token Roles over Unix Domain Socket (`0700` dir / `0600` socket & token files):**
+  - `ui.token` (Electron main process only): grants project roots, updates settings, resolves approvals, manages memory consent.
+  - `tools.token` (MCP tool process only): restricted to `/api/tool`; cannot self-grant directories, approve actions, or read private UI state.
+  - `memory.token` (trusted backend memory client only): scoped exclusively to bounded memory recall endpoints.
+- Neither the sandboxed Electron renderer nor model prompts ever receive Core or backend credentials.
+
+### 2. Safe File-System Sandbox & Parameter-Bound Approval State Machine
+- **Read-Only Project Grants:** Project access starts empty. Directories are granted via native OS directory picker as opaque `root_id`s and read via safe `dirfd`-relative traversal that rejects symlinks, hardlinks, special files, sensitive filenames, binary payloads, and oversized files.
+- **Human-in-the-Loop Approvals:** Model-initiated side effects (application launches, writes, commands, mutations) create parameter-bound (`params_hash`), single-use pending approvals that automatically expire if the trusted UI heartbeat (`3 s` poll, `15 s` expiry) drops.
+- **Isolated Optional Host Administration:** Privileged actions route through a separate, root-owned, Python stdlib-only executor (`scripts/astra-admin-broker.py`) with no `NOPASSWD` sudoers rules and zero credentials stored in config or exposed to the LLM.
+
+### 3. Consented Versioned Memory & Deterministic Budget Governance
+- **Optimistic Concurrency & Citation Invalidation:** Memories follow an explicit preview → edit → consent lifecycle verified by `(proposal_id, expected_version, content_hash)`. Editing, deleting, or disabling a memory increments `memory_revision` and invalidates stale citations immediately.
+- **Server-Side Generation Profiles (`config/mt1.json`):** Per-turn Normal (`think=false`, `768` max output tokens) and Deep (`think=true`, `2048` max output tokens) modes, plus tool-free summary profiles (`512` tokens), are enforced strictly by server config rather than prompt text or untrusted client options. Reasoning tokens stay in transient RAM during active tool turns and are never persisted or spoken.
+
+### 4. Digest-Locked Local Stack & Reproducible Provenance
+- **Model Integrity Lock (`config/local-model.json`):** Verifies the exact Ollama model digest at startup and refuses to run silently on mismatched weights.
+- **Offline Speech & Loopback Web Search:** Runs SenseVoiceSmall INT8 (ASR) and Piper (TTS) locally on CPU, with optional bounded web verification via a local loopback SearXNG container (`config/searxng/`).
+- **Traceable Patching (`docs/upstream-lock.json`):** Upstream backend and desktop sources are pinned to exact commits/tags with SHA-256 verified patches in `patches/`.
+
+### 5. Honest Empirical Evaluation
+- Engineering test suites verify protocol invariants, security boundaries, token-budget calibration, and state transitions.
+- Real-world model evaluations (`docs/MT1_DEPLOY_REPORT.md`, `docs/G12_DEPLOY_REPORT.md`, `docs/Q9_DEPLOY_REPORT.md`) explicitly preserve negative results — including technical-coding failures and 4K context latency limits — rather than overclaiming capabilities.
+
+---
+
+## Security Boundary Summary
+
+| Surface | Default State | Enforcement Mechanism |
+|---|---|---|
+| Project Tree / File Read / Search | **Denied** (empty allowlist) | Native directory picker → `root_id`, `dirfd` traversal, symlink/binary/size guards |
+| Application Launch / Service Logs | **Denied** | Explicit desktop-ID / user-unit allowlist, fixed argv, per-action confirmation |
+| Host Write & Shell Execution | **Opt-in / Per-Action Confirmed** | Independent channel, `params_hash` single-use approval, isolated stdlib admin broker |
+| Cloud LLM / Online TTS / Screen Capture | **Disabled** | Disabled in code; Electron display/video permissions denied; local-only inference |
+| Microphone Input | **Off by default** | Explicit manual recording trigger; in-memory 16 kHz mono buffer discarded on cancel/disconnect |
+| Long-Term Memory | **Consented & Revocable** | Versioned optimistic locking, exportable JSON, per-chat recall/save toggles |
+
+---
+
+## Quick Start
+
+### Prerequisites
+- Ubuntu Linux (22.04 / 24.04), `git`, `uv` (Python 3.12), Node.js 24+, `npm`, `ffmpeg`, `zstd`
+- Local Ollama runtime (for live LLM inference) and optional Docker (for local loopback SearXNG)
+
+### Run Core Security & Policy Test Suite (No GPU / Ollama Required)
 
 ```bash
-cd /home/s/Projects/astra-companion
+git clone https://github.com/faleriver/astra-companion.git
+cd astra-companion
+
+uv sync --project services/core
+uv run --project services/core pytest -q \
+  tests/core_functions.py \
+  tests/core_integration.py \
+  tests/mt1_runtime_test.py \
+  tests/mt1_recovery_test.py \
+  tests/mt1_memory_test.py \
+  tests/mt1_monitor_test.py \
+  tests/host_access_core_test.py \
+  tests/auto_memory_core_test.py \
+  tests/web_search_core_test.py
+```
+
+### Full Local Runtime Setup & Launch
+
+```bash
+# Reconstruct pinned upstream sources, apply verified patches, and fetch local voice/LLM assets
+./scripts/setup-local.sh
+
+# Launch local runtime (Core + Backend + Desktop client)
 ./scripts/launch.sh
 python3 scripts/ac1.py status
+
+# Stop all services cleanly
 ./scripts/stop.sh
 ```
 
-安装桌面入口后，可从 GNOME 应用列表打开 **Astra 桌面伴侣**。登录自启默认关闭。
-默认进入右下角透明桌宠，点击角色展开聊天；右键菜单可切回普通窗口。
-白龙外观沿用用户提供的原图，支持眨眼、轻摆翅膀和尾巴、语音口型。
-在 **设置 → 角色与语音 → 角色外观** 可切换白龙和魔女 Mao。
-聊天头像随外观切换。白龙会按语境回应问候、开心或疲惫等聊天信号。
-桌宠底部的羽毛菜单可预览挥手、欠身、伸展和换站姿。在 **角色动作** 可关闭空闲时的主动动作。
-白龙现在提供更多聊天情绪与全身动作，并补画了转身、步态和抱臂所需的视图与分层素材。
-清晰度改进、18 个动作、使用方法及二维模型边界见 [白龙形象与行为更新](docs/WHITE_DRAGON_V2.md)。
-新增跨桌面 **优雅漫步**、连续屈膝步态与肩肘腕抱臂；支撑脚与窗口移动同步，点击或聊天会停止。
-在 **设置 → 角色与语音 → 桌面漫步** 可关闭自动走动。使用、验证与二维动作边界见 [桌面漫步与关节动作](docs/DESKTOP_ROAMING_AND_ARTICULATION.md)。
-展开聊天时在输入区查看进度。收起时字幕在角色上方单独显示。
-操作与 Ubuntu 启动兼容说明见 [PET_MODE.md](docs/PET_MODE.md)。
-关闭窗口与退出程序以客户端菜单的实际行为为准；彻底停止可运行 `scripts/stop.sh`。
+> For local SearXNG web search, copy `config/searxng/settings.example.yml` to `config/searxng/settings.yml`, replace `CHANGE_ME` with `openssl rand -hex 32`, and run `docker compose -f config/searxng/docker-compose.yml up -d`.
 
-使用原启动入口时，聊天历史保存在用户数据目录的 `chat-history.sqlite3`，最多 20 段、每段最近 100 条。
-可以在会话侧栏删除聊天。旧版升级时，启动器会在停止旧后端前保存当前配置下的内存会话，
-下次启动时导入。旧版没有记录每段聊天的记忆选择，因此迁移的会话默认关闭参考与保存，
-可在输入区的记忆菜单重新开启。旧版已经清空的内存会话无法通过迁移找回。
-有待迁移的旧服务时，退出桌宠并从原入口重新打开即可切换。旧服务还有客户端连接时，
-启动器会等待下一次无人使用的启动机会。也可在用完对话后运行 `python3 scripts/ac1.py restart backend`，
-再在聊天窗口点击重新连接。
+---
 
-首次恢复依赖或在同类 Linux 环境重建：
+## Repository Structure
 
-```bash
-./scripts/setup-local.sh
-./scripts/test.sh
+```text
+astra-companion/
+├── services/core/              # Standalone Python 3.12 Security Core (FastAPI, SQLite, MCP stdio)
+│   └── src/astra_core/         # core.py, security.py, memory.py, host_access.py, web_search.py, mcp_server.py
+├── config/                     # Digest-locked model config, MT1 budget profiles, SearXNG compose template
+├── scripts/                    # Reproducible setup, patch export, launcher, rollback, and admin broker
+├── patches/                    # SHA-256 locked patches against Open-LLM-VTuber v1.2.1 backend & desktop
+├── tests/                      # Security, approval, memory versioning, host-access, and backend test suites
+└── docs/                       # Architecture, security model, Core API spec, and empirical eval reports
 ```
 
-需要已有 git、uv、Node.js 24、npm、ffmpeg 和 zstd。安装脚本只准备用户级环境、
-模型和桌面入口，不修改 NVIDIA 驱动、系统 Python、GNOME 会话或全局代理。
-上游源码通过固定 tag/commit 与 `patches/` 恢复；已有冲突修改会保留并报错。
-首次下载模型需要联网，LLM/ASR/TTS 正常推理均在本机进行。
+---
 
-## 使用
+## Key Documentation
 
-- 直接输入中文聊天；停止按钮中断生成和语音。本地语音输出可单独开关。
-- 麦克风默认关闭，点击后明确授权本次录音；结束、取消或断线后释放设备。
-- 聊天顶部的 **齿轮** 或侧栏 **设置** 打开设置、权限、待办、记忆、学习和操作记录。
-- 项目默认全部未授权。在权限页用目录选择器添加具体项目，随时撤销。
-  原项目通道的代码问答只读；需要构建或修改时，明确请求完整本机工具并审核提案。
-- 用户主动启用的完整本机工具是独立通道，支持任意绝对路径与终端命令，
-  系统级操作走root执行器；写入/运行需原生单次确认，待审批表示尚未执行。
-- 模型提出启动白名单应用、修改待办/记忆等操作时，确认前不会执行。
-- 桌面聊天默认会查证符合条件的公开问题，搜索词会发送到 DuckDuckGo，来源可逐条查看。
-  在 **搜索网页** 可以关闭聊天自动搜索或手动查询。说「不要联网」可跳过本轮搜索。
-- 自动记忆从开启后的桌面聊天提取明确表达的稳定偏好，保存后通知并提供撤销。
-  在记忆页可更正、删除、导出、关闭自动保存或关闭所有记忆。
-- 输入区可分别控制本聊天是否参考已有记忆、是否允许提炼或保存；调整须后端确认，
-  会停止当前回复并从新的模型上下文继续。可见聊天保留，不代表无痕模式。
-- 输入旁 **当前对话 → 深入** 会对该对话后续文字、语音发送启用原生 Thinking；
-  新对话从普通开始。思考正文不会显示、朗读或保存；可能等待较久，随时可以停止。
-- 记忆页支持本人消息或手输候选、选定聊天范围摘要，及本轮实际记忆来源。
-  更正、删除、禁用会使旧引用失效；可见聊天与备份独立存在。
-- 学习页提供 Java、Go、408、C 数据结构基础参考题库、确定性批改和错题记录。
-  当前未实现自适应高级题或模型生成题，界面与结果会标注来源。
-- 提醒保存在本地数据库。休眠或退出期间错过的提醒标记为错过，不重复补发。
+- [Runtime Architecture](docs/ARCHITECTURE.md) — Process boundaries, IPC, and Unix socket topology
+- [Security Model](docs/SECURITY_MODEL.md) — Trust boundaries, threat model, and explicit non-goals
+- [Permission Matrix](docs/PERMISSION_MATRIX.md) — Capability defaults and enforcement rules
+- [Core API Specification](docs/CORE_API.md) — Unix socket JSON endpoints, token scopes, and schemas
+- [Host Access Design](docs/HOST_ACCESS.md) — Isolated root broker architecture and safety controls
+- [Memory & Privacy Design](docs/MT1_MEMORY_PRIVACY.md) — Consented memory lifecycle and version invalidation
+- [Empirical Evaluation Report](docs/MT1_DEPLOY_REPORT.md) — Token calibration, latency, and honest limits
+- [Third-Party Notices](docs/THIRD_PARTY_NOTICES.md) — Upstream provenance and asset licensing boundaries
 
-Web 版本只提供本机对话；完整助手中心在 Electron 桌面版。后端需要认证，
-浏览器首次访问使用运行目录 `bootstrap.code` 对应的一次性入口。认证过期或
-后端重启后需要重新建立浏览器会话；普通裸地址未认证时拒绝访问是预期行为。
+---
 
-## 运行配置
+## License & Third-Party Notices
 
-- 默认模型：`gemma4:12b-it-qat`，Gemma 4 12B QAT（本地），官方 Q4_0。
-- 受控配置：`config/local-model.json`；启动时核验完整 digest，缺失或不符明确拒绝。
-- 历史 Qwen 权重保留在磁盘，MT1不选择、不加载；关闭新特性仍使用 Gemma。
-- 推理：4096 上下文、单模型、单次生成并发，允许 GPU/CPU 混合；驻留 300 秒。
-  普通 think=false/768，深入 think=true/2048；摘要 think=false/512、无工具/记忆。
-  模式和预算在 `config/mt1.json`，不由聊天文本或任意前端options控制。
-  采样 temperature=1.0、top_k=64、top_p=0.95。普通与深入聊天可等待模型答完，仍有 token 预算并可随时停止。
-  模型身份和参数锁见 `docs/model-lock.json`；助手总览显示实际请求与驻留状态。
-- ASR：SenseVoiceSmall INT8，CPU；TTS：Piper 普通话 Huayan，CPU。
-- 云模型、在线 TTS、截图、摄像头与自动登录启动均关闭；本机 Shell 按逐次确认开放。
-- 项目资料、数据目录、模型资源、运行日志分别存储，详见 `docs/ROLLBACK.md`。
+Original Astra Core, scripts, and project code in this repository are released under the [MIT License](./LICENSE), matching the upstream [Open-LLM-VTuber](https://github.com/Open-LLM-VTuber/Open-LLM-VTuber) MIT license.
 
-## 验收与边界
-
-最新功能结果见 [搜索、深入与自动记忆](docs/COMPANION_FEATURES.md)；MT1 历史结果见
-`docs/MT1_DEPLOY_REPORT.md`。原阶段历史结果在
-`TASK_STATUS.md`、`docs/TEST_REPORT.md`、`docs/model-smoke.json`
-和 `docs/UPSTREAM_PATCHES_BACKEND.md`。运行中的进程或构建成功不等于全部功能
-通过；原生窗口可见性、音频设备与 Wayland 能力分别记录。
-
-透明桌宠通过 Astra 自身的 XWayland 兼容启动，在本机核验角落定位、透明与置顶；
-普通窗口可从菜单恢复。透明空白区域尚未实现对其他应用的逐像素点击穿透。
-白龙通过独立二维网格在本机绘制，魔女 Mao 使用上游 Live2D 模型。
-
-本地模型与语音识别均可能出错。代码判断应核对返回的文件和行号；语音识别
-可改用文字。许可范围、第三方素材和模型限制见 `docs/THIRD_PARTY_NOTICES.md`。
+Third-party models, Live2D Cubism SDK components, and voice assets remain subject to their respective upstream terms. See [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md) before redistributing or using bundled/external assets commercially.

@@ -1,0 +1,40 @@
+name: Core CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  astra-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            config
+            host_runtime.py
+            model_runtime.py
+            mt1_runtime.py
+            scripts
+            services/core
+            tests
+          sparse-checkout-cone-mode: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      - name: Install astra-core dependencies
+        run: uv sync --project services/core
+      - name: Run Astra Core unit, security, memory, host-access, and web-search tests
+        run: |
+          uv run --project services/core pytest -v \
+            tests/core_functions.py \
+            tests/core_integration.py \
+            tests/mt1_runtime_test.py \
+            tests/mt1_recovery_test.py \
+            tests/mt1_memory_test.py \
+            tests/mt1_monitor_test.py \
+            tests/host_access_core_test.py \
+            tests/auto_memory_core_test.py \
+            tests/web_search_core_test.py
