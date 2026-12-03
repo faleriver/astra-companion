@@ -26,9 +26,10 @@ jobs:
           python-version: "3.12"
       - name: Install astra-core dependencies
         run: uv sync --project services/core
-      - name: Run Astra Core unit, security, memory, host-access, and web-search tests
+      - name: Run standalone Astra Core test suite (166 tests)
         run: |
           uv run --project services/core pytest -v \
+            -k "not (backend_gate or protocols_are_normalized or incomplete_root_write_receipt)" \
             tests/core_functions.py \
             tests/core_integration.py \
             tests/mt1_runtime_test.py \

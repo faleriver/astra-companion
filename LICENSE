@@ -19,9 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-Note on Third-Party Components:
-This repository integrates patches against Open-LLM-VTuber v1.2.1 (MIT License).
-External AI models, voice assets, and Live2D Cubism SDK components remain subject
-to their respective upstream licenses and terms of use. See docs/THIRD_PARTY_NOTICES.md.
