@@ -1,8 +1,8 @@
 [
     {
-        "name": "mao_pro",
-        "description": "",
-        "url": "/live2d-models/mao_pro/runtime/mao_pro.model3.json",
+        "name": "astra_2d",
+        "description": "Astra 2D companion emotion map (White Dragon / Grok / Gemini)",
+        "url": "",
         "kScale": 0.5,
         "initialXshift": 0,
         "initialYshift": 0,
