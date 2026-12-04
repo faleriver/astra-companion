@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { FiArrowLeft, FiX, FiSliders, FiUser, FiBookOpen, FiShield, FiCheckSquare, FiBook, FiClock, FiRefreshCw, FiCheckCircle, FiGlobe, FiImage } from 'react-icons/fi';
+import { FiArrowLeft, FiX, FiSliders, FiUser, FiShield, FiCheckSquare, FiBook, FiClock, FiRefreshCw, FiCheckCircle, FiGlobe, FiImage } from 'react-icons/fi';
 import type { AstraState, CompanionStyle, Result, Row } from '../../../../shared/astra';
 import { useVAD } from '@/context/vad-context';
 import { useMode } from '@/context/mode-context';
@@ -7,9 +7,7 @@ import { wsService } from '@/services/websocket-service';
 import './astra-panel.css';
 import ModelStatus from './model-status';
 import { setVoiceOutputEnabled } from '@/utils/voice-output';
-import MemoryPanel from './memory-panel';
 import { generationSession } from '@/utils/generation-session';
-import { useGenerationSession } from '@/hooks/utils/use-generation-session';
 import HostAccessPanel from './host-access-panel';
 import ApprovalPanel from './approval-panel';
 import { companionStatus } from '@/utils/companion-status';
@@ -23,7 +21,7 @@ import './settings-workspace.css';
 const MaterialLibrary = lazy(() => import('./material-library'));
 
 const emptyState: AstraState = { projects: [], todos: [], reminders: [], memories: [], memory_proposals: [], approvals: [], settings: {}, study_sessions: [], audit: [], services: [], apps: [], focus: 'off' };
-const sectionIcons = { 总览: FiSliders, 角色: FiUser, 素材: FiImage, 记忆: FiBookOpen, 权限: FiShield, 待办: FiCheckSquare, 搜索: FiGlobe, 学习: FiBook, 审批: FiClock };
+const sectionIcons = { 总览: FiSliders, 角色: FiUser, 素材: FiImage, 权限: FiShield, 待办: FiCheckSquare, 搜索: FiGlobe, 学习: FiBook, 审批: FiClock };
 const companionStyles: { value: CompanionStyle; label: string; description: string }[] = [
   { value: 'professional', label: '工作助手', description: '简洁直接，优先推进工作和学习任务。' },
   { value: 'warm', label: '自然陪伴', description: '轻松、友好，按对话自然回应。' },
@@ -66,14 +64,12 @@ export default function AstraPanel(): JSX.Element | null {
   const { mode, setMode, setChatOpen } = useMode();
   const [wsState, setWsState] = useState(wsService.getCurrentState());
   const pending = state.approvals.filter((p) => p.status === 'pending');
-  const generation = useGenerationSession();
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const applyCoreState = useCallback((data:AstraState,readStartedAt:number) => {
+  const applyCoreState = useCallback((data:AstraState,_readStartedAt:number) => {
     setState(data); setHasState(true); companionStatus.update(data); setVoiceOutputEnabled(Boolean(data.settings.voice_enabled));
+    window.dispatchEvent(new CustomEvent('astra-core-state', { detail: data }));
     window.dispatchEvent(new CustomEvent('astra-focus', {detail:data.focus}));
     if (generationSession.revisionChanged(data.memory_revision)) window.dispatchEvent(new Event('astra-memory-invalidated'));
-    const candidate=generationSession.getSnapshot().candidate;
-    if(candidate && candidate.received_at_ms < readStartedAt && !data.memory_proposals.some((row) => row.id === candidate.proposal_id && row.status === 'pending')) generationSession.clearCandidate();
   }, []);
 
   const refresh = useCallback(async () => {
@@ -103,13 +99,10 @@ export default function AstraPanel(): JSX.Element | null {
     return () => { alive = false; clearInterval(timer); ws.unsubscribe(); };
   }, [api, applyCoreState, refresh]);
   useEffect(() => {
-    const openMemory = () => {setOpen(true);setTab('记忆');setChatOpen(true);};
     const openAssistant = (event:Event) => {const requested=resolveSettingsSection((event as CustomEvent).detail?.tab);if(requested)setTab(requested);setOpen(true);setChatOpen(true);};
     window.addEventListener('astra-open-assistant',openAssistant);
-    window.addEventListener('astra-open-memory',openMemory);
-    return () => {window.removeEventListener('astra-open-memory',openMemory);window.removeEventListener('astra-open-assistant',openAssistant);};
+    return () => {window.removeEventListener('astra-open-assistant',openAssistant);};
   }, [setChatOpen]);
-  useEffect(() => {if(generation.candidate)void refresh();}, [generation.candidate?.proposal_id,generation.candidate?.version,refresh]);
   useEffect(() => {
     if (!open || !api) return;
     const previous = document.activeElement;
@@ -155,7 +148,7 @@ export default function AstraPanel(): JSX.Element | null {
   const unavailable = busy || !connected;
   const page = settingsSection(tab);
   const click = (event: React.MouseEvent, task: () => void) => { if (event.isTrusted && !unavailable) task(); };
-  if (!api) return <div className="astra-shell"><span className="astra-launch">权限、待办与记忆中心请使用 Astra 桌面版 · Web 仅提供本机对话</span></div>;
+  if (!api) return <div className="astra-shell"><span className="astra-launch">权限与待办中心请使用 Astra 桌面版 · Web 仅提供本机对话</span></div>;
   return <div className="astra-shell">
     <button className="astra-launch" onClick={() => {setOpen(!open);if(!open)setChatOpen(true);}} aria-expanded={open}>✦ Astra 助手 {pending.length > 0 && <b>{pending.length}</b>}</button>
     {open && <div className="astra-settings-backdrop" aria-hidden="true" onMouseDown={() => setOpen(false)} />}
@@ -185,7 +178,7 @@ export default function AstraPanel(): JSX.Element | null {
         {editor && tab === '待办' && <section aria-label="编辑内容"><h3>修改待办</h3><textarea aria-label="编辑后的内容" value={editor.value} maxLength={300} onChange={(e) => setEditor({ ...editor, value: e.target.value })} /><div className="astra-row"><button disabled={!editor.value.trim() || unavailable} onClick={(e) => click(e, () => { const item = editor; void run(api.updateTodo({ todo_id: item.id, title: item.value.trim() })); setEditor(null); })}>保存更改</button><button onClick={() => setEditor(null)}>取消</button></div></section>}
 
         {tab === '总览' && <>
-          <section><h3>陪伴与专注</h3><p>模型和语音在本机运行，网页搜索需要联网。聊天记录与长期记忆分别管理。</p>
+          <section><h3>陪伴与专注</h3><p>模型和语音在本机运行，网页搜索需要联网。Astra 会自动在后台总结对话风格与长期记忆。</p>
             <div className="astra-row">{(['work', 'rest', 'off'] as const).map((value, i) => <button key={value} className={hasState && state.focus === value ? 'active' : ''} disabled={unavailable} onClick={(e) => click(e, () => void run(api.setFocus(value)))}>{['工作专注', '休闲陪伴', '关闭主动提醒'][i]}</button>)}</div>
             <small>工作时减少动画打扰；提醒按你的设置保留，不主动插话。</small>
           </section>
@@ -210,6 +203,29 @@ export default function AstraPanel(): JSX.Element | null {
             </div>
             <small>{companionStyles.find(({ value }) => value === state.settings.companion_style)?.description
               || '连接后读取陪伴风格。'} 你主动提出时，亲密陪伴可以进行成年人自愿的露骨角色互动。</small>
+          </section>
+          <section>
+            <h3>自动对话风格与记忆</h3>
+            <label><input type="checkbox" disabled={unavailable}
+              checked={state.settings.enable_memory === true && state.settings.auto_memory_enabled === true}
+              onChange={(event) => {
+                if (event.nativeEvent.isTrusted && !unavailable) {
+                  const enabled = event.target.checked;
+                  void run(api.updateSettings({ enable_memory: enabled, auto_memory_enabled: enabled }));
+                }
+              }} />自动总结对话风格并形成长期记忆（仅本机运行）</label>
+            <p>{state.dialogue_style?.summary
+              ? `当前习得风格：${state.dialogue_style.summary}`
+              : '日常聊天几轮后，Astra 会自动总结你的沟通习惯和值得记住的信息，无需手动管理。'}</p>
+            <div className="astra-row">
+              <small>已自动沉淀 {state.memories.length} 条长期记忆</small>
+              {(state.memories.length > 0 || Boolean(state.dialogue_style?.summary)) && (
+                <button type="button" disabled={unavailable}
+                  onClick={(event) => click(event, () => void run(api.resetAutoMemory()))}>
+                  重置风格与记忆
+                </button>
+              )}
+            </div>
           </section>
           <CharacterMotionSettings />
           <CharacterAppearanceSettings />
@@ -238,20 +254,23 @@ export default function AstraPanel(): JSX.Element | null {
           <section><h3>待办列表</h3>{state.todos.length === 0 && <p className="astra-empty-state">还没有待办。先记下一件想完成的小事。</p>}{state.todos.map((row) => <article key={row.id}><b>{row.status === 'completed' ? '✓ ' : '○ '}{row.title}</b><small>{row.status === 'completed' ? '已完成' : '待完成'} · {row.due_at ? stamp(row.due_at) : '未设置截止时间'}</small><div className="astra-row"><button disabled={unavailable || row.status === 'completed'} onClick={(e) => click(e, () => void run(api.completeTodo(row.id)))}>完成</button><button onClick={(e) => click(e, () => { setEditor({ kind: 'todo', id: row.id, value: row.title }); })}>修改</button><button className="danger" onClick={(e) => click(e, () => { if (window.confirm(`删除待办“${row.title}”？`)) void run(api.deleteTodo(row.id)); })}>删除</button></div></article>)}</section>
           <section><h3>提醒与补记</h3>{state.reminders.map((row) => <article key={row.id}><b>{row.title}</b><small>{stamp(row.notify_at)} · {{pending:'等待提醒',fired:'已提醒',missed:'已错过',cancelled:'已取消'}[row.status as string] || '状态待核实'}</small>{row.status === 'pending' && <button onClick={(e) => click(e, () => void run(api.cancelReminder(row.id)))}>取消提醒</button>}</article>)}{state.reminders.length === 0 && <p className="astra-empty-state">还没有提醒。添加一条，让 Astra 在约定时间提醒你。</p>}<small>休眠时错过的提醒会记录在此处，恢复后不重复弹出。</small></section>
         </>}
-        {tab === '记忆' && !hasState && <p className="astra-empty-state">{checkedConnection ? '连接本地服务后，即可查看保存的记忆与待确认内容。' : '正在读取你的记忆设置…'}</p>}
-        <div hidden={tab !== '记忆' || !hasState}><MemoryPanel state={state} busy={busy||!connected} run={run} /></div>
         {tab === '学习' && <>
           <section><h3>练习与错题复习</h3><select aria-label="学习主题" value={topic} onChange={(e) => setTopic(e.target.value)}>{['Java', 'Go', '408', 'C'].map((value) => <option key={value}>{value}</option>)}</select><button disabled={unavailable} onClick={(e) => click(e, () => void run(api.createStudy({ topic, difficulty: 'basic', count: 5 })))}>开始 5 题基础练习</button><small>本地参考题库，确定性批改；不冒充模型生成或权威考试答案。</small></section>
           {[...state.study_sessions].reverse().map((row) => <section key={row.id}><h3>{row.topic} · {stamp(row.created_at)}</h3><small>来源：{row.source}</small>{row.questions?.map((question: Row, index: number) => <article key={index}><b>{index + 1}. {question.question}</b>{question.options && <p>{pretty(question.options)}</p>}{!row.result ? <textarea aria-label={`第${index + 1}题答案`} value={answers[row.id]?.[index] || ''} maxLength={2000} onChange={(e) => setAnswers((old) => { const values = [...(old[row.id] || Array(row.questions.length).fill(''))]; values[index] = e.target.value; return { ...old, [row.id]: values }; })} /> : <><p>我的答案：{row.result.items?.[index]?.answer}</p><p>{row.result.items?.[index]?.correct ? '✓ 正确' : '待复习'} · 参考：{question.reference_answer}</p><p>解析：{question.explanation}</p><p>易错点：{question.pitfall}</p><p>加分点：{question.bonus}</p></>}</article>)}{row.result ? <b>得分：{row.result.score} / {row.result.total}</b> : <button disabled={unavailable} onClick={(e) => click(e, () => void run(api.submitStudy({ session_id: row.id, answers: answers[row.id] || Array(row.questions?.length || 5).fill('') })))}>提交并批改</button>}</section>)}
         </>}
         {tab === '搜索' && <>
           <section>
-            <h3>聊天自动搜索</h3>
+            <h3>聊天智能联网</h3>
             <label><input type="checkbox" disabled={unavailable || typeof state.settings.auto_web_search !== 'boolean'}
               checked={state.settings.auto_web_search === true} onChange={event => {
-                if (event.nativeEvent.isTrusted && !unavailable) void run(api.updateSettings({ auto_web_search: event.target.checked }));
-              }} />根据公开问题自动搜索网页</label>
-            <p>符合条件的本轮问题会发给 DuckDuckGo。说「不要联网」可以让这一轮只在本机回答。</p>
+                if (event.nativeEvent.isTrusted && !unavailable) {
+                  const next = event.target.checked;
+                  void run(api.updateSettings({ auto_web_search: next })).then(() => {
+                    window.dispatchEvent(new CustomEvent('astra-web-search-setting', { detail: next }));
+                  });
+                }
+              }} />默认开启 AI 智能联网搜索（自动判断并提取正文）</label>
+            <p>AI 仅在需要查证公开信息、时效新闻或追问外部事实时调用本机 SearXNG 聚合搜索（DuckDuckGo 兜底），日常闲聊直接本地回复。说「不要联网」可本轮离线。</p>
           </section>
           <WebSearchPanel available={connected} />
         </>}

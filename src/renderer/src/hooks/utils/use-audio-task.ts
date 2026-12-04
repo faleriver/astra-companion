@@ -11,7 +11,7 @@ import { localAudioPlayback } from '@/utils/audio-playback';
 import { reportAudioDiagnostic } from '@/utils/audio-diagnostics';
 import { generationSession } from '@/utils/generation-session';
 import { whiteDragonReactions } from '@/utils/white-dragon-reactions';
-import { whiteDragonDialogueCues } from '@/utils/white-dragon-dialogue-cues';
+import { resolveWhiteDragonModelEmotion, whiteDragonDialogueCues } from '@/utils/white-dragon-dialogue-cues';
 import { toaster } from '@/components/ui/toaster';
 interface AudioTaskOptions { audioBase64: string; volumes: number[]; sliceLength: number; displayText?: DisplayText | null; expressions?: string[] | number[] | null; emotions?: string[] | null; expressionModel?: string; speaker_uid?: string; forwarded?: boolean; requestId?: string; }
 export const useAudioTask = () => {
@@ -41,8 +41,7 @@ export const useAudioTask = () => {
       .filter(value => typeof value === 'string' && /^(warm|shy|happy|proud|curious|concerned|focused)$/.test(value)) : [];
     // Gemma may pair a specific cue with generic warmth in one sentence.
     // Preserve the specific reaction, and never let a happy tag erase concern.
-    const emotion = namedEmotions.includes('concerned') ? 'concerned'
-      : namedEmotions.reverse().find(value => value !== 'warm') ?? namedEmotions[0];
+    const emotion = resolveWhiteDragonModelEmotion(namedEmotions);
     if (model?.usesAstraCubismDriver?.()) {
       if (!forwarded && emotion) model.setExpression(emotion);
     } else if (adapter && expression !== undefined) setExpression(expression, adapter);

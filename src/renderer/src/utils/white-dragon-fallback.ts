@@ -2,6 +2,7 @@ import { fitDragon, type DragonAlphaMask, type DragonLayout } from './white-drag
 import { createDragonAlphaMask, prepareDragonArtwork } from './white-dragon-renderer';
 import { createOriginalDragonFace, type WhiteDragonOriginalFace } from './white-dragon-original-face';
 import type { WhiteDragonOriginalPose } from './white-dragon-original-motion';
+import { whiteDragonBeautyScale } from './white-dragon-render-quality';
 
 export type OriginalDragonFrame = WhiteDragonOriginalPose & WhiteDragonOriginalFace;
 const fields = ['offsetX', 'offsetY', 'rotation', 'eyeX', 'eyeY', 'leftBlink', 'rightBlink', 'blush', 'mouth'] as const;
@@ -16,8 +17,8 @@ export function hitStaticDragon(mask: DragonAlphaMask, layout: DragonLayout | nu
 }
 
 /** A single CPU raster, redrawn only when its viewport changes. No GL or RAF. */
-export function createStaticDragon(canvas: HTMLCanvasElement, image: HTMLImageElement) {
-  const artwork = prepareDragonArtwork(image);
+export function createStaticDragon(canvas: HTMLCanvasElement, image: HTMLImageElement, fit = fitDragon, refineEdges = false, beauty = false) {
+  const artwork = prepareDragonArtwork(image, { refineEdges, beauty });
   const mask = createDragonAlphaMask(artwork);
   const context = canvas.getContext('2d', { willReadFrequently: true });
   if (!context) throw new Error('DRAGON_STATIC_UNAVAILABLE');
@@ -41,8 +42,8 @@ export function createStaticDragon(canvas: HTMLCanvasElement, image: HTMLImageEl
     context!.clearRect(0, 0, canvas.width, canvas.height);
     if (!layout || !previous) return;
     const facial = frame ?? neutralFace;
-    if (!face && !faceUnavailable && (facial.eyeX || facial.eyeY || facial.leftBlink || facial.rightBlink || facial.blush || facial.mouth > .01)) {
-      try { face = createOriginalDragonFace(artwork); } catch { faceUnavailable = true; }
+    if (!face && !faceUnavailable && (beauty || facial.eyeX || facial.eyeY || facial.leftBlink || facial.rightBlink || facial.blush || facial.mouth > .01)) {
+      try { face = createOriginalDragonFace(artwork, { beauty }); } catch { faceUnavailable = true; }
     }
     face?.apply(facial);
     const { scale } = previous;
@@ -63,10 +64,11 @@ export function createStaticDragon(canvas: HTMLCanvasElement, image: HTMLImageEl
       if (disposed) return false;
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
-      const scale = Math.min(3, Math.max(1, Number.isFinite(deviceScale) ? deviceScale : 1));
+      const scale = beauty ? whiteDragonBeautyScale(width, height, deviceScale)
+        : Math.min(3, Math.max(1, Number.isFinite(deviceScale) ? deviceScale : 1));
       if (previous?.width === width && previous.height === height && previous.scale === scale && previous.desktop === desktop) return Boolean(layout);
       previous = { width, height, scale, desktop };
-      layout = fitDragon(width, height, artwork.width, artwork.height, desktop);
+      layout = fit(width, height, artwork.width, artwork.height, desktop);
       canvas.width = Math.max(1, Math.round(width * scale));
       canvas.height = Math.max(1, Math.round(height * scale));
       paint();

@@ -45,6 +45,139 @@ test('the user cue is scoped to one accepted request and one reply segment', () 
   assert.equal(cues.start('two', '我在听。'), null);
 });
 
+test('delivered model emotion distinguishes identical wording and resists a generic warm tag', () => {
+  const cues = new Cues(id => id === 'reply');
+  for (const [tags, emotion, intent] of [
+    [['happy', 'warm'], 'happy', 'happy'],
+    [['happy', 'concerned'], 'concerned', 'concern'],
+    [['proud', 'warm'], 'proud', 'proud'],
+    [['focused'], 'focused', 'explain'],
+  ]) {
+    cues.text(cues.start('reply', '我明白。这对你意味着什么？', tags));
+    assert.equal(cues.getSnapshot().modelEmotion, emotion);
+    assert.equal(cues.getSnapshot().intent, intent);
+  }
+  const untagged = cues.start('reply', '太棒了！');
+  assert.equal(untagged.modelEmotion, undefined);
+  assert.equal(untagged.intent, null);
+  assert.equal(cues.start('reply', '`happy`', ['happy']).modelEmotion, undefined);
+  assert.equal(cues.start('reply', '', ['concerned']).modelEmotion, 'concerned');
+  const empty = new Cues(id => id === 'empty');
+  assert.equal(empty.start('empty', '', ['happy']).modelEmotion, undefined);
+});
+
+test('emotion gives the body a restrained posture and expires without retriggering text', () => {
+  const actor = new Controller();
+  const cue = { source: 'text', requestId: 'one', segmentId: 'one', playbackEpoch: 1,
+    intent: 'happy', modelEmotion: 'happy' };
+  actor.setState('text', 0, 'one');
+  assert.ok(actor.observeEmotion(cue, .1));
+  const joy = actor.sample(.8);
+  assert.equal(actor.getEmotion(), 'happy');
+  assert.ok(joy.wing > .08 && joy.headPitch < 0);
+  assert.equal(actor.observeEmotion(cue, .85), false);
+  assert.ok(actor.observeEmotion({ ...cue, intent: 'concern', modelEmotion: 'concerned',
+    segmentId: 'two', playbackEpoch: 2 }, 1));
+  const concern = actor.sample(1.7);
+  assert.equal(actor.getEmotion(), 'concerned');
+  assert.ok(concern.wing < 0 && concern.lean > 0 && concern.headPitch > 0);
+  assert.equal(actor.observeEmotion(cue, 1.8), false);
+  assert.equal(actor.sample(4.5).wing, 0);
+});
+
+test('voiced emotion waits for actual playback and cannot leak into a new turn', () => {
+  const actor = new Controller();
+  const cue = { source: 'audio', requestId: 'one', segmentId: 'one', playbackEpoch: 1,
+    intent: 'shy', modelEmotion: 'shy', position: 0, duration: 2, emphasis: .5 };
+  actor.setState('speaking', 0, 'one');
+  assert.equal(actor.observeEmotion({ ...cue, state: 'waiting' }, .1), false);
+  assert.equal(actor.getEmotion(), null);
+  assert.ok(actor.observeEmotion({ ...cue, state: 'playing' }, .2));
+  assert.ok(actor.sample(.65).blush > .12);
+  actor.interrupt(.7, 'one');
+  actor.setState('idle', .9, 'two');
+  assert.equal(actor.observeEmotion({ ...cue, state: 'playing' }, 1), false);
+  assert.equal(actor.getEmotion(), null);
+});
+
+test('an emotional beat leads with gaze, loads a planted stance and settles without restarting each clause', () => {
+  const actor = new Controller();
+  const cue = { source: 'text', requestId: 'one', segmentId: 'one', playbackEpoch: 1,
+    intent: 'happy', modelEmotion: 'happy' };
+  actor.setState('text', 0, 'one');
+  actor.observeEmotion(cue, .1);
+  const eyes = actor.sample(.24);
+  assert.ok(eyes.gazeY > 0);
+  assert.equal(eyes.wing, 0, 'the wings wait until the body has begun opening');
+  assert.equal(eyes.hipShift, 0);
+  const lifted = actor.sample(.70);
+  assert.ok(lifted.hipShift > .02 && lifted.nearKnee > 0);
+  assert.ok(lifted.wing > .10 && lifted.tail > 0);
+  const hold = actor.sample(2.1);
+  assert.equal(hold.hipShift, 0, 'the short support adjustment has finished');
+  const beforeRenewal = actor.sample(2.2);
+  assert.ok(actor.observeEmotion({ ...cue, playbackEpoch: 2, segmentId: 'two' }, 2.2));
+  const renewed = actor.sample(2.2);
+  for (const key of ['headPitch', 'gazeY', 'hipShift', 'wing', 'tail']) {
+    assert.ok(Math.abs(renewed[key] - beforeRenewal[key]) < 1e-10, key);
+  }
+  assert.equal(actor.sample(2.8).hipShift, 0, 'a second clause keeps the held mood');
+});
+
+test('emotion release is continuous while each emotion has its own body beat', () => {
+  const states = [
+    ['happy', 'happy'], ['concerned', 'concern'], ['shy', 'shy'],
+    ['curious', 'question'], ['proud', 'proud'], ['focused', 'explain'], ['warm', 'warm'],
+  ];
+  const signatures = new Set();
+  for (const [modelEmotion, intent] of states) {
+    const actor = new Controller();
+    actor.setState('text', 0, 'one');
+    actor.observeEmotion({ source: 'text', requestId: 'one', segmentId: 'one', playbackEpoch: 1,
+      intent, modelEmotion }, .1);
+    let previous = actor.sample(.1);
+    const signature = [];
+    for (let frame = 1; frame <= 240; frame++) {
+      const at = .1 + frame / 60;
+      const pose = actor.sample(at);
+      for (const channel of ['headPitch', 'headRoll', 'gazeX', 'gazeY', 'lean', 'hipShift', 'wing', 'tail']) {
+        assert.ok(Number.isFinite(pose[channel]) && Math.abs(pose[channel] - previous[channel]) < .045,
+          `${modelEmotion} ${channel} at ${at}`);
+      }
+      if (frame === 45 || frame === 110) {
+        signature.push(...['headPitch', 'headRoll', 'gazeX', 'lean', 'hipShift', 'wing'].map(channel => pose[channel].toFixed(3)));
+      }
+      previous = pose;
+    }
+    signatures.add(signature.join(','));
+    assert.equal(actor.getEmotion(4.1), null);
+  }
+  assert.equal(signatures.size, states.length);
+});
+
+test('a changed emotion and a late renewal preserve pose and velocity at the handoff', () => {
+  for (const [at, next] of [[1.2, 'concerned'], [2.95, 'happy']]) {
+    const actor = new Controller();
+    actor.setState('text', 0, 'one');
+    const cue = { source: 'text', requestId: 'one', segmentId: 'one', playbackEpoch: 1,
+      intent: 'happy', modelEmotion: 'happy' };
+    actor.observeEmotion(cue, .1);
+    const step = .0001;
+    const before = actor.sample(at - step);
+    const current = actor.sample(at);
+    actor.observeEmotion({ ...cue, modelEmotion: next, intent: next === 'concerned' ? 'concern' : 'happy',
+      playbackEpoch: 2, segmentId: 'two' }, at);
+    const changed = actor.sample(at);
+    const after = actor.sample(at + step);
+    for (const channel of ['headPitch', 'gazeY', 'lean', 'hipShift', 'wing', 'tail']) {
+      assert.ok(Math.abs(changed[channel] - current[channel]) < 1e-10, `${next} ${channel}`);
+      const entry = (current[channel] - before[channel]) / step;
+      const exit = (after[channel] - changed[channel]) / step;
+      assert.ok(Math.abs(entry - exit) < .035, `${next} ${channel} speed ${entry} to ${exit}`);
+    }
+  }
+});
+
 test('short speech can play a small shy, listening or turning accent and hand off from the current pose', () => {
   for (const [intent, action, emphasis] of [['shy', 'shy', .49], ['listen', 'listen', .49], ['glance', 'look-around', .48]]) {
     const actor = new Controller();

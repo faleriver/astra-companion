@@ -16,6 +16,8 @@ import { useCharacterBehavior } from '@/hooks/canvas/use-character-behavior';
 import { characterModelPreferences } from '@/utils/character-model';
 import { whiteDragonVariant } from '@/utils/white-dragon-variant';
 import WhiteDragonOriginal, { type WhiteDragonAttention } from './white-dragon-original';
+import CompanionCharacter2D from './companion-character-2d';
+import { isCompanion2DModel } from '@/utils/companion-2d-profiles';
 import { approvedAstraCubism, astraCubismPreference } from '@/utils/astra-cubism-release';
 import { createWhiteDragonCubismAdapter } from '@/utils/white-dragon-cubism-adapter';
 
@@ -26,7 +28,7 @@ interface Live2DProps {
 export const Live2D = memo(
   ({ showSidebar }: Live2DProps): JSX.Element => {
     const { forceIgnoreMouse } = useForceIgnoreMouse();
-    const { modelInfo: configuredModel } = useLive2DConfig();
+    useLive2DConfig();
     const { mode } = useMode();
     const internalContainerRef = useRef<HTMLDivElement>(null);
     const { aiState } = useAiState();
@@ -48,13 +50,16 @@ export const Live2D = memo(
     const [cubismReady, setCubismReady] = useState(false);
     const wantsOfficial = wantsDragon && approvedAstraCubism !== null && !wantsOriginal;
     const modelInfo = useMemo<ModelInfo | undefined>(() => {
-      if (!approvedAstraCubism || !wantsOfficial || cubismFailed) return configuredModel;
+      // Only load the WebSDK Live2D canvas when an approved Astra Cubism bundle is active.
+      // All 3 default desktop companions (White Dragon, Grok, Gemini) render directly in 2D
+      // with zero Live2D network requests.
+      if (!approvedAstraCubism || !wantsOfficial || cubismFailed) return undefined;
       return {
         name: 'Astra',
         url: new URL(`./characters/astra-cubism/${approvedAstraCubism.model}`, document.baseURI).href,
         kScale: 1, initialXshift: 0, initialYshift: 0, emotionMap: {}, defaultEmotion: 'neutral', pointerInteractive: false,
       };
-    }, [configuredModel, cubismFailed, wantsOfficial]);
+    }, [cubismFailed, wantsOfficial]);
     const modelUrl = modelInfo?.url;
     const tryingCubism = wantsOfficial && !cubismFailed;
     const showCubism = tryingCubism && cubismReady;
@@ -70,7 +75,7 @@ export const Live2D = memo(
     const { isDragging, handlers } = useLive2DModel({
       modelInfo,
       canvasRef,
-      appearance: wantsDragon ? dragonInteraction.current : undefined,
+      appearance: dragonInteraction.current,
     });
 
     // Setup hooks
@@ -187,9 +192,9 @@ export const Live2D = memo(
       <div
         ref={internalContainerRef} // Ref for useLive2DResize if it observes this element
         id="live2d-internal-wrapper"
-        data-character-model={wantsDragon ? 'white-dragon' : 'mao'}
+        data-character-model={preference.model}
         data-character-variant={wantsDragon ? whiteDragonVariant : undefined}
-        data-character-renderer={showCubism ? 'astra-cubism' : wantsDragon ? 'performance' : 'cubism'}
+        data-character-renderer={showCubism ? 'astra-cubism' : wantsDragon ? 'performance' : 'companion-2d'}
         style={{
           width: "100%",
           height: "100%",
@@ -206,18 +211,20 @@ export const Live2D = memo(
           data-astra-gesture-owner="react"
           data-astra-cubism-candidate={tryingCubism ? 'true' : undefined}
           ref={canvasRef}
-          aria-hidden={wantsDragon && !showCubism}
+          aria-hidden={!showCubism}
           style={{
             width: "100%",
             height: "100%",
-            opacity: wantsDragon && !showCubism ? 0 : 1,
-            pointerEvents: wantsDragon || (isPet && forceIgnoreMouse) ? "none" : "auto",
+            opacity: showCubism ? 1 : 0,
+            pointerEvents: !showCubism || (isPet && forceIgnoreMouse) ? "none" : "auto",
             display: "block",
             cursor: isDragging ? "grabbing" : "default",
           }}
         />
         {wantsDragon && !showCubism && <WhiteDragonOriginal hitTestRef={dragonHitTest}
           attentionRef={dragonAttention} still={tryingCubism} />}
+        {isCompanion2DModel(preference.model) && <CompanionCharacter2D model={preference.model}
+          hitTestRef={dragonHitTest} attentionRef={dragonAttention} />}
       </div>
     );
   },

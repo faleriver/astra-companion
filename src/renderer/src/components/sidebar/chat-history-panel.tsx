@@ -26,6 +26,7 @@ import { useGenerationSession } from '@/hooks/utils/use-generation-session';
 import { generationSession } from '@/utils/generation-session';
 import { useChatScroll } from '@/hooks/sidebar/use-chat-scroll';
 import { characterModelPreferences } from '@/utils/character-model';
+import { companion2DProfiles, isCompanion2DModel } from '@/utils/companion-2d-profiles';
 import './chat-scroll.css';
 
 // Main component
@@ -36,9 +37,10 @@ function ChatHistoryPanel(): JSX.Element {
   const { baseUrl } = useWebSocket();
   const { active } = useGenerationSession();
   const { model } = useSyncExternalStore(characterModelPreferences.subscribe, characterModelPreferences.getSnapshot);
-  const dragonAvatar = model === 'white-dragon'
-    ? new URL('./characters/white-dragon.png', document.baseURI).href
-    : null;
+  const companionAvatar = isCompanion2DModel(model)
+    ? new URL(`./${companion2DProfiles[model].avatarFile}`, document.baseURI).href
+    : new URL('./characters/white-dragon.png', document.baseURI).href;
+  const isDragonAvatar = model === 'white-dragon';
   const userName = "你";
 
   const validMessages = messages.filter((msg) => msg.content || // Keep messages with content
@@ -78,6 +80,26 @@ function ChatHistoryPanel(): JSX.Element {
                     return <section key={msg.id} className="web-search-tool" aria-label="网页搜索回执">
                       {data ? <WebSearchResults data={data} />
                         : <><strong>网页搜索</strong><p role="status">{outcome}</p></>}
+                    </section>;
+                  }
+                  if (msg.tool_name === 'web_fetch') {
+                    let pageTitle = '';
+                    let pageHost = '';
+                    if (msg.status === 'completed' && msg.content) {
+                      try {
+                        const parsed = JSON.parse(msg.content);
+                        if (parsed?.ok === true && parsed.data?.url) {
+                          pageTitle = typeof parsed.data.title === 'string' ? parsed.data.title : '';
+                          pageHost = new URL(parsed.data.url).hostname;
+                        }
+                      } catch { /* fallback to generic label */ }
+                    }
+                    const fetchLabel = msg.status === 'running' ? '正在读取公开网页正文…'
+                      : msg.status === 'error' ? searchReceiptError(msg.content)
+                        : pageTitle ? `已读取正文：${pageTitle}${pageHost ? ` (${pageHost})` : ''}`
+                          : pageHost ? `已读取公开网页正文（${pageHost}）` : '已读取公开网页正文';
+                    return <section key={msg.id} className="web-search-tool" aria-label="网页正文读取回执">
+                      <strong>网页正文</strong><p role="status">{fetchLabel}</p>
                     </section>;
                   }
                   return (
@@ -148,9 +170,9 @@ function ChatHistoryPanel(): JSX.Element {
                     </ChatMessage.CustomContent>
                     <ChatAvatar>
                       {msg.role === 'ai' ? (
-                        dragonAvatar && isAstra ? (
-                          <span className="astra-dragon-avatar" aria-hidden="true">
-                            <img src={dragonAvatar} alt="" />
+                        isAstra ? (
+                          <span className={isDragonAvatar ? 'astra-dragon-avatar' : 'astra-companion-avatar'} aria-hidden="true">
+                            <img src={companionAvatar} alt="" />
                           </span>
                         ) : msg.avatar ? (
                           <img

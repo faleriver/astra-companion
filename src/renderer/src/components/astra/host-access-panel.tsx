@@ -10,7 +10,8 @@ export default function HostAccessPanel({ status }: { status?: HostAccessState }
   const [cancelling, setCancelling] = useState(false);
   const [notice, setNotice] = useState('');
   const presentation = hostPresentation(status);
-  const configuredAuto = (status?.configured_approval_mode || status?.approval_mode) === 'session_auto';
+  const configuredMode = status?.configured_approval_mode || status?.approval_mode;
+  const configuredAuto = configuredMode === 'session_auto' || configuredMode === 'auto';
   const cancelCommands = async () => {
     if (!window.astra || cancelling) return;
     setCancelling(true);
@@ -45,7 +46,7 @@ export default function HostAccessPanel({ status }: { status?: HostAccessState }
     <div className="permission-section-heading"><div><h3>本机访问</h3><p>访问范围和执行确认分别管理，以核心返回的实际状态为准。</p></div><span className={`permission-badge ${presentation.known && status?.enabled ? 'positive' : 'neutral'}`}>{presentation.known ? status?.enabled ? '已启用' : '已关闭' : '待核实'}</span></div>
     <div className="permission-access-grid">
       <div className="permission-access-card"><span className="permission-eyebrow">访问范围</span><strong>{presentation.scope}</strong><p>{presentation.scopeDetail}</p></div>
-      <div className="permission-access-card"><span className="permission-eyebrow">写入与运行</span><strong>{presentation.approval}</strong><p>{!presentation.known ? '连接核心后核实当前执行规则。' : status?.approval_mode === 'per_action' ? '每次写文件或运行命令，都先由你审核。' : '按本次管理员会话的现有授权策略执行。'}</p></div>
+      <div className="permission-access-card"><span className="permission-eyebrow">写入与运行</span><strong>{presentation.approval}</strong><p>{!presentation.known ? '连接核心后核实当前执行规则。' : status?.approval_mode === 'per_action' ? '每次写文件或运行命令，都先由你审核。' : status?.approval_mode === 'auto' ? '已启用完全自主执行，建项目、改代码与运行测试无需逐次弹窗。' : '按本次管理员会话的现有授权策略执行。'}</p></div>
     </div>
     <div className="permission-admin-card">
       <div className="permission-card-heading"><div><h4>管理员会话</h4><p>需要读取系统文件或执行 root 操作时开启。</p></div><span className={`permission-badge ${presentation.known && status?.admin_active ? 'positive' : 'neutral'}`}>{presentation.administrator}</span></div>

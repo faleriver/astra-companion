@@ -4,7 +4,8 @@ import { dragonArtworkCrop, type DragonLayout } from './white-dragon-rig';
 type Point = readonly [number, number];
 type Channels = Pick<WhiteDragonPerformancePose, 'hipShift' | 'hipTurn' | 'nearKnee' | 'farKnee' | 'nearAnkle' | 'farAnkle'>;
 type Chain = { hip: Point; knee: Point; ankle: Point; sole: readonly Point[] };
-type Leg = Chain & { rest: Chain; flex: number; ankleFlex: number };
+type Leg = Chain & { rest: Chain; flex: number; ankleFlex: number; shift: Point };
+export type WhiteDragonWalkFeet = { near: { x: number; y: number }; far: { x: number; y: number } };
 const pelvisPivot: Point = [414, 555];
 // Registered against the 903 × 1379 original crop and the fitted Blender view.
 const near: Chain = { hip: [378, 559], knee: [374, 853], ankle: [396, 1168],
@@ -13,6 +14,8 @@ const far: Chain = { hip: [450, 562], knee: [466, 884], ankle: [476, 1218],
   sole: [[508, 1256], [454, 1287], [441, 1293]] };
 const { width: artWidth, height: artHeight } = dragonArtworkCrop;
 export const stancePlate = { left: 274, top: 631, width: 270, height: 676, layers: 5 } as const;
+/** A runtime-only plate. The historical on-disk stance atlas is unchanged. */
+export const whiteDragonWalkPlate = { left: 222, top: 631, width: 374, height: 748, layers: 5 } as const;
 const { left, top, width, height } = stancePlate;
 const clamp = (value: number, low = 0, high = 1) => Math.min(high, Math.max(low, value));
 const bounded = (value = 0) => Number.isFinite(value) ? clamp(value, -1, 1) : 0;
@@ -22,11 +25,23 @@ const smooth = (low: number, high: number, value: number) => {
 };
 const mix = (a: number, b: number, amount: number) => a + (b - a) * amount;
 
-export function sampleWhiteDragonStance(pose: Partial<Channels>) {
+/** Native movement/feet are CSS pixels, while the renderer's fitted layout
+ * uses backing pixels. Keep this conversion independent of display density. */
+export function whiteDragonWalkFeetFromCss(feet: WhiteDragonWalkFeet, layout: Pick<DragonLayout, 'width' | 'height'>,
+  backingScale = 1): WhiteDragonWalkFeet | undefined {
+  if (![layout.width, layout.height, backingScale].every(Number.isFinite)
+    || layout.width <= 0 || layout.height <= 0 || backingScale <= 0) return;
+  const sx = artWidth * backingScale / layout.width, sy = artHeight * backingScale / layout.height;
+  return { near: { x: feet.near.x * sx, y: feet.near.y * sy }, far: { x: feet.far.x * sx, y: feet.far.y * sy } };
+}
+
+export function sampleWhiteDragonStance(pose: Partial<Channels>, walkFeet?: WhiteDragonWalkFeet) {
+  const walking = Boolean(walkFeet && [walkFeet.near, walkFeet.far].every(foot =>
+    Number.isFinite(foot.x) && Number.isFinite(foot.y) && Math.abs(foot.x) <= 100 && foot.y >= -65 && foot.y <= 4));
   const shift = bounded(pose.hipShift), turn = bounded(pose.hipTurn);
   const nearFlex = bounded(pose.nearKnee), farFlex = bounded(pose.farKnee);
   const nearAnkle = bounded(pose.nearAnkle), farAnkle = bounded(pose.farAnkle);
-  const active = Math.max(Math.abs(shift), Math.abs(turn), Math.abs(nearFlex), Math.abs(farFlex),
+  const active = Math.max(walking ? 1 : 0, Math.abs(shift), Math.abs(turn), Math.abs(nearFlex), Math.abs(farFlex),
     Math.abs(nearAnkle), Math.abs(farAnkle));
   const dx = 24 * shift, dy = 4 * Math.abs(shift) + 9 * Math.max(nearFlex, farFlex, 0);
   const roll = turn * .039, widthScale = 1 - .12 * Math.abs(turn);
@@ -37,25 +52,30 @@ export function sampleWhiteDragonStance(pose: Partial<Channels>) {
   };
   const placeLeg = (rest: Chain, flex: number, ankleFlex: number, foreground: boolean): Leg => {
     const hip = placeHip(rest.hip);
+    const foot = walking ? (foreground ? walkFeet!.near : walkFeet!.far) : { x: 0, y: 0 };
+    const offset: Point = [foot.x, foot.y];
     // Flexion toward the camera shortens the projected segments. Keep the
     // fitted footprint instead of forcing a sideways bend at 2D bone length.
-    const knee: Point = [rest.knee[0] + (hip[0] - rest.hip[0]) * (foreground ? .37 : .71) + flex * (foreground ? -25 : 10),
-      rest.knee[1] + (hip[1] - rest.hip[1]) * .38 - flex * (foreground ? 17 : 10)];
-    return { ...rest, hip, knee, rest, flex, ankleFlex };
+    const knee: Point = [rest.knee[0] + (hip[0] - rest.hip[0]) * (foreground ? .37 : .71) + flex * (foreground ? -25 : 10) + foot.x * .42,
+      rest.knee[1] + (hip[1] - rest.hip[1]) * .38 - flex * (foreground ? 17 : 10) + foot.y * .55];
+    return { ...rest, hip, knee, rest, flex, ankleFlex, shift: offset,
+      ankle: [rest.ankle[0] + foot.x, rest.ankle[1] + foot.y],
+      sole: walking ? rest.sole.map(([x, y]) => [x + foot.x, y + foot.y] as Point) : rest.sole };
   };
-  return { active, dx, dy, roll, widthScale, near: placeLeg(near, nearFlex, nearAnkle, true),
+  return { active, dx, dy, roll, widthScale, walking, near: placeLeg(near, nearFlex, nearAnkle, true),
     far: placeLeg(far, farFlex, farAnkle, false) };
 }
 
 export type WhiteDragonStance = ReturnType<typeof sampleWhiteDragonStance>;
 type Stance = WhiteDragonStance;
 
-export function whiteDragonStanceRect(output: Pick<ImageData, 'width' | 'height'>, layout: DragonLayout) {
+export function whiteDragonStanceRect(output: Pick<ImageData, 'width' | 'height'>, layout: DragonLayout, walking = false) {
   const sx = layout.width / artWidth, sy = layout.height / artHeight;
-  const x = Math.max(0, Math.floor(layout.left + left * sx));
-  const y = Math.max(0, Math.floor(layout.top + top * sy));
-  const right = Math.min(output.width, Math.ceil(layout.left + (left + width) * sx));
-  const bottom = Math.min(output.height, Math.ceil(layout.top + Math.max(near.ankle[1], far.ankle[1]) * sy));
+  const region = walking ? whiteDragonWalkPlate : stancePlate;
+  const x = Math.max(0, Math.floor(layout.left + region.left * sx));
+  const y = Math.max(0, Math.floor(layout.top + region.top * sy));
+  const right = Math.min(output.width, Math.ceil(layout.left + (region.left + region.width) * sx));
+  const bottom = Math.min(output.height, Math.ceil(layout.top + (walking ? region.top + region.height : Math.max(near.ankle[1], far.ankle[1])) * sy));
   return { left: x, top: y, width: Math.max(0, right - x), height: Math.max(0, bottom - y) };
 }
 
@@ -95,15 +115,16 @@ function inverseLeg(leg: Leg, bounds: Bounds, leftX: number, rightX: number) {
   const map = (x: number, out: number[]) => {
     // Ankle flex changes the distal shin tangent above the pinned shoe.
     // Both maps are identical at the shoe opening and beneath it.
-    if (y >= ay) { out[0] = x; out[1] = y; return; }
+    const shoeX = x - leg.shift[0], shoeY = y - leg.shift[1];
+    if (y >= ay) { out[0] = shoeX; out[1] = shoeY; return; }
     if (bend < 1) upper(x, y, out);
     if (bend > 0) {
       lower(x, y, other);
       if (bend === 1) { out[0] = other[0]; out[1] = other[1]; }
       else { out[0] = mix(out[0], other[0], bend); out[1] = mix(out[1], other[1], bend); }
     }
-    out[0] = mix(out[0], x, cuff) - flex * 22;
-    out[1] = mix(out[1], y, cuff) + flex * 4 * clamp((x - ax) / 28, -1, 1);
+    out[0] = mix(out[0], shoeX, cuff) - flex * 22;
+    out[1] = mix(out[1], shoeY, cuff) + flex * 4 * clamp((x - ax) / 28, -1, 1);
   };
   return {
     prepareRow(sourceY: number) {
@@ -144,6 +165,8 @@ const preparedAtlases = new WeakMap<ImageData, ReturnType<typeof prepareAtlas>>(
 
 function prepareAtlas(atlas: ImageData) {
   const { data, width: pitch } = atlas;
+  const plate = atlas.width === whiteDragonWalkPlate.width * stancePlate.layers ? whiteDragonWalkPlate : stancePlate;
+  const { left, top, width, height } = plate;
   const rowStride = pitch * 4;
   // Keep byte products exact. The moving sample only interpolates products;
   // it never has to multiply each texel's three colors by its alpha again.
@@ -217,7 +240,9 @@ export function paintWhiteDragonStance(output: ImageData, atlas: ImageData, layo
   // into the original before that line so a fixed shoe is never re-filtered
   // through the atlas or tinted as the stance gain changes.
   const ankleLimit = Math.max(stance.near.ankle[1], stance.far.ankle[1]);
-  const { left: x0, top: y0, width: columns, height: rows } = whiteDragonStanceRect(output, layout);
+  const plate = stance.walking ? whiteDragonWalkPlate : stancePlate;
+  const { left, top, width, height } = plate;
+  const { left: x0, top: y0, width: columns, height: rows } = whiteDragonStanceRect(output, layout, stance.walking);
   if (!columns || !rows) return;
   let prepared = preparedAtlases.get(atlas);
   if (!prepared) {
@@ -229,7 +254,8 @@ export function paintWhiteDragonStance(output: ImageData, atlas: ImageData, layo
   for (let col = 0; col < sourceX.length; col++) {
     const x = (x0 + col + .5 - layout.left) / sx;
     sourceX[col] = x;
-    edgeX[col] = gain * (smooth(left + 4, left + 36, x) * (1 - smooth(left + width - 33, left + width - 4, x)));
+    edgeX[col] = gain * (stance.walking ? smooth(left + 2, left + 8, x) * (1 - smooth(left + width - 8, left + width - 2, x))
+      : smooth(left + 4, left + 36, x) * (1 - smooth(left + width - 33, left + width - 4, x)));
     openings[col] = -2.5 + 8 * smooth(338, 419, x);
   }
   const firstX = sourceX[0], lastX = sourceX[sourceX.length - 1];
@@ -240,7 +266,8 @@ export function paintWhiteDragonStance(output: ImageData, atlas: ImageData, layo
   const pixels = output.data;
   for (let row = y0; row < y0 + rows; row++) {
     const y = (row + .5 - layout.top) / sy;
-    const edgeY = smooth(top + 4, top + 53, y) * (1 - smooth(ankleLimit - 34, ankleLimit, y));
+    const edgeY = smooth(top + 4, top + 53, y) * (stance.walking ? 1 - smooth(top + height - 4, top + height, y)
+      : 1 - smooth(ankleLimit - 34, ankleLimit, y));
     if (edgeY <= .001) continue;
     const hang = 1 - smooth(688, 1045, y);
     const kneeBand = contact * (smooth(704, 824, y) * (1 - smooth(916, 1060, y)));
@@ -251,12 +278,12 @@ export function paintWhiteDragonStance(output: ImageData, atlas: ImageData, layo
     const rowStart = (row * output.width + x0) * 4;
     for (let col = 0; col < sourceX.length; col++) {
       const index = rowStart + col * 4;
-      if (pixels[index + 3] < 245) continue;
+      if (!stance.walking && pixels[index + 3] < 245) continue;
       const amount = edgeX[col] * edgeY;
       if (amount <= .001) continue;
       const x = sourceX[col], cloth = clothShift + kneeBand * openings[col];
       const frontAlpha = sample(4, x - cloth, frontY, front);
-      if (frontAlpha === 1) {
+      if (!stance.walking && frontAlpha === 1) {
         // Opaque pixels cover all four underlying layers exactly.
         for (let channel = 0; channel < 3; channel++) {
           pixels[index + channel] = pixels[index + channel] * (1 - amount) + front[channel] * amount;
@@ -269,11 +296,77 @@ export function paintWhiteDragonStance(output: ImageData, atlas: ImageData, layo
       if (nearMap.sample(x, mapped)) sourceOver(rgba, color, sample(1, mapped[0], mapped[1], color));
       sourceOver(rgba, color, sample(3, x, y, color));
       sourceOver(rgba, front, frontAlpha);
+      if (stance.walking) {
+        const baseAlpha = pixels[index + 3] / 255;
+        const alpha = baseAlpha * (1 - amount) + rgba[3] * amount;
+        for (let channel = 0; channel < 3; channel++) {
+          pixels[index + channel] = alpha ? (pixels[index + channel] * baseAlpha * (1 - amount) + rgba[channel] * amount) / alpha : 0;
+        }
+        pixels[index + 3] = alpha * 255;
+        continue;
+      }
       if (rgba[3] < .03) continue;
       const coverage = amount * rgba[3];
       for (let channel = 0; channel < 3; channel++) {
         pixels[index + channel] = pixels[index + channel] * (1 - coverage) + rgba[channel] * amount;
       }
+    }
+  }
+}
+
+/** Reuse the authored lining/legs/front, split the formerly fixed shoes and
+ * recover the cropped near toe from the already prepared complete original.
+ * No hidden leg anatomy or new view is synthesized by this small-step rig. */
+export function prepareWhiteDragonWalkingAtlas(atlas: ImageData, source: ImageData, output: ImageData): void {
+  const plate = whiteDragonWalkPlate;
+  if (atlas.width !== width * 5 || atlas.height !== height || source.width !== artWidth || source.height !== artHeight
+    || output.width !== plate.width * 5 || output.height !== plate.height) throw new Error('DRAGON_WALK_ATLAS_DIMENSIONS');
+  output.data.fill(0);
+  const put = (layer: number, x: number, y: number, data: Uint8ClampedArray, offset: number) => {
+    const index = ((y - plate.top) * output.width + layer * plate.width + x - plate.left) * 4;
+    output.data.set(data.subarray(offset, offset + 4), index);
+  };
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    for (const layer of [0, 1, 2, 4]) put(layer, left + x, top + y, atlas.data, (y * atlas.width + layer * width + x) * 4);
+    const shoe = (y * atlas.width + 3 * width + x) * 4;
+    if (atlas.data[shoe + 3]) put(left + x < 438 ? 1 : 2, left + x, top + y, atlas.data, shoe);
+  }
+  for (let y = plate.top; y < plate.top + plate.height; y++) for (let x = plate.left; x < plate.left + plate.width; x++) {
+    if (x >= left && x < left + width && y < top + height) continue;
+    const offset = (y * source.width + x) * 4;
+    const toeAge = y - (top + height);
+    const toeLeft = toeAge <= 13 ? 366 + toeAge * .42 : 371.5 + (toeAge - 13) * .74;
+    const toeRight = toeAge <= 13 ? 439 - toeAge * .38 : 434.1 - (toeAge - 13) * .93;
+    const nearToe = toeAge >= 0 && x >= toeLeft && x <= toeRight;
+    put(nearToe ? 1 : 4, x, y, source.data, offset);
+  }
+  // Historical lining has a few ankle/leg-colored pinholes and retained ink
+  // at the old cut. They were hidden by fixed legs. Rebuild only that hidden
+  // cuts from neighboring supplied lining pixels. Only enclosed gaps of at
+  // most 16 pixels are touched; preserve larger missing areas for art review.
+  for (let y = 0; y < height; y++) {
+    let lo: number = width, hi = -1;
+    for (let x = 0; x < width; x++) for (const layer of [1, 2, 3]) {
+      if (atlas.data[(y * atlas.width + layer * width + x) * 4 + 3] > 128) {
+        lo = Math.min(lo, x); hi = Math.max(hi, x);
+      }
+    }
+    if (hi < lo) continue;
+    lo = Math.max(0, lo - 6); hi = Math.min(width - 1, hi + 6);
+    const clean = (x: number) => {
+      const i = (y * atlas.width + x) * 4;
+      return atlas.data[i + 3] >= 245 && Math.min(atlas.data[i], atlas.data[i + 1], atlas.data[i + 2]) > 155;
+    };
+    for (let x = lo; x <= hi; x++) {
+      const original = (y * atlas.width + x) * 4;
+      if (atlas.data[original + 3] >= 245 && Math.min(atlas.data[original], atlas.data[original + 1], atlas.data[original + 2]) > 145) continue;
+      let a = x - 1, b = x + 1;
+      while (a >= Math.max(0, x - 8) && !clean(a)) a--;
+      while (b <= Math.min(width - 1, x + 8) && !clean(b)) b++;
+      if (a < Math.max(0, x - 8) || b > Math.min(width - 1, x + 8)) continue;
+      const dest = ((y + top - plate.top) * output.width + left + x - plate.left) * 4;
+      for (let c = 0; c < 3; c++) output.data[dest + c] = mix(atlas.data[(y * atlas.width + a) * 4 + c], atlas.data[(y * atlas.width + b) * 4 + c], (x - a) / (b - a));
+      output.data[dest + 3] = 255;
     }
   }
 }

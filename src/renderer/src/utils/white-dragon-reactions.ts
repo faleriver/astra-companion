@@ -129,10 +129,11 @@ export function dragonReplyEmotion(value: unknown, model: unknown): DragonEmotio
     const name = value.toLowerCase();
     return Object.prototype.hasOwnProperty.call(symbolic, name) ? symbolic[name] : null;
   }
-  // Mao maps multiple different emotions to each ID, so only retain the
-  // shared, subdued visual cue. Other model IDs have no known semantics here.
-  const mao = typeof model === 'string' && (model === 'mao_pro' || /(?:^|\/)mao_pro\.model3\.json(?:[?#].*)?$/.test(model));
-  return mao && typeof value === 'number' && Number.isInteger(value) ? maoExpressions[value] ?? null : null;
+  // astra_2d (and legacy mao_pro) map multiple emotions to numeric IDs 0..3,
+  // so only retain the shared, subdued visual cue. Other model IDs have no known semantics here.
+  const knownNumericModel = typeof model === 'string'
+    && (model === 'astra_2d' || model === 'mao_pro' || /(?:^|\/)mao_pro\.model3\.json(?:[?#].*)?$/.test(model));
+  return knownNumericModel && typeof value === 'number' && Number.isInteger(value) ? maoExpressions[value] ?? null : null;
 }
 
 type ReactionTurn = { id: string; acceptsInput: boolean; acceptsReply: boolean; completed?: boolean };

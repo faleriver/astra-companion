@@ -10,8 +10,14 @@ import type { MaterialLibraryQuery } from '../shared/material-library';
 import { publicIpAddress, publicWebUrl, webSearchQuery } from '../shared/web-search';
 
 const runtime = join(process.env.XDG_RUNTIME_DIR || `/run/user/${process.getuid?.()}`, 'astra-companion');
+const previewState = process.env.ASTRA_DELIVERY_PREVIEW_STATE;
+const desktopRuntime = previewState ? join(previewState, 'status') : runtime;
+if (previewState) app.setPath('userData', join(previewState, 'profile'));
+if (process.platform === 'linux') app.commandLine?.appendSwitch('disable-accelerated-video-decode');
 const rendererFile = join(__dirname, '../renderer/index.html');
 let mainWindow: BrowserWindow | null = null;
+let desktopWorld: ReturnType<typeof import('./desktop-world').createDesktopWorld> | undefined;
+let desktopInputEnabled = true;
 let microphoneAllowed = false;
 // XWayland is scoped to this Electron process. GNOME/global display settings and
 // other applications retain their existing Wayland backend.
@@ -32,7 +38,7 @@ let lastAppliedBounds: Rectangle | null = null;
 let previewTimer: ReturnType<typeof setTimeout> | null = null;
 let previewGeneration = 0;
 let roamTimer: ReturnType<typeof setInterval> | null = null;
-let roamPlan: { origin: Rectangle; area: Rectangle; targetX: number; startedAt: number; lastTick: number; rampMs: number } | null = null;
+let roamPlan: { origin: Rectangle; area: Rectangle; targetX: number; targetY?: number; startedAt: number; lastTick: number; rampMs: number } | null = null;
 let roam: PetRoamState = { runId: 0, moving: false, direction: 'left', durationMs: 0, elapsedMs: 0, distancePx: 0, progress: 0 };
 function roamSnapshot(): PetRoamState { return { ...roam }; }
 function publishRoam(): Result<PetRoamState> {
@@ -68,7 +74,8 @@ function stepRoam(): void {
   const elapsedMs = Math.min(roam.durationMs, Math.max(0, now - plan.startedAt));
   const progress = roamProgress(elapsedMs, roam.durationMs, plan.rampMs);
   roam = { ...roam, elapsedMs, progress };
-  const bounds = clampBounds({ ...plan.origin, x: plan.origin.x + (plan.targetX - plan.origin.x) * progress }, plan.area);
+  const bounds = clampBounds({ ...plan.origin, x: plan.origin.x + (plan.targetX - plan.origin.x) * progress,
+    y: plan.origin.y + ((plan.targetY ?? plan.origin.y) - plan.origin.y) * progress }, plan.area);
   petAnchor = bounds; lastAppliedBounds = bounds;
   // No focus changes, renderer reloads or status-file writes in this frame loop.
   const previous = window.getBounds();
@@ -95,6 +102,25 @@ function startRoam(direction?: PetRoamDirection): Result<PetRoamState> {
   roam = { runId: roam.runId + 1, moving: true, direction: heading, durationMs, elapsedMs: 0, distancePx, progress: 0 };
   roamTimer = setInterval(stepRoam, 1000 / 60);
   roamTimer.unref?.();
+  return publishRoam();
+}
+function movePetTo(params: { x: number; y: number; durationMs: number; kind?: PetRoamState['kind'] }): Result<PetRoamState> {
+  if (!mainWindow || mainWindow.isDestroyed()) return { ok: false, error_code: 'WINDOW_UNAVAILABLE' };
+  if (pet.mode !== 'pet' || pet.chatOpen) return { ok: false, error_code: 'PRESENTATION_BUSY' };
+  stopRoam('interaction');
+  const origin = clampBounds(mainWindow.getBounds());
+  const area = workArea(origin);
+  const target = clampBounds({ ...origin, x: params.x, y: params.y }, area);
+  const distancePx = Math.abs(target.x - origin.x);
+  const totalDistance = Math.hypot(target.x - origin.x, target.y - origin.y);
+  if (totalDistance < 2) return { ok: true, data: roamSnapshot() };
+  const now = Date.now();
+  const durationMs = Math.min(30_000, Math.max(900, params.durationMs, totalDistance / 75 * 1000 + 700));
+  petAtCorner = false;
+  roamPlan = { origin, area, targetX: target.x, targetY: target.y, startedAt: now, lastTick: now, rampMs: Math.min(700, durationMs / 3) };
+  roam = { runId: roam.runId + 1, moving: true, direction: target.x < origin.x ? 'left' : 'right',
+    durationMs, elapsedMs: 0, distancePx, progress: 0, kind: params.kind ?? 'walk' };
+  roamTimer = setInterval(stepRoam, 1000 / 60); roamTimer.unref?.();
   return publishRoam();
 }
 function workArea(bounds?: Rectangle | null): Rectangle {
@@ -150,9 +176,9 @@ function scheduleOwnWindowPreview(): void {
     try {
       const picture = await window.webContents.capturePage();
       if (generation !== previewGeneration || window !== mainWindow) return;
-      const temporary = join(runtime, `desktop.pet.preview.${process.pid}.tmp`);
+      const temporary = join(desktopRuntime, `desktop.pet.preview.${process.pid}.tmp`);
       writeFileSync(temporary, picture.toPNG(), { mode: 0o600 });
-      renameSync(temporary, join(runtime, 'desktop.pet.preview.png'));
+      renameSync(temporary, join(desktopRuntime, 'desktop.pet.preview.png'));
       writeStatus({ own_window_preview_saved: true });
     } catch { writeStatus({ own_window_preview_saved: false }); }
   }, 600);
@@ -161,13 +187,14 @@ function nativePetStatus(): Record<string, unknown> {
   const window = mainWindow && !mainWindow.isDestroyed?.() ? mainWindow : null;
   return { ...petSnapshot(), requested_window_backend: useXWayland ? 'x11' : 'native', transparent_window: true,
     roaming: roamSnapshot(),
-    transparency_requested: pet.mode === 'pet', click_through: false,
+    transparency_requested: pet.mode === 'pet', click_through: desktopWorld?.snapshot().clickThrough ?? false,
     always_on_top: window?.isAlwaysOnTop?.() ?? false,
     native_window_id: process.platform === 'linux' ? window?.getNativeWindowHandle?.().readUInt32LE(0) : undefined,
     requested_bounds: lastAppliedBounds, actual_bounds: window?.getBounds?.() || lastAppliedBounds };
 }
 function applyPresentation(): void {
   if (!mainWindow) return;
+  desktopWorld?.setEnabled(pet.mode === 'pet' && !pet.chatOpen && desktopInputEnabled);
   if (mainWindow.isMaximized()) mainWindow.unmaximize();
   if (pet.mode === 'pet') {
     mainWindow.setMinimumSize?.(1, 1); mainWindow.setResizable?.(false);
@@ -200,6 +227,7 @@ function applyPresentation(): void {
     mainWindow.setMinimumSize?.(Math.min(900, area.width), Math.min(650, area.height));
   }
   mainWindow.setBounds?.(lastAppliedBounds);
+  desktopWorld?.resetHitMap();
 }
 function changeMode(mode: Mode): Result<PetState> {
   stopRoam('presentation');
@@ -236,6 +264,7 @@ function changePetSize(size: PetSize): Result<PetState> {
 function showPetMenu(): void {
   if (!mainWindow) return;
   stopRoam('interaction');
+  desktopWorld?.holdInput('menu', true);
   Menu.buildFromTemplate([
     { label: pet.mode === 'pet' && pet.chatOpen ? '收起聊天面板' : '打开聊天面板', click: () => { if (pet.mode !== 'pet') changeMode('pet'); setPetChat(!pet.chatOpen); mainWindow?.show(); } },
     { label: pet.mode === 'pet' ? '切回普通窗口' : '切换为桌宠', click: () => changeMode(pet.mode === 'pet' ? 'window' : 'pet') },
@@ -245,17 +274,17 @@ function showPetMenu(): void {
       type: 'radio', checked: pet.size === size, click: () => { changePetSize(size); } })) },
     { label: '桌宠置顶', type: 'checkbox', checked: pet.pinned, click: () => { pet.pinned = !pet.pinned; applyPresentation(); publishPet(); } },
     { type: 'separator' }, { label: '退出 Astra', click: () => app.quit() },
-  ]).popup({ window: mainWindow });
+  ]).popup({ window: mainWindow, callback: () => desktopWorld?.holdInput('menu', false) });
 }
 const status: Record<string, unknown> = { pid: process.pid, started_at: new Date().toISOString(), renderer_loaded: false, react_mounted: false, ready: false, ready_to_show: false, live2d_first_frame: false, load_failure: null, closed: false };
 function writeStatus(patch: Record<string, unknown> = {}): void {
   Object.assign(status, patch, { updated_at: new Date().toISOString(), pet: nativePetStatus() });
   status.ready = Boolean(status.renderer_loaded && status.react_mounted && status.ready_to_show && !status.load_failure && !status.closed);
   try {
-    mkdirSync(runtime, { recursive: true, mode: 0o700 });
-    const tmp = join(runtime, `desktop.status.${process.pid}.tmp`);
+    mkdirSync(desktopRuntime, { recursive: true, mode: 0o700 });
+    const tmp = join(desktopRuntime, `desktop.status.${process.pid}.tmp`);
     writeFileSync(tmp, `${JSON.stringify(status)}\n`, { mode: 0o600 });
-    renameSync(tmp, join(runtime, 'desktop.status.json'));
+    renameSync(tmp, join(desktopRuntime, 'desktop.status.json'));
   } catch { /* Diagnostics must never prevent safe window close. */ }
 }
 function readToken(name: string): string {
@@ -392,7 +421,8 @@ function setupIPC(): void {
     const host = current.data?.host_access;
     if (host?.enabled !== true) return { ok:false,error_code:'HOST_ACCESS_DISABLED' };
     if (host.admin_active === true) return { ok:true,data:host };
-    const automatic = (host.configured_approval_mode || host.approval_mode) === 'session_auto';
+    const mode = host.configured_approval_mode || host.approval_mode;
+    const automatic = mode === 'session_auto' || mode === 'auto';
     const choice = await dialog.showMessageBox(mainWindow!, {
       type:'warning', title:'Astra · 本机管理员访问', message:'开启本次完整管理员会话？',
       detail:`能力：读取和修改本机全部路径，执行 root 命令。\n执行方式：${automatic ? '本次管理员会话内自动执行，命令和文件写入不再逐次弹窗。' : '文件写入和命令执行仍需逐次审核。'}\n系统将请求管理员身份认证；不要在聊天中输入密码。\n可在权限页立即关闭管理员通道。窗口与模型继续使用普通用户身份。`,
@@ -498,6 +528,20 @@ function setupIPC(): void {
     writeFileSync(choice.filePath, `${JSON.stringify(exported.data, null, 2)}\n`, { mode: 0o600 });
     return { ok: true, data: { saved: true } };
   });
+  handle('astra:memory-reset-auto', async () => {
+    const answer = await dialog.showMessageBox(mainWindow!, {
+      type: 'question',
+      title: '重置自动总结的对话风格与记忆',
+      message: '清空已自动总结的对话风格和长期记忆？',
+      detail: '清空后 Astra 会从后续对话重新学习你的风格和记忆，聊天记录不受影响。',
+      buttons: ['取消', '确认重置'],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+    });
+    if (answer.response !== 1) return { ok: false, error_code: 'CANCELLED' };
+    return action('memory.reset_auto', {});
+  });
   handle('astra:approval-resolve', async (id: string, approve: boolean, hash: string) => {
     if (typeof id !== 'string' || typeof approve !== 'boolean' || typeof hash !== 'string') return { ok: false, error_code: 'INVALID_PARAMS' };
     const state = await localRequest('/api/state');
@@ -557,6 +601,34 @@ function setupIPC(): void {
   handle('astra:pet-roam-state', (p) => {
     if (p !== undefined && !exactKeys(p, [])) return { ok: false, error_code: 'INVALID_PARAMS' };
     return { ok: true, data: roamSnapshot() };
+  });
+  handle('astra:desktop-world', (p) => {
+    if (p !== undefined && !exactKeys(p, [])) return { ok: false, error_code: 'INVALID_PARAMS' };
+    const state = desktopWorld?.snapshot();
+    if (!state || !state.workArea) return { ok: false, error_code: 'DESKTOP_WORLD_UNAVAILABLE' };
+    const coverage = state.capabilities.coverage;
+    return { ok: true, data: { ...state,
+      capabilities: { windows: !state.capabilities.available ? 'unavailable' : coverage === 'xwayland-only' ? 'xwayland-only' : 'full',
+        passThrough: state.passThrough, reason: state.capabilities.reason },
+      surfaces: state.surfaces.map(surface => ({ ...surface, kind: 'window' })),
+    } };
+  });
+  handle('astra:pet-input-regions', (p) => {
+    if (!desktopWorld) return { ok: false, error_code: 'DESKTOP_WORLD_UNAVAILABLE' };
+    return desktopWorld.updateHitMap(p) ? { ok: true } : { ok: false, error_code: 'INVALID_INPUT_REGIONS' };
+  });
+  handle('astra:pet-input-enabled', (enabled) => {
+    if (typeof enabled !== 'boolean') return { ok: false, error_code: 'INVALID_PARAMS' };
+    desktopInputEnabled = enabled;
+    desktopWorld?.setEnabled(enabled && pet.mode === 'pet' && !pet.chatOpen);
+    return { ok: Boolean(desktopWorld), error_code: desktopWorld ? undefined : 'DESKTOP_WORLD_UNAVAILABLE' };
+  });
+  handle('astra:pet-move-to', (p) => {
+    if (!exactKeys(p, ['x', 'y', 'durationMs', 'kind']) || !Number.isFinite(p.x) || !Number.isFinite(p.y)
+      || Math.abs(p.x) > 100_000 || Math.abs(p.y) > 100_000 || !Number.isFinite(p.durationMs)
+      || p.durationMs < 100 || p.durationMs > 30_000
+      || (p.kind !== undefined && !['walk', 'retreat', 'restore', 'approach'].includes(p.kind))) return { ok: false, error_code: 'INVALID_PARAMS' };
+    return movePetTo(p);
   });
   handle('astra:pet-snap', (corner) => {
     if (!corners.includes(corner)) return { ok: false, error_code: 'INVALID_PARAMS' };
@@ -621,18 +693,48 @@ app.whenReady().then(() => {
     catch { callback({ cancel: true }); }
   });
   petAnchor = cornerBounds(pet.corner);
-  mainWindow = new BrowserWindow({ ...petAnchor, title: 'Astra Companion · AC1', frame: false, transparent: true, hasShadow: false, resizable: false, show: false, backgroundColor: '#00000000', autoHideMenuBar: true,
+  mainWindow = new BrowserWindow({ ...petAnchor, title: previewState ? 'Astra · 动作预览' : 'Astra Companion · AC1', frame: false, transparent: true, hasShadow: false, resizable: false, show: false, backgroundColor: '#00000000', autoHideMenuBar: true,
     webPreferences: { preload: join(__dirname, '../preload/index.js'), sandbox: true, contextIsolation: true, nodeIntegration: false, webSecurity: true, allowRunningInsecureContent: false, spellcheck: false },
   });
+  if (typeof mainWindow.setIgnoreMouseEvents === 'function' && typeof screen?.getCursorScreenPoint === 'function') {
+    const ownWindow = mainWindow;
+    void import('./desktop-world').then(({ createDesktopWorld }) => {
+      if (mainWindow !== ownWindow || ownWindow.isDestroyed()) return;
+      const scales = screen.getAllDisplays().map(display => display.scaleFactor);
+      const uniformScale = scales.length && scales.every(value => value === scales[0]) ? scales[0] : 0;
+      desktopWorld = createDesktopWorld({ window: ownWindow, screen,
+        enabled: pet.mode === 'pet' && !pet.chatOpen && desktopInputEnabled,
+        platform: process.platform, env: process.env,
+        probeScript: join(__dirname, 'desktop-world-x11.py'),
+        nativeToDipRect: process.platform === 'win32' && typeof screen.screenToDipRect === 'function'
+          ? bounds => screen.screenToDipRect(null, bounds) : uniformScale > 0
+            ? bounds => ({ x: bounds.x / uniformScale, y: bounds.y / uniformScale,
+              width: bounds.width / uniformScale, height: bounds.height / uniformScale }) : undefined,
+        getPetBounds: () => petAnchor || ownWindow.getBounds(),
+      });
+    }).catch(() => writeStatus({ desktop_world_error: 'DESKTOP_WORLD_INITIALIZATION_FAILED' }));
+  }
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.webContents.on('will-navigate', (event) => event.preventDefault());
   mainWindow.webContents.on('will-attach-webview', (event) => event.preventDefault());
+  if (!previewState && process.platform === 'linux' && typeof process.on === 'function') {
+    process.on('SIGUSR2', () => {
+      const window = mainWindow;
+      if (!window || window.isDestroyed()) return;
+      if (window.isMinimized()) window.restore();
+      if (pet.mode === 'pet' && !pet.chatOpen) setPetChat(true);
+      window.show();
+      window.focus();
+      writeStatus({ launcher_activated_at: new Date().toISOString() });
+    });
+    status.launcher_activation_signal = 'SIGUSR2';
+  }
   writeStatus();
   setInterval(() => writeStatus(), 5000).unref();
-  mainWindow.webContents.on('did-finish-load', () => { stopRoam('renderer'); writeStatus({ renderer_loaded: true }); });
+  mainWindow.webContents.on('did-finish-load', () => { desktopWorld?.resetHitMap(); stopRoam('renderer'); writeStatus({ renderer_loaded: true }); });
   mainWindow.webContents.on('did-fail-load', (_event, code, _description, _url, isMainFrame) => { if (isMainFrame) { stopRoam('renderer'); writeStatus({ load_failure: { code }, renderer_loaded: false }); } });
   mainWindow.webContents.on('render-process-gone', (_event, details) => { stopRoam('renderer'); writeStatus({ load_failure: { reason: details.reason }, ready_to_show: false }); });
-  mainWindow.on('closed', () => { stopRoam('renderer'); microphoneAllowed = false; writeStatus({ closed: true, ready_to_show: false }); mainWindow = null; });
+  mainWindow.on('closed', () => { desktopWorld?.dispose(); desktopWorld = undefined; stopRoam('renderer'); microphoneAllowed = false; writeStatus({ closed: true, ready_to_show: false }); mainWindow = null; });
   mainWindow.on('minimize', () => stopRoam('interaction'));
   mainWindow.on('resize', () => { if (roam.moving) stopRoam('presentation'); });
   mainWindow.on('move', () => {

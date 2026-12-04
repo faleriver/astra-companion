@@ -6,12 +6,17 @@ import './web-search.css';
 
 const searchErrors: Record<string, string> = {
   WEB_SEARCH_UNSAFE_QUERY: '搜索词含本机路径或隐私内容，未发送。',
-  WEB_SEARCH_TIMEOUT: 'DuckDuckGo 响应超时，请稍后重试。',
-  WEB_SEARCH_UNAVAILABLE: '暂时无法连接 DuckDuckGo。',
-  WEB_SEARCH_BLOCKED: 'DuckDuckGo 暂时拦截了搜索请求，请稍后重试。',
+  WEB_SEARCH_TIMEOUT: '搜索引擎响应超时，请稍后重试。',
+  WEB_SEARCH_UNAVAILABLE: '暂时无法连接搜索引擎。',
+  WEB_SEARCH_BLOCKED: '搜索引擎暂时拦截了搜索请求，请稍后重试。',
   WEB_SEARCH_RESPONSE_LIMIT: '搜索响应超出可处理大小。',
   WEB_SEARCH_NO_RESULTS: '没有找到可用结果，试试换一组搜索词。',
   WEB_SEARCH_INVALID_RESPONSE: '未收到有效的搜索回执。',
+  WEB_FETCH_UNSAFE_URL: '该网址未通过公开安全检查，未读取。',
+  WEB_FETCH_TIMEOUT: '读取网页正文超时。',
+  WEB_FETCH_BLOCKED: '目标网站拒绝读取正文。',
+  WEB_FETCH_UNAVAILABLE: '暂时无法打开目标网页。',
+  WEB_FETCH_UNSUPPORTED_TYPE: '该链接不是可读取的网页文本。',
   INVALID_PARAMS: '请输入一行不超过 280 字的搜索词。',
   CORE_OFFLINE: '本地核心服务未连接，暂时无法搜索。',
   USER_ACTIVATION_REQUIRED: '请点击搜索按钮提交搜索词。',
@@ -46,7 +51,7 @@ function Source({ source, index }: { source: WebSearchSource; index: number }) {
   };
   return <li className="web-search-source">
     <div className="web-search-source-heading"><span aria-hidden="true">{index + 1}</span><strong>{source.title}</strong></div>
-    <small className="web-search-domain">{new URL(source.url).hostname}</small>
+    <small className="web-search-domain">{new URL(source.url).hostname}{source.excerpt ? ' · 已读正文' : ''}</small>
     {source.snippet && <p>{source.snippet}</p>}
     <div className="web-search-source-actions">
       {canOpen && <button type="button" disabled={opening} onClick={(event) => {

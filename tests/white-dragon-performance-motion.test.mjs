@@ -199,6 +199,60 @@ test('a planted bow moves the pelvis and both knees, with fixed ankle and sole c
   assert.deepEqual(stance(sample('greet', 2.98)), rest);
 });
 
+test('quiet idle weight changes keep both soles planted and honor the existing intensity control', () => {
+  const actor = new Controller();
+  const reduced = new Controller();
+  const disabled = new Controller();
+  const rest = stance(neutral);
+  let minWeight = 0, maxWeight = 0, minTail = 0, maxTail = 0;
+  for (let frame = 0; frame <= 45 * 30; frame++) {
+    const at = frame / 30;
+    const pose = actor.sample(at);
+    const quiet = reduced.sample(at, .24);
+    const planted = stance(pose);
+    assert.deepEqual(planted.near.ankle, rest.near.ankle);
+    assert.deepEqual(planted.far.ankle, rest.far.ankle);
+    assert.deepEqual(planted.near.sole, rest.near.sole);
+    assert.deepEqual(planted.far.sole, rest.far.sole);
+    assert.ok(Math.abs(pose.hipShift) <= .034 && Math.abs(pose.breath) < .08);
+    if (at > .6) assert.ok(Math.abs(quiet.hipShift - pose.hipShift * .24) < 1e-10);
+    assert.equal(Object.values(disabled.sample(at, 0)).some(value => value !== 0), false);
+    minWeight = Math.min(minWeight, pose.hipShift);
+    maxWeight = Math.max(maxWeight, pose.hipShift);
+    minTail = Math.min(minTail, pose.tail);
+    maxTail = Math.max(maxTail, pose.tail);
+  }
+  assert.ok(minWeight < -.03 && maxWeight > .03);
+  assert.ok(minTail < -.016 && maxTail > .016);
+  const before = actor.sample(45.01);
+  actor.setState('listening', 45.01);
+  const change = actor.sample(45.01);
+  assert.ok(Math.abs(before.hipShift - change.hipShift) < 1e-8);
+  assert.ok(Math.abs(actor.sample(46).hipShift - .045) < .001);
+});
+
+test('emotional support changes keep both ankles and soles planted through preparation and recovery', () => {
+  const rest = stance(neutral);
+  for (const [emotion, intent] of [
+    ['happy', 'happy'], ['concerned', 'concern'], ['shy', 'shy'], ['curious', 'question'],
+    ['proud', 'proud'], ['focused', 'explain'], ['warm', 'warm'],
+  ]) {
+    const actor = new Controller();
+    actor.setState('text', 0, 'one');
+    actor.observeEmotion({ source: 'text', requestId: 'one', segmentId: 'one', playbackEpoch: 1,
+      intent, modelEmotion: emotion }, .1);
+    for (let frame = 0; frame <= 4 * 30; frame++) {
+      const pose = actor.sample(frame / 30);
+      const planted = stance(pose);
+      assert.deepEqual(planted.near.ankle, rest.near.ankle);
+      assert.deepEqual(planted.far.ankle, rest.far.ankle);
+      assert.deepEqual(planted.near.sole, rest.near.sole);
+      assert.deepEqual(planted.far.sole, rest.far.sole);
+      assert.ok(Math.abs(pose.hipShift) <= .04 && pose.nearKnee < .02 && pose.farKnee < .02, emotion);
+    }
+  }
+});
+
 test('the stance compositor fades into the source and preserves shoe contact pixels', () => {
   const imageData = (width, height, fill) => ({
     width, height, data: new Uint8ClampedArray(width * height * 4).fill(fill),

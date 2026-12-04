@@ -5,8 +5,9 @@ export type Result<T = any> = { ok: boolean; data?: T; error_code?: string; requ
 export type Row = Record<string, any>;
 export type CompanionStyle = 'professional' | 'warm' | 'close';
 export type AstraSettings = { enable_memory?: boolean; auto_memory_enabled?: boolean; companion_style?: CompanionStyle; auto_web_search?: boolean; voice_enabled?: boolean };
-export type HostAccessState = { enabled: boolean; admin_active: boolean; approval_mode: 'per_action' | 'session_auto'; configured_approval_mode?: 'per_action' | 'session_auto'; root_helper_installed?: boolean; running_count?: number | null; error_code?: string; expires_at?: string; };
-export type AstraState = { projects: Row[]; todos: Row[]; reminders: Row[]; memories: Row[]; memory_proposals: Row[]; approvals: Row[]; settings: AstraSettings & Row; study_sessions: Row[]; audit: Row[]; services: Row[]; apps: Row[]; focus: string; memory_revision?: number; mt1_memory_enabled?: boolean; host_access?: HostAccessState };
+export type HostAccessState = { enabled: boolean; admin_active: boolean; approval_mode: 'per_action' | 'session_auto' | 'auto'; configured_approval_mode?: 'per_action' | 'session_auto' | 'auto'; auto_start_admin?: boolean; root_helper_installed?: boolean; running_count?: number | null; error_code?: string; expires_at?: string; };
+export type DialogueStyleState = { summary?: string; traits?: string[]; updated_at?: string; turns_observed?: number; session_id?: string };
+export type AstraState = { projects: Row[]; todos: Row[]; reminders: Row[]; memories: Row[]; memory_proposals: Row[]; approvals: Row[]; settings: AstraSettings & Row; study_sessions: Row[]; audit: Row[]; services: Row[]; apps: Row[]; focus: string; memory_revision?: number; mt1_memory_enabled?: boolean; dialogue_style?: DialogueStyleState; host_access?: HostAccessState };
 export type MemoryScope = { kind: 'personal' | 'topic' | 'project'; id?: string };
 export type MemoryFields = { content: string; scope?: MemoryScope; topic_tags?: string[]; expires_at?: string | null };
 export type ProposalBinding = { proposal_id: string; expected_version: number; content_hash: string };
@@ -26,9 +27,27 @@ export type PetRoamDirection = 'left' | 'right';
 export type PetRoamState = {
   runId: number; moving: boolean; direction: PetRoamDirection; durationMs: number; elapsedMs: number;
   distancePx: number; progress: number;
+  kind?: 'walk' | 'retreat' | 'restore' | 'approach';
   reason?: 'complete' | 'stopped' | 'interaction' | 'presentation' | 'display' | 'renderer' | 'suspended';
 };
+export type DesktopRect = { x: number; y: number; width: number; height: number };
+export type DesktopWorldState = {
+  petBounds: DesktopRect; workArea: DesktopRect;
+  capabilities: { windows: 'xwayland-only' | 'unavailable' | 'full'; passThrough: boolean; reason?: string };
+  surfaces: { id: string; bounds: DesktopRect; kind: 'window'; stackIndex: number; fullscreen?: boolean }[];
+  ledges: { windowId: string; x: number; y: number; width: number; stack: number }[];
+  clickThrough: boolean; inputReason: string;
+};
+export type DesktopInputRegions = {
+  sequence: number; viewport: { width: number; height: number };
+  mask?: { width: number; height: number; data: number[]; bounds: DesktopRect };
+  rects: DesktopRect[]; dragging?: boolean;
+};
 export interface AstraAPI {
+  desktopWorldState(): Promise<Result<DesktopWorldState>>;
+  setPetInputRegions(regions: DesktopInputRegions): Promise<Result>;
+  setPetInputEnabled(enabled: boolean): Promise<Result>;
+  movePetTo(move: { x: number; y: number; durationMs: number; kind?: PetRoamState['kind'] }): Promise<Result<PetRoamState>>;
   state(): Promise<Result<AstraState>>; backendStatus(): Promise<Result>; systemSnapshot(): Promise<Result>;
   webSearch(p: { query: string; max_results?: number }): Promise<Result<WebSearchData>>;
   openWebSource(url: string): Promise<Result>;
@@ -45,7 +64,7 @@ export interface AstraAPI {
   updateMemoryProposal(p: ProposalBinding & Partial<MemoryFields>): Promise<Result>;
   acceptMemory(p: ProposalBinding): Promise<Result>; rejectMemory(p: ProposalBinding): Promise<Result>;
   updateMemory(p: MemoryFields & { memory_id: string; expected_version: number }): Promise<Result>;
-  deleteMemory(p: { memory_id: string; expected_version: number }): Promise<Result>; exportMemory(): Promise<Result>;
+  deleteMemory(p: { memory_id: string; expected_version: number }): Promise<Result>; exportMemory(): Promise<Result>; resetAutoMemory(): Promise<Result>;
   resolveApproval(id: string, approve: boolean, hash: string): Promise<Result>;
   allowService(id: string, enabled: boolean): Promise<Result>; serviceStatus(id: string): Promise<Result>; serviceLogs(id: string): Promise<Result>;
   allowApp(id: string, enabled: boolean): Promise<Result>; launchApp(id: string): Promise<Result>;

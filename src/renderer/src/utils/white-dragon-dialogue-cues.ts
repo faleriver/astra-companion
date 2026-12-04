@@ -1,13 +1,34 @@
 import type { AudioPlaybackClock } from './audio-playback';
 import { generationSession } from './generation-session';
+import type { WhiteDragonDeliveryAction } from './white-dragon-delivery-actions';
 
 export type WhiteDragonDialogueIntent = 'explain' | 'greet' | 'confirm' | 'question' | 'concern' | 'happy'
   | 'shy' | 'proud' | 'warm' | 'listen' | 'glance';
+const emotionIntent = {
+  happy: 'happy', shy: 'shy', proud: 'proud', curious: 'question',
+  concerned: 'concern', focused: 'explain', warm: 'warm',
+} as const satisfies Record<string, WhiteDragonDialogueIntent>;
+export type WhiteDragonModelEmotion = keyof typeof emotionIntent;
+
+/** Accept only the presentation tags delivered by the existing reply path. */
+export function resolveWhiteDragonModelEmotion(emotions: readonly unknown[] = []): WhiteDragonModelEmotion | undefined {
+  let result: WhiteDragonModelEmotion | undefined;
+  for (const tag of emotions.slice(0, 8)) {
+    if (typeof tag !== 'string' || !Object.prototype.hasOwnProperty.call(emotionIntent, tag)) continue;
+    if (tag === 'concerned') return tag;
+    if (tag !== 'warm' || !result) result = tag as WhiteDragonModelEmotion;
+  }
+  return result;
+}
+
+type DeliveryCommand = WhiteDragonDeliveryAction | 'stop';
 interface ReplySegment {
   requestId: string;
   segmentId: string;
   playbackEpoch: number;
   intent: WhiteDragonDialogueIntent | null;
+  modelEmotion?: WhiteDragonModelEmotion;
+  deliveryAction?: DeliveryCommand;
   emphasis: number;
 }
 
@@ -27,6 +48,36 @@ const glanceText = /(?:我(?:这就|来|会|先|试着)?(?:转过头|侧过脸|�
 const userGlance = /(?:(?:你|请|能不能|可以|要不).{0,8}(?:转个头|转头|侧过脸)|(?:朝|往|向)(?:左|右)(?:边|侧)?看(?:看|一眼)?|\blook (?:to the )?(?:left|right)\b)/i;
 const userListening = /(?:你(?:还|有|一直)?在听吗|(?:听我|让我)(?:慢慢)?(?:说|讲)|我想(?:和你说|跟你聊)点|\bare you listening\b)/i;
 const userPraise = /(?:你(?:今天|真的|刚刚|笑起来)?(?:好|真|很|太)(?:可爱|漂亮|温柔|迷人)|想夸夸你|\byou(?:['’]re| are) (?:so |really )?(?:cute|beautiful|lovely)\b)/i;
+
+const deliveryCommands: ReadonlyArray<readonly [DeliveryCommand, RegExp]> = [
+  ['heart', /^(?:(?:用)?(?:双手)?比(?:一?个)?心|来(?:一?个|一下)?比心|做(?:一?个)?(?:比心动作|心形手势)|(?:make|show(?: me)?|give(?: me)?) (?:a )?(?:hand )?heart(?: gesture| shape| with your hands)?)$/i],
+  ['wings', /^(?:展(?:一?下)?翼|展翅(?:一?下)?|(?:张开|展开|扇动)(?:一?下)?(?:你的)?(?:双翼|翅膀)|扇一?下翅膀|(?:spread|open|flap|show me) (?:your |the )?wings)$/i],
+  ['point', /^(?:指(?:一?下|给我看|向前方)|指指|做(?:一?个)?指向动作|point(?: forward| ahead| once)?)$/i],
+  ['curious', /^(?:(?:好奇地?)?(?:张望|环顾)(?:一?下|一圈)?|东张西望(?:一?下)?|(?:看看|看一看)四周|(?:look|glance) around(?: curiously)?|take a look around)$/i],
+  ['bow', /^(?:(?:优雅地)?鞠(?:一?个|一下)?躬|行(?:一?个)?礼|欠(?:一?下)?身|(?:bow|take a bow)(?: once)?)$/i],
+  ['dance', /^(?:跳(?:一?(?:支|段|个))?(?:翼尾舞|舞)|来(?:一?支|一?段)翼尾舞|dance(?: a little| once)?|do (?:the |a )?(?:wing and tail|wing-tail) dance)$/i],
+  ['stop', /^(?:停(?:一?下|下来|止|了)?(?:播放)?(?:动作|动画|表演)?|先停(?:一?下)?(?:动作|动画|表演)?|别动了?|stop(?: moving| dancing| (?:the |your )?(?:animation|motion|gesture|performance|dance))?|hold still)$/i],
+];
+
+/** Recognize a whole user request. A mention inside prose, a quote or a command cannot start a clip. */
+export function classifyWhiteDragonDeliveryRequest(value: unknown): DeliveryCommand | undefined {
+  if (typeof value !== 'string' || value.length > 96) return undefined;
+  const text = value.normalize('NFKC').trim();
+  if (/[\r\n`"'“”‘’「」『』<>]/u.test(text) || technicalLead.test(text)) return undefined;
+  const command = text
+    .replace(/^(?:astra|阿斯特拉|白龙)(?:\s*[,、:]\s*|\s+|(?=[\p{Script=Han}]))/iu, '')
+    .replace(/[.!?。！？，,\s]+$/u, '')
+    .replace(/^(?:please\s+)?(?:(?:could|can|would|will) you\s+)?(?:please\s+)?/i, '')
+    .replace(/^(?:我想看看?你|让我看看你)/u, '')
+    .replace(/^(?:请(?:你)?|麻烦(?:你)?)?\s*(?:你)?\s*(?:能不能|可不可以|可以|能否|能)?\s*(?:给我|帮我|为我)?\s*/u, '')
+    .replace(/(?:好不好|好吗|可以吗|行吗|吗|吧|呀|啊)\s*$/u, '')
+    .replace(/(?:\s+for me)?(?:\s*,?\s+please)?$/i, '')
+    .trim();
+  const direct = deliveryCommands.find(([, pattern]) => pattern.test(command));
+  if (direct) return direct[0];
+  const withoutCourtesy = command.replace(/(?:给我看看|给我看|看看)$/u, '').trim();
+  return deliveryCommands.find(([, pattern]) => pattern.test(withoutCourtesy))?.[0];
+}
 
 function cueExcerpt(text: unknown): { input: string; excerpt: string } {
   const input = typeof text === 'string' ? text.slice(0, 512).trim() : '';
@@ -75,7 +126,8 @@ export class WhiteDragonDialogueCues {
   private epoch = 0;
   private segment: Readonly<ReplySegment> | null = null;
   private stoppedRequest: string | null = null;
-  private userCue: { requestId: string; intent: WhiteDragonDialogueIntent } | null = null;
+  private substantiveRequest: string | null = null;
+  private userCue: { requestId: string; intent: WhiteDragonDialogueIntent | null; deliveryAction?: DeliveryCommand } | null = null;
   private snapshot: DialogueCue | null = null;
   private readClock: (() => AudioPlaybackClock) | null = null;
   private listeners = new Set<() => void>();
@@ -98,25 +150,36 @@ export class WhiteDragonDialogueCues {
       ? cue : { ...cue, ...clock };
   }
 
-  /** Keep only the inferred intent until the first delivered reply. */
+  /** Keep only the inferred cues until the first delivered reply. */
   observeUser(requestId: string | undefined, text: unknown): void {
     if (!requestId || requestId === this.stoppedRequest || !this.accepts(requestId) || this.segment?.requestId === requestId) return;
     const intent = classifyUserCue(text);
-    this.userCue = intent ? { requestId, intent } : null;
+    const deliveryAction = classifyWhiteDragonDeliveryRequest(text);
+    this.userCue = intent || deliveryAction ? { requestId, intent, deliveryAction } : null;
   }
 
   start(requestId: string | undefined, text: unknown, emotions?: readonly unknown[]): Readonly<ReplySegment> | null {
     if (!requestId || requestId === this.stoppedRequest || !this.accepts(requestId)) return null;
     const replyIntent = classifyWhiteDragonReply(text, emotions);
-    const prior = this.userCue?.requestId === requestId ? this.userCue.intent : null;
+    const observed = this.userCue?.requestId === requestId ? this.userCue : null;
     this.userCue = null;
-    const excerpt = prior ? cueExcerpt(text).excerpt : '';
-    const canApplyContext = /[\p{L}\p{N}]/u.test(excerpt) && !technicalLead.test(excerpt)
-      && (!replyIntent || replyIntent === 'confirm' || replyIntent === 'warm');
-    const intent = prior && canApplyContext ? prior : replyIntent;
+    const prior = observed?.intent;
+    const { input, excerpt } = cueExcerpt(text);
+    const substantive = /[\p{L}\p{N}]/u.test(excerpt) && !technicalLead.test(excerpt);
+    if (substantive) this.substantiveRequest = requestId;
+    const trailingTag = !input && this.substantiveRequest === requestId;
+    const modelEmotion = substantive || trailingTag ? resolveWhiteDragonModelEmotion(emotions) : undefined;
+    const canApplyContext = substantive && (!replyIntent || replyIntent === 'confirm' || replyIntent === 'warm');
+    const phraseIntent = replyIntent === 'happy' || replyIntent === 'shy' ? null : replyIntent;
+    const contextIntent = canApplyContext && prior && (prior !== 'shy' || modelEmotion) ? prior : null;
+    // Concern keeps a soothing reply quiet even if it arrives with mixed tags.
+    const intent = modelEmotion && modelEmotion !== 'warm' && replyIntent !== 'concern'
+      ? emotionIntent[modelEmotion] : contextIntent ?? phraseIntent ?? (modelEmotion === 'warm' ? 'warm' : null);
     const playbackEpoch = ++this.epoch;
     this.segment = { requestId, segmentId: `reply-${playbackEpoch}`, playbackEpoch, intent,
-      emphasis: intent ? emphasisCenters[intent] : .5 };
+      emphasis: intent ? emphasisCenters[intent] : .5,
+      ...(modelEmotion ? { modelEmotion } : {}),
+      ...(observed?.deliveryAction && substantive ? { deliveryAction: observed.deliveryAction } : {}) };
     return this.segment;
   }
 
@@ -128,12 +191,13 @@ export class WhiteDragonDialogueCues {
 
   text(segment: Readonly<ReplySegment>): void {
     if (this.segment !== segment || !this.accepts(segment.requestId)) return;
-    const { requestId, segmentId, playbackEpoch, intent } = segment;
+    const { emphasis: _emphasis, ...cue } = segment;
     this.readClock = null;
-    this.publish({ source: 'text', requestId, segmentId, playbackEpoch, intent });
+    this.publish({ source: 'text', ...cue });
   }
 
   discardStale(): void {
+    if (this.substantiveRequest && !this.accepts(this.substantiveRequest)) this.substantiveRequest = null;
     if (this.userCue && !this.accepts(this.userCue.requestId)) this.userCue = null;
     if (this.segment && !this.accepts(this.segment.requestId)) this.segment = null;
     if (this.snapshot && !this.accepts(this.snapshot.requestId)) {
@@ -145,6 +209,7 @@ export class WhiteDragonDialogueCues {
   stop(): void {
     this.stoppedRequest = this.segment?.requestId ?? this.snapshot?.requestId ?? this.stoppedRequest;
     this.userCue = null;
+    this.substantiveRequest = null;
     this.segment = null;
     this.readClock = null;
     this.publish(null);

@@ -566,6 +566,21 @@ export const chatPanelStyles = css`
     left:-140.625%;
     top:-33.4821%;
   }
+  .astra-companion-avatar {
+    position:relative;
+    display:block;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    border-radius:50%;
+    background:#1f2433;
+  }
+  .astra-companion-avatar > img {
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:block;
+  }
   .cs-message--outgoing .cs-avatar { display:none!important; }
   .cs-message--outgoing .cs-message__content-wrapper { margin-right:0!important; }
   .cs-message__header {

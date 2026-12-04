@@ -5,6 +5,24 @@ import { basename, dirname, join } from 'node:path';
 import { astraCubismDirectory, astraCubismManifest, readAstraCubismPackage } from './astra-cubism-package.mjs';
 
 export const originalCharacterAsset = 'white-dragon.png';
+export const companionCharacterDirectories = ['grok', 'gemini'];
+export const requiredCompanionCharacterFiles = [
+  'front.png',
+  'avatar.png',
+  'side-turn.png',
+  'look-back.png',
+  'expressions/smile.png',
+  'expressions/neutral.png',
+  'expressions/surprise.png',
+  'expressions/shy.png',
+  'expressions/pout.png',
+  'expressions/happy_closed.png',
+  'expressions/serious.png',
+  'expressions/sad.png',
+  'expressions/blink_left.png',
+  'expressions/blink_right.png',
+];
+const allowedCharacterEntries = new Set([originalCharacterAsset, ...companionCharacterDirectories]);
 const virtualId = 'virtual:astra-cubism-package';
 
 export function verifyOriginalCharacterAsset(png) {
@@ -38,7 +56,7 @@ export function productionRendererAssets() {
       const characters = join(publicDir, 'characters');
       cpSync(publicDir, dir, {
         recursive: true,
-        filter: source => dirname(source) !== characters || basename(source) === originalCharacterAsset,
+        filter: source => dirname(source) !== characters || allowedCharacterEntries.has(basename(source)),
       });
       if (manifest) {
         const destination = join(dir, 'characters', astraCubismDirectory);

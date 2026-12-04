@@ -1,6 +1,7 @@
 export const webSearchQueryLimit = 280;
-export type WebSearchSource = { title: string; url: string; snippet: string };
-export type WebSearchData = { provider: 'DuckDuckGo'; query: string; results: WebSearchSource[]; fetched_at: string; untrusted: true };
+export type WebSearchProvider = 'SearXNG' | 'DuckDuckGo';
+export type WebSearchSource = { title: string; url: string; snippet: string; excerpt?: string };
+export type WebSearchData = { provider: WebSearchProvider; query: string; results: WebSearchSource[]; fetched_at: string; untrusted: true };
 
 export function webSearchQuery(value: unknown): string | null {
   if (typeof value !== 'string' || value.length > 2 * webSearchQueryLimit
@@ -61,7 +62,8 @@ export function parseWebSearchData(value: unknown): WebSearchData | null {
   if (!value || typeof value !== 'object') return null;
   const raw = value as Record<string, unknown>;
   const query = webSearchQuery(raw.query);
-  if (raw.provider !== 'DuckDuckGo' || raw.untrusted !== true || !query || !Array.isArray(raw.results)
+  const provider = raw.provider === 'SearXNG' || raw.provider === 'DuckDuckGo' ? raw.provider : null;
+  if (!provider || raw.untrusted !== true || !query || !Array.isArray(raw.results)
     || raw.results.length > 5 || typeof raw.fetched_at !== 'string' || raw.fetched_at.length > 40
     || !Number.isFinite(Date.parse(raw.fetched_at))) return null;
   const results: WebSearchSource[] = [];
@@ -69,13 +71,19 @@ export function parseWebSearchData(value: unknown): WebSearchData | null {
     const url = publicWebUrl(item?.url);
     if (!url || typeof item.title !== 'string' || !item.title.trim() || item.title.length > 512
       || typeof item.snippet !== 'string' || item.snippet.length > 1024) return null;
-    results.push({ title: item.title, url: url.href, snippet: item.snippet });
+    if (item.excerpt !== undefined && (typeof item.excerpt !== 'string' || item.excerpt.length > 2048)) return null;
+    results.push({
+      title: item.title,
+      url: url.href,
+      snippet: item.snippet,
+      ...(typeof item.excerpt === 'string' && item.excerpt.trim() ? { excerpt: item.excerpt } : {}),
+    });
   }
-  return { provider: 'DuckDuckGo', query, results, fetched_at: raw.fetched_at, untrusted: true };
+  return { provider, query, results, fetched_at: raw.fetched_at, untrusted: true };
 }
 
 export function parseWebSearchReceipt(content: string): WebSearchData | null {
-  if (typeof content !== 'string' || content.length > 32768) return null;
+  if (typeof content !== 'string' || content.length > 65536) return null;
   try {
     const envelope = JSON.parse(content);
     return envelope?.ok === true ? parseWebSearchData(envelope.data) : null;

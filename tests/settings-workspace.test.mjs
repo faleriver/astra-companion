@@ -35,7 +35,6 @@ function harness(open = false) {
   }
   const previous = new Element(), first = new Element(), last = new Element();
   const document = { activeElement: previous, querySelector: () => first };
-  const memory = () => null;
   const dependencies = {
     react: {
       lazy() { return () => null; }, Suspense: 'suspense',
@@ -44,13 +43,12 @@ function harness(open = false) {
       useEffect(callback) { effects.push(callback); }, useCallback(callback) { return callback; },
     },
     'react/jsx-runtime': jsx,
-    'react-icons/fi': Object.fromEntries(['FiArrowLeft','FiX','FiSliders','FiUser','FiBookOpen','FiShield','FiCheckSquare','FiBook','FiClock','FiRefreshCw','FiCheckCircle','FiGlobe','FiImage'].map(name => [name, 'svg'])),
+    'react-icons/fi': Object.fromEntries(['FiArrowLeft','FiX','FiSliders','FiUser','FiShield','FiCheckSquare','FiBook','FiClock','FiRefreshCw','FiCheckCircle','FiGlobe','FiImage'].map(name => [name, 'svg'])),
     '@/context/vad-context': { useVAD: () => ({ micOn: false }) },
     '@/context/mode-context': { useMode: () => ({ mode: 'pet', setMode() {}, setChatOpen: value => chat.push(value) }) },
     '@/services/websocket-service': { wsService: { getCurrentState: () => 'OPEN' } },
-    './model-status': { default: () => null }, '@/utils/voice-output': {}, './memory-panel': { default: memory },
+    './model-status': { default: () => null }, '@/utils/voice-output': {},
     '@/utils/generation-session': { generationSession: {} },
-    '@/hooks/utils/use-generation-session': { useGenerationSession: () => ({ candidate: null }) },
     './host-access-panel': { default: () => null }, './approval-panel': { default: () => null },
     '@/utils/companion-status': { companionStatus: { update() {} } }, './character-motion-settings': { default: () => null },
     './character-appearance-settings': { default: () => null }, './settings-navigation': navigation,
@@ -64,31 +62,31 @@ function harness(open = false) {
   const tree = component();
   refs[0].current = { contains: value => value === first || value === last, querySelectorAll: () => [first, last] };
   refs[2].current = first;
-  return { effects, refs, writes, listeners, chat, tree, memory, document, previous, first, last, coreReads };
+  return { effects, refs, writes, listeners, chat, tree, document, previous, first, last, coreReads };
 }
 
-test('old assistant destinations and new role destination still open the controlled settings view', () => {
-  const h = harness(); h.effects.find(effect => effect.toString().includes('const openMemory'))();
-  for (const [input, expected] of [['总览','总览'],['权限','权限'],['记忆','记忆'],['审批','审批'],['角色','角色'],['memory','记忆'],['搜索','搜索'],['素材','素材'],['materials','素材']]) {
+test('assistant destinations open the controlled settings view and removed memory tab is rejected', () => {
+  const h = harness(); h.effects.find(effect => effect.toString().includes('const openAssistant'))();
+  for (const [input, expected] of [['总览','总览'],['权限','权限'],['审批','审批'],['角色','角色'],['搜索','搜索'],['素材','素材'],['materials','素材']]) {
     h.writes.length = 0; h.listeners['astra-open-assistant']({ detail: { tab: input } });
     assert.deepEqual(h.writes, [[1, expected], [0, true]]); assert.equal(h.chat.at(-1), true);
   }
-  h.writes.length = 0; h.listeners['astra-open-memory']();
-  assert.deepEqual(h.writes, [[0, true], [1, '记忆']]);
+  assert.equal(navigation.resolveSettingsSection('记忆'), undefined);
+  assert.equal(navigation.resolveSettingsSection('memory'), undefined);
+  assert.equal(h.listeners['astra-open-memory'], undefined);
 });
 
 test('untrusted unknown destinations cannot select a fabricated page or prototype property', () => {
-  for (const value of [undefined,null,{},'__proto__','constructor','root-shell','']) assert.equal(navigation.resolveSettingsSection(value), undefined);
-  const h = harness(); h.effects.find(effect => effect.toString().includes('const openMemory'))();
+  for (const value of [undefined,null,{},'__proto__','constructor','root-shell','','记忆','memory']) assert.equal(navigation.resolveSettingsSection(value), undefined);
+  const h = harness(); h.effects.find(effect => effect.toString().includes('const openAssistant'))();
   h.listeners['astra-open-assistant']({ detail: { tab: 'root-shell' } });
   assert.deepEqual(h.writes, [[0, true]]);
 });
 
-test('the memory editor remains mounted while the settings surface is closed and state is not loaded', () => {
+test('settings surface stays hidden when closed and never mounts the removed memory panel', () => {
   const h = harness();
-  assert.equal(collect(h.tree, element => element.type === h.memory).length, 1);
   assert.equal(collect(h.tree, element => element.type === 'aside')[0].props.hidden, true);
-  assert.ok(collect(h.tree, element => element.type === 'div' && element.props.hidden).length > 0);
+  assert.equal(navigation.settingsSections.some(section => section.id === '记忆'), false);
 });
 
 test('settings Tab boundary cycles focus and Escape closes, then restores the original trigger', () => {

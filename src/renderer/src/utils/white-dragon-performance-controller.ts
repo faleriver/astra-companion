@@ -1,6 +1,7 @@
 import { neutralWhiteDragonPerformancePose as neutral, sampleWhiteDragonPerformance, whiteDragonPerformanceActions,
   type WhiteDragonPerformanceAction, type WhiteDragonPerformancePose } from './white-dragon-performance-motion';
-import type { WhiteDragonDialogueIntent, WhiteDragonPlaybackCue } from './white-dragon-dialogue-cues';
+import type { WhiteDragonDialogueIntent, WhiteDragonModelEmotion, WhiteDragonPlaybackCue,
+  WhiteDragonTextCue } from './white-dragon-dialogue-cues';
 
 export type WhiteDragonPerformanceActivity = 'idle' | 'attention' | 'listening' | 'thinking' | 'text' | 'speaking';
 
@@ -36,7 +37,53 @@ const profiles: Readonly<Record<WhiteDragonPerformanceActivity, Readonly<Partial
   speaking: { gazeX: .09, gazeY: .035, headRoll: .08, lean: .06, headPitch: .075 },
 };
 
-const intentMotion = { greet: 'greet', confirm: 'nod', question: 'curious', concern: 'warm', happy: 'delight',
+const emotionPosture = {
+  happy: { headPitch: -.105, gazeY: .10, breath: .09, wing: .12, tail: .085, blush: .07 },
+  concerned: { headPitch: .13, headRoll: .09, gazeY: -.07, lean: .08, shrug: -.07, wing: -.065 },
+  shy: { headPitch: .13, gazeX: -.16, gazeY: -.12, headRoll: -.095, blush: .19, shrug: -.05 },
+  curious: { headRoll: .14, headYaw: .065, gazeX: .09, gazeY: .06, lean: .04 },
+  proud: { headPitch: -.075, gazeY: .08, breath: .08, shrug: .055, wing: .05 },
+  focused: { headPitch: .05, gazeY: -.12, headYaw: -.045, shrug: -.03 },
+  warm: { headRoll: .065, lean: .045, gazeY: .05, blush: .06 },
+} as const satisfies Record<WhiteDragonModelEmotion, Readonly<Partial<WhiteDragonPerformancePose>>>;
+const emotionRelease = .72;
+type EmotionBeat = {
+  rise: number;
+  peak: number;
+  release: number;
+  prepare: Readonly<Partial<WhiteDragonPerformancePose>>;
+  accent: Readonly<Partial<WhiteDragonPerformancePose>>;
+};
+const emotionBeats = {
+  happy: { rise: .28, peak: .62, release: .72,
+    prepare: { breath: -.035, headPitch: .025 },
+    accent: { breath: .045, headPitch: -.035, wing: .04, tail: .025, hipShift: .035, nearKnee: .012, farKnee: .007 } },
+  concerned: { rise: .42, peak: .95, release: .90,
+    prepare: { headPitch: -.015, gazeY: -.03 },
+    accent: { lean: .035, headPitch: .03, hipShift: .025, nearKnee: .012, wing: -.025 } },
+  shy: { rise: .36, peak: .82, release: .90,
+    prepare: { gazeX: -.06, headYaw: -.025 },
+    accent: { shrug: .035, headRoll: -.03, hipShift: -.025, farKnee: .012 } },
+  curious: { rise: .30, peak: .72, release: .70,
+    prepare: { gazeX: .045, gazeY: .025 },
+    accent: { headRoll: .045, headYaw: .025, lean: .02, hipShift: .022, nearKnee: .007 } },
+  proud: { rise: .42, peak: 1.02, release: .90,
+    prepare: { headPitch: .02, shrug: -.025 },
+    accent: { breath: .035, headPitch: -.025, hipShift: .025, nearKnee: .009, wing: .025 } },
+  focused: { rise: .40, peak: .90, release: .80,
+    prepare: { gazeY: -.03 },
+    accent: { headYaw: -.03, headPitch: .025, hipShift: .018, nearKnee: .006 } },
+  warm: { rise: .40, peak: .85, release: .90,
+    prepare: { headPitch: .025 },
+    accent: { lean: .02, headRoll: .025, hipShift: .018, nearKnee: .005, tail: .02 } },
+} as const satisfies Record<WhiteDragonModelEmotion, EmotionBeat>;
+const emotionLag: Readonly<Partial<Record<Channel, number>>> = {
+  headPitch: .06, headYaw: .06, headRoll: .08, blush: .12,
+  hipShift: .10, hipTurn: .10, nearKnee: .10, farKnee: .10,
+  breath: .14, lean: .16, shrug: .16, wing: .25, tail: .36,
+};
+
+const intentMotion = { greet: 'greet', confirm: 'nod', question: 'curious', concern: 'listen', happy: 'delight',
   explain: 'explain', shy: 'shy', proud: 'proud', warm: 'warm', listen: 'listen', glance: 'look-around',
 } as const satisfies Record<WhiteDragonDialogueIntent, Motion>;
 const intentGain = { greet: .88, confirm: .66, question: .62, concern: .44, happy: .70, explain: .91,
@@ -184,6 +231,8 @@ export class WhiteDragonPerformanceController {
   private pastAudio = new Set<string>();
   private audioEpoch = -1;
   private audio: Clock | null = null;
+  private emotionEpoch = -1;
+  private mood: { emotion: WhiteDragonModelEmotion; at: number; until: number } | null = null;
   private gesture: Gesture | null = null;
   private greetingPreview: Gesture | null = null;
   private explanation: 'audio' | 'text' | null = null;
@@ -200,6 +249,9 @@ export class WhiteDragonPerformanceController {
   constructor(seed = 0x41c1) { this.seed = (seed >>> 0) || 0x41c1; }
 
   getActivity(): WhiteDragonPerformanceActivity { return this.activity; }
+  getEmotion(at = this.latest): WhiteDragonModelEmotion | null {
+    return this.mood && at < this.mood.until + emotionRelease ? this.mood.emotion : null;
+  }
   getAction(at = this.latest): Motion | 'none' {
     if (this.gesture && at < this.gesture.at + duration(this.gesture.motion)) return this.gesture.motion;
     const clip = this.audio?.clip, position = this.audio?.position ?? 0;
@@ -225,6 +277,8 @@ export class WhiteDragonPerformanceController {
         this.pastAudio.clear();
         this.audio = null;
         this.audioEpoch = -1;
+        this.emotionEpoch = -1;
+        this.mood = null;
         this.explanation = null;
         this.questionAsked = false;
         if (requestId) this.listeningUntil = 0;
@@ -273,6 +327,25 @@ export class WhiteDragonPerformanceController {
     this.transition(at, () => {
       if (intent === 'explain') this.explanation = 'text';
       if (choice) this.gesture = { ...choice, gain: choice.gain * .68, at };
+    });
+    return true;
+  }
+
+  /** Model emotion is held across nearby clauses and settles after delivery. */
+  observeEmotion(cue: WhiteDragonPlaybackCue | WhiteDragonTextCue, at: number): boolean {
+    if (!this.time(at) || !this.intensity || !id(cue.requestId) || cue.requestId !== this.requestId
+      || !Number.isSafeInteger(cue.playbackEpoch) || cue.playbackEpoch < this.emotionEpoch
+      || (cue.source === 'audio' ? cue.state !== 'playing' : cue.playbackEpoch === this.emotionEpoch)) return false;
+    this.emotionEpoch = cue.playbackEpoch;
+    const emotion = cue.intent === 'concern' && cue.modelEmotion ? 'concerned' : cue.modelEmotion;
+    if (!emotion || !Object.prototype.hasOwnProperty.call(emotionPosture, emotion)) return false;
+    const previous = this.getEmotion(at);
+    if (emotion === 'warm' && previous && previous !== 'warm') return false;
+    const until = at + (cue.source === 'audio' ? .62 : 2.6);
+    if (previous === emotion && this.mood && at < this.mood.until) this.mood.until = until;
+    else this.transition(at, () => {
+      const started = previous === emotion && this.mood ? this.mood.at : at;
+      this.mood = { emotion, at: started, until };
     });
     return true;
   }
@@ -332,6 +405,7 @@ export class WhiteDragonPerformanceController {
       this.enteredAt = at;
       this.listeningUntil = at + .94;
       this.closeAudio();
+      this.mood = null;
       this.gesture = null;
       this.greetingPreview = null;
       this.explanation = null;
@@ -341,12 +415,12 @@ export class WhiteDragonPerformanceController {
     return true;
   }
 
-  preview(motion: WhiteDragonPerformanceAction, at: number): boolean {
-    if (!this.time(at) || !this.intensity || !durations.has(motion)) return false;
+  preview(motion: WhiteDragonPerformanceAction, at: number, gain = 1): boolean {
+    if (!this.time(at) || !this.intensity || !durations.has(motion) || !Number.isFinite(gain) || gain <= 0) return false;
     this.greetingPreview = null;
     if (this.gesture?.motion === motion && at < this.gesture.at + duration(motion)) return false;
     this.transition(at, () => {
-      this.gesture = { motion, gain: 1, at };
+      this.gesture = { motion, gain: clamp(gain), at };
       if (this.audio) this.audio = { ...this.audio, choice: null, clip: null };
     });
     return true;
@@ -367,6 +441,7 @@ export class WhiteDragonPerformanceController {
     const gain = Number.isFinite(intensity) ? clamp(intensity) : 0;
     if (!gain) {
       this.intensity = 0;
+      this.mood = null;
       this.gesture = null;
       this.greetingPreview = null;
       this.explanation = null;
@@ -432,7 +507,48 @@ export class WhiteDragonPerformanceController {
   private target(at: number, playbackDelta = 0): WhiteDragonPerformancePose {
     const pose: WhiteDragonPerformancePose = { ...neutral, ...profiles[this.activity] };
     const age = Math.max(0, at - this.enteredAt);
-    pose.breath += Math.sin(at * 1.34) * (this.activity === 'idle' ? .07 : .045);
+    const breathPhase = at * 1.28 + .085 * Math.sin(at * .23);
+    const breathDepth = (this.activity === 'idle' ? .066 : .043) * (1 + .08 * Math.sin(at * .17));
+    pose.breath += (Math.sin(breathPhase) + .08 * Math.sin(2 * breathPhase)) * breathDepth;
+    if (this.activity === 'idle' && this.getAction(at) === 'none' && !this.getEmotion(at)) {
+      const settled = smooth(age / 1.8);
+      const weightAge = age % 28;
+      const weightSide = Math.floor(age / 28) % 2 ? -1 : 1;
+      const weight = .034 * weightSide * smooth((weightAge - 4) / 2.8)
+        * (1 - smooth((weightAge - 11) / 3.2));
+      // The stance renderer keeps both soles fixed while the pelvis takes a
+      // slight alternating load. Each free knee follows its supporting side.
+      pose.hipShift += weight;
+      pose.hipTurn += .28 * weight;
+      pose.lean += .22 * weight;
+      pose.nearKnee += Math.max(0, weight) * .16;
+      pose.farKnee += Math.max(0, -weight) * .13;
+      const tailAge = age % 23;
+      const tailRelease = smooth((tailAge - 7) / 2) * (1 - smooth((tailAge - 12) / 2.5));
+      pose.tail += .018 * Math.sin((tailAge - 7) * .9) * tailRelease;
+      pose.wing += .012 * Math.sin(breathPhase - .34) * settled;
+    }
+    if (this.mood && at < this.mood.until + emotionRelease) {
+      const gain = 1 - smooth((at - this.mood.until) / emotionRelease);
+      const posture: Readonly<Partial<WhiteDragonPerformancePose>> = emotionPosture[this.mood.emotion];
+      const beat: EmotionBeat = emotionBeats[this.mood.emotion];
+      const age = Math.max(0, at - this.mood.at);
+      // Eyes arrive first. The supporting leg takes the small load before
+      // chest and shoulders open; wing and tail finish after the body.
+      for (const channel of Object.keys(posture) as Channel[]) {
+        const arrival = smooth((age - (emotionLag[channel] ?? 0)) / beat.rise);
+        pose[channel] += (posture[channel] ?? 0) * arrival * gain;
+      }
+      const preparation = pulse(age, .12, .12, .22) * gain;
+      for (const channel of Object.keys(beat.prepare) as Channel[]) {
+        pose[channel] += (beat.prepare[channel] ?? 0) * preparation;
+      }
+      for (const channel of Object.keys(beat.accent) as Channel[]) {
+        const peak = beat.peak + (emotionLag[channel] ?? 0) - .14;
+        const accent = pulse(age, peak, .36, beat.release) * gain;
+        pose[channel] += (beat.accent[channel] ?? 0) * accent;
+      }
+    }
     if (this.activity === 'thinking') {
       const look = smooth(age / .42) * (1 - .76 * smooth((age - 1.18) / 1.1));
       pose.gazeX -= .31 * look;

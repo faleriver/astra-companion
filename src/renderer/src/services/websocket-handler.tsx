@@ -24,7 +24,6 @@ import { generationSession } from '@/utils/generation-session';
 import { generationStatusLabel } from '@/utils/generation-status';
 import { sessionMemoryControls } from '@/utils/session-memory';
 import { historyNavigation, readActiveHistory, rememberActiveHistory, startupHistoryUid } from '@/utils/history-navigation';
-import { dismissAutoMemoryNotices, notifyAutoMemorySaved } from '@/utils/auto-memory-notification';
 import { whiteDragonReactions } from '@/utils/white-dragon-reactions';
 import { whiteDragonDialogueCues } from '@/utils/white-dragon-dialogue-cues';
 
@@ -177,7 +176,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         }
         break;
       case 'transcript-reset':
-        dismissAutoMemoryNotices();
         generationSession.resetSession();
         window.dispatchEvent(new Event('astra-stop-audio'));clearResponse();setBackendSynthComplete(false);setSubtitleText('会话已切换，未发送草稿保留');
         break;
@@ -186,7 +184,6 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
         generationSession.receiveCandidate(value);
         break;
       case 'memory-auto-saved':
-        void notifyAutoMemorySaved(value);
         break;
       case 'control':
         if (message.text) {
@@ -427,12 +424,10 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
       setSubtitleText('');clearResponse();setBackendSynthComplete(false);
     };
     const invalidate = () => {
-      dismissAutoMemoryNotices();
       clearPending();
       setMessages((previous) => previous.map((row) => row.role === 'ai' ? {...row,memory_invalidated:true} : row));
     };
     const offline = () => {
-      dismissAutoMemoryNotices();
       generationSession.failed();
       sessionMemoryControls.disconnected();
       historyNavigation.disconnected();
@@ -442,8 +437,8 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
       clearPending();
     };
     const resetReaction = () => whiteDragonReactions.reset();
-    const newSession = () => {resetReaction();dismissAutoMemoryNotices();sessionMemoryControls.newChat();};
-    const memoryPolicyChanging = () => {dismissAutoMemoryNotices();clearPending();};
+    const newSession = () => {resetReaction();sessionMemoryControls.newChat();};
+    const memoryPolicyChanging = () => {clearPending();};
     window.addEventListener('astra-session-changing',newSession);
     window.addEventListener('astra-memory-policy-changing',memoryPolicyChanging);
     window.addEventListener('astra-memory-invalidated',invalidate);

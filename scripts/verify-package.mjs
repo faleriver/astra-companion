@@ -3,7 +3,12 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
-import { originalCharacterAsset, verifyOriginalCharacterAsset } from './production-renderer-assets.mjs';
+import {
+  companionCharacterDirectories,
+  originalCharacterAsset,
+  requiredCompanionCharacterFiles,
+  verifyOriginalCharacterAsset,
+} from './production-renderer-assets.mjs';
 
 const directory = 'release/1.2.1';
 const archive = join(directory, 'linux-unpacked/resources/app.asar');
@@ -12,9 +17,16 @@ const needed = ['out/main/index.js', 'out/preload/index.js', 'out/renderer/libs/
 const characterDirectory = 'out/renderer/characters';
 const dragonPath = `${characterDirectory}/${originalCharacterAsset}`;
 needed.push(dragonPath);
+for (const char of companionCharacterDirectories) {
+  for (const file of requiredCompanionCharacterFiles) needed.push(`${characterDirectory}/${char}/${file}`);
+}
 for (const name of needed) assert.ok(list.includes(`/${name}`), `Missing packaged asset: ${name}`);
-assert.deepEqual(list.filter(name => name.startsWith(`/${characterDirectory}/`)), [`/${dragonPath}`],
-  'Experimental characters must stay out of the package');
+const allowedPrefixes = [`/${dragonPath}`, ...companionCharacterDirectories.map(char => `/${characterDirectory}/${char}/`)];
+assert.ok(
+  list.filter(name => name.startsWith(`/${characterDirectory}/`) && !companionCharacterDirectories.includes(name.slice(characterDirectory.length + 2)))
+    .every(name => allowedPrefixes.some(prefix => name === prefix || name.startsWith(prefix))),
+  'Experimental characters must stay out of the package',
+);
 verifyOriginalCharacterAsset(asar.extractFile(archive, dragonPath));
 assert.equal(asar.extractFile(archive, 'out/renderer/libs/live2dcubismcore.js').length, 222574);
 assert.match(asar.extractFile(archive, 'out/renderer/libs/astra-pcm-worklet.js').toString(), /registerProcessor\('astra-pcm'/);

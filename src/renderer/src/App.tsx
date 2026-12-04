@@ -2,7 +2,7 @@
 // import { StrictMode } from 'react';
 import { Box, ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import { useState, useEffect, useRef, useSyncExternalStore, type CSSProperties } from "react";
-import { FiStar, FiPlus, FiSettings, FiMaximize2, FiX, FiMessageCircle, FiMic, FiSquare, FiMoreHorizontal, FiSidebar, FiSearch, FiBookOpen, FiCheckSquare, FiShield, FiHelpCircle, FiCommand, FiMinimize2, FiSmile, FiUser, FiGlobe } from "react-icons/fi";
+import { FiStar, FiPlus, FiSettings, FiMaximize2, FiX, FiMessageCircle, FiMic, FiSquare, FiMoreHorizontal, FiSidebar, FiSearch, FiCheckSquare, FiShield, FiHelpCircle, FiCommand, FiMinimize2, FiSmile, FiUser, FiGlobe } from "react-icons/fi";
 // import Canvas from './components/canvas/canvas'; // Likely unused now
 import Footer from "./components/footer/footer";
 import { AiStateProvider, useAiState } from "./context/ai-state-context";
@@ -38,8 +38,6 @@ import { startNewConversation } from './utils/conversation-actions';
 import { useChatHistory } from './context/chat-history-context';
 import { useGenerationSession } from './hooks/utils/use-generation-session';
 import { phaseLabels } from './utils/generation-session';
-import { characterMotionPreferences } from './utils/character-motion';
-import { characterModelPreferences } from './utils/character-model';
 import ConnectionStatus from './components/product/connection-status';
 import GettingStarted from './components/product/getting-started';
 import CommandCenter, { type AppCommand } from './components/product/command-center';
@@ -48,7 +46,6 @@ import './workspace.css';
 
 function AppContent(): JSX.Element {
   const layout = useSyncExternalStore(workspacePreferences.subscribe, workspacePreferences.getSnapshot);
-  const { model } = useSyncExternalStore(characterModelPreferences.subscribe, characterModelPreferences.getSnapshot);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [commandsOpen, setCommandsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -109,26 +106,24 @@ function AppContent(): JSX.Element {
     window.addEventListener('keydown',trap);return()=>window.removeEventListener('keydown',trap);
   },[historyOpen,isPet]);
   const commands:AppCommand[]=[
-    {id:'new',label:'开始新对话',detail:'已保存的记忆由当前设置控制',shortcut:'Ctrl N',run:newChat},
+    {id:'new',label:'开始新对话',detail:'开始一段新的本地对话',shortcut:'Ctrl N',run:newChat},
     {id:'search',label:'搜索对话',detail:'查找最近对话的会话摘要',run:openHistory},
-    {id:'web-search',label:'网页搜索',detail:isElectron?'将提交的搜索词发送给 DuckDuckGo':'仅 Astra 桌面版可用',run:()=>openAssistant('搜索')},
-    {id:'memory',label:'记忆与偏好',detail:'查看、采纳或更正记忆',run:()=>openAssistant('记忆')},
+    {id:'web-search',label:'网页搜索',detail:isElectron?'通过本机 SearXNG 聚合搜索公开网页':'仅 Astra 桌面版可用',run:()=>openAssistant('搜索')},
     {id:'tasks',label:'待办与提醒',detail:'安排计划与本机提醒',run:()=>openAssistant('待办')},
     {id:'permissions',label:'权限与访问',detail:'查看授权、管理员会话和逐次确认',run:()=>openAssistant('权限')},
-    {id:'character',label:'角色与语音',detail:'调整陪伴方式、外观与语音',run:()=>openAssistant('角色')},
+    {id:'character',label:'角色与语音',detail:'调整陪伴风格、自动记忆、外观与语音',run:()=>openAssistant('角色')},
     {id:'settings',label:'设置',detail:'管理应用偏好',shortcut:'Ctrl ,',run:()=>openAssistant('总览')},
     {id:'mode',label:isPet?'打开完整窗口':'回到桌面陪伴',detail:'保留当前对话与语音状态',run:()=>setMode(isPet?'window':'pet')},
     {id:'layout',label:'恢复默认布局',detail:'恢复侧栏与角色的默认显示偏好',run:()=>workspacePreferences.reset()},
-    {id:'help',label:'使用帮助',detail:'聊天、记忆、权限和快捷键',shortcut:'F1',run:openHelp},
+    {id:'help',label:'使用帮助',detail:'聊天、自动风格记忆、权限和快捷键',shortcut:'F1',run:openHelp},
   ];
   const sidebarHidden=(isPet||narrow)?!historyOpen:false;
-  const dragon = model === 'white-dragon';
   const petWidth = characterSize?.width ?? 360;
   const petHeight = characterSize?.height ?? 520;
-  const stageWidth = dragon ? petWidth : Math.round(petWidth * 320 / 360);
-  const stageHeight = dragon ? petHeight : Math.round(petHeight * 460 / 520);
+  const stageWidth = petWidth;
+  const stageHeight = petHeight;
   const overlayChat = viewportWidth <= 800 || viewportWidth - petWidth < 340;
-  const workspaceCharacterWidth = dragon ? 300 : 260;
+  const workspaceCharacterWidth = 300;
   const layoutStyle = {
     '--workspace-sidebar-width': sidebarExpanded ? 'var(--workspace-expanded-sidebar-width,230px)' : '72px',
     '--workspace-character-width': characterShown ? `${workspaceCharacterWidth}px` : '0px',
@@ -156,7 +151,6 @@ function AppContent(): JSX.Element {
       {!sidebarExpanded&&!isPet&&<button className="sidebar-expand-control" aria-label="展开对话列表" title="展开对话列表" onClick={()=>setSidebarExpanded(true)}><FiSearch/></button>}
       <nav className="workspace-navigation" aria-label="应用功能">
         <button aria-label={isElectron?'网页搜索':'网页搜索 · 仅桌面版'} title={isElectron?'网页搜索':'网页搜索仅在 Astra 桌面版可用'} onClick={()=>openAssistant('搜索')}><FiGlobe/><span>网页搜索</span></button>
-        <button disabled={!isElectron} aria-label="记忆与偏好" title={isElectron?'记忆与偏好':'请在桌面版管理记忆'} onClick={()=>openAssistant('记忆')}><FiBookOpen/><span>记忆与偏好</span></button>
         <button disabled={!isElectron} aria-label="待办与提醒" title={isElectron?'待办与提醒':'请在桌面版管理待办'} onClick={()=>openAssistant('待办')}><FiCheckSquare/><span>待办与提醒</span></button>
         <button disabled={!isElectron} aria-label="权限与访问" title={isElectron?'权限与访问':'请在桌面版管理权限'} onClick={()=>openAssistant('权限')}><FiShield/><span>权限与访问</span>{companion.pendingCount>0&&<span className="workspace-count">{companion.pendingCount}</span>}</button>
         <button aria-label="打开设置" title="设置 · Ctrl ," onClick={()=>openAssistant('总览')}><FiSettings/><span>设置</span></button>
@@ -179,9 +173,9 @@ function AppContent(): JSX.Element {
       <div className="chat-history-region"><div className="pet-chat-history"><ChatHistoryPanel/></div><div className="chat-footer-space"/></div>
     </section>
     <div className={isPet?'astra-footer pet-footer':'astra-footer workspace-footer'} style={{display:isPet&&!chatOpen?'none':undefined}}><Footer/></div>
-    {!isPet&&<aside className="workspace-character" aria-label="桌面陪伴" aria-hidden={!characterShown}><div className="character-welcome"><span>ASTRA COMPANION</span><h2>我在这里</h2><p>一起学习、写代码，<br/>也可以只是聊聊天。</p><small>{generation.active&&!['completed','cancelled','error','timeout','incomplete','budget_exceeded'].includes(generation.active.state)?phaseLabels[generation.active.state]:'安静陪伴中'}</small></div><div className="workspace-character-actions">{!dragon&&<button onClick={()=>characterMotionPreferences.preview('greet')}><FiSmile/>打个招呼</button>}{isElectron&&<button onClick={()=>setMode('pet')}><FiMinimize2/>回到桌面</button>}</div></aside>}
+    {!isPet&&<aside className="workspace-character" aria-label="桌面陪伴" aria-hidden={!characterShown}><div className="character-welcome"><span>ASTRA COMPANION</span><h2>我在这里</h2><p>一起学习、写代码，<br/>也可以只是聊聊天。</p><small>{generation.active&&!['completed','cancelled','error','timeout','incomplete','budget_exceeded'].includes(generation.active.state)?phaseLabels[generation.active.state]:'安静陪伴中'}</small></div><div className="workspace-character-actions"><button onClick={()=>window.dispatchEvent(new CustomEvent('astra-original-dragon-action',{detail:'greet'}))}><FiSmile/>打个招呼</button>{isElectron&&<button onClick={()=>setMode('pet')}><FiMinimize2/>回到桌面</button>}</div></aside>}
     {isPet&&<div className="pet-controls" aria-label="桌宠控制">
-      <button className={chatOpen?'selected':''} title={chatOpen?'收起聊天':'打开聊天'} aria-label={chatOpen?'收起聊天':'打开聊天'} onClick={()=>setChatOpen(!chatOpen)}><FiMessageCircle/>{(companion.pendingCount>0||companion.memoryPendingCount>0)&&<i className="pet-notification-dot"/>}</button>
+      <button className={chatOpen?'selected':''} title={chatOpen?'收起聊天':'打开聊天'} aria-label={chatOpen?'收起聊天':'打开聊天'} onClick={()=>setChatOpen(!chatOpen)}><FiMessageCircle/>{companion.pendingCount>0&&<i className="pet-notification-dot"/>}</button>
       <CharacterActions chatOpen={chatOpen}/>
       <button className={micOn?'recording':''} title={micOn?'结束录音并发送':'语音输入'} aria-label={micOn?'结束录音并发送':'语音输入'} onClick={()=>void handleMicToggle()}><FiMic/></button>
       <button title="停止生成、语音和本机命令" aria-label="停止生成、语音和本机命令" onClick={()=>interrupt(true,true)}><FiSquare/></button>

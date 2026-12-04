@@ -1,0 +1,17 @@
+.astra-desktop-life{margin-top:10px;padding:12px 2px 4px;border-top:1px solid #ffffff12;color:#dce2ef;font:12px/1.5 system-ui,"Noto Sans CJK SC",sans-serif}
+.astra-desktop-life h4{margin:0;font-size:12px;font-weight:600;color:#e8e3f3}
+.astra-desktop-life p{margin:5px 0 10px;color:#a6b1c6;font-size:11px}
+.astra-desktop-life-previews,.astra-desktop-life-position{display:flex;gap:5px;margin:8px 0}
+.astra-desktop-life-previews{display:grid;grid-template-columns:1fr 1fr}
+.astra-desktop-life button,.pet-controls .astra-desktop-life button{display:inline-flex;align-items:center;justify-content:center;min-width:0;width:auto;height:auto;min-height:30px;padding:6px 7px;border:1px solid #a99bc72b;border-radius:7px;background:#a99bc70b;color:#dbd3ef;font:inherit;font-size:10px;cursor:pointer;flex:1}
+.astra-desktop-life button:hover,.pet-controls .astra-desktop-life button:hover{background:#a99bc724;color:#f0ebfa}
+.astra-desktop-life button:disabled,.pet-controls .astra-desktop-life button:disabled{opacity:.45;cursor:default;background:transparent}
+.astra-desktop-life-select{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:9px 0;font-size:11px}
+.astra-desktop-life select{max-width:125px;min-height:29px;padding:3px 5px;border:1px solid #a99bc73c;border-radius:6px;background:#202a3c;color:#e0d9ee;font:inherit;font-size:11px}
+.astra-desktop-life-toggles{display:flex;flex-direction:column;gap:9px;margin:13px 0}
+.astra-desktop-life-toggles label{display:flex;align-items:center;gap:7px;font-size:11px;cursor:pointer}
+.astra-desktop-life input{margin:0;accent-color:#bba6ea;width:13px;height:13px}
+.astra-desktop-life input:disabled+span{opacity:.45;cursor:default}
+.astra-desktop-life-capability{display:block;font-size:10px;line-height:1.6;color:#8f9db5}
+.astra-desktop-life .astra-desktop-life-notice{margin:8px 0 0;padding:7px;border-radius:6px;background:#b7a1e512;color:#d5c7ed;font-size:11px}
+.astra-desktop-life :is(button,select,input):focus-visible{outline:2px solid #c5b1ef;outline-offset:2px}

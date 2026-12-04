@@ -84,6 +84,23 @@ test('tail mid follows first, tip coasts after the active target is released, an
   assert.equal(motion.sample({}, 2).active, false);
 });
 
+test('breathing drives light cloth and metal follow-through around fixed attachments', () => {
+  const motion = createMotion();
+  motion.sample({}, 0);
+  const rising = motion.sample({ breath: .08 }, .1);
+  assert.ok(rising.active);
+  zeroPoint(rising.hair.root);
+  zeroPoint(rising.sleeve.root);
+  zeroPoint(rising.earring.root);
+  zeroPoint(rising.pendant.root);
+  assert.ok(rising.hair.tip[1] > rising.hair.mid[1] && rising.hair.mid[1] > 0);
+  assert.ok(rising.sleeve.tip[1] > rising.sleeve.mid[1] && rising.sleeve.mid[1] > 0);
+  assert.ok(rising.earring.angle < 0 && rising.pendant.angle < 0);
+  assert.ok(magnitude(rising.hair.tip) < .4 && magnitude(rising.sleeve.tip) < .4);
+  motion.sample({}, .2);
+  assert.equal(motion.sample({}, 3).active, false);
+});
+
 test('material follow-through agrees at common 30 and 60 Hz ticks and ignores duplicate times', () => {
   const take = fps => {
     const motion = createMotion();
@@ -93,6 +110,7 @@ test('material follow-through agrees at common 30 and 60 Hz ticks and ignores du
       const pose = {
         headYaw: .45 * signal, headPitch: .2 * signal, upperArm: .4 * signal,
         hipShift: .35 * signal, hipTurn: .2 * signal, spineFlex: .25 * signal, tail: .8 * signal,
+        breath: .08 * signal,
       };
       const value = motion.sample(pose, at);
       assert.equal(motion.sample({}, at), value);

@@ -1,6 +1,6 @@
 /* eslint-disable react/require-default-props */
 import { Box, Textarea } from '@chakra-ui/react';
-import { FiChevronDown, FiMic, FiSquare, FiArrowUp, FiVolume2, FiVolumeX, FiBookOpen, FiRotateCcw } from 'react-icons/fi';
+import { FiChevronDown, FiMic, FiSquare, FiArrowUp, FiVolume2, FiVolumeX, FiRotateCcw, FiGlobe } from 'react-icons/fi';
 import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { toaster } from '@/components/ui/toaster';
 import { setVoiceOutputEnabled, voiceOutputEnabled } from '@/utils/voice-output';
@@ -10,7 +10,6 @@ import AIStateIndicator from './ai-state-indicator';
 import { useFooter } from '@/hooks/footer/use-footer';
 import { useGenerationSession } from '@/hooks/utils/use-generation-session';
 import { generationSession, type GenerationMode } from '@/utils/generation-session';
-import MemoryReferences from './memory-references';
 import SessionControls from './session-controls';
 import {useSessionMemory,useCompanionStatus} from '@/hooks/utils/use-session-memory';
 import { historyNavigation, historyNavigationError, composerNoticeLabel } from '@/utils/history-navigation';
@@ -146,6 +145,40 @@ function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
   }, []);
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [voiceError, setVoiceError] = useState('');
+  const [webSearchEnabled, setWebSearchEnabled] = useState(true);
+  const [webSearchBusy, setWebSearchBusy] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const syncWebSearch = async () => {
+      if (!window.astra || !companion.connected) return;
+      try {
+        const res = await window.astra.state();
+        if (active && res.ok && typeof res.data?.settings?.auto_web_search === 'boolean') {
+          setWebSearchEnabled(res.data.settings.auto_web_search);
+        }
+      } catch { /* keep last known state */ }
+    };
+    void syncWebSearch();
+    const onSetting = (event: Event) => {
+      const value = (event as CustomEvent<boolean>).detail;
+      if (typeof value === 'boolean') setWebSearchEnabled(value);
+    };
+    window.addEventListener('astra-web-search-setting', onSetting);
+    return () => { active = false; window.removeEventListener('astra-web-search-setting', onSetting); };
+  }, [companion.connected]);
+  const toggleWebSearch = async () => {
+    if (webSearchBusy || !window.astra || !companion.connected) return;
+    const next = !webSearchEnabled;
+    setWebSearchBusy(true);
+    try {
+      const result = await window.astra.updateSettings({ auto_web_search: next });
+      if (!result.ok) throw new Error(result.error_code || 'SETTINGS_WRITE_FAILED');
+      setWebSearchEnabled(next);
+      window.dispatchEvent(new CustomEvent('astra-web-search-setting', { detail: next }));
+    } catch {
+      toaster.create({ title: '联网开关更新失败，请稍后重试', type: 'error', duration: 4000 });
+    } finally { setWebSearchBusy(false); }
+  };
   const toggleVoice = async () => {
     if (voiceBusy) return;
     const next = !voiceEnabled; setVoiceBusy(true); setVoiceError('');
@@ -196,6 +229,7 @@ function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
       <div ref={bodyRef} className="composer-body">
         <div className="composer-toolbar">
           <button className={`composer-voice ${voiceEnabled ? 'is-enabled' : ''}`} role="switch" aria-label="本地语音回复" aria-checked={voiceEnabled} disabled={voiceBusy||Boolean(window.astra&&!companion.connected)} title="点击切换本地语音回复" onClick={() => void toggleVoice()}>{voiceEnabled ? <FiVolume2 /> : <FiVolumeX />}<span>{voiceBusy ? '正在确认…' : window.astra&&!companion.connected?'语音设置待连接':voiceEnabled ? '语音已开启' : '语音已关闭'}</span><i aria-hidden="true" /></button>
+          {window.astra && <button className={`composer-voice ${webSearchEnabled ? 'is-enabled' : ''}`} type="button" role="switch" aria-label="智能联网搜索" aria-checked={webSearchEnabled} disabled={webSearchBusy || !companion.connected} title={webSearchEnabled ? '已开启智能联网（AI 自动判断何时搜索），点击关闭' : '已关闭自动联网，点击开启'} onClick={(event) => { if (event.nativeEvent.isTrusted) void toggleWebSearch(); }}><FiGlobe /><span>{webSearchBusy ? '更新中…' : webSearchEnabled ? '智能联网' : '仅本地'}</span><i aria-hidden="true" /></button>}
           <div className="composer-mode" role="group" aria-label="当前对话的生成模式">
             <span aria-hidden="true">当前对话</span>
             <div className="composer-mode-options">
@@ -203,8 +237,6 @@ function Footer({ isCollapsed = false, onToggle }: FooterProps): JSX.Element {
               <button type="button" aria-pressed={generation.selection === 'deep'} disabled={modeBlocked || deepUnavailable} onClick={() => selectMode('deep')}>深入</button>
             </div>
           </div>
-          <button className="composer-memory" disabled={!window.astra} title={window.astra ? '打开可信记忆管理与摘要预览' : '完整记忆中心请使用Electron桌面版'} onClick={() => window.dispatchEvent(new Event('astra-open-memory'))}><FiBookOpen /><span>记忆</span></button>
-          <span className="composer-references"><MemoryReferences /></span>
         </div>
         <div className="composer-state-row">
           <SessionControls />

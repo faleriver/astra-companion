@@ -20,6 +20,8 @@ function harness() {
   let current = true;
   const react = { useRef: (value) => ({ current: value }), useCallback: (fn) => fn, useEffect() {} };
   const expression = load('../src/renderer/src/hooks/canvas/use-live2d-expression.ts', { react });
+  const { resolveWhiteDragonModelEmotion } = load('../src/renderer/src/utils/white-dragon-dialogue-cues.ts',
+    { './generation-session': { generationSession: { subscribe() {} } } });
   const { useAudioTask } = load('../src/renderer/src/hooks/utils/use-audio-task.ts', {
     react,
     '@/context/ai-state-context': { useAiState: () => ({ aiState: 'thinking-speaking', backendSynthComplete: false }) },
@@ -33,7 +35,7 @@ function harness() {
     '@/utils/audio-diagnostics': { reportAudioDiagnostic() {} },
     '@/utils/generation-session': { generationSession: { accepts: () => current } },
     '@/utils/white-dragon-reactions': { whiteDragonReactions: { receiveReply: (...value) => dragon.push(value), finishReply() {} } },
-    '@/utils/white-dragon-dialogue-cues': { whiteDragonDialogueCues: { start: () => null } },
+    '@/utils/white-dragon-dialogue-cues': { resolveWhiteDragonModelEmotion, whiteDragonDialogueCues: { start: () => null } },
     '@/components/ui/toaster': { toaster: { create() {} } },
   }, { window: { getLAppAdapter: () => ({ getExpressionName: (index) => `exp_0${index + 1}`, setExpression: (name) => expressions.push(name) }) } });
   return { text, subtitles, expressions, played, forwarded, dragon, hook: useAudioTask(),

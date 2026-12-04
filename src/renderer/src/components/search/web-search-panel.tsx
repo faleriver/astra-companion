@@ -30,7 +30,7 @@ export default function WebSearchPanel({ available }: { available: boolean }): J
   return <section className="web-search-panel" aria-busy={busy}>
     <form className="web-search-form" onSubmit={(event) => event.preventDefault()}>
       <label htmlFor="astra-web-search-query">搜索词</label>
-      <p id="astra-web-search-consent">搜索词将发送到 DuckDuckGo；私密文件请在本机聊天中处理。</p>
+      <p id="astra-web-search-consent">通过本机 SearXNG 聚合搜索公开信息（DuckDuckGo 兜底）；私密文件请在本机聊天中处理。</p>
       <div className="web-search-input">
         <input id="astra-web-search-query" aria-describedby="astra-web-search-consent" type="search"
           value={query} maxLength={webSearchQueryLimit} placeholder="输入要查询的公开信息"
@@ -42,7 +42,7 @@ export default function WebSearchPanel({ available }: { available: boolean }): J
       </div>
     </form>
     {!available && <p>连接本地核心服务后即可搜索。</p>}
-    {busy && <p role="status">正在等待 DuckDuckGo 返回结果…</p>}
+    {busy && <p role="status">正在等待搜索引擎返回结果…</p>}
     {error && <p role="alert" className="web-search-error">{error}</p>}
     {results && <WebSearchResults data={results} />}
   </section>;

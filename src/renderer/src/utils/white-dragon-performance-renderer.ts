@@ -7,11 +7,15 @@ import { createWhiteDragonTurnArt } from './white-dragon-head-yaw-plate';
 import { createWhiteDragonMaterialMotion, type WhiteDragonMaterialMotionSample } from './white-dragon-material-motion';
 import { blendWhiteDragonUpperBacking, createWhiteDragonPerformanceUpperArt, whiteDragonRightWingMatte, whiteDragonUpperBackingBounds } from './white-dragon-performance-upper-art';
 import type { WhiteDragonPerformancePose } from './white-dragon-performance-motion';
+import type { WhiteDragonLifeTravel } from './white-dragon-desktop-life';
 import type { WhiteDragonShowFrame, WhiteDragonShowArt } from './white-dragon-show-types';
 import { sampleWhiteDragonFlightSurface, whiteDragonFlightPeakLift } from './white-dragon-flight';
 import { prepareDragonArtwork } from './white-dragon-renderer';
+import { finishWhiteDragonArtworkPatch } from './white-dragon-art-finish';
+import { whiteDragonBeautyScale } from './white-dragon-render-quality';
 import { dragonArtworkCrop, dragonLandmarks, fitDragon, type DragonLayout } from './white-dragon-rig';
-import { paintWhiteDragonStance, sampleWhiteDragonStance, stancePlate, stanceWaistSource, whiteDragonStanceRect } from './white-dragon-stance';
+import { paintWhiteDragonStance, prepareWhiteDragonWalkingAtlas, sampleWhiteDragonStance, stancePlate,
+  stanceWaistSource, whiteDragonStanceRect, whiteDragonWalkPlate, whiteDragonWalkFeetFromCss } from './white-dragon-stance';
 import { solveWaistTrim } from './white-dragon-waist-trim';
 import { createWhiteDragonWaistJewelry, waistJewelryBounds } from './white-dragon-waist-jewelry';
 import { whiteDragonSupportedBodySource } from './white-dragon-supported-body';
@@ -393,25 +397,32 @@ function transfer(source: ImageData, result: ImageData, map: Float32Array, left:
   }
 }
 
-type StanceCache = { pose: PerformancePose; source: ImageData };
+type StanceCache = { pose: PerformancePose; source: ImageData; stance: ReturnType<typeof sampleWhiteDragonStance> };
 
-function matchesStance(cache: StanceCache | undefined, source: ImageData, pose: PerformancePose): boolean {
+function matchesStance(cache: StanceCache | undefined, source: ImageData, pose: PerformancePose,
+  stance: ReturnType<typeof sampleWhiteDragonStance>): boolean {
   const previous = cache?.pose;
   return Boolean(cache?.source === source && previous
     && previous.hipShift === pose.hipShift && previous.hipTurn === pose.hipTurn
     && previous.nearKnee === pose.nearKnee && previous.farKnee === pose.farKnee
-    && previous.nearAnkle === pose.nearAnkle && previous.farAnkle === pose.farAnkle);
+    && previous.nearAnkle === pose.nearAnkle && previous.farAnkle === pose.farAnkle
+    && cache!.stance.walking === stance.walking
+    && cache!.stance.near.shift[0] === stance.near.shift[0] && cache!.stance.near.shift[1] === stance.near.shift[1]
+    && cache!.stance.far.shift[0] === stance.far.shift[0] && cache!.stance.far.shift[1] === stance.far.shift[1]);
 }
 
 const hasShowBody = (frame: WhiteDragonShowFrame | undefined) => Boolean(frame && (frame.art || frame.pose
   || frame.lift || frame.x || frame.turnDepth || frame.bodySupport || frame.flight));
 
 export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement,
-  { mode = 'auto', waistJewelryUrl, stanceMode = 'auto' }: {
+  { mode = 'auto', waistJewelryUrl, stanceMode = 'auto', fit = fitDragon, refineEdges = false, beauty = false }: {
     mode?: 'auto' | 'canvas2d' | 'webgl2'; waistJewelryUrl?: string; stanceMode?: 'auto' | 'cpu';
+    fit?: typeof fitDragon;
+    refineEdges?: boolean;
+    beauty?: boolean;
   } = {}) {
-  const artwork = prepareDragonArtwork(image);
-  const face = createOriginalDragonFace(artwork);
+  const artwork = prepareDragonArtwork(image, { refineEdges, beauty });
+  const face = createOriginalDragonFace(artwork, { beauty });
   const turnArt = createWhiteDragonTurnArt(artwork);
   const upperArt = createWhiteDragonPerformanceUpperArt(artwork);
   const scaled = document.createElement('canvas');
@@ -430,6 +441,8 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
   let cachedStance: StanceCache | undefined;
   let cachedGpuStance: StanceCache | undefined;
   let stanceArt: ImageData | undefined;
+  let walkingArt: ImageData | undefined;
+  let walkingFailed = false;
   let result: ImageData | undefined;
   let upperRaster: ImageData | undefined, backingRaster: ImageData | undefined, backingResult: ImageData | undefined;
   let faceRect: PixelRect | undefined;
@@ -449,6 +462,7 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
   let previousMouth = 0;
   let previousAt = 0;
   let previousShow: WhiteDragonShowFrame | undefined;
+  let previousLocomotion: WhiteDragonLifeTravel | undefined;
   let liveShow: ReturnType<typeof createWhiteDragonLiveShowTile> | undefined;
   let showPatch: { rect: PixelRect; original: ImageData; foreground: ImageData; stance?: ImageData } | undefined;
   let displacement = { x: 0, y: 0 };
@@ -487,7 +501,7 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
 
   function onGpuLost(): void {
     releaseGpu();
-    if (!disposed) draw(previous, previousMouth, previousAt, previousShow);
+    if (!disposed) draw(previous, previousMouth, previousAt, previousShow, previousLocomotion);
   }
 
   function paintSource(layer = artwork): void {
@@ -598,7 +612,7 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
 
   function bakeCpuStance(body: ImageData, pose: PerformancePose, stance: ReturnType<typeof sampleWhiteDragonStance>,
     rect: PixelRect, artwork: ImageData, placement: DragonLayout): ImageData {
-    if (stanceRaster && matchesStance(cachedStance, body, pose)) return stanceRaster;
+    if (stanceRaster && matchesStance(cachedStance, body, pose, stance)) return stanceRaster;
     const start = performance.now();
     stanceRaster ??= source!.createImageData(body.width, body.height);
     if (stanceRasterSource === body) {
@@ -612,7 +626,7 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       stanceRasterSource = body;
     }
     paintWhiteDragonStance(stanceRaster, artwork, placement, stance);
-    cachedStance = { pose, source: body };
+    cachedStance = { pose, source: body, stance };
     frameCosts.stanceMs += performance.now() - start;
     if (gpu) {
       const uploadStart = performance.now();
@@ -669,7 +683,8 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
     return Boolean(waistJewelry);
   }
 
-  function draw(pose?: PerformancePose, mouth = 0, at = performance.now() / 1000, show?: WhiteDragonShowFrame): void {
+  function draw(pose?: PerformancePose, mouth = 0, at = performance.now() / 1000, show?: WhiteDragonShowFrame,
+    locomotion?: WhiteDragonLifeTravel): void {
     if (disposed || !layout || !baseline || !raster || !result || !faceRect || !headRect || !activeRect || !tailRect) return;
     frameCosts.faceMs = frameCosts.sourcePatchMs = frameCosts.stanceMs = frameCosts.mapMs = frameCosts.uploadMs = frameCosts.pixelsMs = frameCosts.commitMs = 0;
     const wasShown = hasShowBody(previousShow);
@@ -683,12 +698,13 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
     const trim = waistTrimFor(materials);
     const independentWaist = refreshWaist(materials, trim);
     const opening = Number.isFinite(mouth) && mouth > .01 ? Math.min(1, mouth) : 0;
-    if (!show && !wasShown && (displayed || displayedWarp) && !materials.active && !materialWasActive && opening === previousMouth && (previous === pose
+    if (!locomotion && !previousLocomotion && !show && !wasShown && (displayed || displayedWarp) && !materials.active && !materialWasActive && opening === previousMouth && (previous === pose
       || previous && pose && Object.keys(pose).every(key => pose[key as keyof typeof pose] === previous?.[key as keyof typeof pose]))) return;
     previous = pose;
     previousMouth = opening;
     previousAt = at;
     previousShow = show;
+    previousLocomotion = locomotion;
     const rise = Math.min(layout.height, Math.max(0, layout.top - layout.height * .009) / whiteDragonFlightPeakLift);
     // Keep subpixel flight travel on the GPU path. Rounding every frame made
     // the otherwise continuous ascent advance in visible one-pixel steps.
@@ -719,8 +735,24 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       previousYaw = yaw;
       frameCosts.faceMs = Math.max(0, performance.now() - faceStart - (frameCosts.uploadMs - uploadBefore));
     }
-    const stance = sampleWhiteDragonStance(pose ?? {});
-    const activeStanceRect = stance.active && stanceArt && stanceRect?.width && stanceRect.height ? stanceRect : undefined;
+    if (locomotion && stanceArt && !walkingArt && !walkingFailed) {
+      try {
+        const prepared = artwork.getContext('2d', { willReadFrequently: true });
+        if (!prepared) throw new Error('DRAGON_WALK_SOURCE_UNAVAILABLE');
+        const original = prepared.getImageData(0, 0, artWidth, artHeight);
+        walkingArt = prepared.createImageData(whiteDragonWalkPlate.width * 5, whiteDragonWalkPlate.height);
+        prepareWhiteDragonWalkingAtlas(stanceArt, original, walkingArt);
+      } catch { walkingArt = undefined; walkingFailed = true; }
+    }
+    const feet = locomotion && walkingArt && pose
+      ? whiteDragonWalkFeetFromCss(locomotion, layout, previousSize?.scale ?? 1) : undefined;
+    const stance = sampleWhiteDragonStance(pose ?? {}, feet);
+    const activeAtlas = stance.walking ? walkingArt : stanceArt;
+    const activeRegion = stance.walking ? whiteDragonStanceRect(raster, layout, true) : stanceRect;
+    const activeStanceRect = stance.active && activeAtlas && activeRegion?.width && activeRegion.height ? activeRegion : undefined;
+    if (canvas.dataset.locomotion !== (locomotion ? stance.walking ? 'grounded' : 'fixed-fallback' : 'idle')) {
+      canvas.dataset.locomotion = locomotion ? stance.walking ? 'grounded' : 'fixed-fallback' : 'idle';
+    }
     const { left: artLeft, top: artTop, width: fittedWidth, height: fittedHeight } = layout;
     // Prepared heart replacements are sampled directly during the GPU warp.
     // If a leg bake needs the composed torso input, retain the normal patch path.
@@ -762,13 +794,13 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       || sleeve.mid[0] || sleeve.mid[1] || sleeve.tip[0] || sleeve.tip[1]);
     const bodyRaster = separateUpper && upperRaster ? upperRaster : raster;
     const bodyLayer = separateUpper ? 'foreground' : 'original';
-    if (activeStanceRect && stanceArt && gpu) {
-      if (!matchesStance(cachedGpuStance, bodyRaster, pose)) {
+    if (activeStanceRect && activeAtlas && gpu) {
+      if (!matchesStance(cachedGpuStance, bodyRaster, pose, stance)) {
         const stanceStart = performance.now();
-        cachedGpuStance = gpu.paintStance(bodyLayer, stanceArt, activeStanceRect, layout, stance)
-          ? { pose, source: bodyRaster } : undefined;
+        cachedGpuStance = gpu.paintStance(bodyLayer, activeAtlas, activeStanceRect, layout, stance)
+          ? { pose, source: bodyRaster, stance } : undefined;
         frameCosts.stanceMs += performance.now() - stanceStart;
-        if (!cachedGpuStance) bakeCpuStance(bodyRaster, pose, stance, activeStanceRect, stanceArt, layout);
+        if (!cachedGpuStance) bakeCpuStance(bodyRaster, pose, stance, activeStanceRect, activeAtlas, layout);
       }
       const backend = cachedGpuStance ? 'webgl2' : 'cpu';
       if (canvas.dataset.stanceBackend !== backend) canvas.dataset.stanceBackend = backend;
@@ -825,7 +857,7 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       if (showTiles && !showPatch && show?.art) applyShowPatch(show.art);
     }
     if (canvas.dataset.stanceBackend !== 'cpu') canvas.dataset.stanceBackend = 'cpu';
-    const body = activeStanceRect && stanceArt ? bakeCpuStance(bodyRaster, pose, stance, activeStanceRect, stanceArt, layout) : bodyRaster;
+    const body = activeStanceRect && activeAtlas ? bakeCpuStance(bodyRaster, pose, stance, activeStanceRect, activeAtlas, layout) : bodyRaster;
     transfer(body, result, map, left, top, width, height, tailRect.height);
     if (backing && backingResult) {
       transfer(backing.source, backingResult, backingMap, left, top, width, height, tailRect.height, backing.clip);
@@ -862,11 +894,19 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       const layerContext = surface.getContext('2d', { willReadFrequently: true });
       if (!layerContext) return;
       layerContext.drawImage(stanceImage, 0, 0);
+      if (beauty) {
+        const { left, top, width, height, layers } = stancePlate;
+        for (let tile = 0; tile < layers; tile++) {
+          const pixels = layerContext.getImageData(tile * width, 0, width, height);
+          finishWhiteDragonArtworkPatch(pixels.data, width, height, left, top);
+          layerContext.putImageData(pixels, tile * width, 0);
+        }
+      }
       stanceArt = layerContext.getImageData(0, 0, surface.width, surface.height);
       canvas.dataset.stanceReady = 'true';
       const latest = previous;
       previous = undefined;
-      draw(latest, previousMouth, previousAt, previousShow);
+      draw(latest, previousMouth, previousAt, previousShow, previousLocomotion);
     } catch { canvas.dataset.stanceReady = 'false'; }
   };
   stanceImage.onerror = () => { canvas.dataset.stanceReady = 'false'; };
@@ -883,12 +923,13 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
         const sourceWaist = artwork.getContext('2d')?.getImageData(left, top, width, height).data;
         const upperWaist = upperArt.body.getContext('2d')?.getImageData(left, top, width, height).data;
         if (sourceWaist && upperWaist && sourceWaist.every((byte, i) => byte === upperWaist[i]
-          && (i % 4 !== 3 || byte === 255))) pendingWaistJewelry = createWhiteDragonWaistJewelry(waistImage);
+          && (i % 4 !== 3 || byte === 255))) pendingWaistJewelry = createWhiteDragonWaistJewelry(waistImage,
+            beauty ? data => finishWhiteDragonArtworkPatch(data, width, height, left, top) : undefined);
       } catch { /* The original raster is available independently of this optional layer. */ }
       if (!pendingWaistJewelry) { canvas.dataset.waistJewelry = 'fallback'; return; }
       const latest = previous;
       previous = undefined;
-      draw(latest, previousMouth, previousAt, previousShow);
+      draw(latest, previousMouth, previousAt, previousShow, previousLocomotion);
     };
     waistImage.onerror = () => { if (!disposed) canvas.dataset.waistJewelry = 'fallback'; };
     waistImage.src = waistJewelryUrl;
@@ -928,11 +969,12 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
     },
     resize(dpr: number, desktop = true): boolean {
       if (disposed) return false;
-      const scale = Number.isFinite(dpr) ? Math.min(2, Math.max(1, dpr)) : 1;
       const width = canvas.clientWidth, height = canvas.clientHeight;
+      const scale = beauty ? whiteDragonBeautyScale(width, height, dpr)
+        : Number.isFinite(dpr) ? Math.min(2, Math.max(1, dpr)) : 1;
       if (layout && previousSize?.width === width && previousSize.height === height
         && previousSize.scale === scale && previousSize.desktop === desktop) return true;
-      const placement = fitDragon(width, height, artwork.width, artwork.height, desktop);
+      const placement = fit(width, height, artwork.width, artwork.height, desktop);
       if (!placement) {
         layout = null;
         displayed = undefined;
@@ -997,7 +1039,7 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       backingRect = area(backing.left / artWidth, backing.top / artHeight, backing.right / artWidth, backing.bottom / artHeight);
       stanceRect = whiteDragonStanceRect(raster, layout);
       surfaceBinding = bindMap(layout, tailRect);
-      draw(previous, previousMouth, previousAt, previousShow);
+      draw(previous, previousMouth, previousAt, previousShow, previousLocomotion);
       return true;
     },
     draw,
@@ -1018,7 +1060,8 @@ export function createWhiteDragonPerformanceRenderer(canvas: HTMLCanvasElement, 
       showSurface.width = showSurface.height = 0;
       releaseGpu();
       layout = null;
-      baseline = raster = result = displayed = stanceRaster = stanceArt = undefined;
+      baseline = raster = result = displayed = stanceRaster = stanceArt = walkingArt = undefined;
+      previousLocomotion = undefined;
       stanceRasterSource = undefined;
       cachedStance = cachedGpuStance = undefined;
       upperRaster = backingRaster = backingResult = undefined;

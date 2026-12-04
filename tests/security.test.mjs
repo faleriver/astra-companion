@@ -126,6 +126,9 @@ test('a search citation needs a successful bounded provider receipt and safe sou
     results: [{ title: '<script>not markup</script>', url: 'https://go.dev/doc/', snippet: 'Reference' }] };
   const receipt = (value) => JSON.stringify({ ok: true, data: value });
   assert.equal(parseWebSearchReceipt(receipt(data)).results[0].title, data.results[0].title);
+  const searx = parseWebSearchReceipt(receipt({ ...data, provider: 'SearXNG', results: [{ ...data.results[0], excerpt: 'Extracted public page summary' }] }));
+  assert.equal(searx.provider, 'SearXNG');
+  assert.equal(searx.results[0].excerpt, 'Extracted public page summary');
   assert.equal(parseWebSearchReceipt(JSON.stringify({ ok: false, data })), null);
   assert.equal(parseWebSearchReceipt(receipt({ ...data, untrusted: false })), null);
   assert.equal(parseWebSearchReceipt(receipt({ ...data, results: [...data.results, { ...data.results[0], url: 'https://192.168.2.2' }] })), null);

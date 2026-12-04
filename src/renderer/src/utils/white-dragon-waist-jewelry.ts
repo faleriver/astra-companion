@@ -28,12 +28,28 @@ function createPlate() {
 }
 
 /** Draw only the cleaned cloth and independently moving metal inside the padded crop. */
-export function createWhiteDragonWaistJewelry(atlas: HTMLImageElement) {
+export function createWhiteDragonWaistJewelry(atlas: HTMLImageElement,
+  finish?: (data: Uint8ClampedArray) => void) {
   if (atlas.naturalWidth !== width * 11 || atlas.naturalHeight !== height) return;
+  let sourceAtlas: CanvasImageSource = atlas;
+  if (finish) {
+    const prepared = document.createElement('canvas');
+    prepared.width = width * 11;
+    prepared.height = height;
+    const ctx = prepared.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return;
+    ctx.drawImage(atlas, 0, 0);
+    for (let tile = 0; tile < 11; tile++) {
+      const pixels = ctx.getImageData(tile * width, 0, width, height);
+      finish(pixels.data);
+      ctx.putImageData(pixels, tile * width, 0);
+    }
+    sourceAtlas = prepared;
+  }
   const { canvas, context } = createPlate();
   const chain = createPlate();
   const drawTile = (ctx: CanvasRenderingContext2D, tile: number) =>
-    ctx.drawImage(atlas, tile * width, 0, width, height, 0, 0, width, height);
+    ctx.drawImage(sourceAtlas, tile * width, 0, width, height, 0, 0, width, height);
   for (let tile = 0; tile < 11; tile++) {
     context.clearRect(0, 0, width, height);
     drawTile(context, tile);

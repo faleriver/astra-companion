@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { useMode } from '@/context/mode-context';
 import { createStaticDragon } from '@/utils/white-dragon-fallback';
 import { companionMotionRuntime, motionIntensity } from '@cubismsdksamples/companionmotion';
-import { dragonBlink, dragonMouth } from '@/utils/white-dragon-rig';
+import { dragonBlink } from '@/utils/white-dragon-rig';
+import { WhiteDragonSpeechMouth } from '@/utils/white-dragon-speech-mouth';
 import { localAudioPlayback } from '@/utils/audio-playback';
 import { generationSession } from '@/utils/generation-session';
 import { whiteDragonDialogueCues } from '@/utils/white-dragon-dialogue-cues';
@@ -17,6 +18,15 @@ import { WhiteDragonFaceDirector, composeWhiteDragonLocalFace, type WhiteDragonL
 import type { WhiteDragonFaceExpression } from '@/utils/white-dragon-original-face';
 import { characterActionLoadingEvent, createCharacterActionLoading } from '@/utils/character-action-loading';
 import { characterFacePreferences } from '@/utils/character-face';
+import { companionStatus } from '@/utils/companion-status';
+import { whiteDragonAttention } from '@/utils/white-dragon-attention';
+import { fitWhiteDragonDesktopRest } from '@/utils/white-dragon-delivery-actions';
+import { WhiteDragonDesktopLife, type WhiteDragonLifeSample } from '@/utils/white-dragon-desktop-life';
+import { useDesktopLife, desktopLifeCommandEvent } from '@/hooks/canvas/use-desktop-life';
+import { createWhiteDragonDesktopInput } from '@/utils/white-dragon-desktop-input';
+import { drawWhiteDragonContactShadow } from '@/utils/white-dragon-contact-shadow';
+import { createWhiteDragonLifeArt, whiteDragonLifeArt, type WhiteDragonLifeArtId } from '@/utils/white-dragon-life-art';
+import { createWhiteDragonAmbientLife } from '@/utils/white-dragon-ambient-life';
 
 export interface WhiteDragonAttention {
   point(x: number, y: number): void;
@@ -35,20 +45,73 @@ const actions = new Set(whiteDragonPerformanceActions.map(action => action.id));
 const shows = new Set(whiteDragonShows.map(action => action.id));
 const poseChannels = Object.keys(neutralWhiteDragonPerformancePose) as (keyof WhiteDragonPerformancePose)[];
 const clock = () => performance.now() / 1000;
-const coarseAxis = (value: number) => value < -.34 ? -.58 : value > .34 ? .58 : 0;
+const smoothstep = (value: number) => {
+  const t = Math.max(0, Math.min(1, value));
+  return t * t * (3 - 2 * t);
+};
+const idleActions = ['look-around', 'curious', 'ponder'] as const;
 
 export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = false }: Props): JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const shadowRef = useRef<HTMLCanvasElement>(null);
+  const lifeArtRef = useRef<HTMLCanvasElement>(null);
+  const lifeBlocked = useRef(true);
   const resizeRef = useRef<(() => void) | null>(null);
   const { mode, chatOpen } = useMode();
-  const windowRef = useRef({ desktop: mode === 'pet', chatOpen });
-  windowRef.current = { desktop: mode === 'pet', chatOpen };
+  const windowRef = useRef({ desktop: mode === 'pet', chatOpen, passThrough: false });
+  const desktopStatus = useDesktopLife({ active: mode === 'pet' && !still, chatOpen,
+    canMove: () => false,
+    onCue: cue => window.dispatchEvent(new CustomEvent('astra-desktop-life-cue', { detail: cue })),
+  });
+  windowRef.current = { desktop: mode === 'pet', chatOpen, passThrough: desktopStatus.world?.capabilities.passThrough === true };
   const [fallback, setFallback] = useState<string | null>(null);
   const [unavailable, setUnavailable] = useState(false);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const shadow = shadowRef.current, lifeCanvas = lifeArtRef.current;
+    if (!canvas || !shadow || !lifeCanvas) return;
+    const life = new WhiteDragonDesktopLife();
+    const lifeArt = createWhiteDragonLifeArt(lifeCanvas, canvas, () => windowRef.current.desktop);
+    const ambientLife = createWhiteDragonAmbientLife();
+    let lifeActive = false, clickId = 0;
+    let lifeBlend = 0, lifeExiting = false, lifeExitDuration = .34, lifeTapAt = -Infinity;
+    const applyLifeCrossfade = (blend: number) => {
+      if (blend <= .001) {
+        lifeCanvas.style.opacity = '0';
+        canvas.style.opacity = '1';
+        shadow.style.opacity = '1';
+      } else if (blend >= .999) {
+        lifeCanvas.style.opacity = '1';
+        canvas.style.opacity = '0';
+        shadow.style.opacity = '0';
+      } else {
+        const inAlpha = smoothstep(Math.min(1, blend / .86));
+        const outAlpha = 1 - smoothstep(Math.max(0, (blend - .14) / .86));
+        lifeCanvas.style.opacity = inAlpha.toFixed(4);
+        canvas.style.opacity = outAlpha.toFixed(4);
+        shadow.style.opacity = outAlpha.toFixed(4);
+      }
+    };
+    const clearLifeImmediate = () => {
+      lifeArt.clear();
+      lifeBlend = 0;
+      lifeExiting = false;
+      applyLifeCrossfade(0);
+    };
+    const beginLifeExit = (fast = false) => {
+      if (!lifeArt.active && lifeBlend <= .001) {
+        clearLifeImmediate();
+        return;
+      }
+      if (document.visibilityState !== 'visible') {
+        clearLifeImmediate();
+        return;
+      }
+      lifeExiting = true;
+      lifeExitDuration = fast ? .18 : .34;
+    };
+    void window.astra?.stopPetRoam?.().catch(() => {});
     let alive = true, actionPreparing = false;
     const actionLoading = createCharacterActionLoading(detail => {
       actionPreparing = detail.phase === 'loading';
@@ -56,6 +119,7 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
     });
     const image = new Image();
     const controller = new WhiteDragonPerformanceController();
+    const speechMouth = new WhiteDragonSpeechMouth();
     let faceDirector: WhiteDragonFaceDirector | null = null;
     let faceLibrary: Readonly<Record<WhiteDragonLocalFaceId, WhiteDragonFaceExpression>> | null = null;
     let manualFaceAction: { id: string; at: number } | null = null;
@@ -100,8 +164,9 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
     let fastEnough = true;
     let listeningUntil = 0, attentionUntil = 0, blinkOrigin = clock();
     let panelOpen = windowRef.current.chatOpen, dragging = false;
-    let pointer: { x: number; y: number; since: number; applied: boolean } | null = null;
+    let pointer: { x: number; y: number } | null = null;
     let lastTextSegment = '';
+    let idleAt = 0, lastIdle = -1;
     let queuedGesture: WhiteDragonPerformanceAction | 'listen-greet' | undefined;
     const mark = (key: string, value: string) => {
       if (canvas.dataset[key] !== value) canvas.dataset[key] = value;
@@ -110,9 +175,22 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
       if (id === 'listen-greet') controller.previewGreeting(at);
       else controller.preview(id, at);
     };
+    const allowIdleActions = () => {
+      const profile = companionMotionRuntime.getProfile();
+      return !still && !dragging && document.visibilityState === 'visible'
+        && profile.mode === 'natural' && !profile.reducedMotion && profile.focus !== 'work'
+        && profile.activity !== 'listening' && companionStatus.getSnapshot().pendingCount === 0;
+    };
     const preview = (event: Event) => {
       const id = (event as CustomEvent<string>).detail;
       if (motionIntensity(companionMotionRuntime.getProfile()) <= 0) return;
+      if (typeof id === 'string' && id.startsWith('life-')) {
+        playLifeArt(id.slice(5));
+        return;
+      }
+      if (typeof id === 'string' && id.startsWith('delivery-')) return;
+      life.cancel();
+      beginLifeExit(true);
       if (shows.has(id) || id === 'listen-greet' || actions.has(id as WhiteDragonPerformanceAction)) {
         manualFaceAction = { id, at: clock() };
       }
@@ -133,7 +211,12 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
       }
     };
     const stop = (event: Event) => {
+      life.cancel();
+      beginLifeExit(true);
+      speechMouth.reset();
+      mouth = 0;
       actionLoading.clear();
+      idleAt = 0;
       const at = clock();
       const wasShowing = showPlayer.playing;
       manualFaceAction = null;
@@ -151,20 +234,85 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
     const attention: WhiteDragonAttention = {
       point(x, y) {
         if (dragging || !Number.isFinite(x) || !Number.isFinite(y)) return;
-        const targetX = coarseAxis(x), targetY = coarseAxis(y);
-        if (!pointer || pointer.x !== targetX || pointer.y !== targetY) {
-          pointer = { x: targetX, y: targetY, since: clock(), applied: false };
+        const clampedX = Math.max(-1, Math.min(1, x));
+        const clampedY = Math.max(-1, Math.min(1, y));
+        pointer = { x: clampedX, y: clampedY };
+        ambientLife.setPointer(clampedX, clampedY);
+      },
+      leave() {
+        pointer = null;
+        ambientLife.clearPointer();
+      },
+      interact(active) {
+        dragging = active;
+        if (active) {
+          pointer = null;
+          ambientLife.clearPointer();
+          idleAt = 0;
         }
       },
-      leave() { pointer = null; },
-      interact(active) { dragging = active; if (active) pointer = null; },
       tap() {
+        clickId++;
         const at = clock();
-        attentionUntil = at + 1.25;
-        controller.attend(0, .12, at);
+        attentionUntil = at + 1.38;
+        if (lifeArt.active && lifeArt.ready && !lifeExiting) {
+          lifeTapAt = at;
+        } else {
+          ambientLife.tap(at);
+        }
       },
     };
     attentionRef.current = attention;
+    const input = createWhiteDragonDesktopInput(() => lifeArt.active && lifeArt.ready && !lifeExiting ? lifeCanvas : canvas, {
+      dragging: () => dragging, chatOpen: () => windowRef.current.chatOpen,
+      enabled: () => windowRef.current.desktop && !still && windowRef.current.passThrough,
+    });
+    const hitTest = (x: number, y: number) => {
+      if (lifeArt.active && lifeBlend > .2) {
+        const box = lifeCanvas.getBoundingClientRect();
+        return lifeArt.hitAlpha(x - box.left, y - box.top) >= 24;
+      }
+      return drawing?.hitTest(x, y) ?? safeDrawing?.hitTest(x, y) ?? false;
+    };
+    function playLifeArt(scene: string) {
+      if (still || !Object.prototype.hasOwnProperty.call(whiteDragonLifeArt, scene)) return;
+      const id = scene as WhiteDragonLifeArtId;
+      if (lifeArt.active === id && !lifeExiting) {
+        actionLoading.clear();
+        beginLifeExit(false);
+        return;
+      }
+      queuedGesture = undefined;
+      manualFaceAction = null;
+      lifeExiting = false;
+      showPlayer.clear(); life.cancel();
+      const token = actionLoading.begin(whiteDragonLifeArt[id].label);
+      void lifeArt.show(id).then(ready => {
+        if (!alive || !actionLoading.finish(token, ready)) return;
+        if (ready) {
+          lifeExiting = false;
+          mark('lifePoseReview', 'candidate');
+        } else {
+          mark('lifeError', 'POSE_NOT_READY');
+        }
+      });
+    }
+    const lifeCommand = (event: Event) => {
+      const command = (event as CustomEvent<{ command?: string; scene?: string }>).detail;
+      if (command?.command !== 'preview' || still) return;
+      if (command.scene === 'quiet') {
+        actionLoading.clear();
+        life.cancel();
+        beginLifeExit(false);
+      } else if (command.scene) playLifeArt(command.scene);
+    };
+    const lifeCue = (event: Event) => {
+      const cue = (event as CustomEvent<{ gesture?: string }>).detail;
+      const name = cue?.gesture;
+      const action = name === 'bow' ? 'greet' : name === 'lookaround' ? 'look-around'
+        : name === 'stretch' ? 'ponder' : name === 'listen' ? 'listen' : 'warm';
+      if (!lifeBlocked.current) controller.preview(action, clock(), .42);
+    };
 
     const resize = () => {
       const desktop = windowRef.current.desktop;
@@ -185,8 +333,8 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
       drawing = null;
       failed?.dispose();
       try {
-        safeDrawing = createStaticDragon(canvas, image);
-        hitTestRef.current = safeDrawing.hitTest;
+        safeDrawing = createStaticDragon(canvas, image, fitWhiteDragonDesktopRest, false, true);
+        hitTestRef.current = hitTest;
         mark('renderer', 'original-fallback');
         resize();
         return true;
@@ -200,16 +348,15 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
       const cues = whiteDragonDialogueCues.sample();
       const cue = cues && generationSession.accepts(cues.requestId) ? cues : null;
       const voiced = cue?.source === 'audio' && !['ended', 'stopped', 'error'].includes(cue.state);
-      const fast = fastEnough && (showPlayer.playing || voiced || profile.activity !== 'idle' || !windowRef.current.desktop);
-      const fps = fast ? 60 : 30;
+      const fps = fastEnough && !profile.reducedMotion && profile.mode !== 'off' ? 60 : 30;
       if (document.visibilityState !== 'visible' || !frameDue(now, fps)) return;
       // A queued rAF can retain a timestamp from before an awaited bitmap
       // load. Keep that stamp for pacing only; action, audio and Stop share
       // the current monotonic clock so the next frame cannot skip the entry.
       const wallAt = performance.now();
       const intervalMs = Math.max(0, wallAt - previous);
-      const elapsed = Math.min(.12, intervalMs / 1000);
       previous = wallAt;
+      const dt = Math.min(.1, intervalMs / 1000);
       const at = wallAt / 1000, intensity = motionIntensity(profile);
       const poseStarted = performance.now();
       const busy = Boolean(active && generationSession.isBusy() && !active.stopping && !active.invalidated);
@@ -217,11 +364,6 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
       if (windowRef.current.chatOpen !== panelOpen) {
         panelOpen = windowRef.current.chatOpen;
         if (panelOpen && !busy) attentionUntil = at + 1.15;
-      }
-      if (!busy && pointer && !pointer.applied && at - pointer.since >= .16 && !dragging && intensity > 0) {
-        pointer.applied = true;
-        attentionUntil = at + 1.35;
-        controller.attend(pointer.x, pointer.y, at);
       }
       const speaking = voiced || profile.activity === 'speaking' || (busy && cue?.source === 'audio');
       const answering = busy && (active?.state === 'answering' || cue?.source === 'text');
@@ -231,6 +373,16 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
             : busy || profile.activity === 'thinking' ? 'thinking'
               : at < attentionUntil ? 'attention' : 'idle';
       controller.setState(activity, at, requestId);
+      if (cue) controller.observeEmotion(cue, at);
+      const canIdle = allowIdleActions() && windowRef.current.desktop && !panelOpen && !busy && !pointer && !lifeActive
+        && !lifeArt.active && whiteDragonAttention.getSnapshot() && activity === 'idle' && !showPlayer.playing;
+      if (!canIdle) idleAt = 0;
+      else if (!idleAt) idleAt = at + 18 + Math.random() * 12;
+      else if (at >= idleAt && controller.getAction(at) === 'none') {
+        lastIdle = (lastIdle + 1 + Math.floor(Math.random() * (idleActions.length - 1))) % idleActions.length;
+        controller.preview(idleActions[lastIdle], at, .31);
+        idleAt = at + 35 + Math.random() * 24;
+      }
       if (cue?.source === 'audio') {
         controller.playback(cue, at);
       } else if (cue?.source === 'text') {
@@ -251,7 +403,45 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
         queuedGesture = undefined;
         playGesture(gesture, at);
       }
-      const ambient = controller.sample(at, intensity);
+      const owned = speaking || answering || busy || showPlayer.playing
+        || Boolean(manualFaceAction) || dragging || profile.activity === 'listening';
+      lifeBlocked.current = owned || Boolean(lifeArt.active) || panelOpen || still || profile.reducedMotion
+        || profile.mode !== 'natural' || document.visibilityState !== 'visible';
+      const lifeSample: WhiteDragonLifeSample = life.sample({ at, roam: null,
+        renderHeight: canvas.clientHeight, pointer: null, clickId,
+        dragging, work: profile.focus === 'work', blocked: owned || Boolean(lifeArt.active),
+        enabled: windowRef.current.desktop && !still && profile.mode === 'natural', reducedMotion: profile.reducedMotion,
+        flightHeight: show?.frame.lift ? show.frame.lift * canvas.clientHeight : 0 });
+      lifeActive = lifeSample.active;
+      const action = show?.id ?? controller.getAction(at);
+      const ambient = { ...controller.sample(at, intensity) };
+      if (intensity && !owned) for (const [key, value] of Object.entries(lifeSample.pose)) {
+        const channel = key as keyof WhiteDragonPerformancePose;
+        if (typeof value === 'number') ambient[channel] += value * intensity;
+      }
+      const liveSample = ambientLife.sample({
+        at,
+        intensity,
+        idle: activity === 'idle' && action === 'none',
+        acting: action !== 'none',
+        owned,
+        dragging,
+        work: profile.focus === 'work',
+        reducedMotion: profile.reducedMotion,
+      });
+      if (intensity) {
+        for (const [key, value] of Object.entries(liveSample.pose)) {
+          const channel = key as keyof WhiteDragonPerformancePose;
+          if (typeof value === 'number') {
+            if (channel === 'leftBlink' || channel === 'rightBlink') {
+              ambient[channel] = Math.max(ambient[channel], value);
+            } else {
+              ambient[channel] += value;
+            }
+          }
+        }
+      }
+      constrainWhiteDragonPerformance(ambient);
       let sampled = ambient;
       if (show) {
         const blended = { ...ambient };
@@ -260,18 +450,11 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
         }
         sampled = constrainWhiteDragonPerformance(blended);
       }
-      const action = show?.id ?? controller.getAction(at);
-      const blink = intensity ? dragonBlink(at - blinkOrigin) : 0;
-      const idle = activity === 'idle' && action === 'none';
-      const pose: Readonly<WhiteDragonPerformancePose> = idle || blink ? {
+      const blink = intensity ? Math.max(dragonBlink(at - blinkOrigin), liveSample.blink) : 0;
+      const pose: Readonly<WhiteDragonPerformancePose> = blink ? {
         ...sampled, leftBlink: Math.max(blink, sampled.leftBlink), rightBlink: Math.max(blink, sampled.rightBlink),
-        // At rest, breath changes by hundredths of a screen pixel. Reuse
-        // that raster between visible changes instead of repainting at 30 Hz.
-        breath: idle ? Math.round(sampled.breath * 40) / 40 : sampled.breath,
       } : sampled;
-      const target = dragonMouth(localAudioPlayback.getRms());
-      mouth += (target - mouth) * (1 - Math.exp(-elapsed / (target > mouth ? .034 : .065)));
-      if (mouth < .009 && !target) mouth = 0;
+      mouth = speechMouth.sample(localAudioPlayback.getRms(), at);
       const showFrame = show?.frame.bodySupport
         ? { ...show.frame, bodySupport: show.frame.bodySupport * show.blend }
         : show?.frame;
@@ -285,9 +468,41 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
       if (selection) { mark('localFaceId', selection.id); mark('localFacePending', selection.pending ?? ''); }
       const drawStarted = performance.now();
       try {
-        drawing?.draw(intensity ? composed?.pose ?? pose : undefined, mouth, at, composed?.frame ?? showFrame);
-        safeDrawing?.draw({ ...neutralWhiteDragonOriginalPose, eyeX: pose.gazeX, eyeY: pose.gazeY,
-          leftBlink: pose.leftBlink, rightBlink: pose.rightBlink, blush: pose.blush, mouth });
+        if (lifeArt.active && !lifeExiting && (speaking || answering || busy || showPlayer.playing)) {
+          beginLifeExit(true);
+        }
+        if (lifeExiting) {
+          lifeBlend = profile.reducedMotion ? 0 : Math.max(0, lifeBlend - dt / lifeExitDuration);
+          if (lifeBlend <= .001) {
+            clearLifeImmediate();
+          }
+        } else if (lifeArt.active && lifeArt.ready) {
+          lifeBlend = profile.reducedMotion ? 1 : Math.min(1, lifeBlend + dt / .36);
+        } else {
+          lifeBlend = 0;
+        }
+        const liveVisible = lifeBlend < .999;
+        drawWhiteDragonContactShadow(shadow, canvas, lifeSample.shadow, windowRef.current.desktop,
+          !still && liveVisible && document.visibilityState === 'visible');
+        if (liveVisible) {
+          drawing?.draw(intensity ? composed?.pose ?? pose : undefined, mouth, at, composed?.frame ?? showFrame);
+          safeDrawing?.draw({ ...neutralWhiteDragonOriginalPose, eyeX: pose.gazeX, eyeY: pose.gazeY,
+            leftBlink: pose.leftBlink, rightBlink: pose.rightBlink, blush: pose.blush, mouth });
+        }
+        if (lifeArt.active && lifeArt.ready && lifeBlend > .001) {
+          const holdExitFrame = lifeExiting && (speaking || mouth > .0001);
+          if (!holdExitFrame) {
+            const drawn = lifeArt.draw(at, {
+              speaking: false,
+              mouth: 0,
+              reducedMotion: profile.reducedMotion,
+              crossfadeSeconds: .36,
+              tapAge: at - lifeTapAt,
+            });
+            if (!drawn) clearLifeImmediate();
+          }
+        }
+        applyLifeCrossfade(lifeBlend);
       } catch {
         if (!useSafeDrawing()) {
           cancelAnimationFrame(request);
@@ -299,12 +514,17 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
       fastEnough = lastDrawCost < (fastEnough ? 15 : 10);
       mark('activity', activity);
       mark('action', action);
+      mark('modelEmotion', controller.getEmotion(at) ?? '');
       mark('showPhase', show?.frame.phase ?? '');
       if (canvas.hasAttribute('data-measure-animation')) mark('showTime', show?.seconds.toFixed(3) ?? '');
       mark('mouth', mouth > .009 ? mouth.toFixed(3) : '0');
       mark('arm', pose.forearm.toFixed(2));
       mark('tail', pose.tail.toFixed(2));
+      mark('lifePhase', lifeSample.phase);
       if (canvas.hasAttribute('data-measure-animation') && drawing) {
+        canvas.dataset.faceMotion = JSON.stringify({ leftBlink: composed?.pose.leftBlink ?? pose.leftBlink,
+          rightBlink: composed?.pose.rightBlink ?? pose.rightBlink, transitionBlink: selection?.blink ?? 0,
+          modulation: selection?.modulation });
         canvas.dataset.animationCosts = JSON.stringify({ at: wallAt, rafAt: now, intervalMs, fps,
           poseMs: drawStarted - poseStarted, ...drawing.frameCosts });
         canvas.dataset.playbackMotion = cue?.source === 'audio' ? cue.state : '';
@@ -323,8 +543,12 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
       try {
         drawing = createWhiteDragonPerformanceRenderer(canvas, image, {
           waistJewelryUrl: new URL('../../assets/white-dragon-waist-jewelry.png', import.meta.url).href,
+          fit: fitWhiteDragonDesktopRest,
+          refineEdges: false,
+          beauty: true,
         });
-        hitTestRef.current = drawing.hitTest;
+        mark('appearance', 'beauty-v1');
+        hitTestRef.current = hitTest;
         mark('renderer', 'performance');
         resize();
       } catch { if (!useSafeDrawing()) { setFallback(image.src); return; } }
@@ -337,6 +561,18 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
     window.addEventListener('astra-original-dragon-action', preview);
     window.addEventListener('astra-stop-audio', stop);
     window.addEventListener('astra-backend-offline', stop);
+    window.addEventListener(desktopLifeCommandEvent, lifeCommand);
+    window.addEventListener('astra-desktop-life-cue', lifeCue);
+    const onVisibility = () => {
+      idleAt = 0;
+      if (document.visibilityState !== 'visible') {
+        life.cancel();
+        ambientLife.clearPointer();
+        pointer = null;
+        clearLifeImmediate();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       alive = false;
       faceLoadEpoch += 1;
@@ -346,10 +582,14 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
       window.removeEventListener('astra-original-dragon-action', preview);
       window.removeEventListener('astra-stop-audio', stop);
       window.removeEventListener('astra-backend-offline', stop);
+      window.removeEventListener(desktopLifeCommandEvent, lifeCommand);
+      window.removeEventListener('astra-desktop-life-cue', lifeCue);
+      input.dispose(); lifeArt.dispose(); life.cancel();
+      document.removeEventListener('visibilitychange', onVisibility);
       image.onload = null;
       image.onerror = null;
       observer.disconnect();
-      if (hitTestRef.current === drawing?.hitTest || hitTestRef.current === safeDrawing?.hitTest) hitTestRef.current = null;
+      if (hitTestRef.current === hitTest) hitTestRef.current = null;
       if (attentionRef.current === attention) attentionRef.current = null;
       drawing?.dispose();
       safeDrawing?.dispose();
@@ -360,8 +600,15 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
   useEffect(() => { resizeRef.current?.(); }, [mode]);
 
   return <>
+    <canvas ref={shadowRef} className="astra-contact-shadow" aria-hidden="true"
+      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }} />
     <canvas ref={canvasRef} className="white-dragon-static" aria-hidden="true"
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }} />
+    <canvas ref={lifeArtRef} className="astra-life-art" aria-hidden="true"
+      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, pointerEvents: 'none' }} />
+    {desktopStatus.notice && <output className="astra-life-notice" role="status"
+      style={{ position: 'absolute', left: 12, right: 12, top: 12, padding: '8px 12px', borderRadius: 12,
+        background: '#201b2ee8', color: '#f4edff', fontSize: 12, pointerEvents: 'none' }}>{desktopStatus.notice}</output>}
     {fallback && <img src={fallback} alt="白龙原画" draggable={false} style={{ position: 'absolute', left: '50%',
       bottom: mode === 'pet' ? 52 : 6, transform: 'translateX(-50%)', width: '92%', height: '85%',
       objectFit: 'contain', objectPosition: 'bottom center', clipPath: 'inset(1.5% .34% 0 0)', pointerEvents: 'none' }} />}

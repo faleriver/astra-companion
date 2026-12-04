@@ -2,7 +2,7 @@ type Point = readonly [x: number, y: number];
 
 type MaterialPose = Partial<Record<
   'headPitch' | 'headYaw' | 'headRoll' | 'spineFlex' | 'headTilt' | 'headTurn' | 'bow'
-  | 'lean' | 'shrug' | 'upperArm' | 'hipShift' | 'hipTurn' | 'tail', number>>;
+  | 'lean' | 'shrug' | 'upperArm' | 'hipShift' | 'hipTurn' | 'tail' | 'breath', number>>;
 
 export type WhiteDragonMaterialMotionSample = Readonly<{
   active: boolean;
@@ -143,15 +143,18 @@ export function createWhiteDragonMaterialMotion() {
       const spine = channel(pose.spineFlex || pose.bow);
       const lean = channel(pose.lean), shrug = channel(pose.shrug), upperArm = channel(pose.upperArm);
       const hip = channel(pose.hipShift), pelvisTurn = channel(pose.hipTurn);
-      const headTravel = 12 * yaw + 16 * roll + 3 * lean;
-      const headDrop = 11 * pitch + 8 * spine;
-      const sleeveTravel = 27 * upperArm + 7 * lean;
-      const sleeveDrop = -17 * upperArm + 9 * spine - 4 * shrug;
+      const breath = channel(pose.breath);
+      // Small chest and weight changes drive the same delayed materials as
+      // authored gestures. No separate wind oscillation moves their roots.
+      const headTravel = 12 * yaw + 16 * roll + 3 * lean + 2 * hip;
+      const headDrop = 11 * pitch + 8 * spine - 4.5 * breath;
+      const sleeveTravel = 27 * upperArm + 7 * lean + 2 * pelvisTurn;
+      const sleeveDrop = -17 * upperArm + 9 * spine - 4 * shrug - 6 * breath;
       const hair = { root: zero, mid: hairMid(headTravel, headDrop, elapsed), tip: hairTip(headTravel, headDrop, elapsed) };
       const sleeve = { root: zero, mid: sleeveMid(sleeveTravel, sleeveDrop, elapsed), tip: sleeveTip(sleeveTravel, sleeveDrop, elapsed) };
-      const earAnchor = .20 * yaw + .34 * roll + .03 * lean;
-      const pendantAnchor = .44 * hip + .24 * pelvisTurn + .12 * spine;
-      const chainAnchor = 5.2 * hip + 4 * pelvisTurn + 2.8 * spine;
+      const earAnchor = .20 * yaw + .34 * roll + .03 * lean - .055 * breath;
+      const pendantAnchor = .44 * hip + .24 * pelvisTurn + .12 * spine - .07 * breath;
+      const chainAnchor = 5.2 * hip + 4 * pelvisTurn + 2.8 * spine - 1.5 * breath;
       const earAngle = visible(earAnchor - ear(earAnchor, elapsed), .15, .0006);
       const pendantAngle = visible(pendantAnchor - pendant(pendantAnchor, elapsed), .23, .0007);
       const sag = visible(.52 * (chain(chainAnchor, elapsed) - chainAnchor), 2.6, .025);

@@ -8,10 +8,10 @@ export function visibleText(value: unknown): string {
   return value.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,
     (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`);
 }
-export const isHostOperation = (row: Row): boolean => row.action === 'host.exec' || row.action === 'host.write';
+export const isHostOperation = (row: Row): boolean => row.action === 'host.exec' || row.action === 'host.write' || row.action === 'host.edit';
 export function operationTitle(action: unknown): string {
   const labels: Record<string, string> = {
-    'host.exec': '运行本机命令', 'host.write': '写入本机文件', 'app.launch': '打开应用',
+    'host.exec': '运行本机命令', 'host.write': '写入本机文件', 'host.edit': '编辑本机文件', 'app.launch': '打开应用',
     'todo.create': '添加待办', 'todo.update': '修改待办', 'todo.complete': '完成待办', 'todo.delete': '删除待办',
     'reminder.create': '添加提醒', 'reminder.cancel': '取消提醒',
     'memory.accept': '保存记忆', 'memory.update': '更正记忆', 'memory.delete': '删除记忆',
@@ -73,7 +73,7 @@ export function hostPresentation(status?: HostAccessState) {
     scope: !known ? '访问状态待核实' : status!.enabled ? '完整本机访问' : '本机工具已关闭',
     scopeDetail: !known ? '连接核心后显示实际可用范围。' : status!.enabled ? '可请求读取本机任意绝对路径；实际读取权限由当前身份决定。' : '当前不能使用完整本机文件与终端工具。',
     administrator: !known ? '状态待核实' : status!.admin_active ? '已开启' : '未开启',
-    approval: !known ? '执行规则待核实' : status!.approval_mode === 'per_action' ? '逐次确认' : status!.approval_mode === 'session_auto' ? '会话内授权' : '执行规则待核实',
+    approval: !known ? '执行规则待核实' : status!.approval_mode === 'per_action' ? '逐次确认' : status!.approval_mode === 'session_auto' ? '会话内授权' : status!.approval_mode === 'auto' ? '完全自主执行' : '执行规则待核实',
     canStart: known && status!.enabled && !status!.admin_active && status!.root_helper_installed !== false,
   };
 }

@@ -1,5 +1,6 @@
 import { dragonArtworkCrop, dragonLandmarks, type DragonAlphaMask, type DragonLayout, type DragonMesh } from './white-dragon-rig';
 import { clearWhiteDragonHandPaper } from './white-dragon-palm-aperture';
+import { finishWhiteDragonArtwork } from './white-dragon-art-finish';
 
 const vertexSource = `#version 300 es
 layout(location = 0) in vec2 position;
@@ -133,9 +134,100 @@ export function dragonRenderSize(viewWidth: number, viewHeight: number, deviceSc
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }
 
+/** Recover a white-matted contour from nearby ink with the same color direction. */
+export function refineDragonEdgeMatte(data: Uint8ClampedArray, width: number, height: number): void {
+  if (data.length !== width * height * 4) throw new Error('DRAGON_EDGE_DIMENSIONS');
+  // Decide coverage from the unmodified source, so traversal order cannot erode a strand.
+  const coverage = new Uint8Array(width * height);
+  for (let index = 0; index < coverage.length; index++) coverage[index] = data[index * 4 + 3];
+  for (let y = 1; y < height - 1; y++) {
+    for (let x = 1; x < width - 1; x++) {
+      const index = y * width + x, offset = index * 4;
+      if (data[offset + 3] !== 255) continue;
+      // Screenshot compression can lift paper to 255 while its matte is 254.
+      // Clamp that one-level overshoot before fitting coverage to nearby ink.
+      const red = Math.max(0, 254 - data[offset]);
+      const green = Math.max(0, 254 - data[offset + 1]);
+      const blue = Math.max(0, 254 - data[offset + 2]);
+      const contrast = Math.max(red, green, blue);
+      // Antialiasing also lifts lavender-gray outline pixels above their ink.
+      // Keep the darkest strokes, while allowing those gray transition pixels.
+      if (contrast >= 160) continue;
+      let exteriorX = 0, exteriorY = 0, exposed = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if ((!dx && !dy) || data[((y + dy) * width + x + dx) * 4 + 3] !== 0) continue;
+          exteriorX += dx;
+          exteriorY += dy;
+          exposed++;
+        }
+      }
+      if (!exposed) continue;
+      let supportingPixels = 0;
+      let referenceContrast = contrast;
+      let weightedAlpha = 0, totalWeight = 0;
+      let paleAlpha = 0, paleWeight = 0;
+      for (let dy = -2; dy <= 2; dy++) {
+        for (let dx = -2; dx <= 2; dx++) {
+          if ((!dx && !dy) || x + dx < 0 || x + dx >= width || y + dy < 0 || y + dy >= height) continue;
+          const neighbor = ((y + dy) * width + x + dx) * 4;
+          const alpha = data[neighbor + 3];
+          if (alpha < 240) continue;
+          supportingPixels++;
+          const nr = 254 - data[neighbor], ng = 254 - data[neighbor + 1], nb = 254 - data[neighbor + 2];
+          referenceContrast = Math.max(referenceContrast, nr, ng, nb);
+          // Follow the contour inward. A dark line across an air gap is not a
+          // foreground estimate for this hair, sleeve or wing membrane.
+          const inward = -(dx * exteriorX + dy * exteriorY);
+          if (inward <= 0 || Math.max(nr, ng, nb) < contrast + 4) continue;
+          if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+            const midpoint = ((y + Math.round(dy / 2)) * width + x + Math.round(dx / 2)) * 4;
+            if (data[midpoint + 3] < 240) continue;
+          }
+          const weight = inward / (dx * dx + dy * dy);
+          // Near-white screenshot fringes have too little chroma to fit a
+          // reliable color direction. Use only connected inward ink for them.
+          if (contrast <= 29) {
+            paleAlpha += contrast / Math.max(nr, ng, nb) * weight;
+            paleWeight += weight;
+          }
+          const energy = nr * nr + ng * ng + nb * nb;
+          const estimate = (red * nr + green * ng + blue * nb) / energy;
+          const residual = Math.max(Math.abs(red - estimate * nr), Math.abs(green - estimate * ng),
+            Math.abs(blue - estimate * nb));
+          if (estimate < 0 || estimate >= 1 || residual > 3) continue;
+          weightedAlpha += estimate * weight;
+          totalWeight += weight;
+        }
+      }
+      if (contrast <= 14 && supportingPixels <= 1 && referenceContrast <= 14) {
+        coverage[index] = 0;
+      } else if (totalWeight || paleWeight) {
+        // Constrain coverage by the darkest channel so recovering color never
+        // clips it below zero. Recomposition on white stays within rounding.
+        const estimate = totalWeight ? weightedAlpha / totalWeight : paleAlpha / paleWeight;
+        const alpha = Math.max(.06, contrast / 254, Math.min(1, estimate));
+        coverage[index] = Math.round(alpha * 255);
+      }
+    }
+  }
+  for (let index = 0; index < coverage.length; index++) {
+    const offset = index * 4, alpha = coverage[index];
+    if (alpha === data[offset + 3]) continue;
+    if (!alpha) {
+      data.fill(0, offset, offset + 4);
+      continue;
+    }
+    for (let channel = 0; channel < 3; channel++) {
+      data[offset + channel] = 254 + (data[offset + channel] - 254) * 255 / alpha;
+    }
+    data[offset + 3] = alpha;
+  }
+}
+
 // The user-provided screenshot remains byte-for-byte intact. Crop the window
 // chrome and mask only connected paper background when making the GPU texture.
-export function prepareDragonArtwork(image: HTMLImageElement): HTMLCanvasElement {
+export function prepareDragonArtwork(image: HTMLImageElement, { refineEdges = false, beauty = false } = {}): HTMLCanvasElement {
   const { left, top, width, height } = dragonArtworkCrop;
   if (image.naturalWidth !== 906 || image.naturalHeight !== 1400) {
     throw new Error('DRAGON_SCREENSHOT_DIMENSIONS');
@@ -187,7 +279,8 @@ export function prepareDragonArtwork(image: HTMLImageElement): HTMLCanvasElement
   }
   // The screenshot was composited onto white. Recover pale antialiased edge
   // pixels from that matte while leaving all interior colors from the source.
-  for (let y = 1; y < height - 1; y++) {
+  if (refineEdges) refineDragonEdgeMatte(data, width, height);
+  for (let y = 1; !refineEdges && y < height - 1; y++) {
     for (let x = 1; x < width - 1; x++) {
       const index = y * width + x;
       const offset = index * 4;
@@ -210,6 +303,7 @@ export function prepareDragonArtwork(image: HTMLImageElement): HTMLCanvasElement
   // during a hand lift, leaving a gray copy of the resting hand silhouette.
   // Use the same measured aperture in rest and motion; never fade that copy.
   clearWhiteDragonHandPaper(data, width, height);
+  if (beauty) finishWhiteDragonArtwork(data, width, height);
   context.putImageData(artwork, 0, 0);
   return canvas;
 }

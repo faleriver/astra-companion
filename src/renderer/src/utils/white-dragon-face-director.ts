@@ -1,5 +1,5 @@
-import type { WhiteDragonPlaybackCue, WhiteDragonTextCue } from './white-dragon-dialogue-cues';
-import type { WhiteDragonFaceExpression } from './white-dragon-original-face';
+import type { WhiteDragonModelEmotion, WhiteDragonPlaybackCue, WhiteDragonTextCue } from './white-dragon-dialogue-cues';
+import type { WhiteDragonFaceExpression, WhiteDragonFaceModulation } from './white-dragon-original-face';
 import type { WhiteDragonPerformanceActivity } from './white-dragon-performance-controller';
 import type { WhiteDragonPerformancePose } from './white-dragon-performance-motion';
 import type { WhiteDragonShowFrame } from './white-dragon-show-types';
@@ -9,6 +9,7 @@ type Cue = WhiteDragonPlaybackCue | WhiteDragonTextCue;
 export type WhiteDragonFaceSelection = Readonly<{
   id: WhiteDragonLocalFaceId; pending: WhiteDragonLocalFaceId | null;
   blink: number; owner: 'manual' | 'activity' | 'reply' | 'neutral';
+  modulation?: WhiteDragonFaceModulation;
 }>;
 type Input = {
   at: number; requestId: string | null; activity: WhiteDragonPerformanceActivity;
@@ -23,6 +24,44 @@ const manualFace = (action: string): WhiteDragonLocalFaceId | undefined => actio
     : action === 'warm' || action === 'delight' ? 'soft_smile' : undefined;
 const blinkAt = (age: number) => age < 0 ? 0 : age < .08 ? smooth(age / .08)
   : age < .13 ? 1 : age < .30 ? 1 - smooth((age - .13) / .17) : 0;
+const neutralDetail: WhiteDragonFaceModulation = { browLift: 0, browTilt: 0, leftLid: 0, rightLid: 0, mouthCurve: 0 };
+const detailChannels = Object.keys(neutralDetail) as (keyof WhiteDragonFaceModulation)[];
+const emotionDetail: Readonly<Record<WhiteDragonModelEmotion, WhiteDragonFaceModulation>> = {
+  happy: { browLift: .32, browTilt: -.12, leftLid: .18, rightLid: .16, mouthCurve: .82 },
+  concerned: { browLift: .16, browTilt: .83, leftLid: .01, rightLid: .01, mouthCurve: -.33 },
+  shy: { browLift: .06, browTilt: .24, leftLid: 0, rightLid: .015, mouthCurve: .14 },
+  curious: { browLift: .56, browTilt: -.52, leftLid: .012, rightLid: .035, mouthCurve: .025 },
+  proud: { browLift: -.28, browTilt: -.38, leftLid: .20, rightLid: .055, mouthCurve: .52 },
+  focused: { browLift: -.42, browTilt: -.15, leftLid: .035, rightLid: .035, mouthCurve: -.09 },
+  warm: { browLift: .16, browTilt: .12, leftLid: .015, rightLid: .02, mouthCurve: .36 },
+};
+// Each reaction rises once, then returns to an attentive open-eyed hold.
+// The registered preset and the original blink still own eye closure.
+const emotionAccent: Readonly<Record<WhiteDragonModelEmotion, {
+  attack: number; hold: number; release: number; detail: WhiteDragonFaceModulation;
+}>> = {
+  happy: { attack: .24, hold: .38, release: .58,
+    detail: { browLift: .25, browTilt: -.05, leftLid: .16, rightLid: .12, mouthCurve: .10 } },
+  concerned: { attack: .42, hold: .66, release: .86,
+    detail: { browLift: .10, browTilt: .10, leftLid: .04, rightLid: .015, mouthCurve: -.10 } },
+  shy: { attack: .46, hold: .78, release: .74,
+    detail: { browLift: -.08, browTilt: .10, leftLid: .09, rightLid: .07, mouthCurve: .07 } },
+  curious: { attack: .22, hold: .42, release: .56,
+    detail: { browLift: .22, browTilt: -.13, leftLid: 0, rightLid: .095, mouthCurve: .02 } },
+  proud: { attack: .34, hold: .61, release: .69,
+    detail: { browLift: -.07, browTilt: -.10, leftLid: .12, rightLid: .02, mouthCurve: .10 } },
+  focused: { attack: .50, hold: .80, release: .82,
+    detail: { browLift: -.14, browTilt: -.04, leftLid: .045, rightLid: .03, mouthCurve: -.025 } },
+  warm: { attack: .52, hold: .82, release: .90,
+    detail: { browLift: .08, browTilt: .03, leftLid: .025, rightLid: .015, mouthCurve: .06 } },
+};
+const emotionFace: Readonly<Record<WhiteDragonModelEmotion, WhiteDragonLocalFaceId>> = {
+  happy: 'soft_smile', concerned: 'listening', shy: 'shy', curious: 'neutral',
+  proud: 'soft_smile', focused: 'neutral', warm: 'soft_smile',
+};
+const detailedFaces = new WeakMap<WhiteDragonFaceExpression, {
+  modulation: WhiteDragonFaceModulation; expression: WhiteDragonFaceExpression;
+}>();
 
 /** Original-view opt-in only. Consumes already classified delivery cues: no text,
  * inference, angle selection or body-animation writes. One face owns each frame. */
@@ -33,6 +72,8 @@ export class WhiteDragonFaceDirector {
   private cueEpoch = -1;
   private terminal = false;
   private reply: WhiteDragonLocalFaceId = 'neutral';
+  private replyEmotion: WhiteDragonModelEmotion | undefined;
+  private emotionStartedAt = 0;
   private replyUntil = 0;
   private current: WhiteDragonLocalFaceId = 'neutral';
   private pending: WhiteDragonLocalFaceId | null = null;
@@ -40,6 +81,8 @@ export class WhiteDragonFaceDirector {
   private blinkStart: number | null = null;
   private nextBlinkAt = 0;
   private latest = 0;
+  private detailAt = 0;
+  private detail = { ...neutralDetail };
   private last: WhiteDragonFaceSelection = { id: 'neutral', pending: null, blink: 0, owner: 'neutral' };
 
   interrupt(at: number): void {
@@ -72,6 +115,7 @@ export class WhiteDragonFaceDirector {
     this.receive(input.cue, at);
     let owner: WhiteDragonFaceSelection['owner'] = 'neutral';
     let desired: WhiteDragonLocalFaceId = 'neutral';
+    let detailTarget = neutralDetail;
     if (manualAction) {
       // An explicit emotional gesture wins. Unrelated hand/body performances
       // retain their incoming face instead of reacting to a competing cue.
@@ -81,6 +125,15 @@ export class WhiteDragonFaceDirector {
       desired = 'listening'; owner = 'activity';
     } else if (this.requestId && at < this.replyUntil) {
       desired = this.reply; owner = 'reply';
+      if (this.replyEmotion) {
+        const accent = emotionAccent[this.replyEmotion], age = at - this.emotionStartedAt;
+        const beat = smooth(age / accent.attack) * (1 - smooth((age - accent.hold) / accent.release));
+        const release = Number.isFinite(this.replyUntil) ? 1 - smooth((at - this.replyUntil + .45) / .45) : 1;
+        const settled = emotionDetail[this.replyEmotion];
+        const expressive = { ...neutralDetail };
+        for (const channel of detailChannels) expressive[channel] = (settled[channel] + accent.detail[channel] * beat) * release;
+        detailTarget = expressive;
+      }
     }
     if (desired === this.current) this.pending = null;
     else if (desired !== this.pending) { this.pending = desired; this.pendingAt = at; }
@@ -99,7 +152,19 @@ export class WhiteDragonFaceDirector {
       // max(existing, transition), preserving a wink/hand performance owner.
       this.blinkStart = at; blink = 0;
     }
-    this.last = { id: this.current, pending: this.pending, blink, owner };
+    const weight = 1 - Math.exp(-Math.min(.1, Math.max(0, at - this.detailAt)) / .14);
+    this.detailAt = at;
+    for (const channel of detailChannels) {
+      this.detail[channel] += (detailTarget[channel] - this.detail[channel]) * weight;
+      if (Math.abs(this.detail[channel]) < .0001) this.detail[channel] = 0;
+    }
+    const rounded = { ...this.detail };
+    for (const channel of detailChannels) rounded[channel] = Math.round(rounded[channel] * 128) / 128;
+    const previous = this.last.modulation;
+    const unchanged = previous && detailChannels.every(channel => previous[channel] === rounded[channel]);
+    let modulation: WhiteDragonFaceModulation | undefined;
+    if (Object.values(rounded).some(value => value !== 0)) modulation = unchanged ? previous : rounded;
+    this.last = { id: this.current, pending: this.pending, blink, owner, ...(modulation ? { modulation } : {}) };
     return this.last;
   }
 
@@ -113,7 +178,14 @@ export class WhiteDragonFaceDirector {
     if (key !== this.cueKey) {
       if (!['text', 'playing', 'stopped', 'ended'].includes(state)) return;
       this.cueKey = key; this.cueEpoch = cue.playbackEpoch; this.terminal = false;
-      this.reply = state === 'ended' || state === 'stopped' ? 'neutral' : intentFace(cue.intent);
+      let emotion = state === 'stopped' || state === 'ended' ? undefined
+        : cue.modelEmotion && Object.prototype.hasOwnProperty.call(emotionDetail, cue.modelEmotion)
+          ? cue.intent === 'concern' ? 'concerned' : cue.modelEmotion : undefined;
+      if (emotion === 'warm' && this.replyEmotion && at < this.replyUntil) emotion = this.replyEmotion;
+      if (emotion !== this.replyEmotion) this.emotionStartedAt = at;
+      this.replyEmotion = emotion;
+      this.reply = state === 'ended' || state === 'stopped' ? 'neutral'
+        : emotion ? emotionFace[emotion] : intentFace(cue.intent);
       this.replyUntil = state === 'text' ? at + 3.2 : Infinity;
     }
     if (state === 'stopped' || state === 'ended') {
@@ -128,6 +200,8 @@ export class WhiteDragonFaceDirector {
   private clearCue(): void {
     this.cueKey = ''; this.cueEpoch = -1; this.terminal = false;
     this.reply = 'neutral'; this.replyUntil = 0;
+    this.replyEmotion = undefined;
+    this.emotionStartedAt = 0;
   }
   private retire(id: string): void {
     this.retired.add(id);
@@ -140,8 +214,18 @@ export class WhiteDragonFaceDirector {
 export function composeWhiteDragonLocalFace(pose: Readonly<WhiteDragonPerformancePose>, frame: WhiteDragonShowFrame | undefined,
   selection: WhiteDragonFaceSelection, library: Readonly<Record<WhiteDragonLocalFaceId, WhiteDragonFaceExpression>>) {
   const changed = selection.blink > pose.leftBlink || selection.blink > pose.rightBlink;
+  const base = library[selection.id];
+  let expression = base;
+  if (selection.modulation) {
+    const prior = detailedFaces.get(base);
+    if (prior?.modulation === selection.modulation) expression = prior.expression;
+    else {
+      expression = { ...base, modulation: selection.modulation };
+      detailedFaces.set(base, { modulation: selection.modulation, expression });
+    }
+  }
   return {
     pose: changed ? { ...pose, leftBlink: Math.max(pose.leftBlink, selection.blink), rightBlink: Math.max(pose.rightBlink, selection.blink) } : pose,
-    frame: { ...frame, phase: frame?.phase ?? 'local-face', face: library[selection.id] },
+    frame: { ...frame, phase: frame?.phase ?? 'local-face', face: expression },
   };
 }

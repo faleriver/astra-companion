@@ -1,22 +1,28 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { FiAlertCircle, FiArrowLeft, FiCheck, FiCompass, FiFeather, FiLoader, FiSmile, FiX } from 'react-icons/fi';
+import { FiAlertCircle, FiArrowLeft, FiFeather, FiHeart, FiLoader, FiSmile, FiX } from 'react-icons/fi';
 import { useCharacterMotion } from '@/hooks/utils/use-character-motion';
-import { characterModelPreferences } from '@/utils/character-model';
-import { characterMotionPreferences } from '@/utils/character-motion';
+import { characterModelPreferences, characterModels } from '@/utils/character-model';
+import { companion2DProfiles, isCompanion2DModel } from '@/utils/companion-2d-profiles';
 import { whiteDragonPerformanceActions } from '@/utils/white-dragon-performance-motion';
-import { whiteDragonShows } from '@/utils/white-dragon-shows';
+import type { WhiteDragonLifeArtId } from '@/utils/white-dragon-life-art';
 import { approvedAstraCubism, astraCubismPreference } from '@/utils/astra-cubism-release';
 import { characterActionLoadingEvent, type CharacterActionLoading } from '@/utils/character-action-loading';
 import './character-actions.css';
+import DesktopLifeControls from './desktop-life-controls';
 
-type Gesture = 'greet' | 'nod' | 'curious' | 'look-around';
-type Action = { gesture: Gesture; label: string; detail: string; icon: typeof FiSmile };
-const actions: Action[] = [
-  { gesture: 'greet', label: '打招呼', detail: '轻轻转身，向你致意', icon: FiSmile },
-  { gesture: 'nod', label: '点点头', detail: '一个轻快的认可', icon: FiCheck },
-  { gesture: 'curious', label: '好奇歪头', detail: '停一会儿，再回正', icon: FiCompass },
-  { gesture: 'look-around', label: '左右看看', detail: '轻轻环顾桌面', icon: FiArrowLeft },
+type OriginalAction = { id: string; label: string; detail: string; icon: typeof FiSmile };
+type MenuLifeScene = Exclude<WhiteDragonLifeArtId, 'window-seat'>;
+
+const whiteDragonLifeActions: { scene: MenuLifeScene; label: string; detail: string; icon: typeof FiFeather }[] = [
+  { scene: 'heart-pose', label: '高清比心', detail: '2K 精选姿态 · 双手比心致意', icon: FiHeart },
+  { scene: 'elegant-bow', label: '优雅深鞠躬', detail: '2K 精选姿态 · 端庄颔首行礼', icon: FiFeather },
+  { scene: 'wing-dance', label: '展翼舞姿', detail: '2K 精选姿态 · 舒展双翼轻扬', icon: FiFeather },
+  { scene: 'side-turn', label: '侧身陪伴', detail: '精选姿态 · 侧身轻转相伴', icon: FiFeather },
+  { scene: 'look-back', label: '回眸看看', detail: '精选姿态 · 转身回眸望向你', icon: FiFeather },
+  { scene: 'sit', label: '坐下陪你', detail: '精选姿态 · 安静坐下陪伴', icon: FiFeather },
+  { scene: 'lean', label: '轻轻倚靠', detail: '精选姿态 · 放松倚靠小憩', icon: FiFeather },
 ];
+
 export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): JSX.Element {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState<CharacterActionLoading>({ phase: 'idle' });
@@ -26,18 +32,37 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
   const { mode, reducedMotion } = useCharacterMotion();
   const { model } = useSyncExternalStore(characterModelPreferences.subscribe, characterModelPreferences.getSnapshot);
   const originalPlayback = useSyncExternalStore(astraCubismPreference.subscribe, astraCubismPreference.getSnapshot);
-  const original = model === 'white-dragon';
-  const shownActions = original ? [
-    ...(!approvedAstraCubism || originalPlayback ? [{ id: 'listen-greet', label: '倾听后轻欠礼',
-      detail: '看向你、轻轻致意，再回到原姿', icon: FiSmile },
-    ...whiteDragonShows.map(action => ({ ...action, icon: FiSmile }))] : []),
+  const showOriginalExtras = model !== 'white-dragon' || !approvedAstraCubism || originalPlayback;
+
+  const companionProfile = isCompanion2DModel(model) ? companion2DProfiles[model] : null;
+  const poseItems: OriginalAction[] = showOriginalExtras
+    ? whiteDragonLifeActions.map(({ scene, label, detail, icon }) => {
+      const override = companionProfile?.lifeActionCopy[scene];
+      return {
+        id: `life-${scene}`,
+        label: override?.label ?? label,
+        detail: override?.detail ?? detail,
+        icon,
+      };
+    })
+    : [];
+
+  const motionItems: OriginalAction[] = [
+    ...(showOriginalExtras ? [{
+      id: 'listen-greet',
+      label: '倾听后轻欠礼',
+      detail: '看向你、轻轻致意，再回到原姿',
+      icon: FiSmile,
+    }] : []),
     ...whiteDragonPerformanceActions.map(action => ({ ...action, icon: FiSmile })),
-  ] : actions;
+  ];
+
   const disabled = mode === 'off' || reducedMotion;
   const preparing = loading.phase === 'loading';
   const failed = loading.phase === 'error';
   const actionStatus = preparing ? `正在准备${loading.label ?? '动作'}，可继续选择或停止`
     : failed ? '动作未能准备，请打开小动作菜单重试' : '角色小动作';
+
   useEffect(() => {
     const update = (event: Event) => {
       const state = (event as CustomEvent<CharacterActionLoading>).detail;
@@ -46,6 +71,7 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
     window.addEventListener(characterActionLoadingEvent, update);
     return () => window.removeEventListener(characterActionLoadingEvent, update);
   }, []);
+
   const close = (restoreFocus = false) => {
     focusOnOpen.current = null;
     setOpen(false);
@@ -62,6 +88,7 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
     });
     return () => cancelAnimationFrame(frame);
   }, [open]);
+
   const moveFocus = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
@@ -72,6 +99,7 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
       : (current + (event.key === 'ArrowUp' ? -1 : 1) + buttons.length) % buttons.length;
     buttons[index].focus({ preventScroll: true });
   };
+
   return <div className="pet-character-actions"
     onKeyDownCapture={(event) => {
       // A held key can synthesize activation again after focus returns to
@@ -105,16 +133,34 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
       <div className="pet-character-actions-title"><strong>陪你动一动</strong>
         <button type="button" className="pet-character-actions-dismiss" aria-label="关闭动作菜单" title="关闭动作菜单 · Esc"
           onClick={() => close(true)}><FiX aria-hidden="true" /></button></div>
+      <div className="pet-character-switcher" role="group" aria-label="切换桌面形象">
+        {characterModels.map((item) => <button key={item.value} type="button"
+          aria-pressed={model === item.value}
+          onClick={() => characterModelPreferences.setModel(item.value)}>
+          <i className={`pet-switcher-dot pet-switcher-${item.value}`} aria-hidden="true" />
+          <span>{item.shortLabel}</span>
+        </button>)}
+      </div>
       {disabled && <p className="pet-character-actions-note" role="note">{reducedMotion
         ? '系统已开启减少动态效果，增强动作暂停。'
         : '增强动作已关闭，可在角色动作设置中开启。'}</p>}
       {failed && <p className="pet-character-actions-note" role="alert">动作未能准备，请重新选择重试。</p>}
-      {shownActions.map((action) => <button type="button" key={'id' in action ? action.id : action.gesture} role="menuitem" disabled={disabled}
-        data-preview-action={'id' in action ? action.id : action.gesture}
+      {poseItems.length > 0 && <div className="pet-character-actions-group" role="presentation">精选高清姿态</div>}
+      {poseItems.map((action) => <button type="button" key={action.id} role="menuitem" disabled={disabled}
+        data-preview-action={action.id}
         onClick={() => {
           if (disabled) return;
-          if ('id' in action) window.dispatchEvent(new CustomEvent('astra-original-dragon-action', { detail: action.id }));
-          else characterMotionPreferences.preview(action.gesture);
+          window.dispatchEvent(new CustomEvent('astra-original-dragon-action', { detail: action.id }));
+          close(true);
+        }}>
+        <action.icon aria-hidden="true" /><span><strong>{action.label}</strong><small>{action.detail}</small></span>
+      </button>)}
+      {poseItems.length > 0 && <div className="pet-character-actions-group" role="presentation">原画微动</div>}
+      {motionItems.map((action) => <button type="button" key={action.id} role="menuitem" disabled={disabled}
+        data-preview-action={action.id}
+        onClick={() => {
+          if (disabled) return;
+          window.dispatchEvent(new CustomEvent('astra-original-dragon-action', { detail: action.id }));
           close(true);
         }}>
         <action.icon aria-hidden="true" /><span><strong>{action.label}</strong><small>{action.detail}</small></span>
@@ -125,7 +171,8 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
       <button className="pet-character-actions-settings" type="button" role="menuitem" onClick={() => {
         close(); window.dispatchEvent(new CustomEvent('astra-open-assistant', { detail: { tab: '素材' } }));
       }}>浏览角色素材库 <FiArrowLeft className="pet-actions-settings-arrow" aria-hidden="true" /></button>
-      <span className="pet-character-actions-footnote">随心预览 · 聊天时也会自然回应</span>
+      <span className="pet-character-actions-footnote">三套形象共享 Astra 记忆与人设 · 随心切换</span>
+      <DesktopLifeControls />
     </div>}
   </div>;
 }

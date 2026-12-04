@@ -92,7 +92,7 @@ test('pet starts transparent and frameless in the primary work-area corner with 
   const h = await petHarness(); const options = h.window.options;
   assert.equal(options.transparent, true); assert.equal(options.frame, false); assert.equal(options.hasShadow, false);
   assert.equal(options.resizable, false); assert.equal(options.backgroundColor, '#00000000');
-  assert.deepEqual(h.switches[0], ['ozone-platform', 'x11']);
+  assert.ok(h.switches.some(item => item[0] === 'ozone-platform' && item[1] === 'x11'));
   assert.deepEqual(h.window.bounds, { width: 360, height: 520, x: 1544, y: 504 });
   assert.equal(h.window.pinned, true); assert.equal(h.window.shown, true);
   assert.equal(h.status.at(-1).pet.native_window_id, 1234);

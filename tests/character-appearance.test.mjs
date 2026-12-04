@@ -22,8 +22,8 @@ function rig(ids = ['ParamCheek','ParamEyeLSmile','ParamEyeRSmile','ParamMouthUp
 }
 const plain=value=>JSON.parse(JSON.stringify(value));
 
-test('the new appearance defaults to White Dragon and preserves only validated local choices', () => {
-  let saved = 'unrecognized-model'; let writes = 0;
+test('the new appearance defaults to White Dragon, migrates legacy mao, and preserves only validated local choices', () => {
+  let saved = 'mao'; let writes = 0;
   const storage = { getItem: () => saved, setItem(key, value) {
     assert.equal(key, 'astra.character-model.v1');
     saved = value; writes++;
@@ -35,16 +35,21 @@ test('the new appearance defaults to White Dragon and preserves only validated l
   let notifications = 0;
   const unsubscribe = preference.subscribe(() => notifications++);
   preference.setModel('unsafe');
+  preference.setModel('mao');
   assert.equal(preference.getSnapshot(), first);
-  preference.setModel('mao');
-  assert.equal(open().getSnapshot().model, 'mao');
-  preference.setModel('mao');
+  preference.setModel('grok');
+  assert.equal(open().getSnapshot().model, 'grok');
+  preference.setModel('grok');
   assert.equal(writes, 1);
   assert.equal(notifications, 1);
+  preference.setModel('gemini');
+  assert.equal(open().getSnapshot().model, 'gemini');
+  assert.equal(writes, 2);
+  assert.equal(notifications, 2);
   unsubscribe();
   preference.setModel('white-dragon');
   assert.equal(open().getSnapshot().model, 'white-dragon');
-  assert.equal(notifications, 1);
+  assert.equal(notifications, 2);
   assert.ok(preference.getSnapshot().revision > first.revision);
 });
 
@@ -121,13 +126,14 @@ test('only the reviewed mao_pro identity can enable facial adjustments', () => {
   }
 });
 
-test('the authored mao model binds real lips separately from every adjusted parameter', () => {
-  const model = JSON.parse(readFileSync(new URL('../../../upstream/Open-LLM-VTuber/live2d-models/mao_pro/runtime/mao_pro.model3.json', import.meta.url), 'utf8'));
-  assert.equal(model.FileReferences.Moc, 'mao_pro.moc3');
-  assert.deepEqual(model.Groups.find(group=>group.Name==='LipSync').Ids,['ParamA']);
-  const expression = JSON.parse(readFileSync(new URL('../../../upstream/Open-LLM-VTuber/live2d-models/mao_pro/runtime/expressions/exp_01.exp3.json', import.meta.url), 'utf8'));
-  const ids = new Set(expression.Parameters.map(parameter=>parameter.Id));
-  for (const id of ['ParamCheek','ParamEyeLSmile','ParamEyeRSmile','ParamMouthUp']) assert.ok(ids.has(id));
+test('the backend model dictionary retires mao_pro in favor of the shared astra_2d emotion map', () => {
+  const dict = JSON.parse(readFileSync(new URL('../../../upstream/Open-LLM-VTuber/model_dict.json', import.meta.url), 'utf8'));
+  assert.equal(dict.length, 1);
+  assert.equal(dict[0].name, 'astra_2d');
+  assert.equal(dict[0].url, '');
+  for (const emotion of ['neutral', 'anger', 'disgust', 'fear', 'joy', 'smirk', 'sadness', 'surprise']) {
+    assert.ok(Number.isInteger(dict[0].emotionMap[emotion]), `Missing emotionMap entry: ${emotion}`);
+  }
 });
 
 test('real model expression selection suspends appearance until default reset, ahead of expressions and WAV lips', () => {

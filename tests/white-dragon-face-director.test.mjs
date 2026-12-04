@@ -129,3 +129,85 @@ test('pause and resume within a live epoch preserve its face; terminal-before-pl
   assert.equal(d.sample(input(4.2, { requestId: 'r1', cue: audio('r1', 2, 'shy', 'stopped'), ...closed })).id, 'neutral');
   assert.equal(d.sample(input(4.3, { requestId: 'r1', cue: audio('r1', 2, 'shy', 'playing'), ...closed })).id, 'neutral');
 });
+
+test('model emotions retain distinct, eased brow and lid detail on the shared source faces', () => {
+  const cases = {};
+  for (const emotion of ['concerned', 'curious', 'proud', 'focused']) {
+    const director = new Director();
+    const cue = { ...text('r1', 1, emotion === 'concerned' ? 'concern' : emotion === 'curious' ? 'question'
+      : emotion === 'focused' ? 'explain' : 'proud'), modelEmotion: emotion };
+    for (const at of [.1, .2, .3, .4, .5, .6]) cases[emotion] = director.sample(input(at, { requestId: 'r1', cue, ...closed }));
+    assert.ok(cases[emotion].modulation);
+  }
+  assert.ok(cases.concerned.modulation.browTilt > .45);
+  assert.ok(cases.curious.modulation.browLift > .35);
+  assert.ok(cases.proud.modulation.leftLid > cases.proud.modulation.rightLid);
+  assert.ok(cases.focused.modulation.browLift < -.20);
+  const director = new Director(), cue = { ...text('r1', 1, 'happy'), modelEmotion: 'happy' };
+  director.sample(input(.1, { requestId: 'r1', cue }));
+  const early = director.sample(input(.2, { requestId: 'r1', cue })).modulation.mouthCurve;
+  const late = director.sample(input(.3, { requestId: 'r1', cue })).modulation.mouthCurve;
+  assert.ok(early > 0 && late > early && late < .84);
+});
+
+test('joy, warmth and pride have distinct open-eyed holds after their first facial beat', () => {
+  const expressions = {};
+  for (const emotion of ['happy', 'warm', 'proud']) {
+    const director = new Director();
+    const cue = { ...text('r1', 1, emotion), modelEmotion: emotion };
+    let peakLid = 0;
+    for (let frame = 0; frame <= 120; frame++) {
+      const selection = director.sample(input(frame / 60, { requestId: 'r1', cue }));
+      peakLid = Math.max(peakLid, selection.modulation?.leftLid ?? 0);
+      if (frame === 120) expressions[emotion] = { ...selection.modulation, peakLid };
+    }
+    assert.ok(expressions[emotion].leftLid < .25, 'held expression keeps at least three quarters of the left eye open: ' + emotion);
+    assert.ok(expressions[emotion].rightLid < .20, 'held expression keeps the right eye attentive: ' + emotion);
+  }
+  assert.ok(expressions.happy.mouthCurve > expressions.proud.mouthCurve + .20);
+  assert.ok(expressions.proud.mouthCurve > expressions.warm.mouthCurve + .10);
+  assert.ok(expressions.happy.browLift > .20 && expressions.proud.browLift < -.20);
+  assert.ok(expressions.happy.peakLid > expressions.happy.leftLid + .10, 'the smile eyes release');
+  assert.ok(expressions.proud.leftLid > expressions.proud.rightLid + .025, 'pride keeps mild asymmetry');
+  assert.ok(expressions.warm.peakLid < .06, 'warmth remains attentive');
+});
+
+test('a repeated clause sustains the reaction without repeating its opening beat', () => {
+  const director = new Director();
+  const first = { ...audio('r1', 1, 'happy'), modelEmotion: 'happy' };
+  for (let frame = 0; frame <= 90; frame++) director.sample(input(frame / 60, { requestId: 'r1', cue: first }));
+  const next = { ...audio('r1', 2, 'happy'), modelEmotion: 'happy' };
+  let maximum = 0;
+  for (let frame = 91; frame <= 150; frame++) {
+    const selection = director.sample(input(frame / 60, { requestId: 'r1', cue: next }));
+    maximum = Math.max(maximum, selection.modulation?.leftLid ?? 0);
+  }
+  assert.ok(maximum < .23, 'a new audio segment cannot restart the initial squint');
+  const warmth = { ...audio('r1', 3, 'warm'), modelEmotion: 'warm' };
+  const selection = director.sample(input(2.6, { requestId: 'r1', cue: warmth }));
+  assert.ok(selection.modulation.mouthCurve > .60, 'a generic warm tag does not abruptly replace joy');
+});
+
+test('emotional detail is bounded, fades after Stop and cannot be revived by an old request', () => {
+  for (const emotion of ['happy', 'warm', 'proud', 'shy', 'curious', 'concerned', 'focused']) {
+    const director = new Director();
+    const cue = { ...audio('old', 1, emotion === 'concerned' ? 'concern' : emotion),
+      modelEmotion: emotion };
+    for (let frame = 0; frame <= 120; frame++) {
+      const selection = director.sample(input(frame / 60, { requestId: 'old', cue }));
+      for (const value of Object.values(selection.modulation ?? {})) assert.ok(Math.abs(value) <= 1);
+      assert.ok((selection.modulation?.leftLid ?? 0) < .40);
+      assert.ok((selection.modulation?.rightLid ?? 0) < .35);
+    }
+    director.interrupt(2.01);
+    let selection;
+    for (let frame = 121; frame <= 180; frame++) {
+      selection = director.sample(input(frame / 60, { requestId: 'new', cue: audio('old', 999, 'happy') }));
+    }
+    assert.equal(selection.owner, 'neutral');
+    assert.equal(selection.modulation, undefined);
+    const pose = { leftBlink: 1, rightBlink: 1 };
+    const composed = compose(pose, undefined, selection, { neutral: { id: 'neutral' } });
+    assert.strictEqual(composed.pose, pose, 'closed eyes stay fully owned by the original blink');
+  }
+});
