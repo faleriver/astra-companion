@@ -1,0 +1,82 @@
+{
+  "01_idle_front.png": {
+    "width": 1080,
+    "height": 1920,
+    "bounds": [
+      201,
+      510,
+      706,
+      1240
+    ],
+    "sole": [
+      540,
+      1749
+    ],
+    "aspect": "9:16",
+    "source": "front.png"
+  },
+  "02_heart.png": {
+    "width": 1080,
+    "height": 1920,
+    "bounds": [
+      201,
+      510,
+      707,
+      1240
+    ],
+    "sole": [
+      540,
+      1749
+    ],
+    "aspect": "9:16",
+    "source": "heart-pose.png"
+  },
+  "03_bow.png": {
+    "width": 1080,
+    "height": 1920,
+    "bounds": [
+      157,
+      548,
+      707,
+      1202
+    ],
+    "sole": [
+      540,
+      1749
+    ],
+    "aspect": "9:16",
+    "source": "elegant-bow.png"
+  },
+  "05_side_smile.png": {
+    "width": 1080,
+    "height": 1920,
+    "bounds": [
+      396,
+      510,
+      574,
+      1240
+    ],
+    "sole": [
+      540,
+      1749
+    ],
+    "aspect": "9:16",
+    "source": "side-turn.png"
+  },
+  "06_look_back.png": {
+    "width": 1080,
+    "height": 1920,
+    "bounds": [
+      176,
+      510,
+      723,
+      1240
+    ],
+    "sole": [
+      540,
+      1749
+    ],
+    "aspect": "9:16",
+    "source": "look-back.png"
+  }
+}

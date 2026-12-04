@@ -8,8 +8,8 @@ set -euo pipefail
 #   # 1. Batch convert all non-boot videos in ./raw/ -> ./webm/
 #   ./convert_greenscreen_to_webm.sh
 #
-#   # 2. Convert a single half-clip (e.g. idle -> heart) into a seamless ping-pong loop:
-#   ./convert_greenscreen_to_webm.sh raw/action_heart.mp4 --pingpong --hold 0.4
+#   # 2. Convert a single half-clip (e.g. 5s idle -> heart) into a snappy ~5.4s ping-pong loop:
+#   ./convert_greenscreen_to_webm.sh raw/action_heart.mp4 --speed 2.0 --pingpong --hold 0.4
 #
 #   # 3. Tune chroma-key thresholds if an AI video has uneven green or slight halo:
 #   ./convert_greenscreen_to_webm.sh raw/idle_loop.mp4 --similarity 0.18 --blend 0.08 --despill 0.6
@@ -34,6 +34,8 @@ DESPILL_MIX="0.55"
 DESPILL_EXPAND="0.20"
 MAX_DIM="1280"
 CRF="24"
+SPEED="1.0"
+TARGET_FPS="auto"
 PINGPONG=0
 HOLD_SEC="0.0"
 MAKE_PREVIEW=1
@@ -54,6 +56,9 @@ Options:
                         (ideal for idle->heart / idle->bow / idle->wing_dance)
   --hold <sec>          Hold the final peak pose before reversing (default: 0.0,
                         recommended: 0.3~0.5 with --pingpong)
+  --speed <float>       Playback speed multiplier before hold/pingpong (default: 1.0,
+                        e.g. --speed 2.0 turns a 5s half-clip into 2.5s+hold+2.5s)
+  --fps <num|auto>      Output frame rate (default: auto; keeps source fps when --speed != 1)
   --color <hex|auto>    Chroma key color, e.g. 0x00B140 or auto (default: auto)
   --similarity <float>  Chroma key similarity 0.01..1.0 (default: 0.16)
   --blend <float>       Chroma key edge softness 0.0..1.0 (default: 0.08)
@@ -72,6 +77,8 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --pingpong)    PINGPONG=1; shift ;;
     --hold)        HOLD_SEC="$2"; shift 2 ;;
+    --speed)       SPEED="$2"; shift 2 ;;
+    --fps)         TARGET_FPS="$2"; shift 2 ;;
     --color)       COLOR="$2"; shift 2 ;;
     --similarity)  SIMILARITY="$2"; shift 2 ;;
     --blend)       BLEND="$2"; shift 2 ;;
@@ -137,15 +144,63 @@ convert_one() {
     key_color="$(sample_corner_color "$src")"
   fi
 
+  # Validate speed multiplier (> 0)
+  local speed_active=0
+  speed_active="$(python3 - "$SPEED" <<'PY'
+import math, sys
+try:
+    v = float(sys.argv[1])
+except ValueError:
+    print("Error: --speed must be a positive number", file=sys.stderr)
+    sys.exit(2)
+if not math.isfinite(v) or v <= 0.05 or v > 16.0:
+    print("Error: --speed must be between 0.05 and 16.0", file=sys.stderr)
+    sys.exit(2)
+print(0 if abs(v - 1.0) < 1e-4 else 1)
+PY
+)"
+
   # Determine target scale filter (preserve aspect ratio, ensure even dimensions)
   local scale_filter=""
   if [[ "$KEEP_SIZE" -eq 0 ]]; then
     scale_filter="scale='if(gte(iw,ih),min(iw,${MAX_DIM}),-2)':'if(gt(ih,iw),min(ih,${MAX_DIM}),-2)':flags=lanczos,"
   fi
 
+  # Optional speed multiplier + clean output FPS normalization (applied before keying/reverse to save memory & CPU)
+  local time_filter=""
+  local fps_value=""
+  if [[ "$TARGET_FPS" != "auto" ]]; then
+    fps_value="$TARGET_FPS"
+  elif [[ "$speed_active" -eq 1 ]]; then
+    local raw_fps
+    raw_fps="$(ffprobe -v error -select_streams v:0 -show_entries stream=r_frame_rate -of default=nw=1:nk=1 "$src" || echo "24/1")"
+    fps_value="$(python3 - "$raw_fps" <<'PY'
+import sys
+s = sys.argv[1].strip()
+try:
+    if '/' in s:
+        a, b = s.split('/', 1)
+        val = float(a) / float(b)
+    else:
+        val = float(s)
+    if not (5 <= val <= 120):
+        val = 24.0
+except Exception:
+    val = 24.0
+print(f"{round(val):.0f}" if abs(val - round(val)) < 0.05 else f"{val:.3f}")
+PY
+)"
+  fi
+  if [[ "$speed_active" -eq 1 ]]; then
+    time_filter="setpts=(PTS-STARTPTS)/${SPEED},"
+  fi
+  if [[ -n "$fps_value" ]]; then
+    time_filter="${time_filter}fps=${fps_value},"
+  fi
+
   # Core alpha keying + green spill removal (despill alpha=0 preserves keyed alpha untouched)
   local key_chain
-  key_chain="${scale_filter}format=yuva444p,chromakey=color=${key_color}:similarity=${SIMILARITY}:blend=${BLEND},format=rgba,despill=type=green:mix=${DESPILL_MIX}:expand=${DESPILL_EXPAND}:alpha=0"
+  key_chain="${time_filter}${scale_filter}format=yuva444p,chromakey=color=${key_color}:similarity=${SIMILARITY}:blend=${BLEND},format=rgba,despill=type=green:mix=${DESPILL_MIX}:expand=${DESPILL_EXPAND}:alpha=0"
 
   local filter_complex
   if [[ "$PINGPONG" -eq 1 ]]; then
@@ -160,12 +215,12 @@ convert_one() {
   fi
 
   local audio_args=("-an")
-  if [[ "$KEEP_AUDIO" -eq 1 && "$PINGPONG" -eq 0 ]]; then
+  if [[ "$KEEP_AUDIO" -eq 1 && "$PINGPONG" -eq 0 && "$speed_active" -eq 0 ]]; then
     audio_args=("-c:a" "libopus" "-b:a" "96k")
   fi
 
   echo ">>> Converting: ${base}"
-  echo "    KeyColor=${key_color} Similarity=${SIMILARITY} Blend=${BLEND} Despill=${DESPILL_MIX} PingPong=${PINGPONG} Hold=${HOLD_SEC}s"
+  echo "    KeyColor=${key_color} Similarity=${SIMILARITY} Blend=${BLEND} Despill=${DESPILL_MIX} Speed=${SPEED}x FPS=${fps_value:-source} PingPong=${PINGPONG} Hold=${HOLD_SEC}s"
 
   ffmpeg -y -v warning -stats \
     -i "$src" \
@@ -182,9 +237,10 @@ convert_one() {
     "${audio_args[@]}" \
     "$out_webm"
 
-  local size_kb
+  local size_kb out_dur
   size_kb="$(du -k "$out_webm" | awk '{print $1}')"
-  echo "    OK -> ${out_webm} (${size_kb} KB)"
+  out_dur="$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$out_webm" 2>/dev/null | awk '{printf "%.2fs", $1}' || echo "?")"
+  echo "    OK -> ${out_webm} (${size_kb} KB, ${out_dur})"
 
   if [[ "$MAKE_PREVIEW" -eq 1 ]]; then
     # Render midpoint frame over checkerboard to verify clean alpha cutout & zero green halo

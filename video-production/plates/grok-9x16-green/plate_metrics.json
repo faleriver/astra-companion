@@ -1,0 +1,98 @@
+{
+  "01_idle_front.png": {
+    "width": 1080,
+    "height": 1920,
+    "bounds": [
+      189,
+      510,
+      695,
+      1240
+    ],
+    "sole": [
+      540,
+      1749
+    ],
+    "aspect": "9:16",
+    "source": "front.png"
+  },
+  "02_heart.png": {
+    "width": 1080,
+    "height": 1920,
+    "bounds": [
+      191,
+      510,
+      691,
+      1240
+    ],
+    "sole": [
+      540,
+      1749
+    ],
+    "aspect": "9:16",
+    "source": "heart-pose.png"
+  },
+  "03_bow.png": {
+    "width": 1080,
+    "height": 1920,
+    "bounds": [
+      121,
+      548,
+      780,
+      1202
+    ],
+    "sole": [
+      540,
+      1749
+    ],
+    "aspect": "9:16",
+    "source": "elegant-bow.png"
+  },
+  "04_wing_dance.png": {
+    "width": 1080,
+    "height": 1920,
+    "bounds": [
+      163,
+      510,
+      738,
+      1240
+    ],
+    "sole": [
+      540,
+      1749
+    ],
+    "aspect": "9:16",
+    "source": "wing-dance.png"
+  },
+  "05_side_smile.png": {
+    "width": 1080,
+    "height": 1920,
+    "bounds": [
+      296,
+      510,
+      564,
+      1240
+    ],
+    "sole": [
+      540,
+      1749
+    ],
+    "aspect": "9:16",
+    "source": "side-turn.png"
+  },
+  "06_look_back.png": {
+    "width": 1080,
+    "height": 1920,
+    "bounds": [
+      188,
+      510,
+      717,
+      1240
+    ],
+    "sole": [
+      540,
+      1749
+    ],
+    "aspect": "9:16",
+    "source": "look-back.png"
+  }
+}
