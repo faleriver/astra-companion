@@ -5,8 +5,22 @@ import sys
 import unittest
 from unittest.mock import AsyncMock, patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'upstream/Open-LLM-VTuber'))
-from src.open_llm_vtuber.ac1_companion_style import companion_note, style_note
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT / 'upstream/Open-LLM-VTuber')]
+from mt1_runtime import generation_profile
+from src.open_llm_vtuber.ac1_budget import fit_messages
+from src.open_llm_vtuber.ac1_companion_style import (
+    companion_note,
+    companion_prompts,
+    gender_anchor_note,
+    style_note,
+)
+from src.open_llm_vtuber.ac1_generation import GenerationTurn, turn_scope
+from src.open_llm_vtuber.agent.agents.basic_memory_agent import BasicMemoryAgent
+from src.open_llm_vtuber.agent.input_types import BatchInput, TextData, TextSource
+from src.open_llm_vtuber.agent.stateless_llm import ollama_llm
+from src.open_llm_vtuber.agent.stateless_llm.stateless_llm_interface import StatelessLLMInterface
+from src.open_llm_vtuber.config_manager import TTSPreprocessorConfig, TranslatorConfig
 
 
 class CompanionStyle(unittest.TestCase):
@@ -96,6 +110,116 @@ class CompanionStyle(unittest.TestCase):
                 client.return_value.request.assert_awaited_once_with('GET', '/api/companion/profile')
                 client.return_value.request = AsyncMock(side_effect=OSError('unavailable'))
                 self.assertIn('自然陪伴', await companion_note())
+        asyncio.run(run())
+
+    def test_gender_lock_holds_across_all_styles_and_tail_anchor(self):
+        for style in ('professional', 'warm', 'close'):
+            for authorized in (False, True):
+                note = style_note({'style': style, 'focus': 'rest'}, desktop_authorized=authorized)
+                anchor = gender_anchor_note({'style': style, 'focus': 'rest'}, desktop_authorized=authorized)
+                self.assertIn('成年女性', note)
+                self.assertIn('成年男性', note)
+                self.assertIn('成年女性', anchor)
+                self.assertIn('成年男性', anchor)
+                if style == 'close' and authorized:
+                    self.assertIn('处男', note)
+                    self.assertIn('两个处女', note)
+                    self.assertIn('处男', anchor)
+                    self.assertIn('两个处女', anchor)
+                else:
+                    self.assertNotIn('老公', note)
+                    self.assertNotIn('老公', anchor)
+        factual = style_note({'style': 'close', 'focus': 'rest'}, desktop_authorized=True, public_answer=True)
+        self.assertIn('成年男性伴侣', factual)
+
+    def test_companion_prompts_and_basic_memory_agent_preserve_tail_anchor(self):
+        class CaptureLLM(StatelessLLMInterface):
+            def __init__(self):
+                self.calls = []
+                self.runtime = {'num_ctx': 16384, 'num_predict': 8192}
+
+            async def chat_completion(self, messages, system=None, tools=None):
+                self.calls.append((list(messages), system))
+                yield '好的老公～'
+
+        class FakeLive2D:
+            emo_map = {}
+
+            def extract_emotion(self, _text):
+                return []
+
+            def remove_expression_from_string(self, text):
+                return text
+
+        async def run():
+            with patch('src.open_llm_vtuber.ac1_companion_style.MemoryClient') as client:
+                client.return_value.request = AsyncMock(return_value={'style': 'close', 'focus': 'rest'})
+                note, anchor = await companion_prompts(desktop_authorized=True)
+                self.assertIn('亲密陪伴', note)
+                self.assertIn('最高优先级固定性别与视角铁律', anchor)
+                client.return_value.request.assert_awaited_once_with('GET', '/api/companion/profile')
+
+                llm = CaptureLLM()
+                agent = BasicMemoryAgent(
+                    llm=llm,
+                    system='基础设定',
+                    live2d_model=FakeLive2D(),
+                    tts_preprocessor_config=TTSPreprocessorConfig(
+                        remove_special_char=True,
+                        translator_config=TranslatorConfig(translate_audio=False, translate_provider='deeplx'),
+                    ),
+                    faster_first_response=False,
+                    segment_method='pysbd',
+                    use_mcpp=False,
+                )
+                agent._mt1_bundle_fingerprint = 'session-memory-off'
+                agent._conversation_summary = '历史摘要'
+                agent._memory = [
+                    {'role': 'user', 'content': '上一句'},
+                    {'role': 'assistant', 'content': '上一答'},
+                ]
+                turn = GenerationTurn(
+                    'req_gender_lock_01',
+                    'sess_gender_lock_01',
+                    'normal',
+                    generation_profile('normal', Path(__file__).resolve().parents[1]),
+                    use_memory=False,
+                    desktop_authorized=True,
+                )
+                batch = BatchInput(texts=[TextData(source=TextSource.INPUT, content='老婆也是处嘛')])
+                with turn_scope(turn):
+                    _ = [x async for x in agent.chat(batch)]
+                sent_messages, sent_system = llm.calls[0]
+                self.assertIn('基础设定', sent_system)
+                sys_indices = [i for i, m in enumerate(sent_messages) if m.get('role') == 'system']
+                self.assertGreaterEqual(len(sys_indices), 3)
+                summary_idx = next(i for i, m in enumerate(sent_messages) if '<CONVERSATION_SUMMARY>' in m.get('content', ''))
+                note_idx = next(i for i, m in enumerate(sent_messages) if '亲密陪伴风格' in m.get('content', ''))
+                tail_idx = sys_indices[-1]
+                self.assertLess(summary_idx, note_idx)
+                self.assertEqual(tail_idx, len(sent_messages) - 2)
+                self.assertIn('最高优先级固定性别与视角铁律', sent_messages[tail_idx]['content'])
+                self.assertEqual(sent_messages[-1]['role'], 'user')
+
+                # Eviction under fit_messages and bounded_messages preserves the trailing anchor before the kept user turn.
+                profile = {**generation_profile('normal', Path(__file__).resolve().parents[1]), 'input_tokens': 1600, 'num_ctx': 1600 + 8192 + 256}
+                long_old = '旧内容' * 450
+                fit_in = [
+                    {'role': 'user', 'content': long_old},
+                    {'role': 'assistant', 'content': long_old},
+                    {'role': 'system', 'content': anchor},
+                    {'role': 'user', 'content': '最新一句话'},
+                ]
+                fitted, alloc = fit_messages(fit_in, 'rules', [], profile)
+                self.assertEqual(alloc['removed_old_turns'], 1)
+                self.assertEqual([m['role'] for m in fitted], ['system', 'system', 'user'])
+                self.assertEqual(fitted[1]['content'], anchor)
+
+                rt = {'num_ctx': 950, 'num_predict': 256}
+                bounded = ollama_llm.bounded_messages(fit_in, 'rules', None, runtime=rt)
+                self.assertEqual([m['role'] for m in bounded], ['system', 'system', 'user'])
+                self.assertEqual(bounded[1]['content'], anchor)
+
         asyncio.run(run())
 
 
