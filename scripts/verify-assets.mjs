@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import assert from 'node:assert/strict';
 import {
   companionCharacterDirectories,
+  optionalCharacterDirectories,
   originalCharacterAsset,
   requiredCompanionCharacterFiles,
   verifyOriginalCharacterAsset,
@@ -32,9 +33,11 @@ assert.match(readFileSync(join(directory, files[0]), 'utf8'), /Live2DCubismCore/
 assert.match(readFileSync(join(directory, 'libs/astra-pcm-worklet.js'), 'utf8'), /registerProcessor\('astra-pcm'/);
 assert.deepEqual([...readFileSync(join(directory, files[5])).subarray(0, 4)], [0, 97, 115, 109]);
 const cubism = await readAstraCubismPackage(join(directory, 'characters', astraCubismDirectory), join(directory, files[0]));
+const actualCharacters = readdirSync(join(directory, 'characters')).sort();
+const presentOptional = optionalCharacterDirectories.filter(name => actualCharacters.includes(name));
 assert.deepEqual(
-  readdirSync(join(directory, 'characters')).sort(),
-  [originalCharacterAsset, ...companionCharacterDirectories, ...(cubism ? [astraCubismDirectory] : [])].sort(),
+  actualCharacters,
+  [originalCharacterAsset, ...companionCharacterDirectories, ...presentOptional, ...(cubism ? [astraCubismDirectory] : [])].sort(),
   'Experimental characters must stay out of the release',
 );
 verifyOriginalCharacterAsset(readFileSync(join(directory, dragonPath)));

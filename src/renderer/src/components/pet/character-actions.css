@@ -19,13 +19,19 @@
 .pet-character-actions-group { padding:10px 9px 5px; margin-top:4px; border-top:1px solid #ffffff0c; font-size:10px; letter-spacing:.06em; color:#b3a1ce; }
 .pet-controls .pet-character-actions-menu>button { display:flex; align-items:center; justify-content:flex-start; gap:11px; width:100%; height:auto; min-height:48px; padding:7px 9px; text-align:left; border-radius:9px; }
 .pet-controls .pet-character-actions-menu>button svg { flex-shrink:0; width:17px; height:17px; color:#b9a9df; }
-.pet-character-actions-menu>button>span { display:flex; flex-direction:column; align-items:flex-start; gap:1px; }
+.pet-character-actions-menu>button>span { display:flex; flex-direction:column; align-items:flex-start; gap:1px; min-width:0; flex:1; }
 .pet-character-actions-menu strong { font-weight:550; font-size:12px; color:#e4e6f2; }
+.pet-action-heading { display:flex; align-items:center; flex-wrap:wrap; gap:5px; }
+.pet-action-badge { font-style:normal; font-size:9px; font-weight:550; line-height:1.35; padding:1px 5px; border-radius:999px; letter-spacing:.02em; }
+.pet-action-badge.is-ready { background:#35c48b26; color:#8ce8c1; border:1px solid #4bd69f44; }
+.pet-action-badge.is-pending { background:#ffffff0d; color:#9ba7be; border:1px solid #ffffff1a; }
+.pet-action-badge.is-loop { background:#b599ee24; color:#d2c0fa; border:1px solid #bca3f044; }
 .pet-character-actions-menu small { font-size:10px; color:#8e9bb3; }
 .pet-controls .pet-character-actions-menu>button:disabled { opacity:.42; cursor:default; background:transparent; }
 .pet-controls .pet-character-actions-menu>button:disabled:hover { color:#b7c1d8; background:transparent; }
 .pet-controls .pet-character-actions-menu>.pet-character-actions-settings { justify-content:space-between; min-height:34px; margin-top:7px; padding-top:9px; border-top:1px solid #ffffff0c; border-radius:0 0 7px 7px; font-size:11px; color:#c6badf; }
 .pet-controls .pet-character-actions-settings .pet-actions-settings-arrow { transform:rotate(180deg); width:13px; height:13px; }
+.pet-controls .pet-character-actions-settings .pet-actions-boot-icon { width:12px; height:12px; }
 .pet-character-actions-note { margin:0 3px 6px; padding:8px; border:1px solid #b79e6b29; border-radius:8px; background:#9a845411; color:#c4b79b; font-size:10px; line-height:1.7; }
 .pet-character-actions-footnote { display:block; padding:7px 5px 1px; color:#77859c; font-size:9px; }
 .pet-character-actions>button:focus-visible,.pet-character-actions-menu>button:focus-visible { outline:2px solid #c2b0ee; outline-offset:2px; }

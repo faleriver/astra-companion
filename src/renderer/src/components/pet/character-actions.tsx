@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { FiAlertCircle, FiArrowLeft, FiFeather, FiHeart, FiLoader, FiSmile, FiX } from 'react-icons/fi';
+import { FiAlertCircle, FiArrowLeft, FiFeather, FiFilm, FiHeart, FiLoader, FiPlay, FiSmile, FiX } from 'react-icons/fi';
 import { useCharacterMotion } from '@/hooks/utils/use-character-motion';
 import { characterModelPreferences, characterModels } from '@/utils/character-model';
 import { companion2DProfiles, isCompanion2DModel } from '@/utils/companion-2d-profiles';
+import { companionVideoCatalog } from '@/utils/companion-video-catalog';
 import { whiteDragonPerformanceActions } from '@/utils/white-dragon-performance-motion';
 import type { WhiteDragonLifeArtId } from '@/utils/white-dragon-life-art';
 import { approvedAstraCubism, astraCubismPreference } from '@/utils/astra-cubism-release';
 import { characterActionLoadingEvent, type CharacterActionLoading } from '@/utils/character-action-loading';
+import { replayBootSplashEvent } from '@/components/product/boot-splash';
 import './character-actions.css';
 import DesktopLifeControls from './desktop-life-controls';
 
@@ -35,6 +37,7 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
   const showOriginalExtras = model !== 'white-dragon' || !approvedAstraCubism || originalPlayback;
 
   const companionProfile = isCompanion2DModel(model) ? companion2DProfiles[model] : null;
+  const videoItems = showOriginalExtras ? companionVideoCatalog[model] : [];
   const poseItems: OriginalAction[] = showOriginalExtras
     ? whiteDragonLifeActions.map(({ scene, label, detail, icon }) => {
       const override = companionProfile?.lifeActionCopy[scene];
@@ -145,6 +148,24 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
         ? '系统已开启减少动态效果，增强动作暂停。'
         : '增强动作已关闭，可在角色动作设置中开启。'}</p>}
       {failed && <p className="pet-character-actions-note" role="alert">动作未能准备，请重新选择重试。</p>}
+      {videoItems.length > 0 && <div className="pet-character-actions-group" role="presentation">透明动作视频 (.webm)</div>}
+      {videoItems.map((clip) => <button type="button" key={`video-${clip.id}`} role="menuitem" disabled={disabled}
+        data-preview-action={`video-${clip.id}`}
+        onClick={() => {
+          if (disabled) return;
+          window.dispatchEvent(new CustomEvent('astra-original-dragon-action', { detail: `video-${clip.id}` }));
+          close(true);
+        }}>
+        <FiFilm aria-hidden="true" />
+        <span>
+          <strong className="pet-action-heading">
+            <span>{clip.label}</span>
+            <em className={`pet-action-badge ${clip.bundled ? 'is-ready' : 'is-pending'}`}>{clip.bundled ? '已就绪' : '待放入'}</em>
+            {clip.loop && <em className="pet-action-badge is-loop">循环</em>}
+          </strong>
+          <small>{clip.detail}</small>
+        </span>
+      </button>)}
       {poseItems.length > 0 && <div className="pet-character-actions-group" role="presentation">精选高清姿态</div>}
       {poseItems.map((action) => <button type="button" key={action.id} role="menuitem" disabled={disabled}
         data-preview-action={action.id}
@@ -155,7 +176,7 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
         }}>
         <action.icon aria-hidden="true" /><span><strong>{action.label}</strong><small>{action.detail}</small></span>
       </button>)}
-      {poseItems.length > 0 && <div className="pet-character-actions-group" role="presentation">原画微动</div>}
+      {poseItems.length > 0 && <div className="pet-character-actions-group" role="presentation">表情与眼神互动</div>}
       {motionItems.map((action) => <button type="button" key={action.id} role="menuitem" disabled={disabled}
         data-preview-action={action.id}
         onClick={() => {
@@ -165,6 +186,9 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
         }}>
         <action.icon aria-hidden="true" /><span><strong>{action.label}</strong><small>{action.detail}</small></span>
       </button>)}
+      <button className="pet-character-actions-settings" type="button" role="menuitem" onClick={() => {
+        close(true); window.dispatchEvent(new CustomEvent(replayBootSplashEvent));
+      }}>重播开机动画 <FiPlay className="pet-actions-boot-icon" aria-hidden="true" /></button>
       <button className="pet-character-actions-settings" type="button" role="menuitem" onClick={() => {
         close(); window.dispatchEvent(new CustomEvent('astra-open-assistant', { detail: { tab: '角色' } }));
       }}>角色与语音设置 <FiArrowLeft className="pet-actions-settings-arrow" aria-hidden="true" /></button>

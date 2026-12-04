@@ -169,22 +169,33 @@ function transferCpuWarp(
   }
 }
 
+export interface Companion2DRendererOptions {
+  /**
+   * Scheme 1 (hybrid video) mode: render crisp unwarped original art with only
+   * ultra-gentle sole-pinned breathing, keeping all 8 native expressions,
+   * independent artist blinks/winks, blush, and live voice lip-sync.
+   * Large gestures & emotions play as transparent VP9+Alpha `.webm` clips.
+   */
+  hybridStaticBody?: boolean;
+}
+
 /**
- * White-Dragon-grade continuous 2D lattice performance renderer (WebGL2 + CPU
- * bilinear fallback) for Grok-chan and Gemini-chan. Composites native facial
- * expressions, independent artist blinks, blush, and voice lip-sync directly
- * into the face patch BEFORE the 52x74 smooth 2D warp so head, neck, collar,
- * hair, and face stay 100% fused with zero seam or detachment.
+ * Companion 2D performance renderer for Grok-chan and Gemini-chan.
+ * Defaults to Scheme 1 hybrid mode (unwarped static body + gentle breathing +
+ * native expressions/blinks/voice mouth) and retains the 52x74 WebGL2/CPU
+ * lattice warp path when `hybridStaticBody` is set to `false`.
  */
 export function createCompanion2DRenderer(
   canvas: HTMLCanvasElement,
   frontImage: HTMLImageElement,
   profile: Companion2DProfile,
+  options: Companion2DRendererOptions = {},
 ) {
+  const hybridStaticBody = options.hybridStaticBody ?? true;
   const output = canvas.getContext('2d', { alpha: true });
   if (!output) throw new Error('2D canvas context unavailable');
 
-  const { width: artW, height: artH } = profile.front;
+  const { width: artW, height: artH, sole } = profile.front;
   const [fx, fy, fw, fh] = profile.face.faceRect;
 
   // Full-resolution offscreen face scratch buffer for crisp expression/blink/mouth compositing.
@@ -268,12 +279,14 @@ export function createCompanion2DRenderer(
     releaseGpu();
     if (!disposed) draw(lastDrawOptions);
   }
-  try {
-    gpu = createWhiteDragonGpuWarp(COLUMNS, ROWS, false, onGpuLost, false);
-  } catch {
-    gpu = undefined;
+  if (!hybridStaticBody) {
+    try {
+      gpu = createWhiteDragonGpuWarp(COLUMNS, ROWS, false, onGpuLost, false);
+    } catch {
+      gpu = undefined;
+    }
   }
-  canvas.dataset.warpBackend = gpu ? 'webgl2' : 'canvas2d';
+  canvas.dataset.warpBackend = hybridStaticBody ? 'hybrid-static' : (gpu ? 'webgl2' : 'canvas2d');
 
   function paintScaledFront(): void {
     if (!layout) return;
@@ -533,6 +546,31 @@ export function createCompanion2DRenderer(
 
     // 1. Update facial expression, blink, blush, and voice mouth in raster & GPU texture.
     updateFacePatch(pose, mouth, expression, at);
+
+    // Scheme 1 hybrid mode: crisp unwarped sprite with only ultra-subtle sole-pinned breathing.
+    if (hybridStaticBody) {
+      const breath = options.pose && Number.isFinite(pose.breath) ? Math.max(-1, Math.min(1, pose.breath)) : 0;
+      const scaleY = 1 + breath * 0.0042;
+      const scaleX = 1 - breath * 0.0016;
+      output.save();
+      output.setTransform(1, 0, 0, 1, 0, 0);
+      output.clearRect(0, 0, canvas.width, canvas.height);
+      if (Math.abs(breath) > 0.001) {
+        const px = layout.left + (sole[0] / artW) * layout.width;
+        const py = layout.top + (sole[1] / artH) * layout.height;
+        output.translate(px, py);
+        output.scale(scaleX, scaleY);
+        output.translate(-px, -py);
+      }
+      output.imageSmoothingEnabled = true;
+      output.imageSmoothingQuality = 'high';
+      output.drawImage(scaled, 0, 0);
+      output.restore();
+      displayed = raster;
+      displayedWarp = undefined;
+      lastDrawMs = performance.now() - started;
+      return;
+    }
 
     // 2. Check if any body deformation is active; if pure rest, present crisp unwarped raster directly.
     const hasBody = Boolean(

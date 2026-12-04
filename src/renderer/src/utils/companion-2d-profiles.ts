@@ -200,6 +200,16 @@ export const companion2DProfiles: Readonly<Record<Companion2DModel, Companion2DP
         support: [456, 1247],
         supportKind: 'feet',
       },
+      'wing-dance': {
+        label: '礼服旋舞',
+        detail: '2K 精选姿态 · 轻扬黑红裙摆优雅旋舞',
+        file: 'characters/grok/wing-dance.png',
+        width: 848,
+        height: 1264,
+        bounds: [82, 58, 702, 1180],
+        support: [440, 1237],
+        supportKind: 'feet',
+      },
       'side-turn': {
         label: '侧身陪伴',
         detail: '官方设定视角 · 侧身轻转相伴',
@@ -224,14 +234,13 @@ export const companion2DProfiles: Readonly<Record<Companion2DModel, Companion2DP
     lifeActionCopy: {
       'heart-pose': { label: '高清比心', detail: '2K 精选姿态 · 双手比心致意' },
       'elegant-bow': { label: '优雅深鞠躬', detail: '2K 精选姿态 · 轻提黑红礼裙致意' },
-      'wing-dance': { label: '礼服旋舞', detail: '轻扬裙摆 · 俏皮轻快起舞' },
+      'wing-dance': { label: '礼服旋舞', detail: '2K 精选姿态 · 轻扬黑红裙摆优雅旋舞' },
       'side-turn': { label: '侧身陪伴', detail: '官方视角 · 侧身轻转相伴' },
       'look-back': { label: '背影回望', detail: '官方视角 · 优雅礼服背影' },
       sit: { label: '坐下陪你', detail: '轻轻收姿 · 安静陪伴左右' },
       lean: { label: '轻轻倚靠', detail: '微偏侧身 · 放松倚靠小憩' },
     },
     lifeArtFallback: {
-      'wing-dance': { action: 'delight', expression: 'happy_closed' },
       sit: { action: 'warm', expression: 'smile' },
       lean: { action: 'shy', expression: 'shy' },
     },
@@ -297,6 +306,16 @@ export const companion2DProfiles: Readonly<Record<Companion2DModel, Companion2DP
       blushColor: 'rgba(246, 138, 166, 0.34)',
     },
     lifeArt: {
+      'heart-pose': {
+        label: '高清比心',
+        detail: '2K 精选姿态 · 双手比心致意',
+        file: 'characters/gemini/heart-pose.png',
+        width: 768,
+        height: 1376,
+        bounds: [17, 31, 740, 1297],
+        support: [372, 1327],
+        supportKind: 'feet',
+      },
       'elegant-bow': {
         label: '优雅提裙礼',
         detail: '2K 精选姿态 · 双手轻提星辉裙摆致意',
@@ -329,7 +348,7 @@ export const companion2DProfiles: Readonly<Record<Companion2DModel, Companion2DP
       },
     },
     lifeActionCopy: {
-      'heart-pose': { label: '高清比心', detail: '甜美互动 · 欢欣微笑比心致意' },
+      'heart-pose': { label: '高清比心', detail: '2K 精选姿态 · 双手比心致意' },
       'elegant-bow': { label: '优雅提裙礼', detail: '2K 精选姿态 · 轻提星裙致意' },
       'wing-dance': { label: '星辉舞姿', detail: '轻摆星尾 · 灵动愉悦起舞' },
       'side-turn': { label: '侧身陪伴', detail: '官方视角 · 侧身轻转相伴' },
@@ -338,7 +357,6 @@ export const companion2DProfiles: Readonly<Record<Companion2DModel, Companion2DP
       lean: { label: '轻轻倚靠', detail: '微偏侧身 · 放松倚靠小憩' },
     },
     lifeArtFallback: {
-      'heart-pose': { action: 'delight', expression: 'happy_closed' },
       'wing-dance': { action: 'delight', expression: 'happy_closed' },
       sit: { action: 'warm', expression: 'smile' },
       lean: { action: 'shy', expression: 'shy' },

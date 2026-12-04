@@ -31,6 +31,12 @@ import {
 } from '@/utils/companion-2d-profiles';
 import { createCompanion2DRenderer } from '@/utils/companion-2d-renderer';
 import { createCompanionLifeArt, drawCompanion2DContactShadow } from '@/utils/companion-life-art';
+import {
+  companionRestAnchors,
+  findCompanionVideoClip,
+  findEmotionVideoClip,
+} from '@/utils/companion-video-catalog';
+import { createCompanionVideoPlayer } from '@/utils/companion-video-player';
 
 interface Props {
   model: Companion2DModel;
@@ -52,6 +58,8 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const shadowRef = useRef<HTMLCanvasElement>(null);
   const lifeArtRef = useRef<HTMLCanvasElement>(null);
+  const videoCanvasRef = useRef<HTMLCanvasElement>(null);
+  const videoElRef = useRef<HTMLVideoElement>(null);
   const lifeBlocked = useRef(true);
   const resizeRef = useRef<(() => void) | null>(null);
   const { mode, chatOpen } = useMode();
@@ -76,10 +84,19 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
     const canvas = canvasRef.current;
     const shadow = shadowRef.current;
     const lifeCanvas = lifeArtRef.current;
-    if (!canvas || !shadow || !lifeCanvas) return;
+    const videoCanvas = videoCanvasRef.current;
+    const videoEl = videoElRef.current;
+    if (!canvas || !shadow || !lifeCanvas || !videoCanvas || !videoEl) return;
 
     const life = new WhiteDragonDesktopLife();
     const lifeArt = createCompanionLifeArt(lifeCanvas, canvas, () => windowRef.current.desktop, profile);
+    const videoPlayer = createCompanionVideoPlayer(
+      videoEl,
+      canvas,
+      videoCanvas,
+      () => windowRef.current.desktop,
+      companionRestAnchors[model],
+    );
     const ambientLife = createWhiteDragonAmbientLife();
     let lifeActive = false;
     let clickId = 0;
@@ -87,9 +104,16 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
     let lifeExiting = false;
     let lifeExitDuration = 0.34;
     let lifeTapAt = -Infinity;
+    let lastAutoVideoAt = -Infinity;
+    let lastAutoVideoKey = '';
     let overrideExpression: { id: Companion2DExpressionId; until: number } | null = null;
 
     const applyLifeCrossfade = (blend: number) => {
+      if (videoPlayer.visible) {
+        lifeCanvas.style.opacity = '0';
+        shadow.style.opacity = videoPlayer.looping ? '0' : '1';
+        return;
+      }
       if (blend <= 0.001) {
         lifeCanvas.style.opacity = '0';
         canvas.style.opacity = '1';
@@ -177,8 +201,48 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
         && motionProfile.activity !== 'listening' && companionStatus.getSnapshot().pendingCount === 0;
     };
 
+    function playVideoClip(clipId: string, automatic = false) {
+      if (still) return;
+      const clip = findCompanionVideoClip(model, clipId);
+      if (!clip) return;
+      if (!automatic && videoPlayer.active && videoPlayer.action === clip.id) {
+        actionLoading.clear();
+        videoPlayer.stop(false);
+        return;
+      }
+      life.cancel();
+      clearLifeImmediate();
+      overrideExpression = null;
+      const token = automatic ? null : actionLoading.begin(clip.label);
+      videoPlayer.play(clip, {
+        onReady() {
+          if (token !== null) actionLoading.finish(token, true);
+          if (alive) mark('videoAction', clip.id);
+        },
+        onEnded() {
+          if (alive) mark('videoAction', '');
+        },
+        onError() {
+          if (alive) mark('videoAction', '');
+          if (token !== null) actionLoading.clear();
+          if (automatic || !alive) return;
+          // Graceful hybrid fallback until the transparent `.webm` file is placed in public/characters/<id>/videos/.
+          if (clip.fallbackLifeArt && lifeArt.has(clip.fallbackLifeArt)) {
+            playLifeArt(clip.fallbackLifeArt);
+          } else if (clip.id === 'shy') {
+            overrideExpression = { id: 'shy', until: clock() + 3.0 };
+            controller.preview('wink', clock());
+          } else if (clip.fallbackLifeArt) {
+            playLifeArt(clip.fallbackLifeArt);
+          }
+        },
+      });
+    }
+
     function playLifeArt(scene: string) {
       if (still) return;
+      videoPlayer.stop(true);
+      mark('videoAction', '');
       const id = scene as WhiteDragonLifeArtId;
       if (lifeArt.has(scene)) {
         if (lifeArt.active === id && !lifeExiting) {
@@ -218,11 +282,17 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
     const preview = (event: Event) => {
       const id = (event as CustomEvent<string>).detail;
       if (motionIntensity(companionMotionRuntime.getProfile()) <= 0) return;
+      if (typeof id === 'string' && (id.startsWith('video-') || id.startsWith('delivery-'))) {
+        const clipId = id.startsWith('video-') ? id.slice(6) : id.slice(9);
+        playVideoClip(clipId, false);
+        return;
+      }
       if (typeof id === 'string' && id.startsWith('life-')) {
         playLifeArt(id.slice(5));
         return;
       }
-      if (typeof id === 'string' && id.startsWith('delivery-')) return;
+      videoPlayer.stop(true);
+      mark('videoAction', '');
       life.cancel();
       beginLifeExit(true);
       overrideExpression = null;
@@ -233,6 +303,8 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
     };
 
     const stop = (event: Event) => {
+      videoPlayer.stop(true);
+      mark('videoAction', '');
       life.cancel();
       beginLifeExit(true);
       speechMouth.reset();
@@ -284,7 +356,11 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
     attentionRef.current = attention;
 
     const input = createWhiteDragonDesktopInput(
-      () => (lifeArt.active && lifeArt.ready && !lifeExiting ? lifeCanvas : canvas),
+      () => (videoPlayer.visible
+        ? videoCanvas
+        : lifeArt.active && lifeArt.ready && !lifeExiting
+          ? lifeCanvas
+          : canvas),
       {
         dragging: () => dragging,
         chatOpen: () => windowRef.current.chatOpen,
@@ -293,6 +369,10 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
     );
 
     const hitTest = (x: number, y: number) => {
+      if (videoPlayer.visible) {
+        const box = videoCanvas.getBoundingClientRect();
+        return videoPlayer.hitAlpha(x - box.left, y - box.top) >= 24;
+      }
       if (lifeArt.active && lifeBlend > 0.2) {
         const box = lifeCanvas.getBoundingClientRect();
         return lifeArt.hitAlpha(x - box.left, y - box.top) >= 24;
@@ -305,6 +385,7 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
       if (command?.command !== 'preview' || still) return;
       if (command.scene === 'quiet') {
         actionLoading.clear();
+        videoPlayer.stop(false);
         life.cancel();
         beginLifeExit(false);
       } else if (command.scene) {
@@ -327,6 +408,7 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
       const desktop = windowRef.current.desktop;
       const ready = drawing?.resize(window.devicePixelRatio, desktop);
       if (!ready) return;
+      videoPlayer.resize();
       canvas.dataset.ready = 'true';
       if (!reported) {
         reported = true;
@@ -372,7 +454,7 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
       if (cue) controller.observeEmotion(cue, at);
 
       const canIdle = allowIdleActions() && windowRef.current.desktop && !panelOpen && !busy && !pointer && !lifeActive
-        && !lifeArt.active && whiteDragonAttention.getSnapshot() && activity === 'idle';
+        && !lifeArt.active && !videoPlayer.active && whiteDragonAttention.getSnapshot() && activity === 'idle';
       if (!canIdle) idleAt = 0;
       else if (!idleAt) idleAt = at + 18 + Math.random() * 12;
       else if (at >= idleAt && controller.getAction(at) === 'none') {
@@ -391,10 +473,13 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
         }
       }
 
-      if (!intensity) actionLoading.clear();
+      if (!intensity) {
+        actionLoading.clear();
+        if (videoPlayer.active) videoPlayer.stop(true);
+      }
 
       const owned = speaking || answering || busy || dragging || motionProfile.activity === 'listening';
-      lifeBlocked.current = owned || Boolean(lifeArt.active) || panelOpen || still || motionProfile.reducedMotion
+      lifeBlocked.current = owned || Boolean(lifeArt.active) || videoPlayer.active || panelOpen || still || motionProfile.reducedMotion
         || motionProfile.mode !== 'natural' || document.visibilityState !== 'visible';
 
       const lifeSample: WhiteDragonLifeSample = life.sample({
@@ -405,7 +490,7 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
         clickId,
         dragging,
         work: motionProfile.focus === 'work',
-        blocked: owned || Boolean(lifeArt.active),
+        blocked: owned || Boolean(lifeArt.active) || videoPlayer.active,
         enabled: windowRef.current.desktop && !still && motionProfile.mode === 'natural',
         reducedMotion: motionProfile.reducedMotion,
         flightHeight: 0,
@@ -469,6 +554,24 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
 
       const drawStarted = performance.now();
       try {
+        if (videoPlayer.active && videoEl.dataset.state !== 'ending' && (speaking || answering || busy || mouth > 0.025)) {
+          videoPlayer.stop(false);
+        }
+        if (
+          !still && intensity > 0 && motionProfile.mode === 'natural' && !motionProfile.reducedMotion
+          && motionProfile.focus !== 'work' && !dragging && !speaking && !answering && !busy && mouth <= 0.02
+          && !videoPlayer.active && !lifeArt.active && modelEmotion && at - lastAutoVideoAt >= 20
+        ) {
+          const key = `${requestId ?? 'idle'}:${modelEmotion}`;
+          if (key !== lastAutoVideoKey) {
+            const clip = findEmotionVideoClip(model, modelEmotion, true);
+            if (clip) {
+              lastAutoVideoAt = at;
+              lastAutoVideoKey = key;
+              playVideoClip(clip.id, true);
+            }
+          }
+        }
         if (lifeArt.active && !lifeExiting && (speaking || answering || busy)) {
           beginLifeExit(true);
         }
@@ -481,6 +584,7 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
           lifeBlend = 0;
         }
 
+        const videoPlayingOpaque = videoPlayer.visible && videoEl.dataset.state === 'playing';
         const liveVisible = lifeBlend < 0.999;
         drawCompanion2DContactShadow(
           shadow,
@@ -488,9 +592,9 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
           profile,
           lifeSample.shadow,
           windowRef.current.desktop,
-          !still && liveVisible && document.visibilityState === 'visible',
+          !still && liveVisible && !(videoPlayer.visible && videoPlayer.looping) && document.visibilityState === 'visible',
         );
-        if (liveVisible) {
+        if (liveVisible && !videoPlayingOpaque) {
           drawing?.draw({
             pose: intensity ? pose : undefined,
             mouth,
@@ -498,7 +602,10 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
             at,
           });
         }
-        if (lifeArt.active && lifeArt.ready && lifeBlend > 0.001) {
+        if (videoPlayer.active) {
+          videoPlayer.render(performance.now());
+        }
+        if (!videoPlayer.visible && lifeArt.active && lifeArt.ready && lifeBlend > 0.001) {
           const holdExitFrame = lifeExiting && (speaking || mouth > 0.0001);
           if (!holdExitFrame) {
             const drawn = lifeArt.draw(at, {
@@ -563,6 +670,8 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
     const onVisibility = () => {
       idleAt = 0;
       if (document.visibilityState !== 'visible') {
+        videoPlayer.clear();
+        mark('videoAction', '');
         life.cancel();
         ambientLife.clearPointer();
         pointer = null;
@@ -582,6 +691,7 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
       window.removeEventListener(desktopLifeCommandEvent, lifeCommand);
       window.removeEventListener('astra-desktop-life-cue', lifeCue);
       input.dispose();
+      videoPlayer.dispose();
       lifeArt.dispose();
       life.cancel();
       document.removeEventListener('visibilitychange', onVisibility);
@@ -598,11 +708,15 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
   useEffect(() => { resizeRef.current?.(); }, [mode]);
 
   return <>
+    <video ref={videoElRef} muted playsInline aria-hidden="true"
+      style={{ position: 'fixed', width: 1, height: 1, opacity: 0, pointerEvents: 'none', left: -9999, top: -9999 }} />
     <canvas ref={shadowRef} className="astra-contact-shadow" aria-hidden="true"
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }} />
     <canvas ref={canvasRef} className="white-dragon-static companion-2d-stage" aria-hidden="true"
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }} />
     <canvas ref={lifeArtRef} className="astra-life-art" aria-hidden="true"
+      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, pointerEvents: 'none' }} />
+    <canvas ref={videoCanvasRef} className="astra-video-art" aria-hidden="true"
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, pointerEvents: 'none' }} />
     {desktopStatus.notice && <output className="astra-life-notice" role="status"
       style={{ position: 'absolute', left: 12, right: 12, top: 12, padding: '8px 12px', borderRadius: 12,

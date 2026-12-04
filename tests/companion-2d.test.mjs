@@ -187,3 +187,110 @@ test('dragonReplyEmotion accepts the retired-Mao replacement model id astra_2d a
   assert.equal(reactionsMod.dragonReplyEmotion('smirk', 'astra_2d'), 'proud');
   assert.equal(reactionsMod.dragonReplyEmotion(3, 'unknown_model'), null);
 });
+
+const rigMod = load('../src/renderer/src/utils/white-dragon-rig.ts');
+const deliveryMod = load('../src/renderer/src/utils/white-dragon-delivery-actions.ts', {
+  './white-dragon-rig': rigMod,
+});
+const videoCatalogMod = load('../src/renderer/src/utils/companion-video-catalog.ts');
+const videoPlayerMod = load('../src/renderer/src/utils/companion-video-player.ts', {
+  './white-dragon-delivery-actions': deliveryMod,
+});
+
+test('universal video catalog exposes clips for all 3 models, verifies bundled White Dragon .webm files, and filters emotions', () => {
+  const publicDir = new URL('../src/renderer/public/', import.meta.url);
+  assert.equal(videoCatalogMod.companionVideoCatalog['white-dragon'].length, 9);
+  assert.equal(videoCatalogMod.companionVideoCatalog.grok.length, 6);
+  assert.equal(videoCatalogMod.companionVideoCatalog.gemini.length, 6);
+
+  const bundled = videoCatalogMod.companionVideoCatalog['white-dragon'].filter(clip => clip.bundled);
+  assert.deepEqual(plain(bundled.map(clip => clip.id)), ['heart', 'bow', 'dance', 'wings', 'point', 'curious']);
+  for (const clip of bundled) {
+    const assetRel = (clip.fallbackFile ?? clip.file).replace(/^\.\//, '');
+    assert.ok(statSync(new URL(assetRel, publicDir)).size > 100_000, `bundled video missing: ${assetRel}`);
+  }
+
+  assert.equal(videoCatalogMod.findCompanionVideoClip('grok', 'heart')?.file, './characters/grok/videos/action_heart.webm');
+  assert.equal(videoCatalogMod.findEmotionVideoClip('white-dragon', 'happy', true)?.id, 'heart');
+  assert.equal(videoCatalogMod.findEmotionVideoClip('white-dragon', 'proud', true)?.id, 'dance');
+  assert.equal(videoCatalogMod.findEmotionVideoClip('white-dragon', 'curious', true)?.id, 'curious');
+  // Unbundled slots stay silent for auto-triggers until the clip is placed & marked bundled.
+  assert.equal(videoCatalogMod.findEmotionVideoClip('white-dragon', 'shy', true), undefined);
+  assert.equal(videoCatalogMod.findEmotionVideoClip('white-dragon', 'shy', false)?.id, 'shy');
+  assert.equal(videoCatalogMod.findEmotionVideoClip('grok', 'happy', true), undefined);
+  assert.equal(videoCatalogMod.findEmotionVideoClip('grok', 'happy', false)?.id, 'heart');
+  assert.equal(videoCatalogMod.findEmotionVideoClip('gemini', 'shy', false)?.id, 'shy');
+});
+
+test('fitCompanionVideoBox anchors mixed 2:3, 9:16 standing, 9:16 bow, and 4:3 seated clips accurately', () => {
+  const viewW = 360;
+  const viewH = 520;
+
+  // 1) Legacy 2:3 White Dragon clip pins exact shoe sole onto rest sole without shifting or resizing.
+  const wdAnchor = videoCatalogMod.companionRestAnchors['white-dragon'];
+  const wdRest = deliveryMod.fitWhiteDragonDesktopRest(viewW, viewH, wdAnchor.width, wdAnchor.height, true);
+  const wdAnchorX = wdRest.left + (wdAnchor.sole[0] / wdAnchor.width) * wdRest.width;
+  const wdAnchorY = wdRest.top + (wdAnchor.sole[1] / wdAnchor.height) * wdRest.height;
+  const wdHeart = videoCatalogMod.findCompanionVideoClip('white-dragon', 'heart');
+  const legacyBox = videoPlayerMod.fitCompanionVideoBox(viewW, viewH, true, wdAnchor, {
+    ...wdHeart.fallbackGeometry,
+    supportKind: 'feet',
+  });
+  assert.ok(legacyBox);
+  const legacyScale = legacyBox.width / wdHeart.fallbackGeometry.refWidth;
+  assert.ok(Math.abs((legacyBox.left + wdHeart.fallbackGeometry.sole[0] * legacyScale) - wdAnchorX) < 1e-6);
+  assert.ok(Math.abs((legacyBox.top + wdHeart.fallbackGeometry.sole[1] * legacyScale) - wdAnchorY) < 1e-6);
+  assert.ok(Math.abs((legacyBox.width / legacyBox.height) - (2 / 3)) < 1e-6);
+
+  // 2) 9:16 Grok standing plate aligns full visible standing height (NOT shrunk by transparent sky/floor padding).
+  const grokAnchor = videoCatalogMod.companionRestAnchors.grok;
+  const grokRest = deliveryMod.fitWhiteDragonDesktopRest(viewW, viewH, grokAnchor.width, grokAnchor.height, true);
+  const grokRestCharH = (grokAnchor.standingHeight / grokAnchor.height) * grokRest.height;
+  const grokAnchorX = grokRest.left + (grokAnchor.sole[0] / grokAnchor.width) * grokRest.width;
+  const grokAnchorY = grokRest.top + (grokAnchor.sole[1] / grokAnchor.height) * grokRest.height;
+  const grokHeart = videoCatalogMod.findCompanionVideoClip('grok', 'heart');
+  const standBox = videoPlayerMod.fitCompanionVideoBox(viewW, viewH, true, grokAnchor, grokHeart);
+  assert.ok(standBox);
+  const standScale = standBox.width / 1080;
+  assert.ok(Math.abs((standBox.left + grokHeart.sole[0] * standScale) - grokAnchorX) < 1e-6);
+  assert.ok(Math.abs((standBox.top + grokHeart.sole[1] * standScale) - grokAnchorY) < 1e-6);
+  const renderedStandH = (grokHeart.bounds[3] - grokHeart.bounds[1]) * standScale;
+  assert.ok(Math.abs(renderedStandH - grokRestCharH) < 1.5, `9:16 standing shrunk: ${renderedStandH} vs ${grokRestCharH}`);
+  // The full 1080x1920 container naturally overflows viewport vertically because of transparent margins above/below.
+  assert.ok(standBox.height > viewH * 1.05);
+
+  // 3) 9:16 Grok bow clip uses refStandingHeight=1240 so bowing never zooms up +3%.
+  const grokBow = videoCatalogMod.findCompanionVideoClip('grok', 'bow');
+  const bowBox = videoPlayerMod.fitCompanionVideoBox(viewW, viewH, true, grokAnchor, grokBow);
+  assert.ok(bowBox);
+  const bowScale = bowBox.width / 1080;
+  assert.ok(Math.abs(bowScale - standScale) < 1e-3, `Bow zoomed unexpectedly: ${bowScale} vs ${standScale}`);
+
+  // 4) 4:3 Gemini seated floor loop preserves 4:3 aspect ratio, rests on floor line, and stays inside viewport width.
+  const gemAnchor = videoCatalogMod.companionRestAnchors.gemini;
+  const gemRest = deliveryMod.fitWhiteDragonDesktopRest(viewW, viewH, gemAnchor.width, gemAnchor.height, true);
+  const gemFloorY = gemRest.top + (gemAnchor.sole[1] / gemAnchor.height) * gemRest.height;
+  const gemSit = videoCatalogMod.findCompanionVideoClip('gemini', 'sit-loop');
+  const sitBox = videoPlayerMod.fitCompanionVideoBox(viewW, viewH, true, gemAnchor, gemSit);
+  assert.ok(sitBox);
+  assert.ok(Math.abs((sitBox.width / sitBox.height) - (4 / 3)) < 1e-6);
+  const sitScale = sitBox.width / 1440;
+  assert.ok(Math.abs((sitBox.top + gemSit.sole[1] * sitScale) - gemFloorY) < 1e-6);
+  assert.ok(sitBox.left + gemSit.bounds[0] * sitScale >= 3.5);
+  assert.ok(sitBox.left + gemSit.bounds[2] * sitScale <= viewW - 3.5);
+});
+
+test('companion-2d-renderer defaults to Scheme 1 hybridStaticBody mode', () => {
+  const source = readFileSync(
+    new URL('../src/renderer/src/utils/companion-2d-renderer.ts', import.meta.url),
+    'utf8',
+  );
+  assert.match(source, /const hybridStaticBody = options\.hybridStaticBody \?\? true;/);
+  assert.match(source, /warpBackend\s*=\s*.*'hybrid-static'/);
+  const wdSource = readFileSync(
+    new URL('../src/renderer/src/components/canvas/white-dragon-original.tsx', import.meta.url),
+    'utf8',
+  );
+  assert.match(wdSource, /dampHybridWhiteDragonPose/);
+  assert.match(wdSource, /bodyMode.*'hybrid-static'/);
+});

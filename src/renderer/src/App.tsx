@@ -41,6 +41,7 @@ import { phaseLabels } from './utils/generation-session';
 import ConnectionStatus from './components/product/connection-status';
 import GettingStarted from './components/product/getting-started';
 import CommandCenter, { type AppCommand } from './components/product/command-center';
+import BootSplash from './components/product/boot-splash';
 import { workspacePreferences, characterStageVisible } from './utils/workspace-preferences';
 import './workspace.css';
 
@@ -184,6 +185,7 @@ function AppContent(): JSX.Element {
     <AstraPanel/>
     <CommandCenter open={commandsOpen} onClose={()=>setCommandsOpen(false)} commands={commands}/>
     <dialog ref={helpDialog} className="app-help-dialog" aria-label="使用帮助" onCancel={event=>{event.preventDefault();setHelpOpen(false);}}><header><strong>开始使用 Astra</strong><button aria-label="关闭帮助" onClick={()=>setHelpOpen(false)}><FiX/></button></header><GettingStarted/><div className="app-shortcuts"><span>快捷操作</span><kbd>Ctrl K</kbd><span>新对话</span><kbd>Ctrl N</kbd><span>设置</span><kbd>Ctrl ,</kbd><span>使用帮助</span><kbd>F1</kbd><span>发送 / 换行</span><kbd>Enter / Shift Enter</kbd></div></dialog>
+    <BootSplash/>
   </div>;
 }
 

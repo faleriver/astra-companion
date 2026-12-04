@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import {
   companionCharacterDirectories,
+  optionalCharacterDirectories,
   originalCharacterAsset,
   requiredCompanionCharacterFiles,
   verifyOriginalCharacterAsset,
@@ -21,9 +22,10 @@ for (const char of companionCharacterDirectories) {
   for (const file of requiredCompanionCharacterFiles) needed.push(`${characterDirectory}/${char}/${file}`);
 }
 for (const name of needed) assert.ok(list.includes(`/${name}`), `Missing packaged asset: ${name}`);
-const allowedPrefixes = [`/${dragonPath}`, ...companionCharacterDirectories.map(char => `/${characterDirectory}/${char}/`)];
+const allowedDirs = [...companionCharacterDirectories, ...optionalCharacterDirectories];
+const allowedPrefixes = [`/${dragonPath}`, ...allowedDirs.map(char => `/${characterDirectory}/${char}/`)];
 assert.ok(
-  list.filter(name => name.startsWith(`/${characterDirectory}/`) && !companionCharacterDirectories.includes(name.slice(characterDirectory.length + 2)))
+  list.filter(name => name.startsWith(`/${characterDirectory}/`) && !allowedDirs.includes(name.slice(characterDirectory.length + 2)))
     .every(name => allowedPrefixes.some(prefix => name === prefix || name.startsWith(prefix))),
   'Experimental characters must stay out of the package',
 );

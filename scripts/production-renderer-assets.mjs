@@ -6,6 +6,7 @@ import { astraCubismDirectory, astraCubismManifest, readAstraCubismPackage } fro
 
 export const originalCharacterAsset = 'white-dragon.png';
 export const companionCharacterDirectories = ['grok', 'gemini'];
+export const optionalCharacterDirectories = ['white-dragon'];
 export const requiredCompanionCharacterFiles = [
   'front.png',
   'avatar.png',
@@ -22,7 +23,11 @@ export const requiredCompanionCharacterFiles = [
   'expressions/blink_left.png',
   'expressions/blink_right.png',
 ];
-const allowedCharacterEntries = new Set([originalCharacterAsset, ...companionCharacterDirectories]);
+const allowedCharacterEntries = new Set([
+  originalCharacterAsset,
+  ...companionCharacterDirectories,
+  ...optionalCharacterDirectories,
+]);
 const virtualId = 'virtual:astra-cubism-package';
 
 export function verifyOriginalCharacterAsset(png) {
