@@ -14,3 +14,8 @@ conf.yaml
 
 # Local SearXNG settings contain a private secret_key; commit settings.example.yml instead
 config/searxng/settings.yml
+
+# Local video generation sources, green-screen plates, and intermediate WebM encodes
+video-production/raw/
+video-production/webm/
+video-production/plates/
