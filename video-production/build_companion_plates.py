@@ -58,6 +58,7 @@ PLATE_SPECS = [
 # (plate_name, src_path, kind, optional sole_x_rel override so long dress trains don't skew centering)
 WHITE_DRAGON_16X9_SPECS = [
     ("01_idle_front.png", os.path.join(PLATES, "master_idle_transparent.png"), "stand", 0.48),
+    ("02_heart.png", os.path.join(PUBLIC_ROOT, "astra-desktop-life/heart-2k.png"), "stand", 0.48),
     ("04_wing_dance.png", os.path.join(PUBLIC_ROOT, "astra-desktop-life/wing-dance-2k.png"), "stand", 0.48),
     ("07_sit_floor.png", os.path.join(PUBLIC_ROOT, "astra-desktop-life/sit.png"), "sit", None),
 ]
