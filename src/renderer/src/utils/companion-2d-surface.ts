@@ -1,16 +1,61 @@
 import type { Companion2DProfile } from './companion-2d-profiles';
 import type { WhiteDragonMaterialMotionSample } from './white-dragon-material-motion';
-import type { WhiteDragonPerformancePose } from './white-dragon-performance-motion';
+import {
+  neutralWhiteDragonPerformancePose,
+  type WhiteDragonPerformancePose,
+} from './white-dragon-performance-motion';
 
 export const COMPANION_GRID_COLUMNS = 52;
 export const COMPANION_GRID_ROWS = 74;
 
 type Point = readonly [number, number];
-type HeadPose = { headPitch: number; headYaw: number; headRoll: number; gazeX: number; gazeY: number };
+type HeadPose = { headPitch: number; headYaw: number; headRoll: number };
 
 const rest: Point = [0, 0];
 const mix = (start: number, end: number, amount: number) => start + (end - start) * amount;
-const bounded = (value = 0) => (Number.isFinite(value) ? Math.max(-1, Math.min(1, value)) : 0);
+const clampRange = (value: number, low: number, high: number) => (
+  Number.isFinite(value) ? Math.max(low, Math.min(high, value)) : 0
+);
+const bounded = (value = 0) => clampRange(value, -1, 1);
+
+/**
+ * Bounds performance pose channels into a crisp, non-rubbery Live2D envelope
+ * for hybrid video-backed companions (Grok & Gemini): organic chest breathing,
+ * gentle head float/tilt/nod, twin-tail/hair breeze, ribbon/sleeve sway, cat-tail
+ * wag / skirt flutter, 3-layer pointer tracking, and subtle idle glances run on the
+ * 52x74 WebGL2/CPU lattice with 100% locked shoes, while large showcase gestures
+ * play as 24fps AI-upscaled transparent `.webm` clips.
+ */
+export function dampHybridCompanionPose(
+  source: Readonly<WhiteDragonPerformancePose>,
+): WhiteDragonPerformancePose {
+  const roll = source.headRoll || source.headTilt;
+  const yaw = source.headYaw || source.headTurn;
+  return {
+    ...neutralWhiteDragonPerformancePose,
+    breath: clampRange(source.breath * 2.1, -0.46, 0.46),
+    shrug: clampRange(source.shrug * 1.35, -0.26, 0.26),
+    headRoll: clampRange(roll * 1.15, -0.38, 0.38),
+    headPitch: clampRange(source.headPitch * 1.15, -0.34, 0.34),
+    headYaw: clampRange(yaw * 0.85, -0.36, 0.36),
+    lean: clampRange(source.lean * 0.65, -0.20, 0.20),
+    turn: clampRange(source.turn * 0.58, -0.20, 0.20),
+    spineFlex: clampRange(source.spineFlex * 0.42, -0.16, 0.16),
+    bow: clampRange(source.bow * 0.42, -0.16, 0.16),
+    settle: clampRange(source.settle * 0.55, -0.18, 0.18),
+    hipShift: clampRange(source.hipShift * 0.50, -0.16, 0.16),
+    hipTurn: clampRange(source.hipTurn * 0.45, -0.14, 0.14),
+    nearKnee: clampRange(source.nearKnee * 0.35, 0, 0.12),
+    farKnee: clampRange(source.farKnee * 0.35, 0, 0.12),
+    wing: clampRange(source.wing * 1.75, -0.58, 0.58),
+    tail: clampRange(source.tail * 1.95, -0.78, 0.78),
+    gazeX: bounded(source.gazeX),
+    gazeY: bounded(source.gazeY),
+    leftBlink: clampRange(source.leftBlink, 0, 1),
+    rightBlink: clampRange(source.rightBlink, 0, 1),
+    blush: clampRange(source.blush, 0, 1),
+  };
+}
 
 function smooth(from: number, to: number, value: number): number {
   const t = Math.min(1, Math.max(0, (value - from) / (to - from)));
@@ -59,8 +104,6 @@ function bindCompanionHead(u: number, v: number, profile: Companion2DProfile) {
   const pitchNeck = 1 - smooth(yOut0, Math.max(yOut0 + 0.015, yOut1 - 0.01), v);
   const left = region(x, y, leftEye, 38, 34);
   const right = region(x, y, rightEye, 38, 34);
-  const leftIris = region(x, y, leftEye, 22, 18);
-  const rightIris = region(x, y, rightEye, 22, 18);
   const nasal = region(x, y, nose, 46, 44);
   const lips = region(x, y, mouth, 46, 40);
   const jaw = region(x, y, chin, 56, 44);
@@ -88,8 +131,6 @@ function bindCompanionHead(u: number, v: number, profile: Companion2DProfile) {
     (2.9 + 2.0 * eyeLine + 3.0 * faceDepth + 3.0 * nasal + 2.0 * lips + 3.4 * jaw) * head * pitchNeck,
   ];
 
-  const iris = Math.max(leftIris, rightIris) * head;
-
   return {
     head,
     x: x - neck[0],
@@ -98,7 +139,6 @@ function bindCompanionHead(u: number, v: number, profile: Companion2DProfile) {
     leftward: yaw(-1),
     pitchDown,
     pitchUp,
-    iris,
   };
 }
 
@@ -106,17 +146,13 @@ function prepareCompanionHead(pose: HeadPose) {
   const pitch = bounded(pose.headPitch);
   const yaw = bounded(pose.headYaw);
   const roll = bounded(pose.headRoll);
-  const gazeX = bounded(pose.gazeX);
-  const gazeY = bounded(pose.gazeY);
-  if (!(pitch || yaw || roll || gazeX || gazeY)) return undefined;
+  if (!(pitch || yaw || roll)) return undefined;
   const blend = 1 - 0.08 * ((pitch * yaw) ** 2 + (pitch * roll) ** 2 + (yaw * roll) ** 2);
   // Inverse of a smooth clockwise ~6.6-degree head tilt around the neck pivot.
   const angle = 0.115 * roll * blend;
   return {
     pitch: pitch * blend,
     yaw: yaw * blend,
-    gazeX,
-    gazeY,
     cosineDelta: Math.cos(angle) - 1,
     sine: Math.sin(angle),
   };
@@ -129,18 +165,16 @@ function companionHeadSource(
   height: number,
 ): Point {
   if (!binding || !transform) return rest;
-  const { head, x, y, rightward, leftward, pitchDown, pitchUp, iris } = binding;
-  const { pitch, yaw, gazeX, gazeY, cosineDelta, sine } = transform;
+  const { head, x, y, rightward, leftward, pitchDown, pitchUp } = binding;
+  const { pitch, yaw, cosineDelta, sine } = transform;
   const [yawX, yawY] = yaw >= 0 ? rightward : leftward;
   const [pitchX, pitchY] = pitch >= 0 ? pitchDown : pitchUp;
   const rollX = (cosineDelta * x + sine * y) * head;
   const rollY = (cosineDelta * y - sine * x) * head;
-  // Subtle eye-center iris shift (inverse warp: subtract gazeX to move iris right, add gazeY to move iris up).
-  const irisX = -gazeX * 2.4 * iris;
-  const irisY = gazeY * 1.8 * iris;
+  // Iris gaze is handled at full pixel resolution inside `companion-2d-face.ts` so coarse lattice quads never skew eyelashes.
   return [
-    (rollX + yawX * Math.abs(yaw) + pitchX * Math.abs(pitch) + irisX) / width,
-    (rollY + yawY * Math.abs(yaw) + pitchY * Math.abs(pitch) + irisY) / height,
+    (rollX + yawX * Math.abs(yaw) + pitchX * Math.abs(pitch)) / width,
+    (rollY + yawY * Math.abs(yaw) + pitchY * Math.abs(pitch)) / height,
   ];
 }
 
@@ -165,15 +199,25 @@ export function bindCompanionPoint(u: number, v: number, profile: Companion2DPro
   const ribs = oval(u, v, rig.ribs[0], rig.ribs[1], rig.ribs[2], rig.ribs[3]) * (1 - headRegion);
 
   let hair = 0;
+  let hairSide = 0;
   for (const [cx, cy, rx, ry] of rig.hairRegions) {
-    hair = Math.max(hair, oval(u, v, cx, cy, rx, ry));
+    const w = oval(u, v, cx, cy, rx, ry);
+    if (w > hair) {
+      hair = w;
+      hairSide = cx < 0.5 ? -1 : 1;
+    }
   }
   hair *= 1 - headRegion * 0.72;
   const hairLength = smooth(rig.hairLength[0], rig.hairLength[1], v);
 
   let sleeve = 0;
+  let sleeveSide = 0;
   for (const [cx, cy, rx, ry] of rig.sleeveRegions) {
-    sleeve = Math.max(sleeve, oval(u, v, cx, cy, rx, ry));
+    const w = oval(u, v, cx, cy, rx, ry);
+    if (w > sleeve) {
+      sleeve = w;
+      sleeveSide = cx < 0.5 ? -1 : 1;
+    }
   }
   const sleeveLength = smooth(rig.sleeveLength[0], rig.sleeveLength[1], v);
 
@@ -205,8 +249,10 @@ export function bindCompanionPoint(u: number, v: number, profile: Companion2DPro
     shoulder,
     ribs,
     hair,
+    hairSide,
     hairLength,
     sleeve,
+    sleeveSide,
     sleeveLength,
     tailWeight,
     tailSide,
@@ -240,8 +286,6 @@ export function prepareCompanionSurface(
       headPitch: pose.headPitch ?? 0,
       headYaw: pose.headYaw || pose.headTurn || 0,
       headRoll: pose.headRoll || pose.headTilt || 0,
-      gazeX: pose.gazeX ?? 0,
-      gazeY: pose.gazeY ?? 0,
     }),
     materials,
   };
@@ -263,7 +307,7 @@ export function evaluateCompanionSurface(
   const { hips } = profile.rig;
   const {
     u, v, torso, waist, bowSupport, stanceCarry, stanceHip, shoulder, ribs,
-    hair, hairLength, sleeve, sleeveLength,
+    hair, hairSide, hairLength, sleeve, sleeveSide, sleeveLength,
     tailWeight, tailSide, tailArc, tailGainX, tailGainY, head,
   } = bind;
 
@@ -286,18 +330,27 @@ export function evaluateCompanionSurface(
   const chestYaw = turn * ribs * (11 + 42 * (u - hips[0])) + 13 * breath * (u - hips[0]) * ribs;
   const shoulderRoll = (24 * lean - 30 * turn) * (u - hips[0]) * waist;
 
-  // 3. Localized 3D-perspective head pitch/yaw/roll + subtle iris tracking around neck pivot.
+  // 3. Localized 3D-perspective head pitch/yaw/roll around neck pivot.
   const [headU, headV] = companionHeadSource(head, surface.head, artW, artH);
 
-  // 4. Critically-damped secondary physics (twin-tails/hair, sleeves/ribbons, cat tail/skirt).
+  // 4. Critically-damped secondary physics + organic breath-driven hair/ribbon/tail breeze.
+  //    Stays strictly zero when pose channels are neutral (preserving exact identity).
   let materialX = 0;
   let materialY = 0;
-  if (materials.active) {
-    if (hair) {
+  if (hair) {
+    const hAmp = hair * (0.20 + 0.80 * hairLength);
+    materialX += (tail * 6.5 + wing * 6.0 * hairSide) * hAmp;
+    materialY -= (breath * 3.8 + Math.abs(wing) * 2.4 * hairLength) * hAmp;
+    if (materials.active) {
       materialX += hair * trailAt(materials.hair, hairLength, 0);
       materialY += hair * trailAt(materials.hair, hairLength, 1);
     }
-    if (sleeve) {
+  }
+  if (sleeve) {
+    const sAmp = sleeve * (0.22 + 0.78 * sleeveLength) * stanceCarry;
+    materialX += (tail * 4.2 + wing * 4.8 * sleeveSide) * sAmp;
+    materialY -= (breath * 4.8 + wing * 3.2) * sAmp;
+    if (materials.active) {
       materialX += sleeve * trailAt(materials.sleeve, sleeveLength, 0) * 0.72;
       materialY += sleeve * trailAt(materials.sleeve, sleeveLength, 1) * 0.72;
     }
@@ -308,7 +361,7 @@ export function evaluateCompanionSurface(
         ? mix(materials.tail.root, materials.tail.mid, smooth(0, 0.55, tailArc))
         : mix(materials.tail.mid, materials.tail.tip, smooth(0.55, 1, tailArc)))
       : 0;
-    const drive = (tailMotion * 0.75 + tail * 0.45 + wing * 0.35 * tailSide) * tailWeight * (0.25 + 0.75 * tailArc);
+    const drive = (tailMotion * 0.78 + tail * 0.65 + wing * 0.42 * tailSide) * tailWeight * (0.25 + 0.75 * tailArc);
     materialX += drive * tailGainX;
     materialY -= Math.abs(drive) * tailGainY * 0.45 + wing * 6 * tailWeight * tailArc;
   }

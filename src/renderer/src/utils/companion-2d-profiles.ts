@@ -103,7 +103,19 @@ export interface Companion2DProfile {
     mouthCenter: readonly [x: number, y: number];
     leftEye: readonly [x: number, y: number];
     rightEye: readonly [x: number, y: number];
+    /** In-place eye geometry `[cx, cy, halfX, halfY, slope, browDy]` in `front.png` coordinates. */
+    leftEyeBox: readonly [cx: number, cy: number, halfX: number, halfY: number, slope: number, browDy: number];
+    rightEyeBox: readonly [cx: number, cy: number, halfX: number, halfY: number, slope: number, browDy: number];
+    /** In-place mouth box `[cx, cy, halfX, halfY]` in `front.png` coordinates. */
+    mouthBox: readonly [cx: number, cy: number, halfX: number, halfY: number];
+    mouthSlope: number;
+    hairKey: 'blonde' | 'lavender';
+    hasFangs: boolean;
     skinTone: string;
+    lidSkinTone: string;
+    lidShadeTone: string;
+    lashColor: string;
+    lashSoftColor: string;
     mouthInterior: string;
     mouthTongue: string;
     mouthLip: string;
@@ -153,30 +165,40 @@ export const companion2DProfiles: Readonly<Record<Companion2DModel, Companion2DP
       lowerLimit: 0.66,
       tailLimit: 0.94,
       hairRegions: [
-        [0.18, 0.34, 0.18, 0.18],
-        [0.80, 0.34, 0.18, 0.18],
+        [0.18, 0.36, 0.18, 0.21],
+        [0.80, 0.36, 0.18, 0.21],
       ],
-      hairLength: [0.14, 0.50],
+      hairLength: [0.14, 0.54],
       tailRegions: [
         // Flowing left & right outer gothic dress skirt hems (keeping central stockings/knees stationary).
         { cx: 0.19, cy: 0.70, rx: 0.17, ry: 0.18, side: -1, arcStart: 0.50, arcEnd: 0.88, gainX: 14, gainY: 6 },
         { cx: 0.80, cy: 0.71, rx: 0.17, ry: 0.19, side: 1, arcStart: 0.50, arcEnd: 0.90, gainX: 14, gainY: 6 },
       ],
       sleeveRegions: [
-        [0.24, 0.39, 0.11, 0.11],
-        [0.74, 0.39, 0.11, 0.11],
+        [0.22, 0.41, 0.12, 0.12],
+        [0.76, 0.41, 0.12, 0.12],
       ],
-      sleeveLength: [0.28, 0.49],
+      sleeveLength: [0.28, 0.51],
     },
     face: {
       faceRect: [365, 191, 184, 137],
       mouthCenter: [460, 295],
       leftEye: [417, 254],
       rightEye: [502, 240],
-      skinTone: '#fceae4',
-      mouthInterior: '#a54a58',
-      mouthTongue: '#e3848e',
-      mouthLip: '#783440',
+      leftEyeBox: [414.5, 253.5, 30.0, 16.5, -0.17, -33.0],
+      rightEyeBox: [501.5, 239.0, 29.0, 16.5, -0.15, -31.0],
+      mouthBox: [460.0, 293.5, 22.0, 11.5],
+      mouthSlope: -0.16,
+      hairKey: 'blonde',
+      hasFangs: true,
+      skinTone: '#feede6',
+      lidSkinTone: '#feeee7',
+      lidShadeTone: '#f7d9d1',
+      lashColor: '#381d24',
+      lashSoftColor: '#7c424a',
+      mouthInterior: '#a24856',
+      mouthTongue: '#f1989a',
+      mouthLip: '#5c2a30',
       blushColor: 'rgba(244, 128, 146, 0.36)',
     },
     lifeArt: {
@@ -289,17 +311,17 @@ export const companion2DProfiles: Readonly<Record<Companion2DModel, Companion2DP
       lowerLimit: 0.62,
       tailLimit: 0.94,
       hairRegions: [
-        [0.16, 0.38, 0.17, 0.19],
-        [0.80, 0.38, 0.17, 0.19],
+        [0.16, 0.38, 0.17, 0.20],
+        [0.80, 0.38, 0.17, 0.20],
       ],
       hairLength: [0.18, 0.56],
       tailRegions: [
         // Gemini's real fluffy purple-blue cat tail sticking out bottom-right!
-        { cx: 0.85, cy: 0.64, rx: 0.14, ry: 0.13, side: 1, arcStart: 0.54, arcEnd: 0.76, gainX: 19, gainY: 10 },
+        { cx: 0.86, cy: 0.65, rx: 0.15, ry: 0.14, side: 1, arcStart: 0.54, arcEnd: 0.77, gainX: 19, gainY: 10 },
       ],
       sleeveRegions: [
-        [0.17, 0.55, 0.12, 0.20],
-        [0.80, 0.55, 0.12, 0.20],
+        [0.17, 0.55, 0.12, 0.21],
+        [0.80, 0.55, 0.12, 0.21],
       ],
       sleeveLength: [0.34, 0.75],
     },
@@ -308,10 +330,20 @@ export const companion2DProfiles: Readonly<Record<Companion2DModel, Companion2DP
       mouthCenter: [455, 302],
       leftEye: [416, 259],
       rightEye: [494, 257],
-      skinTone: '#fcece6',
-      mouthInterior: '#ad5365',
-      mouthTongue: '#ea93a1',
-      mouthLip: '#7d3a4b',
+      leftEyeBox: [408.5, 261.5, 28.0, 18.0, -0.02, -33.0],
+      rightEyeBox: [493.5, 259.0, 28.0, 18.0, -0.02, -33.0],
+      mouthBox: [455.0, 302.5, 14.0, 7.5],
+      mouthSlope: -0.02,
+      hairKey: 'lavender',
+      hasFangs: false,
+      skinTone: '#fde6dd',
+      lidSkinTone: '#fde7de',
+      lidShadeTone: '#f5d5cd',
+      lashColor: '#3e222c',
+      lashSoftColor: '#8a525c',
+      mouthInterior: '#ae5666',
+      mouthTongue: '#f2a0a8',
+      mouthLip: '#703a44',
       blushColor: 'rgba(246, 138, 166, 0.34)',
     },
     lifeArt: {

@@ -427,13 +427,93 @@ test('fitCompanionVideoBox anchors mixed 2:3, 9:16 standing, 9:16 bow, and 4:3 c
   }
 });
 
-test('companion-2d-renderer defaults to Scheme 1 hybridStaticBody mode', () => {
+test('companion-2d-renderer defaults to bounded Live2D hybrid-ambient warp with native in-place face compositor', () => {
   const source = readFileSync(
     new URL('../src/renderer/src/utils/companion-2d-renderer.ts', import.meta.url),
     'utf8',
   );
-  assert.match(source, /const hybridStaticBody = options\.hybridStaticBody \?\? true;/);
-  assert.match(source, /warpBackend\s*=\s*.*'hybrid-static'/);
+  assert.match(source, /const hybridStaticBody = options\.hybridStaticBody \?\? false;/);
+  assert.match(source, /const hybridAmbientMotion = options\.hybridAmbientMotion \?\? true;/);
+  assert.match(source, /createCompanion2DFace/);
+  assert.match(source, /dampHybridCompanionPose/);
+  assert.doesNotMatch(source, /blink_left\.png|blink_right\.png/);
+  assert.match(source, /bodyMode\s*=\s*.*'hybrid-ambient'/);
+
+  // Verify dampHybridCompanionPose bounds extreme gestures smoothly while keeping face channels 1:1.
+  const neutralDamped = surfaceMod.dampHybridCompanionPose(motionMod.neutralWhiteDragonPerformancePose);
+  for (const value of Object.values(neutralDamped)) assert.equal(value, 0);
+  const extreme = {
+    ...motionMod.neutralWhiteDragonPerformancePose,
+    breath: 1,
+    headRoll: 1,
+    headPitch: -1,
+    headYaw: 1,
+    lean: 1,
+    spineFlex: 1,
+    wing: 1,
+    tail: -1,
+    gazeX: 0.72,
+    gazeY: -0.45,
+    leftBlink: 0.9,
+    rightBlink: 0.25,
+    blush: 0.6,
+  };
+  const damped = surfaceMod.dampHybridCompanionPose(extreme);
+  assert.ok(damped.breath > 0.3 && damped.breath <= 0.46);
+  assert.ok(damped.headRoll > 0.25 && damped.headRoll <= 0.38);
+  assert.ok(damped.lean > 0.12 && damped.lean <= 0.20);
+  assert.ok(damped.spineFlex <= 0.16);
+  assert.equal(damped.gazeX, 0.72);
+  assert.equal(damped.gazeY, -0.45);
+  assert.equal(damped.leftBlink, 0.9);
+  assert.equal(damped.rightBlink, 0.25);
+  assert.equal(damped.blush, 0.6);
+
+  // Verify native in-place face compositor preserves rest pixels, protects foreground hair, and animates blink cleanly.
+  const faceMod = load('../src/renderer/src/utils/companion-2d-face.ts', {
+    './companion-2d-profiles': profilesMod,
+  });
+  for (const id of ['grok', 'gemini']) {
+    const profile = profilesMod.companion2DProfiles[id];
+    const [fx, fy, fw, fh] = profile.face.faceRect;
+    const pixels = new Uint8ClampedArray(fw * fh * 4);
+    for (let i = 0; i < fw * fh; i++) {
+      // Fill with realistic warm skin tone so hair/eye tests are deterministic.
+      pixels[i * 4] = 253;
+      pixels[i * 4 + 1] = 232;
+      pixels[i * 4 + 2] = 223;
+      pixels[i * 4 + 3] = 255;
+    }
+    // Paint a foreground hair pixel crossing the upper eyelash zone (`ey ≈ -1.15`, inside `socket`, outside iris core).
+    const lx = Math.round(profile.face.leftEyeBox[0] - fx);
+    const ly = Math.round(profile.face.leftEyeBox[1] - fy);
+    const hairY = Math.max(0, ly - Math.round(profile.face.leftEyeBox[3] * 1.15));
+    const hairOff = (hairY * fw + lx) * 4;
+    if (id === 'grok') {
+      pixels[hairOff] = 253; pixels[hairOff + 1] = 222; pixels[hairOff + 2] = 186;
+    } else {
+      pixels[hairOff] = 178; pixels[hairOff + 1] = 148; pixels[hairOff + 2] = 224;
+    }
+    const comp = faceMod.createCompanion2DFace(pixels, fw, fh, profile);
+    assert.equal(comp.update({ expression: 'base', gazeX: 0, gazeY: 0, leftBlink: 0, rightBlink: 0, blush: 0, mouth: 0, at: 0 }), false);
+    assert.equal(Buffer.compare(Buffer.from(comp.data), Buffer.from(pixels)), 0);
+
+    // Full blink updates the eye interior without touching the outer faceRect border or foreground hair strand.
+    assert.equal(comp.update({ expression: 'base', gazeX: 0, gazeY: 0, leftBlink: 1, rightBlink: 1, blush: 0, mouth: 0, at: 0.1 }), true);
+    assert.equal(comp.data[0], 253);
+    assert.equal(comp.data[1], 232);
+    assert.equal(comp.data[2], 223);
+    assert.equal(comp.data[hairOff], pixels[hairOff], `${id} foreground hair R overwritten during blink`);
+    assert.equal(comp.data[hairOff + 2], pixels[hairOff + 2], `${id} foreground hair B overwritten during blink`);
+    const midOff = ((ly + 4) * fw + lx) * 4;
+    assert.ok(comp.data[midOff] < 200, `${id} closed eyelash arc should darken eye center`);
+
+    // Returning to rest restores pristine pixels identically.
+    assert.equal(comp.update({ expression: 'base', gazeX: 0, gazeY: 0, leftBlink: 0, rightBlink: 0, blush: 0, mouth: 0, at: 0.2 }), true);
+    assert.equal(Buffer.compare(Buffer.from(comp.data), Buffer.from(pixels)), 0);
+  }
+
+  // White Dragon remains on its untouched dampHybridWhiteDragonPose path.
   const wdSource = readFileSync(
     new URL('../src/renderer/src/components/canvas/white-dragon-original.tsx', import.meta.url),
     'utf8',

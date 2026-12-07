@@ -51,7 +51,7 @@ const smoothstep = (value: number) => {
   const t = Math.max(0, Math.min(1, value));
   return t * t * (3 - 2 * t);
 };
-const idleActions = ['look-around', 'curious', 'ponder'] as const;
+const idleActions = ['look-around', 'curious', 'ponder', 'wink'] as const;
 
 export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, still = false }: Props): JSX.Element {
   const profile = companion2DProfiles[model];
@@ -176,6 +176,7 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
     let lastTextSegment = '';
     let idleAt = 0;
     let lastIdle = -1;
+    let autoIdleActive = false;
     let naturalFace = !still && characterFacePreferences.getSnapshot().mode !== 'basic';
 
     const mark = (key: string, value: string) => {
@@ -298,6 +299,7 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
       overrideExpression = null;
       if (id === 'listen-greet' || actions.has(id as WhiteDragonPerformanceAction)) {
         actionLoading.clear();
+        autoIdleActive = false;
         playGesture(id as WhiteDragonPerformanceAction | 'listen-greet', clock());
       }
     };
@@ -312,6 +314,7 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
       actionLoading.clear();
       overrideExpression = null;
       idleAt = 0;
+      autoIdleActive = false;
       const at = clock();
       const newTurn = (event as CustomEvent<{ reason?: string }>).detail?.reason === 'new-turn';
       if (newTurn) {
@@ -401,7 +404,10 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
           : name === 'stretch' ? 'ponder'
             : name === 'listen' ? 'listen'
               : 'warm';
-      if (!lifeBlocked.current) controller.preview(action, clock(), 0.48);
+      if (!lifeBlocked.current) {
+        autoIdleActive = true;
+        controller.preview(action, clock(), 0.42);
+      }
     };
 
     const resize = () => {
@@ -453,15 +459,21 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
       controller.setState(activity, at, requestId);
       if (cue) controller.observeEmotion(cue, at);
 
-      const canIdle = allowIdleActions() && windowRef.current.desktop && !panelOpen && !busy && !pointer && !lifeActive
+      const canIdle = allowIdleActions() && !busy && !pointer && !lifeActive
         && !lifeArt.active && !videoPlayer.active && whiteDragonAttention.getSnapshot() && activity === 'idle';
-      if (!canIdle) idleAt = 0;
-      else if (!idleAt) idleAt = at + 18 + Math.random() * 12;
-      else if (at >= idleAt && controller.getAction(at) === 'none') {
+      if (!canIdle) {
+        idleAt = 0;
+        if (busy || speaking || answering || pointer || dragging) autoIdleActive = false;
+      } else if (!idleAt) {
+        idleAt = at + 6 + Math.random() * 5;
+      } else if (at >= idleAt && controller.getAction(at) === 'none') {
         lastIdle = (lastIdle + 1 + Math.floor(Math.random() * (idleActions.length - 1))) % idleActions.length;
-        controller.preview(idleActions[lastIdle], at, 0.34);
-        idleAt = at + 35 + Math.random() * 24;
+        const chosen = idleActions[lastIdle];
+        autoIdleActive = true;
+        controller.preview(chosen, at, chosen === 'wink' ? 0.82 : 0.38);
+        idleAt = at + 12 + Math.random() * 10;
       }
+      if (autoIdleActive && controller.getAction(at) === 'none') autoIdleActive = false;
 
       if (cue?.source === 'audio') {
         controller.playback(cue, at);
@@ -526,6 +538,23 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
             }
           }
         }
+        // Subtle organic idle micro-sway & soft eye glance drift (White-Dragon-grade living presence).
+        if (!motionProfile.reducedMotion && !dragging && !owned && action === 'none' && activity === 'idle') {
+          const workGain = motionProfile.focus === 'work' ? 0.35 : 1;
+          const restGain = intensity * workGain;
+          ambient.headRoll += (Math.sin(at * 0.72 + 1.1) * 0.085 + Math.sin(at * 0.37 + 2.4) * 0.045) * restGain;
+          ambient.headPitch += Math.sin(at * 1.48 - 0.55) * 0.042 * restGain;
+          ambient.lean += Math.sin(at * 0.53 + 0.4) * 0.042 * restGain;
+          ambient.turn += Math.sin(at * 0.39 + 1.9) * 0.040 * restGain;
+          ambient.tail += (Math.sin(at * 0.88 + 0.6) * 0.16 + Math.sin(at * 1.62 + 2.2) * 0.06) * restGain;
+          ambient.wing += Math.sin(at * 1.12 - 0.35) * 0.11 * restGain;
+          if (!pointer) {
+            const glanceGate = Math.max(0, Math.sin(at * 0.41 + 0.8) - 0.35) / 0.65;
+            const glanceWave = glanceGate * glanceGate * (3 - 2 * glanceGate);
+            ambient.gazeX += Math.sin(at * 0.67 + 1.3) * 0.22 * glanceWave * restGain;
+            ambient.gazeY += Math.sin(at * 0.52 + 2.7) * 0.11 * glanceWave * restGain;
+          }
+        }
       }
       constrainWhiteDragonPerformance(ambient);
 
@@ -542,8 +571,11 @@ export default function CompanionCharacter2D({ model, hitTestRef, attentionRef, 
 
       if (overrideExpression && at >= overrideExpression.until) overrideExpression = null;
       const modelEmotion = controller.getEmotion(at);
+      // Keep calm automatic idle micro-actions on the character's pristine original face (`base`)
+      // just like White Dragon's face director; explicit user actions, taps, chat emotions & speech modulate smoothly in-place.
+      const faceAction = autoIdleActive ? 'none' : action;
       const expression = selectCompanion2DExpression({
-        action,
+        action: faceAction,
         emotion: modelEmotion,
         activity,
         speaking: speaking || mouth > 0.03,

@@ -1,12 +1,10 @@
-import {
-  companion2DExpressions,
-  type Companion2DExpressionId,
-  type Companion2DProfile,
-} from './companion-2d-profiles';
+import { createCompanion2DFace } from './companion-2d-face';
+import type { Companion2DExpressionId, Companion2DProfile } from './companion-2d-profiles';
 import {
   bindCompanionPoint,
   COMPANION_GRID_COLUMNS,
   COMPANION_GRID_ROWS,
+  dampHybridCompanionPose,
   evaluateCompanionSurface,
   prepareCompanionSurface,
   type CompanionSurfaceBinding,
@@ -36,23 +34,6 @@ type PixelRect = { left: number; top: number; width: number; height: number };
 
 const COLUMNS = COMPANION_GRID_COLUMNS;
 const ROWS = COMPANION_GRID_ROWS;
-const EXPRESSION_FADE_SECONDS = 0.16;
-
-const unit = (value: number) => Math.max(0, Math.min(1, value));
-const smooth = (value: number) => {
-  const t = unit(value);
-  return t * t * (3 - 2 * t);
-};
-
-function loadOptionalImage(url: string, onLoad: (img: HTMLImageElement) => void): HTMLImageElement {
-  const img = new Image();
-  img.decoding = 'async';
-  img.onload = () => {
-    if (img.naturalWidth > 0 && img.naturalHeight > 0) onLoad(img);
-  };
-  img.src = url;
-  return img;
-}
 
 /**
  * Software bilinear 2D lattice warp matching White Dragon's CPU fallback path.
@@ -171,19 +152,27 @@ function transferCpuWarp(
 
 export interface Companion2DRendererOptions {
   /**
-   * Scheme 1 (hybrid video) mode: render crisp unwarped original art with only
-   * ultra-gentle sole-pinned breathing, keeping all 8 native expressions,
-   * independent artist blinks/winks, blush, and live voice lip-sync.
-   * Large gestures & emotions play as transparent VP9+Alpha `.webm` clips.
+   * Optional pure-static fallback mode: disables the 52x74 WebGL2/CPU lattice
+   * warp and draws only an ultra-gentle sole-pinned whole-sprite breathing scale.
+   * Defaults to `false` so Grok & Gemini enjoy continuous White-Dragon-grade
+   * Live2D idle micro-motions (breathing ribs, soft head sway, hair/ribbon breeze,
+   * cat-tail wag / skirt flutter, pointer tracking, tap nod, and idle glances).
    */
   hybridStaticBody?: boolean;
+  /**
+   * Bound body warp channels through `dampHybridCompanionPose` so idle & small
+   * interactions stay crisp and non-rubbery while large showcase actions play as
+   * transparent 24fps AI-upscaled `.webm` clips. Defaults to `true`.
+   */
+  hybridAmbientMotion?: boolean;
 }
 
 /**
  * Companion 2D performance renderer for Grok-chan and Gemini-chan.
- * Defaults to Scheme 1 hybrid mode (unwarped static body + gentle breathing +
- * native expressions/blinks/voice mouth) and retains the 52x74 WebGL2/CPU
- * lattice warp path when `hybridStaticBody` is set to `false`.
+ * Uses the native in-place pixel face compositor (`createCompanion2DFace` — zero
+ * pasted oval expression stickers, crisp foreground hair preservation, smooth
+ * top-down eyelid sweep blinks, pixel-resolution iris gaze tracking, blush & lip-sync)
+ * paired with the bounded 52x74 WebGL2/CPU continuous inverse-warp lattice.
  */
 export function createCompanion2DRenderer(
   canvas: HTMLCanvasElement,
@@ -191,59 +180,32 @@ export function createCompanion2DRenderer(
   profile: Companion2DProfile,
   options: Companion2DRendererOptions = {},
 ) {
-  const hybridStaticBody = options.hybridStaticBody ?? true;
+  const hybridStaticBody = options.hybridStaticBody ?? false;
+  const hybridAmbientMotion = options.hybridAmbientMotion ?? true;
   const output = canvas.getContext('2d', { alpha: true });
   if (!output) throw new Error('2D canvas context unavailable');
 
   const { width: artW, height: artH, sole } = profile.front;
   const [fx, fy, fw, fh] = profile.face.faceRect;
 
-  // Full-resolution offscreen face scratch buffer for crisp expression/blink/mouth compositing.
+  // Full-resolution offscreen face scratch buffer for native in-place blink/gaze/expression/mouth compositing.
   const faceBuffer = document.createElement('canvas');
   faceBuffer.width = fw;
   faceBuffer.height = fh;
-  const faceCtx = faceBuffer.getContext('2d', { alpha: true });
+  const faceCtx = faceBuffer.getContext('2d', { alpha: true, willReadFrequently: true });
 
   // Screen-resolution source canvas used to produce baseline/raster ImageData and face patches.
   const scaled = document.createElement('canvas');
   const source = scaled.getContext('2d', { alpha: true, willReadFrequently: true });
   if (!faceCtx || !source) throw new Error('Offscreen 2D context unavailable');
 
-  // Async-load 8 native artist-drawn expressions + left/right blink patches.
-  const expressions = new Map<Companion2DExpressionId, HTMLImageElement>();
-  let blinkLeft: HTMLImageElement | null = null;
-  let blinkRight: HTMLImageElement | null = null;
-  let assetsRevision = 0;
-  const pendingImages: HTMLImageElement[] = [];
+  // Capture pristine source face pixels once from `front.png` (zero opaque PNG sticker overlays).
+  faceCtx.clearRect(0, 0, fw, fh);
+  faceCtx.drawImage(frontImage, fx, fy, fw, fh, 0, 0, fw, fh);
+  const faceOriginal = faceCtx.getImageData(0, 0, fw, fh);
+  const faceCompositor = createCompanion2DFace(faceOriginal.data, fw, fh, profile);
+  const faceImageData = faceCtx.createImageData(fw, fh);
   let disposed = false;
-
-  const baseDir = `./characters/${profile.id}/expressions/`;
-  for (const id of companion2DExpressions) {
-    pendingImages.push(
-      loadOptionalImage(new URL(`${baseDir}${id}.png`, document.baseURI).href, loaded => {
-        if (!disposed) {
-          expressions.set(id, loaded);
-          assetsRevision++;
-        }
-      }),
-    );
-  }
-  pendingImages.push(
-    loadOptionalImage(new URL(`${baseDir}blink_left.png`, document.baseURI).href, loaded => {
-      if (!disposed) {
-        blinkLeft = loaded;
-        assetsRevision++;
-      }
-    }),
-  );
-  pendingImages.push(
-    loadOptionalImage(new URL(`${baseDir}blink_right.png`, document.baseURI).href, loaded => {
-      if (!disposed) {
-        blinkRight = loaded;
-        assetsRevision++;
-      }
-    }),
-  );
 
   const materialMotion = createWhiteDragonMaterialMotion();
   const map = new Float32Array((COLUMNS + 1) * (ROWS + 1) * 2);
@@ -259,11 +221,6 @@ export function createCompanion2DRenderer(
   let gridRect: PixelRect | undefined;
   let surfaceBinding: CompanionSurfaceBinding[] = [];
 
-  // Crossfade & dirty-tracking state for the face patch.
-  let activeExpr: Companion2DExpressionId | 'base' = 'base';
-  let prevExpr: Companion2DExpressionId | 'base' = 'base';
-  let exprChangedAt = -Infinity;
-  let lastFaceSignature = '';
   let lastDrawOptions: Companion2DDrawOptions = {};
   let lastDrawMs = 0;
 
@@ -273,7 +230,7 @@ export function createCompanion2DRenderer(
     gpu = undefined;
     displayedWarp = undefined;
     displayed = undefined;
-    canvas.dataset.warpBackend = 'canvas2d';
+    canvas.dataset.warpBackend = hybridStaticBody ? 'hybrid-static' : 'canvas2d';
   }
   function onGpuLost(): void {
     releaseGpu();
@@ -287,6 +244,7 @@ export function createCompanion2DRenderer(
     }
   }
   canvas.dataset.warpBackend = hybridStaticBody ? 'hybrid-static' : (gpu ? 'webgl2' : 'canvas2d');
+  canvas.dataset.bodyMode = hybridStaticBody ? 'hybrid-static' : (hybridAmbientMotion ? 'hybrid-ambient' : 'full-warp');
 
   function paintScaledFront(): void {
     if (!layout) return;
@@ -303,131 +261,21 @@ export function createCompanion2DRenderer(
     at: number,
   ): void {
     if (!layout || !raster || !faceRectScreen || !faceCtx || !source) return;
-    if (expression !== activeExpr) {
-      prevExpr = activeExpr;
-      activeExpr = expression;
-      exprChangedAt = at;
-    }
-    const blend = Number.isFinite(at) && Number.isFinite(exprChangedAt)
-      ? smooth((at - exprChangedAt) / EXPRESSION_FADE_SECONDS)
-      : 1;
+    const changed = faceCompositor.update({
+      expression,
+      gazeX: pose.gazeX,
+      gazeY: pose.gazeY,
+      leftBlink: pose.leftBlink,
+      rightBlink: pose.rightBlink,
+      blush: pose.blush,
+      mouth,
+      at,
+    });
+    if (!changed) return;
 
-    const blushBase = Math.max(0, Math.min(1, pose.blush));
-    const blushGain = activeExpr === 'shy' ? blushBase * 0.25 : blushBase;
-    const alreadyClosed = activeExpr === 'happy_closed' && blend > 0.85;
-    const leftAmt = alreadyClosed ? 0 : smooth((pose.leftBlink - 0.16) / 0.62);
-    const rightAmt = alreadyClosed ? 0 : smooth((pose.rightBlink - 0.16) / 0.62);
-    const open = Number.isFinite(mouth) && mouth > 0.03 ? Math.min(1, mouth) : 0;
-
-    // Skip face re-rasterization and GPU texSubImage2D when facial inputs are unchanged.
-    const signature = [
-      assetsRevision,
-      activeExpr,
-      blend < 0.999 ? prevExpr : '',
-      Math.round(blend * 64),
-      Math.round(blushGain * 32),
-      Math.round(leftAmt * 32),
-      Math.round(rightAmt * 32),
-      Math.round(open * 40),
-    ].join('|');
-    if (signature === lastFaceSignature) return;
-    lastFaceSignature = signature;
-
-    // 1. Composite crisp native expression, blush, artist blinks & voice mouth at source resolution.
-    faceCtx.save();
-    faceCtx.clearRect(0, 0, fw, fh);
-    faceCtx.drawImage(frontImage, fx, fy, fw, fh, 0, 0, fw, fh);
-
-    if (blend < 0.999 && prevExpr !== 'base') {
-      const prevImg = expressions.get(prevExpr);
-      if (prevImg) {
-        faceCtx.globalAlpha = 1 - blend;
-        faceCtx.drawImage(prevImg, 0, 0, fw, fh);
-      }
-    }
-    if (activeExpr !== 'base') {
-      const nextImg = expressions.get(activeExpr);
-      if (nextImg) {
-        faceCtx.globalAlpha = blend;
-        faceCtx.drawImage(nextImg, 0, 0, fw, fh);
-      }
-    }
-    faceCtx.globalAlpha = 1;
-
-    if (blushGain > 0.02) {
-      const [lx, ly] = profile.face.leftEye;
-      const [rx, ry] = profile.face.rightEye;
-      const cheeks: readonly [number, number][] = [
-        [lx - fx - 4, ly - fy + 22],
-        [rx - fx + 4, ry - fy + 22],
-      ];
-      for (const [cx, cy] of cheeks) {
-        faceCtx.save();
-        faceCtx.translate(cx, cy);
-        faceCtx.scale(22, 11);
-        const grad = faceCtx.createRadialGradient(0, 0, 0, 0, 0, 1);
-        grad.addColorStop(0, profile.face.blushColor);
-        grad.addColorStop(1, 'rgba(244, 128, 146, 0)');
-        faceCtx.globalAlpha = blushGain;
-        faceCtx.fillStyle = grad;
-        faceCtx.fillRect(-1, -1, 2, 2);
-        faceCtx.restore();
-      }
-    }
-
-    if (leftAmt > 0.01 && blinkLeft) {
-      faceCtx.globalAlpha = leftAmt;
-      faceCtx.drawImage(blinkLeft, 0, 0, fw, fh);
-    }
-    if (rightAmt > 0.01 && blinkRight) {
-      faceCtx.globalAlpha = rightAmt;
-      faceCtx.drawImage(blinkRight, 0, 0, fw, fh);
-    }
-    faceCtx.globalAlpha = 1;
-
-    if (open > 0.03) {
-      const mx = profile.face.mouthCenter[0] - fx;
-      const my = profile.face.mouthCenter[1] - fy;
-      const maskStrength = smooth((open - 0.03) / 0.14);
-      faceCtx.save();
-      faceCtx.translate(mx, my);
-      faceCtx.scale(19, 12);
-      const cover = faceCtx.createRadialGradient(0, 0, 0.25, 0, 0, 1);
-      cover.addColorStop(0, profile.face.skinTone);
-      cover.addColorStop(0.7, profile.face.skinTone);
-      cover.addColorStop(1, 'rgba(252, 234, 228, 0)');
-      faceCtx.globalAlpha = maskStrength * 0.96;
-      faceCtx.fillStyle = cover;
-      faceCtx.fillRect(-1, -1, 2, 2);
-      faceCtx.restore();
-
-      const mw = 6.5 + open * 8.5;
-      const mh = 2.4 + open * 11.5;
-      faceCtx.save();
-      faceCtx.translate(mx, my + open * 1.4);
-      faceCtx.beginPath();
-      faceCtx.moveTo(-mw, -mh * 0.25);
-      faceCtx.quadraticCurveTo(0, -mh * 0.65, mw, -mh * 0.25);
-      faceCtx.quadraticCurveTo(mw * 0.82, mh * 0.95, 0, mh);
-      faceCtx.quadraticCurveTo(-mw * 0.82, mh * 0.95, -mw, -mh * 0.25);
-      faceCtx.closePath();
-      faceCtx.fillStyle = profile.face.mouthInterior;
-      faceCtx.fill();
-      if (open > 0.18) {
-        faceCtx.save();
-        faceCtx.clip();
-        faceCtx.fillStyle = profile.face.mouthTongue;
-        faceCtx.beginPath();
-        faceCtx.ellipse(0, mh * 0.62, mw * 0.72, mh * 0.52, 0, 0, Math.PI * 2);
-        faceCtx.fill();
-        faceCtx.restore();
-      }
-      faceCtx.strokeStyle = profile.face.mouthLip;
-      faceCtx.lineWidth = 1.4;
-      faceCtx.stroke();
-      faceCtx.restore();
-    }
-    faceCtx.restore();
+    // 1. Copy native in-place face pixels to the full-resolution scratch canvas.
+    faceImageData.data.set(faceCompositor.data);
+    faceCtx.putImageData(faceImageData, 0, 0);
 
     // 2. Project face patch cleanly onto the screen-scaled source canvas & update only faceRectScreen.
     const { left, top, width, height } = faceRectScreen;
@@ -498,7 +346,7 @@ export function createCompanion2DRenderer(
     output!.putImageData(baseline, 0, 0);
     displayed = baseline;
     displayedWarp = undefined;
-    lastFaceSignature = '';
+    faceCompositor.reset();
 
     const area = (u0: number, v0: number, u1: number, v1: number): PixelRect => {
       const l = Math.max(0, Math.floor(layout!.left + layout!.width * u0));
@@ -536,7 +384,10 @@ export function createCompanion2DRenderer(
     if (!layout || !raster || !baseline || !result || !gridRect || !faceRectScreen) return;
 
     const started = performance.now();
-    const pose = options.pose ?? neutralWhiteDragonPerformancePose;
+    const rawPose = options.pose ?? neutralWhiteDragonPerformancePose;
+    const pose = options.pose && hybridAmbientMotion && !hybridStaticBody
+      ? dampHybridCompanionPose(rawPose)
+      : rawPose;
     const mouth = options.mouth ?? 0;
     const expression = options.expression ?? 'base';
     const at = options.at ?? started / 1000;
@@ -544,10 +395,10 @@ export function createCompanion2DRenderer(
     if (!options.pose) materialMotion.reset();
     const materials = materialMotion.sample(pose, at);
 
-    // 1. Update facial expression, blink, blush, and voice mouth in raster & GPU texture.
+    // 1. Update native in-place facial blink, iris gaze, brow/mouth micro-modulation, blush & lip-sync.
     updateFacePatch(pose, mouth, expression, at);
 
-    // Scheme 1 hybrid mode: crisp unwarped sprite with only ultra-subtle sole-pinned breathing.
+    // Optional pure-static fallback mode (when caller passes `{ hybridStaticBody: true }`).
     if (hybridStaticBody) {
       const breath = options.pose && Number.isFinite(pose.breath) ? Math.max(-1, Math.min(1, pose.breath)) : 0;
       const scaleY = 1 + breath * 0.0042;
@@ -576,7 +427,7 @@ export function createCompanion2DRenderer(
     const hasBody = Boolean(
       pose.lean || pose.turn || pose.spineFlex || pose.bow
       || pose.headPitch || pose.headRoll || pose.headYaw || pose.headTilt || pose.headTurn
-      || pose.gazeX || pose.gazeY || pose.shrug || pose.breath || pose.settle
+      || pose.shrug || pose.breath || pose.settle
       || pose.wing || pose.tail || pose.hipShift || pose.hipTurn || pose.nearKnee || pose.farKnee
       || materials.active,
     );
@@ -659,13 +510,7 @@ export function createCompanion2DRenderer(
   function dispose(): void {
     disposed = true;
     releaseGpu();
-    for (const img of pendingImages) {
-      img.onload = img.onerror = null;
-      img.removeAttribute('src');
-    }
-    expressions.clear();
-    blinkLeft = null;
-    blinkRight = null;
+    faceCompositor.reset();
     baseline = raster = result = displayed = undefined;
     displayedWarp = undefined;
     surfaceBinding = [];
