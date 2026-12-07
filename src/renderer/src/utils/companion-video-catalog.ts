@@ -38,11 +38,15 @@ export interface CompanionVideoClip {
   supportKind: CompanionVideoSupportKind;
   /** Loop seamlessly until user cancels, speaks, or switches action (e.g. 4:3 seated idle). */
   loop?: boolean;
+  /** Optional legacy alpha-noise scrub (`alpha <= 2 -> 0`); omitted/false skips per-frame `getImageData`. */
+  scrubAlpha?: boolean;
   /** Optional static 2K life-art pose fallback if a not-yet-dropped `.webm` clip is clicked. */
   fallbackLifeArt?: WhiteDragonLifeArtId;
   /** Dialogue emotions that can auto-trigger this clip when silent/settled. */
   emotions?: readonly WhiteDragonModelEmotion[];
 }
+
+export type CompanionStateVideoRole = 'idle' | 'talk';
 
 export interface CompanionRestAnchor {
   width: number;
@@ -374,6 +378,123 @@ export const companionVideoCatalog: Readonly<Record<CharacterModel, readonly Com
     },
   ],
 };
+
+/**
+ * Dedicated standing base-state loops (`idle_loop.webm` @ 15fps & `talk_loop.webm` @ 24fps)
+ * kept separate from the 6-item manual action menu catalog (`companionVideoCatalog`).
+ * Flip `bundled: true` and update measured `bounds`/`sole`/`refStandingHeight` once each
+ * character's green-screen loop video is converted and copied into `public/characters/<id>/videos/`.
+ */
+export const companionStateVideoCatalog: Readonly<
+  Record<CharacterModel, Readonly<Record<CompanionStateVideoRole, CompanionVideoClip>>>
+> = {
+  'white-dragon': {
+    idle: {
+      id: 'idle-loop',
+      label: '站姿待机循环',
+      detail: '15fps 透明待机循环 · 优雅呼吸与龙翼轻摆',
+      file: './characters/white-dragon/videos/idle_loop.webm',
+      aspect: '2:3',
+      bundled: false,
+      refWidth: 720,
+      refHeight: 1080,
+      bounds: [55, 107, 680, 1057],
+      sole: [333.15, 1049.1],
+      refStandingHeight: 896.55,
+      supportKind: 'feet',
+      loop: true,
+    },
+    talk: {
+      id: 'talk-loop',
+      label: '站姿说话循环',
+      detail: '24fps 透明说话循环 · 温和口型与轻点头',
+      file: './characters/white-dragon/videos/talk_loop.webm',
+      aspect: '2:3',
+      bundled: false,
+      refWidth: 720,
+      refHeight: 1080,
+      bounds: [55, 107, 680, 1057],
+      sole: [333.15, 1049.1],
+      refStandingHeight: 896.55,
+      supportKind: 'feet',
+      loop: true,
+    },
+  },
+  grok: {
+    idle: {
+      id: 'idle-loop',
+      label: '站姿待机循环',
+      detail: '15fps 透明待机循环 · 半睁眼坏笑与双马尾微晃',
+      file: './characters/grok/videos/idle_loop.webm',
+      aspect: '2:3',
+      bundled: false,
+      refWidth: 720,
+      refHeight: 1080,
+      bounds: [60, 69, 672, 1013],
+      sole: [358.5, 1011.75],
+      refStandingHeight: 939.9,
+      supportKind: 'feet',
+      loop: true,
+    },
+    talk: {
+      id: 'talk-loop',
+      label: '站姿说话循环',
+      detail: '24fps 透明说话循环 · 俏皮打趣口型与轻歪头',
+      file: './characters/grok/videos/talk_loop.webm',
+      aspect: '2:3',
+      bundled: false,
+      refWidth: 720,
+      refHeight: 1080,
+      bounds: [60, 69, 672, 1013],
+      sole: [358.5, 1011.75],
+      refStandingHeight: 939.9,
+      supportKind: 'feet',
+      loop: true,
+    },
+  },
+  gemini: {
+    idle: {
+      id: 'idle-loop',
+      label: '站姿待机循环',
+      detail: '15fps 透明待机循环 · 猫耳微颤与星尾轻摆',
+      file: './characters/gemini/videos/idle_loop.webm',
+      aspect: '2:3',
+      bundled: false,
+      refWidth: 720,
+      refHeight: 1080,
+      bounds: [31, 72, 687, 1013],
+      sole: [348.0, 1012.5],
+      refStandingHeight: 937.5,
+      supportKind: 'feet',
+      loop: true,
+    },
+    talk: {
+      id: 'talk-loop',
+      label: '站姿说话循环',
+      detail: '24fps 透明说话循环 · 元气口型与欢快摇尾',
+      file: './characters/gemini/videos/talk_loop.webm',
+      aspect: '2:3',
+      bundled: false,
+      refWidth: 720,
+      refHeight: 1080,
+      bounds: [31, 72, 687, 1013],
+      sole: [348.0, 1012.5],
+      refStandingHeight: 937.5,
+      supportKind: 'feet',
+      loop: true,
+    },
+  },
+};
+
+export function findCompanionStateVideo(
+  model: CharacterModel,
+  role: CompanionStateVideoRole,
+  requireBundled = true,
+): CompanionVideoClip | undefined {
+  const clip = companionStateVideoCatalog[model]?.[role];
+  if (!clip) return undefined;
+  return !requireBundled || clip.bundled ? clip : undefined;
+}
 
 export function findCompanionVideoClip(model: CharacterModel, id: string): CompanionVideoClip | undefined {
   return companionVideoCatalog[model].find(clip => clip.id === id);

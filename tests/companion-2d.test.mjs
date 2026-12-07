@@ -641,3 +641,283 @@ test('Layer 1 temperament baselines, closed-mouth overrides, 2-stage Grok tap, G
   assert.match(wsSource, /characterModelPreferences/);
   assert.match(wsSource, /type:\s*'character-model'/);
 });
+
+test('Route A+ dual-video A/B state machine crossfades with zero front.png flash, unloads one-shot actions, downsamples hitAlpha, and exposes animation toggle', async () => {
+  // 1) Animation preference store defaults to `video`, validates strictly, and persists.
+  const store = new Map();
+  const animMod = load('../src/renderer/src/utils/character-animation.ts', {}, {
+    localStorage: {
+      getItem: k => store.get(k) ?? null,
+      setItem: (k, v) => store.set(k, v),
+    },
+  });
+  assert.equal(animMod.characterAnimationPreferences.getSnapshot().mode, 'video');
+  animMod.characterAnimationPreferences.setMode('invalid');
+  assert.equal(animMod.characterAnimationPreferences.getSnapshot().mode, 'video');
+  let notified = 0;
+  const unsub = animMod.characterAnimationPreferences.subscribe(() => { notified += 1; });
+  animMod.characterAnimationPreferences.setMode('interactive-2d');
+  assert.equal(animMod.characterAnimationPreferences.getSnapshot().mode, 'interactive-2d');
+  assert.equal(store.get('astra.character-animation.v1'), 'interactive-2d');
+  assert.equal(notified, 1);
+  unsub();
+
+  // 2) State video catalog reserves `idle` & `talk` loops for all 3 characters separately from the 6-item action catalog.
+  for (const id of ['white-dragon', 'grok', 'gemini']) {
+    const idleSlot = videoCatalogMod.findCompanionStateVideo(id, 'idle', false);
+    const talkSlot = videoCatalogMod.findCompanionStateVideo(id, 'talk', false);
+    assert.equal(idleSlot?.loop, true);
+    assert.equal(idleSlot?.supportKind, 'feet');
+    assert.equal(talkSlot?.loop, true);
+    assert.equal(talkSlot?.supportKind, 'feet');
+    assert.equal(idleSlot?.file, `./characters/${id}/videos/idle_loop.webm`);
+    assert.equal(talkSlot?.file, `./characters/${id}/videos/talk_loop.webm`);
+  }
+
+  // 3) Full A/B dual-<video> state machine simulation with fake DOM videos & canvases.
+  let clockMs = 1000;
+  let getImageDataCalls = 0;
+  let lastHitSize = null;
+  const makeCtx = (canvas) => ({
+    globalAlpha: 1,
+    globalCompositeOperation: 'source-over',
+    imageSmoothingEnabled: true,
+    imageSmoothingQuality: 'high',
+    clearRect() {},
+    drawImage() {},
+    getImageData(_x, _y, w, h) {
+      getImageDataCalls += 1;
+      lastHitSize = [w, h];
+      const data = new Uint8ClampedArray(w * h * 4);
+      // Mark center pixel opaque (alpha = 220).
+      const cx = Math.floor(w / 2);
+      const cy = Math.floor(h / 2);
+      data[(cy * w + cx) * 4 + 3] = 220;
+      return { data, width: w, height: h };
+    },
+    putImageData() {},
+  });
+  const makeCanvas = (w = 720, h = 1040, cw = 360, ch = 520) => {
+    const c = {
+      width: w,
+      height: h,
+      clientWidth: cw,
+      clientHeight: ch,
+      style: { opacity: '1' },
+      getContext() { return makeCtx(c); },
+    };
+    return c;
+  };
+  const makeVideo = (tag) => {
+    const listeners = new Map();
+    const attrs = new Map();
+    const v = {
+      tag,
+      HAVE_CURRENT_DATA: 2,
+      readyState: 0,
+      videoWidth: 720,
+      videoHeight: 1080,
+      currentTime: 0,
+      duration: 5,
+      loop: false,
+      muted: true,
+      playsInline: true,
+      ended: false,
+      error: null,
+      paused: true,
+      dataset: {},
+      style: { cssText: '' },
+      parentElement: null,
+      srcSetCount: 0,
+      unloadedCount: 0,
+      pauseCount: 0,
+      set src(val) {
+        attrs.set('src', val);
+        this.srcSetCount += 1;
+        this.readyState = 0;
+        this.ended = false;
+      },
+      get src() { return attrs.get('src') ?? ''; },
+      hasAttribute(k) { return attrs.has(k); },
+      setAttribute(k, val) { attrs.set(k, val); },
+      removeAttribute(k) {
+        attrs.delete(k);
+        if (k === 'src') {
+          this.readyState = 0;
+          this.unloadedCount += 1;
+        }
+      },
+      load() {},
+      pause() { this.paused = true; this.pauseCount += 1; },
+      play() { this.paused = false; return Promise.resolve(); },
+      remove() {},
+      addEventListener(type, fn) {
+        if (!listeners.has(type)) listeners.set(type, new Set());
+        listeners.get(type).add(fn);
+      },
+      removeEventListener(type, fn) { listeners.get(type)?.delete(fn); },
+      emit(type) {
+        if (type === 'playing') this.readyState = 4;
+        if (type === 'ended') this.ended = true;
+        for (const fn of [...(listeners.get(type) ?? [])]) fn();
+      },
+    };
+    return v;
+  };
+
+  const createdVideos = [];
+  const docStub = {
+    baseURI: 'http://astra.localhost/',
+    visibilityState: 'visible',
+    createElement(tag) {
+      if (tag === 'canvas') return makeCanvas(1, 1, 0, 0);
+      if (tag === 'video') {
+        const v = makeVideo(`auto-${createdVideos.length}`);
+        createdVideos.push(v);
+        return v;
+      }
+      throw new Error(`Unexpected tag ${tag}`);
+    },
+  };
+  const winStub = {
+    setTimeout: (fn) => 1,
+  };
+  const localPlayerMod = load('../src/renderer/src/utils/companion-video-player.ts', {
+    './white-dragon-delivery-actions': deliveryMod,
+  }, {
+    document: docStub,
+    window: winStub,
+    clearTimeout() {},
+    URL,
+    performance: { now: () => clockMs },
+  });
+
+  const videoA = makeVideo('A');
+  const videoB = makeVideo('B');
+  const liveCanvas = makeCanvas(720, 1040, 360, 520);
+  const presCanvas = makeCanvas(720, 1040, 360, 520);
+  presCanvas.style.opacity = '0';
+
+  const liveOpacityLog = [];
+  let liveOp = '1';
+  Object.defineProperty(liveCanvas.style, 'opacity', {
+    get: () => liveOp,
+    set: (val) => { liveOp = String(val); liveOpacityLog.push(liveOp); },
+  });
+
+  const grokAnchor = videoCatalogMod.companionRestAnchors.grok;
+  const idleClip = { ...videoCatalogMod.findCompanionStateVideo('grok', 'idle', false), bundled: true };
+  const talkClip = { ...videoCatalogMod.findCompanionStateVideo('grok', 'talk', false), bundled: true };
+  const heartClip = videoCatalogMod.findCompanionVideoClip('grok', 'heart');
+
+  const player = localPlayerMod.createCompanionVideoPlayer(
+    videoA,
+    liveCanvas,
+    presCanvas,
+    () => true,
+    grokAnchor,
+    { secondaryVideo: videoB },
+  );
+
+  // Enter standing idle_loop.
+  player.syncBaseLoop(idleClip, 'idle');
+  assert.equal(player.mode, 'idle');
+  assert.equal(player.supportKind, 'feet');
+  const idleEl = videoA.src.includes('idle_loop') ? videoA : videoB;
+  const otherEl = idleEl === videoA ? videoB : videoA;
+  idleEl.emit('playing');
+  assert.equal(player.visible, true);
+  assert.equal(liveCanvas.style.opacity, '0');
+  clockMs += 130;
+  player.render(clockMs);
+
+  // Zero `getImageData` calls during normal video playback!
+  assert.equal(getImageDataCalls, 0);
+  // Outside box returns 0 with zero `getImageData`.
+  assert.equal(player.hitAlpha(-5, -5), 0);
+  assert.equal(getImageDataCalls, 0);
+  // Inside box triggers a single 1/4-downsampled (180x270) sample and throttles rapid queries within 110ms.
+  const box = videoPlayerMod.fitCompanionVideoBox(360, 520, true, grokAnchor, idleClip);
+  const cx = box.left + box.width / 2;
+  const cy = box.top + box.height / 2;
+  assert.equal(player.hitAlpha(cx, cy), 220);
+  assert.deepEqual(lastHitSize, [180, 270]);
+  assert.equal(getImageDataCalls, 1);
+  assert.equal(player.hitAlpha(cx, cy), 220);
+  assert.equal(getImageDataCalls, 1);
+
+  // Track `liveCanvas.style.opacity` across idle -> talk -> idle -> action -> idle: MUST NEVER flash to '1'!
+  liveOpacityLog.length = 0;
+
+  // Transition idle -> talk (110ms crossfade; idle pauses in warm standby instead of unloading).
+  const idleSrcSetsBefore = idleEl.srcSetCount;
+  player.syncBaseLoop(talkClip, 'talk');
+  otherEl.emit('playing');
+  clockMs += 55;
+  player.render(clockMs);
+  assert.equal(player.mode, 'talk');
+  clockMs += 70;
+  player.render(clockMs);
+  assert.equal(idleEl.paused, true);
+  assert.equal(idleEl.hasAttribute('src'), true, 'idle_loop should stay warm in paused standby');
+
+  // Return talk -> idle via warm-standby fast path (zero src reload!) and unload talk_loop to cap PSS RAM.
+  player.syncBaseLoop(idleClip, 'idle');
+  await Promise.resolve();
+  assert.equal(idleEl.srcSetCount, idleSrcSetsBefore, 'idle_loop should resume from warm standby without reloading src');
+  clockMs += 130;
+  player.render(clockMs);
+  assert.equal(player.mode, 'idle');
+  assert.equal(otherEl.hasAttribute('src'), false, 'superseded talk_loop should be unloaded to bound PSS');
+
+  // Trigger one-shot action_heart from idle, finish it, and return straight to idle with zero front.png flash!
+  player.play(heartClip);
+  otherEl.emit('playing');
+  assert.equal(player.mode, 'action');
+  clockMs += 130;
+  player.render(clockMs);
+  assert.equal(idleEl.paused, true);
+
+  otherEl.emit('ended');
+  await Promise.resolve();
+  clockMs += 130;
+  player.render(clockMs);
+  assert.equal(player.mode, 'idle');
+  assert.equal(otherEl.hasAttribute('src'), false, 'completed one-shot action must removeAttribute(src) immediately');
+  assert.equal(liveOpacityLog.includes('1'), false, `front.png flashed during video transitions: ${liveOpacityLog}`);
+
+  // setPaused(true) drops CPU to 0% by pausing base loop, and setPaused(false) resumes cleanly.
+  player.setPaused(true);
+  assert.equal(idleEl.paused, true);
+  player.setPaused(false);
+  assert.equal(idleEl.paused, false);
+
+  // Switching to interactive-2d (`syncBaseLoop(null)`) fades back to liveCanvas & unloads slots.
+  player.syncBaseLoop(null, 'idle');
+  clockMs += 200;
+  player.render(clockMs);
+  assert.equal(player.visible, false);
+  assert.equal(liveCanvas.style.opacity, '1');
+  assert.equal(idleEl.hasAttribute('src'), false);
+  assert.equal(otherEl.hasAttribute('src'), false);
+  player.dispose();
+
+  // 4) Settings UI & 2D stage particle layering checks.
+  const settingsSrc = readFileSync(
+    new URL('../src/renderer/src/components/astra/character-appearance-settings.tsx', import.meta.url),
+    'utf8',
+  );
+  assert.match(settingsSrc, /characterAnimationPreferences/);
+  assert.match(settingsSrc, /动画质感/);
+  assert.match(settingsSrc, /灵动交互/);
+  const stageSrc = readFileSync(
+    new URL('../src/renderer/src/components/canvas/companion-character-2d.tsx', import.meta.url),
+    'utf8',
+  );
+  assert.ok(
+    stageSrc.indexOf('particleCanvasRef') > 0 && stageSrc.indexOf('astra-companion-particles') > stageSrc.indexOf('astra-video-art'),
+    'Layer 3 micro-particle canvas must stack above video canvas',
+  );
+  assert.match(stageSrc, /syncBaseLoop/);
+  assert.match(stageSrc, /supportKind !== 'floor'|supportKind === 'floor'/);
+});

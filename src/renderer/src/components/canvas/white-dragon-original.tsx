@@ -17,6 +17,7 @@ import { whiteDragonShows, WhiteDragonShowPlayer } from '@/utils/white-dragon-sh
 import { WhiteDragonFaceDirector, composeWhiteDragonLocalFace, type WhiteDragonLocalFaceId } from '@/utils/white-dragon-face-director';
 import type { WhiteDragonFaceExpression } from '@/utils/white-dragon-original-face';
 import { characterActionLoadingEvent, createCharacterActionLoading } from '@/utils/character-action-loading';
+import { characterAnimationPreferences } from '@/utils/character-animation';
 import { characterFacePreferences } from '@/utils/character-face';
 import { companionStatus } from '@/utils/companion-status';
 import { whiteDragonAttention } from '@/utils/white-dragon-attention';
@@ -29,6 +30,7 @@ import { createWhiteDragonLifeArt, whiteDragonLifeArt, type WhiteDragonLifeArtId
 import { createWhiteDragonAmbientLife } from '@/utils/white-dragon-ambient-life';
 import {
   companionRestAnchors,
+  findCompanionStateVideo,
   findCompanionVideoClip,
   findEmotionVideoClip,
 } from '@/utils/companion-video-catalog';
@@ -107,7 +109,7 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
     const applyLifeCrossfade = (blend: number) => {
       if (videoPlayer.visible) {
         lifeCanvas.style.opacity = '0';
-        shadow.style.opacity = videoPlayer.looping ? '0' : '1';
+        shadow.style.opacity = videoPlayer.supportKind === 'floor' ? '0' : '1';
         return;
       }
       if (blend <= .001) {
@@ -185,6 +187,16 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
     };
     const unsubscribeFace = characterFacePreferences.subscribe(updateFaceMode);
     updateFaceMode();
+    let animationMode = characterAnimationPreferences.getSnapshot().mode;
+    const updateAnimationMode = () => {
+      animationMode = characterAnimationPreferences.getSnapshot().mode;
+      canvas.dataset.animationMode = animationMode;
+      if (animationMode !== 'video') {
+        videoPlayer.syncBaseLoop(null, 'idle');
+      }
+    };
+    const unsubscribeAnimation = characterAnimationPreferences.subscribe(updateAnimationMode);
+    updateAnimationMode();
     const showPlayer = new WhiteDragonShowPlayer(playback => {
       const art = playback.sample(.049).art;
       if (art?.liveTile) return drawing?.prepareShow(art);
@@ -218,7 +230,7 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
       if (still) return;
       const clip = findCompanionVideoClip('white-dragon', clipId);
       if (!clip) return;
-      if (!automatic && videoPlayer.active && videoPlayer.action === clip.id) {
+      if (!automatic && videoPlayer.mode === 'action' && videoPlayer.action === clip.id) {
         actionLoading.clear();
         videoPlayer.stop(false);
         return;
@@ -558,8 +570,24 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
       const modelEmotion = controller.getEmotion(at);
       const drawStarted = performance.now();
       try {
+        const allowBaseVideo = !still
+          && animationMode === 'video'
+          && intensity > 0
+          && !profile.reducedMotion
+          && !lifeArt.active
+          && !showPlayer.playing
+          && !manualFaceAction;
+        if (allowBaseVideo) {
+          const wantTalk = speaking || mouth > .03;
+          const idleClip = findCompanionStateVideo('white-dragon', 'idle', true);
+          const talkClip = wantTalk ? findCompanionStateVideo('white-dragon', 'talk', true) : undefined;
+          const targetBase = talkClip ?? idleClip ?? null;
+          videoPlayer.syncBaseLoop(targetBase, talkClip ? 'talk' : 'idle');
+        } else {
+          videoPlayer.syncBaseLoop(null, 'idle');
+        }
         if (
-          videoPlayer.active && videoEl.dataset.state !== 'ending'
+          videoPlayer.mode === 'action' && videoEl.dataset.state !== 'ending'
           && (speaking || answering || busy || mouth > .025 || showPlayer.playing)
         ) {
           videoPlayer.stop(false);
@@ -567,7 +595,7 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
         if (
           !still && intensity > 0 && profile.mode === 'natural' && !profile.reducedMotion
           && profile.focus !== 'work' && !dragging && !speaking && !answering && !busy && mouth <= .02
-          && !showPlayer.playing && !videoPlayer.active && !lifeArt.active && modelEmotion && at - lastAutoVideoAt >= 20
+          && !showPlayer.playing && videoPlayer.mode !== 'action' && !lifeArt.active && modelEmotion && at - lastAutoVideoAt >= 20
         ) {
           const key = `${requestId ?? 'idle'}:${modelEmotion}`;
           if (key !== lastAutoVideoKey) {
@@ -595,7 +623,7 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
         const videoPlayingOpaque = videoPlayer.visible && videoEl.dataset.state === 'playing';
         const liveVisible = lifeBlend < .999;
         drawWhiteDragonContactShadow(shadow, canvas, lifeSample.shadow, windowRef.current.desktop,
-          !still && liveVisible && !(videoPlayer.visible && videoPlayer.looping) && document.visibilityState === 'visible');
+          !still && liveVisible && !(videoPlayer.visible && videoPlayer.supportKind === 'floor') && document.visibilityState === 'visible');
         if (liveVisible && !videoPlayingOpaque) {
           const drawPose = intensity ? dampHybridWhiteDragonPose(composed?.pose ?? pose) : undefined;
           drawing?.draw(drawPose, mouth, at, composed?.frame ?? showFrame);
@@ -683,12 +711,18 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
     const onVisibility = () => {
       idleAt = 0;
       if (document.visibilityState !== 'visible') {
-        videoPlayer.clear();
+        if (videoPlayer.hasBaseLoop) {
+          videoPlayer.setPaused(true);
+        } else {
+          videoPlayer.clear();
+        }
         mark('videoAction', '');
         life.cancel();
         ambientLife.clearPointer();
         pointer = null;
         clearLifeImmediate();
+      } else {
+        videoPlayer.setPaused(false);
       }
     };
     document.addEventListener('visibilitychange', onVisibility);
@@ -696,6 +730,7 @@ export default function WhiteDragonOriginal({ hitTestRef, attentionRef, still = 
       alive = false;
       faceLoadEpoch += 1;
       unsubscribeFace();
+      unsubscribeAnimation();
       actionLoading.dispose();
       cancelAnimationFrame(request);
       window.removeEventListener('astra-original-dragon-action', preview);
