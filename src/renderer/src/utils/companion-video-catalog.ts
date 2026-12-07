@@ -53,12 +53,6 @@ export interface CompanionRestAnchor {
   sole: readonly [x: number, y: number];
 }
 
-// Legacy White Dragon 2:3 2048x3072 coordinates (matches white-dragon-delivery-actions.ts).
-const legacyWhiteDragonShoe: readonly [number, number] = [949, 2690];
-// Standard 9:16 1080x1920 green-screen plate coordinates (standing height 1240px, sole y=1749, x=540).
-const plate9x16Sole: readonly [number, number] = [540, 1749];
-const plate9x16StandingBounds: readonly [number, number, number, number] = [90, 510, 990, 1749];
-
 export const companionRestAnchors: Readonly<Record<CharacterModel, CompanionRestAnchor>> = {
   // Cropped white-dragon.png (903x1379), whiteDragonSole ≈ (410.3, 1348.7), crown ≈ y=24 -> ~1325px.
   'white-dragon': {
@@ -98,22 +92,15 @@ export const companionVideoCatalog: Readonly<Record<CharacterModel, readonly Com
     {
       id: 'heart',
       label: '双手比心',
-      detail: '透明动作视频 · 举手比心致意',
+      detail: '透明动作视频 · 展翼双手比心眨眼致意',
       file: './characters/white-dragon/videos/action_heart.webm',
-      fallbackFile: './astra-delivery-motion/heart.webm',
       aspect: '2:3',
       bundled: true,
-      refWidth: 1080,
-      refHeight: 1920,
-      bounds: plate9x16StandingBounds,
-      sole: plate9x16Sole,
-      fallbackGeometry: {
-        refWidth: 2048,
-        refHeight: 3072,
-        bounds: [159, 311, 1884, 2727],
-        sole: legacyWhiteDragonShoe,
-        refStandingHeight: 2319,
-      },
+      refWidth: 720,
+      refHeight: 1080,
+      bounds: [12, 95, 706, 996],
+      sole: [340.67, 979.36],
+      refStandingHeight: 864.89,
       supportKind: 'feet',
       fallbackLifeArt: 'heart-pose',
       emotions: ['happy', 'warm'],
@@ -136,69 +123,18 @@ export const companionVideoCatalog: Readonly<Record<CharacterModel, readonly Com
     {
       id: 'dance',
       label: '展翼轻舞',
-      detail: '透明动作视频 · 翼尾舒展起舞',
+      detail: '透明动作视频 · 舒展双翼轻扬龙尾起舞',
       file: './characters/white-dragon/videos/action_wing_dance.webm',
-      fallbackFile: './astra-delivery-motion/dance.webm',
-      aspect: '2:3',
+      aspect: '4:3',
       bundled: true,
       refWidth: 1080,
-      refHeight: 1920,
-      bounds: plate9x16StandingBounds,
-      sole: plate9x16Sole,
-      fallbackGeometry: {
-        refWidth: 2048,
-        refHeight: 3072,
-        bounds: [14, 306, 1953, 2723],
-        sole: legacyWhiteDragonShoe,
-        refStandingHeight: 2319,
-      },
+      refHeight: 810,
+      bounds: [132, 18, 1046, 766],
+      sole: [526.1, 750.61],
+      refStandingHeight: 682.4,
       supportKind: 'feet',
       fallbackLifeArt: 'wing-dance',
       emotions: ['proud'],
-    },
-    {
-      id: 'wings',
-      label: '展翼与收翼',
-      detail: '透明动作视频 · 舒展珍珠白龙翼',
-      file: './astra-delivery-motion/wings.webm',
-      aspect: '2:3',
-      bundled: true,
-      refWidth: 2048,
-      refHeight: 3072,
-      bounds: [99, 341, 1909, 2730],
-      sole: legacyWhiteDragonShoe,
-      refStandingHeight: 2319,
-      supportKind: 'feet',
-      fallbackLifeArt: 'wing-dance',
-    },
-    {
-      id: 'point',
-      label: '指给你看',
-      detail: '透明动作视频 · 轻抬手示意讲解',
-      file: './astra-delivery-motion/point.webm',
-      aspect: '2:3',
-      bundled: true,
-      refWidth: 2048,
-      refHeight: 3072,
-      bounds: [177, 284, 1871, 2725],
-      sole: legacyWhiteDragonShoe,
-      refStandingHeight: 2319,
-      supportKind: 'feet',
-    },
-    {
-      id: 'curious',
-      label: '好奇张望',
-      detail: '透明动作视频 · 歪头轻望四周',
-      file: './astra-delivery-motion/curious.webm',
-      aspect: '2:3',
-      bundled: true,
-      refWidth: 2048,
-      refHeight: 3072,
-      bounds: [149, 312, 1899, 2719],
-      sole: legacyWhiteDragonShoe,
-      refStandingHeight: 2319,
-      supportKind: 'feet',
-      emotions: ['curious'],
     },
     {
       id: 'shy',
@@ -229,6 +165,7 @@ export const companionVideoCatalog: Readonly<Record<CharacterModel, readonly Com
       refStandingHeight: 896.55,
       supportKind: 'feet',
       fallbackLifeArt: 'side-turn',
+      emotions: ['curious'],
     },
     {
       id: 'sit-loop',

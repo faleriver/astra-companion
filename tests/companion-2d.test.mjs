@@ -198,27 +198,23 @@ const videoPlayerMod = load('../src/renderer/src/utils/companion-video-player.ts
   './white-dragon-delivery-actions': deliveryMod,
 });
 
-test('universal video catalog exposes clips for all 3 models, verifies bundled White Dragon .webm files, and filters emotions', () => {
+test('universal video catalog exposes clips for all 3 models, verifies bundled .webm files, and filters emotions', () => {
   const publicDir = new URL('../src/renderer/public/', import.meta.url);
-  assert.equal(videoCatalogMod.companionVideoCatalog['white-dragon'].length, 9);
+  assert.equal(videoCatalogMod.companionVideoCatalog['white-dragon'].length, 6);
   assert.equal(videoCatalogMod.companionVideoCatalog.grok.length, 6);
   assert.equal(videoCatalogMod.companionVideoCatalog.gemini.length, 6);
 
   const bundled = videoCatalogMod.companionVideoCatalog['white-dragon'].filter(clip => clip.bundled);
   assert.deepEqual(
     plain(bundled.map(clip => clip.id)),
-    ['heart', 'bow', 'dance', 'wings', 'point', 'curious', 'shy', 'side-turn', 'sit-loop'],
+    ['heart', 'bow', 'dance', 'shy', 'side-turn', 'sit-loop'],
   );
   for (const clip of bundled) {
     const primaryRel = clip.file.replace(/^\.\//, '');
-    const fallbackRel = clip.fallbackFile?.replace(/^\.\//, '');
-    const hasPrimary = (() => { try { return statSync(new URL(primaryRel, publicDir)).size > 100_000; } catch { return false; } })();
-    const hasFallback = fallbackRel
-      ? (() => { try { return statSync(new URL(fallbackRel, publicDir)).size > 100_000; } catch { return false; } })()
-      : false;
-    assert.ok(hasPrimary || hasFallback, `bundled video missing: ${primaryRel}`);
+    assert.ok(statSync(new URL(primaryRel, publicDir)).size > 100_000, `bundled video missing: ${primaryRel}`);
+    assert.equal(clip.fallbackFile, undefined, `unexpected legacy fallbackFile on white-dragon/${clip.id}`);
   }
-  // Verify all installed White Dragon, Grok & Gemini upgraded clips (21/21 catalog bundled) & 16:9 boot splash exist on disk.
+  // Verify all installed White Dragon, Grok & Gemini upgraded clips (18/18 catalog bundled) & 16:9 boot splash exist on disk.
   const grokBundled = videoCatalogMod.companionVideoCatalog.grok.filter(clip => clip.bundled);
   assert.deepEqual(
     plain(grokBundled.map(clip => clip.id)),
@@ -229,10 +225,12 @@ test('universal video catalog exposes clips for all 3 models, verifies bundled W
     plain(geminiBundled.map(clip => clip.id)),
     ['bow', 'shy', 'side-turn', 'heart', 'dance', 'sit-loop'],
   );
-  assert.equal(bundled.length + grokBundled.length + geminiBundled.length, 21);
+  assert.equal(bundled.length + grokBundled.length + geminiBundled.length, 18);
   for (const rel of [
     'boot/boot_intro.mp4',
+    'characters/white-dragon/videos/action_heart.webm',
     'characters/white-dragon/videos/action_bow.webm',
+    'characters/white-dragon/videos/action_wing_dance.webm',
     'characters/white-dragon/videos/action_side_turn.webm',
     'characters/white-dragon/videos/action_shy_kiss.webm',
     'characters/white-dragon/videos/action_sit_loop.webm',
@@ -252,16 +250,19 @@ test('universal video catalog exposes clips for all 3 models, verifies bundled W
     assert.ok(statSync(new URL(rel, publicDir)).size > 500_000, `installed video missing: ${rel}`);
   }
 
+  assert.equal(videoCatalogMod.findCompanionVideoClip('white-dragon', 'heart')?.fallbackFile, undefined);
   assert.equal(videoCatalogMod.findCompanionVideoClip('white-dragon', 'bow')?.fallbackFile, undefined);
-  assert.equal(existsSync(new URL('astra-delivery-motion/bow.webm', publicDir)), false);
+  assert.equal(videoCatalogMod.findCompanionVideoClip('white-dragon', 'dance')?.fallbackFile, undefined);
+  assert.equal(existsSync(new URL('astra-delivery-motion', publicDir)), false);
   assert.equal(videoCatalogMod.findCompanionVideoClip('white-dragon', 'sit-loop')?.loop, true);
   assert.equal(videoCatalogMod.findCompanionVideoClip('grok', 'sit-loop')?.loop, true);
   assert.equal(videoCatalogMod.findCompanionVideoClip('gemini', 'sit-loop')?.loop, true);
   assert.equal(videoCatalogMod.findCompanionVideoClip('grok', 'heart')?.file, './characters/grok/videos/action_heart.webm');
   assert.equal(videoCatalogMod.findCompanionVideoClip('gemini', 'heart')?.file, './characters/gemini/videos/action_heart.webm');
   assert.equal(videoCatalogMod.findEmotionVideoClip('white-dragon', 'happy', true)?.id, 'heart');
+  assert.equal(videoCatalogMod.findEmotionVideoClip('white-dragon', 'warm', true)?.id, 'heart');
   assert.equal(videoCatalogMod.findEmotionVideoClip('white-dragon', 'proud', true)?.id, 'dance');
-  assert.equal(videoCatalogMod.findEmotionVideoClip('white-dragon', 'curious', true)?.id, 'curious');
+  assert.equal(videoCatalogMod.findEmotionVideoClip('white-dragon', 'curious', true)?.id, 'side-turn');
   assert.equal(videoCatalogMod.findEmotionVideoClip('white-dragon', 'shy', true)?.id, 'shy');
   assert.equal(videoCatalogMod.findEmotionVideoClip('grok', 'happy', true)?.id, 'heart');
   assert.equal(videoCatalogMod.findEmotionVideoClip('grok', 'warm', true)?.id, 'heart');
@@ -273,7 +274,7 @@ test('universal video catalog exposes clips for all 3 models, verifies bundled W
   assert.equal(videoCatalogMod.findEmotionVideoClip('gemini', 'shy', true)?.id, 'shy');
   assert.equal(videoCatalogMod.findEmotionVideoClip('gemini', 'curious', true)?.id, 'side-turn');
   assert.equal(videoCatalogMod.findEmotionVideoClip('gemini', 'proud', true)?.id, 'dance');
-  // Every clip across all 3 character catalogs is now bundled (9 + 6 + 6 = 21/21).
+  // Every clip across all 3 character catalogs is now bundled (6 + 6 + 6 = 18/18 pure 24fps AI-upscaled).
   assert.equal(videoCatalogMod.findCompanionVideoClip('grok', 'sit-loop')?.bundled, true);
   assert.equal(videoCatalogMod.findCompanionVideoClip('gemini', 'sit-loop')?.bundled, true);
   for (const model of ['white-dragon', 'grok', 'gemini']) {
@@ -281,39 +282,63 @@ test('universal video catalog exposes clips for all 3 models, verifies bundled W
   }
 });
 
-test('fitCompanionVideoBox anchors mixed 2:3, 9:16 standing, 9:16 bow, and 4:3 seated clips accurately', () => {
+test('fitCompanionVideoBox anchors mixed 2:3, 9:16 standing, 9:16 bow, and 4:3 clips accurately', () => {
   const viewW = 360;
   const viewH = 520;
 
-  // 1) Legacy 2:3 White Dragon clip pins exact shoe sole onto rest sole without shifting or resizing.
+  // 1) Installed 2:3 (720x1080) upgraded White Dragon clips align exact shoe sole and standing height.
   const wdAnchor = videoCatalogMod.companionRestAnchors['white-dragon'];
   const wdRest = deliveryMod.fitWhiteDragonDesktopRest(viewW, viewH, wdAnchor.width, wdAnchor.height, true);
   const wdAnchorX = wdRest.left + (wdAnchor.sole[0] / wdAnchor.width) * wdRest.width;
   const wdAnchorY = wdRest.top + (wdAnchor.sole[1] / wdAnchor.height) * wdRest.height;
-  const wdHeart = videoCatalogMod.findCompanionVideoClip('white-dragon', 'heart');
-  const legacyBox = videoPlayerMod.fitCompanionVideoBox(viewW, viewH, true, wdAnchor, {
-    ...wdHeart.fallbackGeometry,
-    supportKind: 'feet',
-  });
-  assert.ok(legacyBox);
-  const legacyScale = legacyBox.width / wdHeart.fallbackGeometry.refWidth;
-  assert.ok(Math.abs((legacyBox.left + wdHeart.fallbackGeometry.sole[0] * legacyScale) - wdAnchorX) < 1e-6);
-  assert.ok(Math.abs((legacyBox.top + wdHeart.fallbackGeometry.sole[1] * legacyScale) - wdAnchorY) < 1e-6);
-  assert.ok(Math.abs((legacyBox.width / legacyBox.height) - (2 / 3)) < 1e-6);
-
-  // 1b) Installed 2:3 (720x1080) upgraded White Dragon clips align exact shoe sole and standing height.
   const wdRestCharH = (wdAnchor.standingHeight / wdAnchor.height) * wdRest.height;
-  for (const clipId of ['bow', 'shy', 'side-turn']) {
+  for (const clipId of ['heart', 'bow', 'shy', 'side-turn']) {
     const clip = videoCatalogMod.findCompanionVideoClip('white-dragon', clipId);
     assert.equal(clip.refWidth, 720);
     assert.equal(clip.refHeight, 1080);
     const box = videoPlayerMod.fitCompanionVideoBox(viewW, viewH, true, wdAnchor, clip);
     assert.ok(box, `white-dragon/${clipId} box missing`);
+    assert.ok(Math.abs((box.width / box.height) - (2 / 3)) < 1e-6);
     const sc = box.width / clip.refWidth;
     assert.ok(Math.abs((box.left + clip.sole[0] * sc) - wdAnchorX) < 1e-6);
     assert.ok(Math.abs((box.top + clip.sole[1] * sc) - wdAnchorY) < 1e-6);
     assert.ok(Math.abs((clip.refStandingHeight * sc) - wdRestCharH) < 1.5, `white-dragon/${clipId} scale clamped`);
   }
+
+  // 1b) Installed 4:3 (1080x810) White Dragon wing-dance stays inside 360x520 with exact sole alignment,
+  //     and keeps >98% standing height on a wide 1280x720 desktop viewport (only ~1.2% top-wing headroom trim).
+  const wdDance = videoCatalogMod.findCompanionVideoClip('white-dragon', 'dance');
+  assert.equal(wdDance.aspect, '4:3');
+  assert.equal(wdDance.refWidth, 1080);
+  assert.equal(wdDance.refHeight, 810);
+  const wdDanceBox = videoPlayerMod.fitCompanionVideoBox(viewW, viewH, true, wdAnchor, wdDance);
+  assert.ok(wdDanceBox, 'white-dragon/dance narrow box missing');
+  assert.ok(Math.abs((wdDanceBox.width / wdDanceBox.height) - (4 / 3)) < 1e-6);
+  const wdDanceScale = wdDanceBox.width / wdDance.refWidth;
+  assert.ok(Math.abs((wdDanceBox.left + wdDance.sole[0] * wdDanceScale) - wdAnchorX) < 1e-6);
+  assert.ok(Math.abs((wdDanceBox.top + wdDance.sole[1] * wdDanceScale) - wdAnchorY) < 1e-6);
+  assert.ok(wdDanceBox.left + wdDance.bounds[0] * wdDanceScale >= 3.5, 'white-dragon/dance left margin');
+  assert.ok(wdDanceBox.left + wdDance.bounds[2] * wdDanceScale <= viewW - 3.5, 'white-dragon/dance right margin');
+  assert.ok(wdDanceBox.top + wdDance.bounds[1] * wdDanceScale >= 3.5, 'white-dragon/dance top margin');
+  assert.ok(wdDanceBox.top + wdDance.bounds[3] * wdDanceScale <= viewH - 3.5, 'white-dragon/dance bottom margin');
+
+  const wideW = 1280;
+  const wideH = 720;
+  const wdWideRest = deliveryMod.fitWhiteDragonDesktopRest(wideW, wideH, wdAnchor.width, wdAnchor.height, true);
+  const wdWideAnchorX = wdWideRest.left + (wdAnchor.sole[0] / wdAnchor.width) * wdWideRest.width;
+  const wdWideAnchorY = wdWideRest.top + (wdAnchor.sole[1] / wdAnchor.height) * wdWideRest.height;
+  const wdWideCharH = (wdAnchor.standingHeight / wdAnchor.height) * wdWideRest.height;
+  const wdDanceWideBox = videoPlayerMod.fitCompanionVideoBox(wideW, wideH, true, wdAnchor, wdDance);
+  assert.ok(wdDanceWideBox, 'white-dragon/dance wide box missing');
+  const wdDanceWideScale = wdDanceWideBox.width / wdDance.refWidth;
+  assert.ok(Math.abs((wdDanceWideBox.left + wdDance.sole[0] * wdDanceWideScale) - wdWideAnchorX) < 1e-6);
+  assert.ok(Math.abs((wdDanceWideBox.top + wdDance.sole[1] * wdDanceWideScale) - wdWideAnchorY) < 1e-6);
+  const wdDanceWideRatio = (wdDance.refStandingHeight * wdDanceWideScale) / wdWideCharH;
+  assert.ok(wdDanceWideRatio > 0.98 && wdDanceWideRatio <= 1 + 1e-6, `white-dragon/dance wide ratio out of range: ${wdDanceWideRatio}`);
+  assert.ok(wdDanceWideBox.left + wdDance.bounds[0] * wdDanceWideScale >= 3.5, 'white-dragon/dance wide left margin');
+  assert.ok(wdDanceWideBox.left + wdDance.bounds[2] * wdDanceWideScale <= wideW - 3.5, 'white-dragon/dance wide right margin');
+  assert.ok(wdDanceWideBox.top + wdDance.bounds[1] * wdDanceWideScale >= 3.5, 'white-dragon/dance wide top margin');
+  assert.ok(wdDanceWideBox.top + wdDance.bounds[3] * wdDanceWideScale <= wideH - 3.5, 'white-dragon/dance wide bottom margin');
 
   // 2) Installed 2:3 (720x1080) Grok clips align exact shoe sole and standing height without viewport clamping.
   const grokAnchor = videoCatalogMod.companionRestAnchors.grok;
