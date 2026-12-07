@@ -1,4 +1,8 @@
-import type { Companion2DExpressionId, Companion2DProfile } from './companion-2d-profiles';
+import type {
+  Companion2DExpressionId,
+  Companion2DFaceModulationPatch,
+  Companion2DProfile,
+} from './companion-2d-profiles';
 
 export interface Companion2DFaceInput {
   expression: Companion2DExpressionId | 'base';
@@ -9,6 +13,12 @@ export interface Companion2DFaceInput {
   blush: number;
   mouth: number;
   at: number;
+  /**
+   * Scales `profile.temperament.baseFace` when `expression === 'base'` (`0..1`).
+   * Defaults to `0` so basic mode, `.webm` transition relaxation, and exact identity
+   * rest snapshots render pristine unmodified `front.png` pixels.
+   */
+  baselineScale?: number;
 }
 
 type Rgb = readonly [r: number, g: number, b: number];
@@ -23,6 +33,9 @@ interface FaceModulation {
   mouthCurve: number;
   mouthPinch: number;
   mouthOpen: number;
+  mouthClose: number;
+  mouthWave: number;
+  mouthSkew: number;
   eyeWide: number;
   blush: number;
   gazeX: number;
@@ -39,6 +52,9 @@ const zeroMod: Readonly<FaceModulation> = Object.freeze({
   mouthCurve: 0,
   mouthPinch: 0,
   mouthOpen: 0,
+  mouthClose: 0,
+  mouthWave: 0,
+  mouthSkew: 0,
   eyeWide: 0,
   blush: 0,
   gazeX: 0,
@@ -190,8 +206,9 @@ function buildHairAndSkinMasks(
   src: Uint8ClampedArray,
   count: number,
   hairKey: Companion2DProfile['face']['hairKey'],
-): { hair: Float32Array; skin: Float32Array } {
+): { hair: Float32Array; hairEdge: Float32Array; skin: Float32Array } {
   const hair = new Float32Array(count);
+  const hairEdge = new Float32Array(count);
   const skin = new Float32Array(count);
   for (let i = 0; i < count; i++) {
     const p = i * 4;
@@ -201,6 +218,7 @@ function buildHairAndSkinMasks(
     const b = src[p + 2];
     const lum = 0.299 * r + 0.587 * g + 0.114 * b;
     let h = 0;
+    let he = 0;
     if (hairKey === 'blonde') {
       const baseHair = smoothstep(13, 23, g - b) * smoothstep(32, 52, r - b) * smoothstep(130, 175, lum);
       const tanLine = smoothstep(12, 24, g - b) * smoothstep(38, 62, r - b) * smoothstep(95, 135, lum);
@@ -210,17 +228,47 @@ function buildHairAndSkinMasks(
       const bright = smoothstep(115, 155, lum);
       const notPinkIris = 1 - smoothstep(18, 46, r - b);
       h = cool * bright * notPinkIris;
+      // Cool dark-purple side-hair lineart (warm brown lashes have r > b, whereas purple outlines have b > r).
+      he = smoothstep(16, 32, b - g) * smoothstep(6, 18, b - r) * smoothstep(18, 52, lum) * notPinkIris;
     }
     hair[i] = h;
+    hairEdge[i] = Math.max(h, he);
     skin[i] = (1 - h) * smoothstep(165, 228, r) * smoothstep(2, 14, r - b);
   }
-  return { hair, skin };
+  return { hair, hairEdge, skin };
+}
+
+function mergePatch(
+  base: Readonly<FaceModulation>,
+  patch?: Readonly<Companion2DFaceModulationPatch>,
+  scale = 1,
+): FaceModulation {
+  if (!patch || scale <= 0) return { ...base };
+  const out: FaceModulation = { ...base };
+  for (const k of modKeys) {
+    const v = patch[k];
+    if (typeof v === 'number' && Number.isFinite(v)) {
+      out[k] = scale === 1 ? v : base[k] + (v - base[k]) * scale;
+    }
+  }
+  return out;
 }
 
 export function getCompanion2DExpressionPreset(
   expression: Companion2DExpressionId | 'base',
+  profile?: Companion2DProfile,
+  baselineScale = 0,
 ): Readonly<FaceModulation> {
-  return expressionPresets[expression] ?? zeroMod;
+  if (expression === 'base') {
+    const scale = unit(baselineScale);
+    if (scale > 0 && profile?.temperament?.baseFace) {
+      return mergePatch(zeroMod, profile.temperament.baseFace, scale);
+    }
+    return zeroMod;
+  }
+  const basePreset = expressionPresets[expression] ?? zeroMod;
+  const override = profile?.temperament?.expressionOverrides?.[expression];
+  return override ? mergePatch(basePreset, override, 1) : basePreset;
 }
 
 /**
@@ -280,7 +328,35 @@ export function createCompanion2DFace(
   const mouthTongue = parseHexRgb(profile.face.mouthTongue);
   const mouthLip = parseHexRgb(profile.face.mouthLip);
 
-  const { hair, skin } = buildHairAndSkinMasks(original, count, hairKey);
+  const { hair, hairEdge, skin } = buildHairAndSkinMasks(original, count, hairKey);
+
+  // Sample exact local vertical skin gradient immediately above & below `mouthBox` so closed-mouth cover blends invisibly.
+  const sampleLocalSkin = (centerY: number, fallback: Rgb): Rgb => {
+    let sr = 0;
+    let sg = 0;
+    let sb = 0;
+    let sw = 0;
+    const y0 = Math.max(0, Math.floor(centerY - 2));
+    const y1 = Math.min(height - 1, Math.ceil(centerY + 2));
+    const x0 = Math.max(0, Math.floor(mcx - mhx * 0.8));
+    const x1 = Math.min(width - 1, Math.ceil(mcx + mhx * 0.8));
+    for (let row = y0; row <= y1; row++) {
+      for (let col = x0; col <= x1; col++) {
+        const idx = row * width + col;
+        const w = skin[idx];
+        if (w < 0.72) continue;
+        const p = idx * 4;
+        if (original[p] < 215 || original[p + 1] < 195) continue;
+        sr += original[p] * w;
+        sg += original[p + 1] * w;
+        sb += original[p + 2] * w;
+        sw += w;
+      }
+    }
+    return sw > 2 ? [sr / sw, sg / sw, sb / sw] : fallback;
+  };
+  const mouthSkinTop = sampleLocalSkin(mcy - mhy * 1.48, mouthSkin);
+  const mouthSkinBot = sampleLocalSkin(mcy + mhy * 1.48, mouthSkin);
 
   // Smooth exponential spring state for facial expression modulation (matches WhiteDragonFaceDirector).
   const current: FaceModulation = { ...zeroMod };
@@ -402,7 +478,7 @@ export function createCompanion2DFace(
         const dx = col - cx;
         const ex = dx / hx;
         const absEx = Math.abs(ex);
-        if (absEx >= 1.07) continue;
+        if (absEx >= 1.14) continue;
         const ey = (row - cy - slope * dx) / hy;
         const ex2 = Math.min(1.3, ex * ex);
         const ex2Clamped = Math.min(1.15, ex * ex);
@@ -410,17 +486,29 @@ export function createCompanion2DFace(
         const archTop = -1.08 + 0.42 * ex2 - 0.22 * outerT;
         const archBot = 0.96 - 0.34 * ex2;
 
-        const socketX = 1 - smoothstep(0.78, 1.06, absEx);
+        const outerBot = smoothstep(0.14, 0.85, ey) * smoothstep(0.30, 0.96, ex * side);
+        const upperOuter = (1 - smoothstep(-0.15, 0.22, ey)) * smoothstep(0.35, 0.95, ex * side);
+        const sxLow = 0.78 - 0.20 * outerBot + 0.14 * upperOuter;
+        const sxHigh = 1.05 - 0.05 * outerBot + 0.09 * upperOuter;
+        const socketX = 1 - smoothstep(sxLow, sxHigh, absEx);
         if (socketX <= 0.001) continue;
-        const socketTop = smoothstep(archTop - 0.38, archTop - 0.02, ey);
-        const socketBot = 1 - smoothstep(archBot - 0.02, archBot + 0.30, ey);
+        const topExtra = (hairKey === 'lavender' ? 0.36 : 0.04) * cT;
+        const socketTop = hairKey === 'lavender'
+          ? smoothstep(archTop - 0.56 - topExtra, archTop - 0.22 - topExtra * 0.55, ey)
+          : smoothstep(archTop - 0.36 - topExtra, archTop - 0.02, ey);
+        const socketBot = 1 - smoothstep(archBot - 0.06, archBot + 0.32, ey);
         const socket = socketX * socketTop * socketBot;
         if (socket <= 0.001 && absEx >= 1.02) continue;
 
         const inCore = (1 - smoothstep(0.48, 0.78, absEx))
           * smoothstep(archTop + 0.06, archTop + 0.34, ey)
           * (1 - smoothstep(archBot - 0.30, archBot + 0.05, ey));
-        const skinOrEye = 1 - hair[idx] * (1 - inCore * 0.88);
+        const outerEdgeMask = Math.max(
+          smoothstep(0.64, 0.90, absEx),
+          smoothstep(archTop - 0.06, archTop - 0.36, ey),
+        );
+        const effHair = Math.min(1, Math.max(hair[idx], hairEdge[idx] * outerEdgeMask));
+        const skinOrEye = 1 - effHair * (1 - inCore * 0.88);
         if (skinOrEye <= 0.001) continue;
 
         const startTop = archTop + 0.24;
@@ -524,10 +612,10 @@ export function createCompanion2DFace(
     if (hasBrow) {
       for (const eye of eyes) {
         const { side, cx, cy, hx, hy, slope, browDy } = eye;
-        const bx0 = Math.max(0, Math.floor(cx - hx * 1.05));
-        const bx1 = Math.min(width - 1, Math.ceil(cx + hx * 1.05));
-        const by0 = Math.max(0, Math.floor(cy + browDy - hy * 0.55 - Math.abs(slope) * hx));
-        const by1 = Math.min(height - 1, Math.ceil(cy + browDy + hy * 0.55 + Math.abs(slope) * hx));
+        const bx0 = Math.max(0, Math.floor(cx - hx * 1.08));
+        const bx1 = Math.min(width - 1, Math.ceil(cx + hx * 1.08));
+        const by0 = Math.max(0, Math.floor(cy + browDy - hy * 0.70 - Math.abs(slope) * hx));
+        const by1 = Math.min(height - 1, Math.ceil(cy + browDy + hy * 0.64 + Math.abs(slope) * hx));
         for (let row = by0; row <= by1; row++) {
           for (let col = bx0; col <= bx1; col++) {
             const idx = row * width + col;
@@ -535,12 +623,12 @@ export function createCompanion2DFace(
             if (original[p + 3] < 245) continue;
             const dx = col - cx;
             const bx = dx / hx;
-            const by = (row - (cy + browDy) - slope * dx) / (hy * 0.44);
-            const bf = (1 - smoothstep(0.45, 1.0, Math.abs(bx)))
-              * (1 - smoothstep(0.20, 1.0, Math.abs(by)))
+            const by = (row - (cy + browDy) - slope * dx) / (hy * 0.54);
+            const bf = (1 - smoothstep(0.45, 1.02, Math.abs(bx)))
+              * (1 - smoothstep(0.22, 1.0, Math.abs(by)))
               * (1 - hair[idx] * 0.72);
             if (bf <= 0.001) continue;
-            const dispY = (browLift * 3.8 + browTilt * bx * -side * 3.6) * bf;
+            const dispY = (browLift * 4.0 + browTilt * bx * -side * 4.2) * bf;
             if (Math.abs(dispY) <= 0.02) continue;
             sampleBilinear(scratch, width, height, col, row + dispY, rgbTmp);
             working[p] = rgbTmp[0];
@@ -577,6 +665,123 @@ export function createCompanion2DFace(
           working[p + 1] = rgbTmp[1];
           working[p + 2] = rgbTmp[2];
         }
+      }
+    }
+  }
+
+  /**
+   * Softly closes/replaces the artist's resting mouth with a locally gradient-matched skin cover
+   * and a tapered anime lip line (`pout`, `shy`, `sad` / Gemini `sorry panic`).
+   * Automatically yields to voice lip-sync whenever `mouthOpen` rises above threshold.
+   */
+  function applyClosedMouth(
+    closeAmount: number,
+    mouthCurve: number,
+    mouthPinch: number,
+    mouthWave: number,
+    mouthSkew: number,
+    mouthOpen: number,
+  ): void {
+    const speechYield = 1 - smoothstep(0.04, 0.24, mouthOpen);
+    const weight = unit(closeAmount) * speechYield;
+    if (weight <= 0.02) return;
+
+    const coverCx = hasFangs ? mcx + 2.0 : mcx + 0.5;
+    const coverCy = hasFangs ? mcy - 1.8 : mcy - 2.2;
+    const rxC = hasFangs ? mhx * 1.50 : mhx * 1.44;
+    const ryC = hasFangs ? mhy * 1.38 : mhy * 1.22;
+    const coverInner = hasFangs ? 0.58 : 0.46;
+    const mx0 = Math.max(0, Math.floor(coverCx - rxC * 1.12));
+    const mx1 = Math.min(width - 1, Math.ceil(coverCx + rxC * 1.12));
+    const my0 = Math.max(0, Math.floor(coverCy - ryC * 1.12 - Math.abs(mouthSlope) * rxC));
+    const my1 = Math.min(height - 1, Math.ceil(coverCy + ryC * 1.12 + Math.abs(mouthSlope) * rxC));
+
+    const lineCx = hasFangs ? mcx + 1.2 + mouthSkew * 1.1 : mcx + 0.5;
+    const lineCy = hasFangs ? mcy - 1.4 : mcy - 1.8;
+    const halfW = hasFangs
+      ? Math.max(6.8, 12.6 - clamp(mouthPinch, 0, 1) * 4.8)
+      : Math.max(7.2, 12.6 - clamp(mouthPinch, 0, 1) * 2.8);
+    const curveAmp = hasFangs ? 3.2 : 4.2;
+    const waveFreq = hasFangs ? Math.PI * 1.6 : Math.PI * 2.0;
+    const waveAmp = (hasFangs ? 1.15 : 1.35) * unit(mouthWave);
+    const skewAmp = 2.0 * signed(mouthSkew);
+    const baseThick = hasFangs ? 1.12 : 0.96;
+
+    for (let row = my0; row <= my1; row++) {
+      for (let col = mx0; col <= mx1; col++) {
+        const idx = row * width + col;
+        const p = idx * 4;
+        if (original[p + 3] < 245) continue;
+        const hairGuard = 1 - hair[idx];
+        if (hairGuard <= 0.001) continue;
+
+        const dx = col - coverCx;
+        const slant = mouthSlope * dx;
+        const cdx = dx / rxC;
+        const cdy = (row - coverCy - slant) / ryC;
+        const d2 = cdx * cdx + cdy * cdy;
+        if (d2 >= 1.02) continue;
+
+        const cover = (1 - smoothstep(coverInner, 1.0, d2)) * weight * hairGuard;
+        let rOut = working[p];
+        let gOut = working[p + 1];
+        let bOut = working[p + 2];
+
+        if (cover > 0.001) {
+          const gy = clamp((row - (coverCy - ryC)) / (2 * ryC), 0, 1);
+          const sr = mouthSkinTop[0] * (1 - gy) + mouthSkinBot[0] * gy;
+          const sg = mouthSkinTop[1] * (1 - gy) + mouthSkinBot[1] * gy;
+          const sb = mouthSkinTop[2] * (1 - gy) + mouthSkinBot[2] * gy;
+          rOut = rOut * (1 - cover) + sr * cover;
+          gOut = gOut * (1 - cover) + sg * cover;
+          bOut = bOut * (1 - cover) + sb * cover;
+        }
+
+        const ldx = col - lineCx;
+        const ux = ldx / halfW;
+        const absUx = Math.abs(ux);
+        if (absUx < 1.08) {
+          const ux2 = Math.min(1.15, ux * ux);
+          const arcY = -mouthCurve * curveAmp * (ux2 - 0.36)
+            + skewAmp * ux
+            + waveAmp * Math.sin(ux * waveFreq) * (1 - 0.35 * ux2);
+          const targetY = lineCy + mouthSlope * ldx + arcY;
+          const endFade = 1 - smoothstep(0.76, 1.06, absUx);
+          const thick = baseThick * (0.62 + 0.42 * (1 - Math.min(1, ux2)));
+          const dist = Math.abs(row - targetY) / thick;
+
+          if (dist < 2.2) {
+            const softW = (1 - smoothstep(0.65, 2.05, dist)) * endFade * weight * hairGuard * 0.34;
+            if (softW > 0.001) {
+              rOut = rOut * (1 - softW) + lashSoft[0] * softW;
+              gOut = gOut * (1 - softW) + lashSoft[1] * softW;
+              bOut = bOut * (1 - softW) + lashSoft[2] * softW;
+            }
+            const coreW = (1 - smoothstep(0.22, 1.08, dist)) * endFade * weight * hairGuard * 0.88;
+            if (coreW > 0.001) {
+              rOut = rOut * (1 - coreW) + mouthLip[0] * coreW;
+              gOut = gOut * (1 - coreW) + mouthLip[1] * coreW;
+              bOut = bOut * (1 - coreW) + mouthLip[2] * coreW;
+            }
+          }
+
+          // Subtle lower-lip blush shadow dot directly beneath the closed pout center.
+          if (absUx < 0.58) {
+            const sx = ux / 0.58;
+            const sy = (row - (targetY + 3.0)) / 1.9;
+            const sd2 = sx * sx + sy * sy;
+            if (sd2 < 1) {
+              const shadowW = (1 - smoothstep(0.05, 1, sd2)) * weight * hairGuard * (hasFangs ? 0.24 : 0.16);
+              rOut = rOut * (1 - shadowW) + lidShade[0] * shadowW;
+              gOut = gOut * (1 - shadowW) + lidShade[1] * shadowW;
+              bOut = bOut * (1 - shadowW) + lidShade[2] * shadowW;
+            }
+          }
+        }
+
+        working[p] = rOut;
+        working[p + 1] = gOut;
+        working[p + 2] = bOut;
       }
     }
   }
@@ -715,7 +920,7 @@ export function createCompanion2DFace(
    * Returns `true` if pixels were updated (caller should blit & upload patch).
    */
   function update(input: Companion2DFaceInput): boolean {
-    const preset = getCompanion2DExpressionPreset(input.expression);
+    const preset = getCompanion2DExpressionPreset(input.expression, profile, input.baselineScale ?? 0);
     stepModulation(preset, input.at);
 
     const leftClosed = unit(Math.max(input.leftBlink, current.closeEyes));
@@ -728,6 +933,7 @@ export function createCompanion2DFace(
     const gy = signed(input.gazeY + current.gazeY);
     const blush = unit(Math.max(input.blush, current.blush));
     const mouthOpen = unit(Math.max(input.mouth > 0.03 ? input.mouth : 0, current.mouthOpen));
+    const mouthClose = unit(current.mouthClose);
 
     const sig = [
       Math.round(leftClosed * 48),
@@ -740,6 +946,9 @@ export function createCompanion2DFace(
       Math.round(gy * 24),
       Math.round(blush * 32),
       Math.round(mouthOpen * 40),
+      Math.round(mouthClose * 32),
+      Math.round(current.mouthWave * 24),
+      Math.round(current.mouthSkew * 24),
       Math.round(current.browLift * 28),
       Math.round(current.browTilt * 28),
       Math.round(current.mouthCurve * 28),
@@ -753,7 +962,7 @@ export function createCompanion2DFace(
     const isRest = leftClosed < 0.01 && rightClosed < 0.01
       && current.leftLid < 0.005 && current.rightLid < 0.005
       && Math.abs(gx) < 0.01 && Math.abs(gy) < 0.01
-      && blush < 0.01 && mouthOpen <= 0.03
+      && blush < 0.01 && mouthOpen <= 0.03 && mouthClose <= 0.02
       && Math.abs(current.browLift) < 0.005 && Math.abs(current.browTilt) < 0.005
       && Math.abs(current.mouthCurve) < 0.005 && current.mouthPinch < 0.005
       && current.eyeWide < 0.005;
@@ -767,7 +976,10 @@ export function createCompanion2DFace(
 
     applyEye(eyes[0], leftClosed, current.leftLid, happyL, gx, gy, current.eyeWide);
     applyEye(eyes[1], rightClosed, current.rightLid, happyR, gx, gy, current.eyeWide);
-    applyBrowsAndMouth(current.browLift, current.browTilt, current.mouthCurve, current.mouthPinch);
+    const warpMouthCurve = mouthClose > 0.85 && mouthOpen <= 0.04 ? 0 : current.mouthCurve;
+    const warpMouthPinch = mouthClose > 0.85 && mouthOpen <= 0.04 ? 0 : current.mouthPinch;
+    applyBrowsAndMouth(current.browLift, current.browTilt, warpMouthCurve, warpMouthPinch);
+    applyClosedMouth(mouthClose, current.mouthCurve, current.mouthPinch, current.mouthWave, current.mouthSkew, mouthOpen);
     applyMouthOpen(mouthOpen);
     applyBlush(blush);
     altered = true;

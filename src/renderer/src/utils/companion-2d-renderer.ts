@@ -7,6 +7,7 @@ import {
   dampHybridCompanionPose,
   evaluateCompanionSurface,
   prepareCompanionSurface,
+  type Companion2DMicroMotion,
   type CompanionSurfaceBinding,
 } from './companion-2d-surface';
 import { fitWhiteDragonDesktopRest } from './white-dragon-delivery-actions';
@@ -27,6 +28,10 @@ export interface Companion2DDrawOptions {
   pose?: Readonly<WhiteDragonPerformancePose>;
   mouth?: number;
   expression?: Companion2DExpressionId | 'base';
+  /** Scales per-character resting `baseFace` modulation (`0..1`; smoothly relaxed to `0` during `.webm` crossfades). */
+  baselineScale?: number;
+  /** Localized secondary micro-motion channels (Gemini cat-ear twitch & ahoge bounce; Grok bat hair-wing perk). */
+  microMotion?: Readonly<Companion2DMicroMotion>;
   at?: number;
 }
 
@@ -258,6 +263,7 @@ export function createCompanion2DRenderer(
     pose: Readonly<WhiteDragonPerformancePose>,
     mouth: number,
     expression: Companion2DExpressionId | 'base',
+    baselineScale: number,
     at: number,
   ): void {
     if (!layout || !raster || !faceRectScreen || !faceCtx || !source) return;
@@ -269,6 +275,7 @@ export function createCompanion2DRenderer(
       rightBlink: pose.rightBlink,
       blush: pose.blush,
       mouth,
+      baselineScale,
       at,
     });
     if (!changed) return;
@@ -386,17 +393,19 @@ export function createCompanion2DRenderer(
     const started = performance.now();
     const rawPose = options.pose ?? neutralWhiteDragonPerformancePose;
     const pose = options.pose && hybridAmbientMotion && !hybridStaticBody
-      ? dampHybridCompanionPose(rawPose)
+      ? dampHybridCompanionPose(rawPose, profile)
       : rawPose;
     const mouth = options.mouth ?? 0;
     const expression = options.expression ?? 'base';
+    const baselineScale = options.baselineScale ?? 0;
+    const micro = options.microMotion;
     const at = options.at ?? started / 1000;
 
     if (!options.pose) materialMotion.reset();
     const materials = materialMotion.sample(pose, at);
 
     // 1. Update native in-place facial blink, iris gaze, brow/mouth micro-modulation, blush & lip-sync.
-    updateFacePatch(pose, mouth, expression, at);
+    updateFacePatch(pose, mouth, expression, baselineScale, at);
 
     // Optional pure-static fallback mode (when caller passes `{ hybridStaticBody: true }`).
     if (hybridStaticBody) {
@@ -424,11 +433,13 @@ export function createCompanion2DRenderer(
     }
 
     // 2. Check if any body deformation is active; if pure rest, present crisp unwarped raster directly.
+    const hasMicro = Boolean(micro && (micro.earLeft || micro.earRight || micro.ahoge));
     const hasBody = Boolean(
       pose.lean || pose.turn || pose.spineFlex || pose.bow
       || pose.headPitch || pose.headRoll || pose.headYaw || pose.headTilt || pose.headTurn
       || pose.shrug || pose.breath || pose.settle
       || pose.wing || pose.tail || pose.hipShift || pose.hipTurn || pose.nearKnee || pose.farKnee
+      || hasMicro
       || materials.active,
     );
     if (!hasBody) {
@@ -440,7 +451,7 @@ export function createCompanion2DRenderer(
     }
 
     // 3. Evaluate continuous 52x74 inverse-warp lattice (exact White Dragon architecture).
-    const surface = prepareCompanionSurface(pose, materials);
+    const surface = prepareCompanionSurface(pose, materials, micro);
     const total = surfaceBinding.length;
     for (let i = 0; i < total; i++) {
       const [srcU, srcV] = evaluateCompanionSurface(surfaceBinding[i], surface, profile);

@@ -18,6 +18,15 @@ const clampRange = (value: number, low: number, high: number) => (
 );
 const bounded = (value = 0) => clampRange(value, -1, 1);
 
+export interface Companion2DMicroMotion {
+  /** Localized left cat-ear twitch / bat hair-wing perk (`-1..1`, `0` = exact identity). */
+  earLeft?: number;
+  /** Localized right cat-ear twitch / bat hair-wing perk (`-1..1`, `0` = exact identity). */
+  earRight?: number;
+  /** Localized top curved ahoge bounce/sway (`-1..1`, `0` = exact identity). */
+  ahoge?: number;
+}
+
 /**
  * Bounds performance pose channels into a crisp, non-rubbery Live2D envelope
  * for hybrid video-backed companions (Grok & Gemini): organic chest breathing,
@@ -28,16 +37,24 @@ const bounded = (value = 0) => clampRange(value, -1, 1);
  */
 export function dampHybridCompanionPose(
   source: Readonly<WhiteDragonPerformancePose>,
+  profile?: Companion2DProfile,
 ): WhiteDragonPerformancePose {
+  const cadence = profile?.temperament?.cadence;
+  const breathMul = cadence?.breathScale ?? 1;
+  const rollMul = cadence?.rollScale ?? 1;
+  const pitchMul = cadence?.pitchScale ?? 1;
+  const yawMul = cadence?.yawScale ?? 1;
+  const wingMul = cadence?.wingScale ?? 1;
+  const tailMul = cadence?.tailScale ?? 1;
   const roll = source.headRoll || source.headTilt;
   const yaw = source.headYaw || source.headTurn;
   return {
     ...neutralWhiteDragonPerformancePose,
-    breath: clampRange(source.breath * 2.1, -0.46, 0.46),
+    breath: clampRange(source.breath * 2.1 * breathMul, -0.46, 0.46),
     shrug: clampRange(source.shrug * 1.35, -0.26, 0.26),
-    headRoll: clampRange(roll * 1.15, -0.38, 0.38),
-    headPitch: clampRange(source.headPitch * 1.15, -0.34, 0.34),
-    headYaw: clampRange(yaw * 0.85, -0.36, 0.36),
+    headRoll: clampRange(roll * 1.15 * rollMul, -0.38, 0.38),
+    headPitch: clampRange(source.headPitch * 1.15 * pitchMul, -0.34, 0.34),
+    headYaw: clampRange(yaw * 0.85 * yawMul, -0.36, 0.36),
     lean: clampRange(source.lean * 0.65, -0.20, 0.20),
     turn: clampRange(source.turn * 0.58, -0.20, 0.20),
     spineFlex: clampRange(source.spineFlex * 0.42, -0.16, 0.16),
@@ -47,8 +64,8 @@ export function dampHybridCompanionPose(
     hipTurn: clampRange(source.hipTurn * 0.45, -0.14, 0.14),
     nearKnee: clampRange(source.nearKnee * 0.35, 0, 0.12),
     farKnee: clampRange(source.farKnee * 0.35, 0, 0.12),
-    wing: clampRange(source.wing * 1.75, -0.58, 0.58),
-    tail: clampRange(source.tail * 1.95, -0.78, 0.78),
+    wing: clampRange(source.wing * 1.75 * wingMul, -0.60, 0.60),
+    tail: clampRange(source.tail * 1.95 * tailMul, -0.88, 0.88),
     gazeX: bounded(source.gazeX),
     gazeY: bounded(source.gazeY),
     leftBlink: clampRange(source.leftBlink, 0, 1),
@@ -238,6 +255,46 @@ export function bindCompanionPoint(u: number, v: number, profile: Companion2DPro
     }
   }
 
+  // Optional localized cat-ear / bat hair-wing binding anchored cleanly at scalp/bow roots.
+  let earWeight = 0;
+  let earSide = 0;
+  let earGainX = 0;
+  let earGainY = 0;
+  if (rig.earRegions) {
+    for (const ear of rig.earRegions) {
+      const baseOval = oval(u, v, ear.cx, ear.cy, ear.rx, ear.ry);
+      if (baseOval <= 0) continue;
+      // Ramp strictly from 0 at root toward 1 at tip so headband, hair clips, and eyes never shift.
+      const span = Math.max(0.015, Math.hypot(ear.cx - ear.rootX, ear.cy - ear.rootY) * 1.35);
+      const dist = Math.hypot(u - ear.rootX, v - ear.rootY);
+      const aboveRoot = ear.gainY > 0 ? 1 - smooth(ear.rootY - 0.008, ear.rootY + 0.006, v) : 1;
+      const tipRamp = smooth(0.15 * span, span, dist) * aboveRoot;
+      const w = baseOval * tipRamp;
+      if (w > earWeight) {
+        earWeight = w;
+        earSide = ear.side;
+        earGainX = ear.gainX;
+        earGainY = ear.gainY;
+      }
+    }
+  }
+
+  // Optional curved top ahoge binding (strictly zero at & below scalp rootY).
+  let ahogeWeight = 0;
+  let ahogeGainX = 0;
+  let ahogeGainY = 0;
+  if (rig.ahogeRegion) {
+    const ah = rig.ahogeRegion;
+    const baseOval = oval(u, v, ah.cx, ah.cy, ah.rx, ah.ry);
+    if (baseOval > 0 && v < ah.rootY) {
+      const heightSpan = Math.max(0.01, ah.rootY - (ah.cy - ah.ry));
+      const tipRamp = smooth(0, heightSpan * 0.78, ah.rootY - v);
+      ahogeWeight = baseOval * tipRamp;
+      ahogeGainX = ah.gainX;
+      ahogeGainY = ah.gainY;
+    }
+  }
+
   return {
     u,
     v,
@@ -259,6 +316,13 @@ export function bindCompanionPoint(u: number, v: number, profile: Companion2DPro
     tailArc,
     tailGainX,
     tailGainY,
+    earWeight,
+    earSide,
+    earGainX,
+    earGainY,
+    ahogeWeight,
+    ahogeGainX,
+    ahogeGainY,
     head: bindCompanionHead(u, v, profile),
   };
 }
@@ -268,6 +332,7 @@ export type CompanionSurfaceBinding = ReturnType<typeof bindCompanionPoint>;
 export function prepareCompanionSurface(
   pose: Readonly<Partial<WhiteDragonPerformancePose>>,
   materials: WhiteDragonMaterialMotionSample,
+  micro?: Readonly<Companion2DMicroMotion>,
 ) {
   return {
     bow: bounded(pose.spineFlex || pose.bow),
@@ -282,6 +347,9 @@ export function prepareCompanionSurface(
     hipTurn: bounded(pose.hipTurn),
     nearKnee: Math.max(0, bounded(pose.nearKnee)),
     farKnee: Math.max(0, bounded(pose.farKnee)),
+    earLeft: bounded(micro?.earLeft ?? 0),
+    earRight: bounded(micro?.earRight ?? 0),
+    ahoge: bounded(micro?.ahoge ?? 0),
     head: prepareCompanionHead({
       headPitch: pose.headPitch ?? 0,
       headYaw: pose.headYaw || pose.headTurn || 0,
@@ -308,7 +376,8 @@ export function evaluateCompanionSurface(
   const {
     u, v, torso, waist, bowSupport, stanceCarry, stanceHip, shoulder, ribs,
     hair, hairSide, hairLength, sleeve, sleeveSide, sleeveLength,
-    tailWeight, tailSide, tailArc, tailGainX, tailGainY, head,
+    tailWeight, tailSide, tailArc, tailGainX, tailGainY,
+    earWeight, earSide, earGainX, earGainY, ahogeWeight, ahogeGainX, ahogeGainY, head,
   } = bind;
 
   // Below ankles: exact zero warp (shoes stay 100% locked to the contact shadow).
@@ -316,7 +385,7 @@ export function evaluateCompanionSurface(
 
   const {
     bow, lean, turn, shrug, breath, settle, wing, tail,
-    hipShift, hipTurn, nearKnee, farKnee, materials,
+    hipShift, hipTurn, nearKnee, farKnee, earLeft, earRight, ahoge, materials,
   } = surface;
 
   // 1. Pelvis weight shift & gentle knee dip carried seamlessly up into torso & head.
@@ -365,6 +434,17 @@ export function evaluateCompanionSurface(
     materialX += drive * tailGainX;
     materialY -= Math.abs(drive) * tailGainY * 0.45 + wing * 6 * tailWeight * tailArc;
   }
+  if (earWeight) {
+    const earDrive = earSide < 0 ? earLeft : earRight;
+    if (earDrive) {
+      materialX += earDrive * earGainX * earWeight;
+      materialY += earDrive * earGainY * earWeight;
+    }
+  }
+  if (ahogeWeight && ahoge) {
+    materialX += ahoge * ahogeGainX * ahogeWeight;
+    materialY -= Math.abs(ahoge) * ahogeGainY * 0.52 * ahogeWeight;
+  }
 
   // Inverse warp: subtracting forward displacement moves the drawn pixels smoothly in +x/+y.
   const srcU = u + headU - (pelvisX + pelvisTurnX + sway + chestYaw + materialX) / artW;
@@ -378,8 +458,9 @@ export function sampleCompanion2DSurface(
   profile: Companion2DProfile,
   pose: Readonly<Partial<WhiteDragonPerformancePose>>,
   materials: WhiteDragonMaterialMotionSample,
+  micro?: Readonly<Companion2DMicroMotion>,
 ): Point {
   const bind = bindCompanionPoint(u, v, profile);
-  const surface = prepareCompanionSurface(pose, materials);
+  const surface = prepareCompanionSurface(pose, materials, micro);
   return evaluateCompanionSurface(bind, surface, profile);
 }

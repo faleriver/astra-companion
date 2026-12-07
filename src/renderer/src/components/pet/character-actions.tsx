@@ -195,7 +195,7 @@ export default function CharacterActions({ chatOpen }: { chatOpen: boolean }): J
       <button className="pet-character-actions-settings" type="button" role="menuitem" onClick={() => {
         close(); window.dispatchEvent(new CustomEvent('astra-open-assistant', { detail: { tab: '素材' } }));
       }}>浏览角色素材库 <FiArrowLeft className="pet-actions-settings-arrow" aria-hidden="true" /></button>
-      <span className="pet-character-actions-footnote">三套形象共享 Astra 记忆与人设 · 随心切换</span>
+      <span className="pet-character-actions-footnote">三套形象共享 Astra 记忆 · 独立性格与口吻</span>
       <DesktopLifeControls />
     </div>}
   </div>;

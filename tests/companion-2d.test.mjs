@@ -521,3 +521,123 @@ test('companion-2d-renderer defaults to bounded Live2D hybrid-ambient warp with 
   assert.match(wdSource, /dampHybridWhiteDragonPose/);
   assert.match(wdSource, /bodyMode.*'hybrid-static'/);
 });
+
+test('Layer 1 temperament baselines, closed-mouth overrides, 2-stage Grok tap, Gemini ear/ahoge twitch, and Layer 3 particles', () => {
+  const faceMod = load('../src/renderer/src/utils/companion-2d-face.ts', {
+    './companion-2d-profiles': profilesMod,
+  });
+  const tempMod = load('../src/renderer/src/utils/companion-2d-temperament.ts');
+  const partMod = load('../src/renderer/src/utils/companion-2d-particles.ts');
+
+  const grok = profilesMod.companion2DProfiles.grok;
+  const gemini = profilesMod.companion2DProfiles.gemini;
+
+  // Confirmed resting baselines: Grok C_bold + Gemini B_lively.
+  assert.equal(grok.temperament.baseFace.leftLid, 0.42);
+  assert.equal(grok.temperament.baseFace.rightLid, 0.26);
+  assert.equal(gemini.temperament.baseFace.browLift, 0.18);
+  assert.equal(gemini.temperament.baseFace.eyeWide, 0.16);
+  assert.equal(gemini.temperament.cadence.swaySpeed > grok.temperament.cadence.swaySpeed, true);
+  assert.equal(gemini.temperament.cadence.pointerOmega[0] > grok.temperament.cadence.pointerOmega[0], true);
+
+  // Closed-mouth expression overrides for Grok pout/shy/sad and Gemini panicked-sorry sad.
+  assert.equal(faceMod.getCompanion2DExpressionPreset('pout', grok).mouthClose, 1);
+  assert.equal(faceMod.getCompanion2DExpressionPreset('shy', grok).mouthClose, 1);
+  assert.equal(faceMod.getCompanion2DExpressionPreset('sad', grok).mouthClose, 1);
+  const gemSad = faceMod.getCompanion2DExpressionPreset('sad', gemini);
+  assert.equal(gemSad.mouthClose, 1);
+  assert.ok(gemSad.browTilt >= 1.2);
+  assert.ok(gemSad.mouthCurve <= -0.75);
+
+  // `baselineScale: 1` applies resting modulation; `baselineScale: 0` restores exact identity pixels (used during `.webm` crossfades).
+  for (const profile of [grok, gemini]) {
+    const [, , fw, fh] = profile.face.faceRect;
+    const pixels = new Uint8ClampedArray(fw * fh * 4);
+    for (let i = 0; i < fw * fh; i++) {
+      pixels[i * 4] = 253; pixels[i * 4 + 1] = 232; pixels[i * 4 + 2] = 223; pixels[i * 4 + 3] = 255;
+    }
+    const comp = faceMod.createCompanion2DFace(pixels, fw, fh, profile);
+    assert.equal(comp.update({ expression: 'base', baselineScale: 1, gazeX: 0, gazeY: 0, leftBlink: 0, rightBlink: 0, blush: 0, mouth: 0, at: 0 }), true);
+    assert.notEqual(Buffer.compare(Buffer.from(comp.data), Buffer.from(pixels)), 0);
+    // Reset cleanly via baselineScale: 0 (after settling).
+    comp.reset();
+    assert.equal(comp.update({ expression: 'base', baselineScale: 0, gazeX: 0, gazeY: 0, leftBlink: 0, rightBlink: 0, blush: 0, mouth: 0, at: 0 }), false);
+    assert.equal(Buffer.compare(Buffer.from(comp.data), Buffer.from(pixels)), 0);
+  }
+
+  // Grok 2-stage tsundere tap director: Tap 1 -> pout, Tap 2 -> shy, Tap 3 -> smile+wink, expired gap resets to stage 1.
+  const grokTap = tempMod.createCompanionTapDirector('tsundere-two-stage', 3.2);
+  const r1 = grokTap.trigger(10.0);
+  assert.equal(r1.stage, 1);
+  assert.equal(r1.expression, 'pout');
+  assert.equal(r1.particle, 'spark');
+  const s1 = grokTap.sample(10.35, 1, false);
+  assert.equal(s1.active, true);
+  assert.equal(s1.expression, 'pout');
+
+  const r2 = grokTap.trigger(11.1);
+  assert.equal(r2.stage, 2);
+  assert.equal(r2.expression, 'shy');
+  assert.equal(r2.particle, 'heart');
+  assert.ok(grokTap.sample(11.5, 1, false).blush > s1.blush);
+
+  const r3 = grokTap.trigger(12.2);
+  assert.equal(r3.stage, 3);
+  assert.equal(r3.expression, 'smile');
+  assert.ok(r3.winkEye === 'left' || r3.winkEye === 'right');
+
+  const rReset = grokTap.trigger(20.0);
+  assert.equal(rReset.stage, 1);
+  assert.equal(rReset.expression, 'pout');
+
+  // Gemini bouncy catgirl tap: happy_closed + ear/ahoge/high-freq tail burst + star4 particle.
+  const gemTap = tempMod.createCompanionTapDirector('cat-bounce', 3.2);
+  const g1 = gemTap.trigger(5.0);
+  assert.equal(g1.expression, 'happy_closed');
+  assert.equal(g1.particle, 'star4');
+  const gs = gemTap.sample(5.1, 1, false);
+  assert.equal(gs.active, true);
+  assert.ok(Math.abs(gs.earLeft) > 0.1 || Math.abs(gs.ahoge) > 0.1);
+  assert.equal(gemTap.sample(5.1, 1, true).active, false);
+
+  // Weighted idle action picker never immediately repeats when pool has >1 actions.
+  for (let i = 0; i < 10; i++) {
+    const picked = tempMod.pickWeightedIdleAction(grok.temperament.idlePool ?? grok.temperament.cadence.idlePool, 'wink', i / 10);
+    assert.notEqual(picked.action, 'wink');
+  }
+
+  // Micro-motion: active on Gemini ears/ahoge, exact zeros under reducedMotion, Jacobian > 0.35, star clip pinned!
+  const restMat = materialMod.createWhiteDragonMaterialMotion().sample({}, 0);
+  const zeroMicro = tempMod.sampleCompanionMicroMotion(gemini, {
+    at: 3.7, intensity: 1, reducedMotion: true, work: false, speaking: false,
+    listening: false, curious: false, concerned: false, happy: false,
+    tapOverlay: gs, headPitch: 0, breath: 0,
+  });
+  assert.deepEqual(plain(zeroMicro), { earLeft: 0, earRight: 0, ahoge: 0 });
+
+  const [earU, earV] = surfaceMod.sampleCompanion2DSurface(0.345, 0.048, gemini, motionMod.neutralWhiteDragonPerformancePose, restMat, { earLeft: 1, earRight: 0, ahoge: 0 });
+  assert.ok(Math.hypot((earU - 0.345) * gemini.front.width, (earV - 0.048) * gemini.front.height) > 4);
+  const [ahU, ahV] = surfaceMod.sampleCompanion2DSurface(0.50, 0.026, gemini, motionMod.neutralWhiteDragonPerformancePose, restMat, { earLeft: 0, earRight: 0, ahoge: 1 });
+  assert.ok(Math.hypot((ahU - 0.50) * gemini.front.width, (ahV - 0.026) * gemini.front.height) > 3);
+  const [starU, starV] = surfaceMod.sampleCompanion2DSurface(0.59, 0.095, gemini, motionMod.neutralWhiteDragonPerformancePose, restMat, { earLeft: 1, earRight: 1, ahoge: 1 });
+  assert.equal(starU, 0.59);
+  assert.equal(starV, 0.095);
+
+  // Layer 3 particles: 0 at idle, capped at 8, expire naturally, no draw when hidden.
+  const ps = partMod.createCompanion2DParticles('gemini-star');
+  assert.equal(ps.activeCount, 0);
+  ps.emit('star4', 2, 100, 100, 20, 10, 1);
+  assert.equal(ps.activeCount, 2);
+  for (let i = 0; i < 6; i++) ps.emit('star4', 3, 100, 100, 20, 10, 1);
+  assert.ok(ps.activeCount <= 8);
+  for (let i = 0; i < 30; i++) ps.step(0.08);
+  assert.equal(ps.activeCount, 0);
+
+  // Layer 2 desktop WebSocket handler syncs `character-model` on open/reconnect & preference change.
+  const wsSource = readFileSync(
+    new URL('../src/renderer/src/services/websocket-handler.tsx', import.meta.url),
+    'utf8',
+  );
+  assert.match(wsSource, /characterModelPreferences/);
+  assert.match(wsSource, /type:\s*'character-model'/);
+});

@@ -26,6 +26,7 @@ import { sessionMemoryControls } from '@/utils/session-memory';
 import { historyNavigation, readActiveHistory, rememberActiveHistory, startupHistoryUid } from '@/utils/history-navigation';
 import { whiteDragonReactions } from '@/utils/white-dragon-reactions';
 import { whiteDragonDialogueCues } from '@/utils/white-dragon-dialogue-cues';
+import { characterModelPreferences } from '@/utils/character-model';
 
 const errorsWithGenerationOutcome = new Set([
   'GENERATION_TIMEOUT', 'CONTEXT_BUDGET_EXCEEDED', 'ACTUAL_INPUT_BUDGET_EXCEEDED',
@@ -144,6 +145,8 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
       }
       case 'session-memory-settings-error':
         sessionMemoryControls.failed(typeof value.error_code==='string'?value.error_code:'MEMORY_SETTINGS_UNCONFIRMED');
+        break;
+      case 'character-model':
         break;
       case 'ac1-status':
         persistence.current = message.chat_persistence === true;
@@ -455,6 +458,20 @@ function WebSocketHandler({ children }: { children: React.ReactNode }) {
       messageSubscription.unsubscribe();
     };
   }, [wsUrl, handleWebSocketMessage]);
+
+  const lastSyncedModel = useRef<string | null>(null);
+  useEffect(() => {
+    // Sync active visual character voice-tone overlay on connect/reconnect and switch (shared Astra memory).
+    const syncCharacterModel = (onOpen: boolean) => {
+      if (wsService.getCurrentState() !== 'OPEN') return;
+      const activeModel = characterModelPreferences.getSnapshot().model;
+      if (onOpen && activeModel === 'white-dragon' && lastSyncedModel.current === null) return;
+      wsService.sendMessage({ type: 'character-model', model: activeModel });
+      lastSyncedModel.current = activeModel;
+    };
+    if (wsState === 'OPEN') syncCharacterModel(true);
+    return characterModelPreferences.subscribe(() => syncCharacterModel(false));
+  }, [wsState]);
 
   const webSocketContextValue = useMemo(() => ({
     sendMessage: wsService.sendMessage.bind(wsService),

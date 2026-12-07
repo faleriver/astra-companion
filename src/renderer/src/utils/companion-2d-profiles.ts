@@ -41,6 +41,99 @@ export interface Companion2DLifeActionCopy {
   detail: string;
 }
 
+export interface Companion2DFaceModulationPatch {
+  browLift?: number;
+  browTilt?: number;
+  leftLid?: number;
+  rightLid?: number;
+  closeEyes?: number;
+  happyArc?: number;
+  mouthCurve?: number;
+  mouthPinch?: number;
+  mouthOpen?: number;
+  mouthClose?: number;
+  mouthWave?: number;
+  mouthSkew?: number;
+  eyeWide?: number;
+  blush?: number;
+  gazeX?: number;
+  gazeY?: number;
+}
+
+export interface Companion2DIdlePoolEntry {
+  action: WhiteDragonPerformanceAction;
+  weight: number;
+  intensity: number;
+}
+
+export interface Companion2DTemperament {
+  /** Subtle in-place resting modulation blended over `front.png` when `naturalFace` is enabled. */
+  baseFace: Readonly<Companion2DFaceModulationPatch>;
+  /** Per-character expression overrides tuned to each sprite's drawn mouth & personality. */
+  expressionOverrides: Readonly<Partial<Record<Companion2DExpressionId, Readonly<Companion2DFaceModulationPatch>>>>;
+  /** Click/tap interaction style: Grok 2-stage tsundere vs Gemini bouncy catgirl. */
+  tapStyle: 'tsundere-two-stage' | 'cat-bounce';
+  /** Per-character particle accent theme (only active during brief interaction bursts). */
+  particleTheme: 'grok-devil' | 'gemini-star';
+  /** Motion damping & ambient rhythm differentiation (preserves zero-seam bounds). */
+  cadence: {
+    breathScale: number;
+    rollScale: number;
+    pitchScale: number;
+    yawScale: number;
+    wingScale: number;
+    tailScale: number;
+    swaySpeed: number;
+    swayGain: number;
+    tailFreq: number;
+    tailIdleGain: number;
+    blinkRate: number;
+    doubleBlinkPeriod: number;
+    glanceRate: number;
+    glanceGain: number;
+    /** Occasional sideways "look away then peek back" tease bias (Grok). */
+    peekBias: number;
+    /** Pointer responsiveness: [eye, head, body] smoothing rates (1/s). */
+    pointerOmega: readonly [eye: number, head: number, body: number];
+    /** Calm idle auto-action timing: [initialMin, initialSpan, repeatMin, repeatSpan] in seconds. */
+    idleInterval: readonly [number, number, number, number];
+    idlePool: readonly Companion2DIdlePoolEntry[];
+    earTwitch: {
+      enabled: boolean;
+      period: number;
+      gain: number;
+      asymmetric: boolean;
+    };
+    ahogeBounce: {
+      enabled: boolean;
+      freq: number;
+      gain: number;
+    };
+  };
+}
+
+export interface Companion2DEarRegion {
+  cx: number;
+  cy: number;
+  rx: number;
+  ry: number;
+  rootX: number;
+  rootY: number;
+  side: -1 | 1;
+  gainX: number;
+  gainY: number;
+}
+
+export interface Companion2DAhogeRegion {
+  cx: number;
+  cy: number;
+  rx: number;
+  ry: number;
+  rootY: number;
+  gainX: number;
+  gainY: number;
+}
+
 export interface Companion2DRigSpec {
   /** Normalized [0..1] landmarks & smooth 2D deformation regions matching White Dragon's lattice architecture. */
   neck: readonly [x: number, y: number];
@@ -77,6 +170,10 @@ export interface Companion2DRigSpec {
   /** Outer sleeve / ribbon tip ovals for lagged sleeve sway. */
   sleeveRegions: readonly (readonly [cx: number, cy: number, rx: number, ry: number])[];
   sleeveLength: readonly [y0: number, y1: number];
+  /** Optional localized ear / bat hair-wing regions anchored at scalp/bow roots (strictly zero at neutral). */
+  earRegions?: readonly Companion2DEarRegion[];
+  /** Optional curved top ahoge region anchored at scalp root (strictly zero at neutral). */
+  ahogeRegion?: Companion2DAhogeRegion;
 }
 
 export interface Companion2DProfile {
@@ -121,6 +218,7 @@ export interface Companion2DProfile {
     mouthLip: string;
     blushColor: string;
   };
+  temperament: Companion2DTemperament;
   lifeArt: Readonly<Partial<Record<WhiteDragonLifeArtId, Companion2DLifeArtEntry>>>;
   lifeActionCopy: Readonly<Record<Exclude<WhiteDragonLifeArtId, 'window-seat'>, Companion2DLifeActionCopy>>;
   lifeArtFallback: Readonly<Partial<Record<WhiteDragonLifeArtId, {
@@ -179,6 +277,11 @@ export const companion2DProfiles: Readonly<Record<Companion2DModel, Companion2DP
         [0.76, 0.41, 0.12, 0.12],
       ],
       sleeveLength: [0.28, 0.51],
+      earRegions: [
+        // Subtle gothic bat hair-wing tips anchored at the twin-tail bow roots.
+        { cx: 0.258, cy: 0.136, rx: 0.068, ry: 0.036, rootX: 0.335, rootY: 0.132, side: -1, gainX: -4.5, gainY: -6.5 },
+        { cx: 0.728, cy: 0.133, rx: 0.068, ry: 0.036, rootX: 0.650, rootY: 0.130, side: 1, gainX: 4.5, gainY: -6.5 },
+      ],
     },
     face: {
       faceRect: [365, 191, 184, 137],
@@ -200,6 +303,102 @@ export const companion2DProfiles: Readonly<Record<Companion2DModel, Companion2DP
       mouthTongue: '#f1989a',
       mouthLip: '#5c2a30',
       blushColor: 'rgba(244, 128, 146, 0.36)',
+    },
+    temperament: {
+      // Confirmed C_bold resting baseline: mischievous asymmetric half-lidded smirk preserving sparkle & double fangs.
+      baseFace: {
+        leftLid: 0.42,
+        rightLid: 0.26,
+        browLift: -0.22,
+        browTilt: -0.38,
+        mouthCurve: 0.32,
+        mouthPinch: 0.24,
+        gazeX: 0.14,
+        gazeY: -0.08,
+        blush: 0.12,
+      },
+      expressionOverrides: {
+        // Tap 1 tsundere hmph: close the wide fang smile into a compact asymmetric pursed pout.
+        pout: {
+          browLift: -0.28,
+          browTilt: -0.50,
+          leftLid: 0.46,
+          rightLid: 0.22,
+          mouthClose: 1,
+          mouthCurve: -0.44,
+          mouthPinch: 0.58,
+          mouthSkew: 0.46,
+          mouthWave: 0.10,
+          blush: 0.30,
+          gazeX: 0.22,
+          gazeY: -0.06,
+        },
+        // Tap 2-3 broken-guard fluster: closed tiny wavering mouth + heavy blush + eyes glancing away.
+        shy: {
+          browLift: 0.16,
+          browTilt: 0.62,
+          leftLid: 0.46,
+          rightLid: 0.46,
+          mouthClose: 1,
+          mouthCurve: -0.24,
+          mouthPinch: 0.68,
+          mouthWave: 0.46,
+          blush: 0.84,
+          gazeX: -0.36,
+          gazeY: -0.24,
+        },
+        // Close open fang smile when concerned/sad so mood matches tone.
+        sad: {
+          browLift: 0.28,
+          browTilt: 0.88,
+          leftLid: 0.28,
+          rightLid: 0.28,
+          mouthClose: 1,
+          mouthCurve: -0.62,
+          mouthPinch: 0.48,
+          mouthWave: 0.22,
+          blush: 0.10,
+          gazeY: -0.20,
+        },
+      },
+      tapStyle: 'tsundere-two-stage',
+      particleTheme: 'grok-devil',
+      cadence: {
+        breathScale: 1.08,
+        rollScale: 1.08,
+        pitchScale: 0.96,
+        yawScale: 1.04,
+        wingScale: 1.05,
+        tailScale: 0.92,
+        swaySpeed: 0.86,
+        swayGain: 1.06,
+        tailFreq: 0.84,
+        tailIdleGain: 0.88,
+        blinkRate: 0.86,
+        doubleBlinkPeriod: 31.0,
+        glanceRate: 0.82,
+        glanceGain: 1.24,
+        peekBias: 0.18,
+        pointerOmega: [11.5, 5.2, 3.0],
+        idleInterval: [5.5, 4.5, 11.0, 9.0],
+        idlePool: [
+          { action: 'wink', weight: 0.42, intensity: 0.88 },
+          { action: 'proud', weight: 0.26, intensity: 0.42 },
+          { action: 'look-around', weight: 0.20, intensity: 0.40 },
+          { action: 'ponder', weight: 0.12, intensity: 0.36 },
+        ],
+        earTwitch: {
+          enabled: true,
+          period: 9.8,
+          gain: 0.55,
+          asymmetric: false,
+        },
+        ahogeBounce: {
+          enabled: false,
+          freq: 0,
+          gain: 0,
+        },
+      },
     },
     lifeArt: {
       'heart-pose': {
@@ -324,6 +523,21 @@ export const companion2DProfiles: Readonly<Record<Companion2DModel, Companion2DP
         [0.80, 0.55, 0.12, 0.21],
       ],
       sleeveLength: [0.34, 0.75],
+      earRegions: [
+        // Measured on gemini/front.png (937x1678): left & right cat ears anchored above headband & star clip.
+        { cx: 0.360, cy: 0.063, rx: 0.058, ry: 0.036, rootX: 0.406, rootY: 0.088, side: -1, gainX: -4.2, gainY: 7.8 },
+        { cx: 0.606, cy: 0.061, rx: 0.056, ry: 0.034, rootX: 0.566, rootY: 0.084, side: 1, gainX: 4.2, gainY: 7.8 },
+      ],
+      ahogeRegion: {
+        // Curved top ahoge tuft (root at v=0.056, tip at v=0.020), strictly zero below scalp root.
+        cx: 0.495,
+        cy: 0.034,
+        rx: 0.056,
+        ry: 0.028,
+        rootY: 0.056,
+        gainX: 7.2,
+        gainY: 5.8,
+      },
     },
     face: {
       faceRect: [362, 205, 178, 134],
@@ -345,6 +559,79 @@ export const companion2DProfiles: Readonly<Record<Companion2DModel, Companion2DP
       mouthTongue: '#f2a0a8',
       mouthLip: '#703a44',
       blushColor: 'rgba(246, 138, 166, 0.34)',
+    },
+    temperament: {
+      // Confirmed B_lively resting baseline: brighter curious eyes, warm cheek blush, sweeter smile.
+      baseFace: {
+        browLift: 0.18,
+        eyeWide: 0.16,
+        mouthCurve: 0.34,
+        blush: 0.18,
+        gazeY: 0.05,
+      },
+      expressionOverrides: {
+        happy_closed: {
+          browLift: 0.24,
+          browTilt: -0.08,
+          closeEyes: 1,
+          happyArc: 1,
+          mouthCurve: 0.58,
+          blush: 0.44,
+        },
+        // Panicked-sorry duality ("双子座慌张道歉"): pronounced 八字眉 + clearly downturned wavy worried mouth.
+        sad: {
+          browLift: 0.46,
+          browTilt: 1.32,
+          leftLid: 0.24,
+          rightLid: 0.24,
+          mouthClose: 1,
+          mouthCurve: -0.86,
+          mouthPinch: 0.32,
+          mouthWave: 0.48,
+          blush: 0.36,
+          gazeX: -0.18,
+          gazeY: -0.24,
+        },
+      },
+      tapStyle: 'cat-bounce',
+      particleTheme: 'gemini-star',
+      cadence: {
+        breathScale: 0.96,
+        rollScale: 1.06,
+        pitchScale: 1.08,
+        yawScale: 1.05,
+        wingScale: 1.08,
+        tailScale: 1.24,
+        swaySpeed: 1.25,
+        swayGain: 1.12,
+        tailFreq: 1.48,
+        tailIdleGain: 1.32,
+        blinkRate: 1.14,
+        doubleBlinkPeriod: 13.6,
+        glanceRate: 1.22,
+        glanceGain: 1.08,
+        peekBias: 0,
+        pointerOmega: [22.0, 11.2, 6.2],
+        idleInterval: [4.5, 4.0, 9.5, 7.5],
+        idlePool: [
+          { action: 'curious', weight: 0.34, intensity: 0.44 },
+          { action: 'delight', weight: 0.24, intensity: 0.42 },
+          { action: 'look-around', weight: 0.20, intensity: 0.40 },
+          { action: 'nod', weight: 0.14, intensity: 0.40 },
+          { action: 'wink', weight: 0.08, intensity: 0.78 },
+        ],
+        earTwitch: {
+          enabled: true,
+          period: 4.8,
+          gain: 1.0,
+          asymmetric: true,
+        },
+        ahogeBounce: {
+          enabled: true,
+          freq: 2.35,
+          gain: 1.0,
+        },
+      },
     },
     lifeArt: {
       'heart-pose': {

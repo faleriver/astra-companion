@@ -152,6 +152,7 @@ function restorationFixture() {
     '@/utils/auto-memory-notification': { dismissAutoMemoryNotices: noop },
     '@/utils/white-dragon-reactions': { whiteDragonReactions: { reset: noop } },
     '@/utils/white-dragon-dialogue-cues': { whiteDragonDialogueCues: { observeUser: noop } },
+    '@/utils/character-model': { characterModelPreferences: { getSnapshot: () => ({ model: 'white-dragon', revision: 0 }), subscribe: () => noop } },
   }, { window: events, Event, CustomEvent });
   Handler({});
   const emit = message => receive(message);
