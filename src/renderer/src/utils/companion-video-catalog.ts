@@ -58,9 +58,6 @@ const legacyWhiteDragonShoe: readonly [number, number] = [949, 2690];
 // Standard 9:16 1080x1920 green-screen plate coordinates (standing height 1240px, sole y=1749, x=540).
 const plate9x16Sole: readonly [number, number] = [540, 1749];
 const plate9x16StandingBounds: readonly [number, number, number, number] = [90, 510, 990, 1749];
-// Standard 4:3 1440x1080 seated floor plate coordinates.
-const plate4x3SitBounds: readonly [number, number, number, number] = [144, 185, 1294, 963];
-const plate4x3SitSole: readonly [number, number] = [720, 963];
 
 export const companionRestAnchors: Readonly<Record<CharacterModel, CompanionRestAnchor>> = {
   // Cropped white-dragon.png (903x1379), whiteDragonSole ≈ (410.3, 1348.7), crown ≈ y=24 -> ~1325px.
@@ -331,14 +328,14 @@ export const companionVideoCatalog: Readonly<Record<CharacterModel, readonly Com
     {
       id: 'sit-loop',
       label: '坐姿休息',
-      detail: '4:3 循环视频槽位 · 放入 action_sit_loop.webm 即播',
+      detail: '透明循环视频 · 坐姿轻绕发梢微笑轻晃',
       file: './characters/grok/videos/action_sit_loop.webm',
       aspect: '4:3',
-      bundled: false,
-      refWidth: 1440,
-      refHeight: 1080,
-      bounds: plate4x3SitBounds,
-      sole: plate4x3SitSole,
+      bundled: true,
+      refWidth: 1080,
+      refHeight: 810,
+      bounds: [94, 72, 988, 765],
+      sole: [541.0, 762.0],
       supportKind: 'floor',
       loop: true,
       fallbackLifeArt: 'sit',
@@ -426,14 +423,14 @@ export const companionVideoCatalog: Readonly<Record<CharacterModel, readonly Com
     {
       id: 'sit-loop',
       label: '坐姿休息',
-      detail: '4:3 循环视频槽位 · 放入 action_sit_loop.webm 即播',
+      detail: '透明循环视频 · 坐姿轻摆猫尾浅笑陪伴',
       file: './characters/gemini/videos/action_sit_loop.webm',
       aspect: '4:3',
-      bundled: false,
-      refWidth: 1440,
-      refHeight: 1080,
-      bounds: plate4x3SitBounds,
-      sole: plate4x3SitSole,
+      bundled: true,
+      refWidth: 1080,
+      refHeight: 810,
+      bounds: [65, 75, 1028, 753],
+      sole: [546.5, 751.0],
       supportKind: 'floor',
       loop: true,
       fallbackLifeArt: 'sit',

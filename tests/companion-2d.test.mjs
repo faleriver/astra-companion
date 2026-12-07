@@ -49,6 +49,7 @@ test('all 3 switchable character models are defined and required Grok & Gemini a
     assert.equal(profile.id, id);
     assert.ok(statSync(new URL(profile.front.file, publicDir)).size > 10_000, `front missing for ${id}`);
     assert.ok(statSync(new URL(profile.avatarFile, publicDir)).size > 5_000, `avatar missing for ${id}`);
+    assert.equal(profile.lifeArt.sit?.supportKind, 'floor', `lifeArt sit missing for ${id}`);
     for (const [scene, art] of Object.entries(profile.lifeArt)) {
       assert.ok(statSync(new URL(art.file, publicDir)).size > 10_000, `lifeArt ${scene} missing for ${id}`);
     }
@@ -217,17 +218,18 @@ test('universal video catalog exposes clips for all 3 models, verifies bundled W
       : false;
     assert.ok(hasPrimary || hasFallback, `bundled video missing: ${primaryRel}`);
   }
-  // Verify newly installed White Dragon, Grok & Gemini upgraded clips & 16:9 boot splash exist on disk.
+  // Verify all installed White Dragon, Grok & Gemini upgraded clips (21/21 catalog bundled) & 16:9 boot splash exist on disk.
   const grokBundled = videoCatalogMod.companionVideoCatalog.grok.filter(clip => clip.bundled);
   assert.deepEqual(
     plain(grokBundled.map(clip => clip.id)),
-    ['heart', 'bow', 'shy', 'side-turn', 'dance'],
+    ['heart', 'bow', 'shy', 'side-turn', 'dance', 'sit-loop'],
   );
   const geminiBundled = videoCatalogMod.companionVideoCatalog.gemini.filter(clip => clip.bundled);
   assert.deepEqual(
     plain(geminiBundled.map(clip => clip.id)),
-    ['bow', 'shy', 'side-turn', 'heart', 'dance'],
+    ['bow', 'shy', 'side-turn', 'heart', 'dance', 'sit-loop'],
   );
+  assert.equal(bundled.length + grokBundled.length + geminiBundled.length, 21);
   for (const rel of [
     'boot/boot_intro.mp4',
     'characters/white-dragon/videos/action_bow.webm',
@@ -239,11 +241,13 @@ test('universal video catalog exposes clips for all 3 models, verifies bundled W
     'characters/grok/videos/action_shy_wink.webm',
     'characters/grok/videos/action_dance.webm',
     'characters/grok/videos/action_side_turn.webm',
+    'characters/grok/videos/action_sit_loop.webm',
     'characters/gemini/videos/action_bow.webm',
     'characters/gemini/videos/action_shy_wink.webm',
     'characters/gemini/videos/action_side_turn.webm',
     'characters/gemini/videos/action_heart.webm',
     'characters/gemini/videos/action_dance.webm',
+    'characters/gemini/videos/action_sit_loop.webm',
   ]) {
     assert.ok(statSync(new URL(rel, publicDir)).size > 500_000, `installed video missing: ${rel}`);
   }
@@ -251,6 +255,8 @@ test('universal video catalog exposes clips for all 3 models, verifies bundled W
   assert.equal(videoCatalogMod.findCompanionVideoClip('white-dragon', 'bow')?.fallbackFile, undefined);
   assert.equal(existsSync(new URL('astra-delivery-motion/bow.webm', publicDir)), false);
   assert.equal(videoCatalogMod.findCompanionVideoClip('white-dragon', 'sit-loop')?.loop, true);
+  assert.equal(videoCatalogMod.findCompanionVideoClip('grok', 'sit-loop')?.loop, true);
+  assert.equal(videoCatalogMod.findCompanionVideoClip('gemini', 'sit-loop')?.loop, true);
   assert.equal(videoCatalogMod.findCompanionVideoClip('grok', 'heart')?.file, './characters/grok/videos/action_heart.webm');
   assert.equal(videoCatalogMod.findCompanionVideoClip('gemini', 'heart')?.file, './characters/gemini/videos/action_heart.webm');
   assert.equal(videoCatalogMod.findEmotionVideoClip('white-dragon', 'happy', true)?.id, 'heart');
@@ -267,9 +273,12 @@ test('universal video catalog exposes clips for all 3 models, verifies bundled W
   assert.equal(videoCatalogMod.findEmotionVideoClip('gemini', 'shy', true)?.id, 'shy');
   assert.equal(videoCatalogMod.findEmotionVideoClip('gemini', 'curious', true)?.id, 'side-turn');
   assert.equal(videoCatalogMod.findEmotionVideoClip('gemini', 'proud', true)?.id, 'dance');
-  // Unbundled seated slots stay unbundled until the clip is placed & marked bundled.
-  assert.equal(videoCatalogMod.findCompanionVideoClip('grok', 'sit-loop')?.bundled, false);
-  assert.equal(videoCatalogMod.findCompanionVideoClip('gemini', 'sit-loop')?.bundled, false);
+  // Every clip across all 3 character catalogs is now bundled (9 + 6 + 6 = 21/21).
+  assert.equal(videoCatalogMod.findCompanionVideoClip('grok', 'sit-loop')?.bundled, true);
+  assert.equal(videoCatalogMod.findCompanionVideoClip('gemini', 'sit-loop')?.bundled, true);
+  for (const model of ['white-dragon', 'grok', 'gemini']) {
+    assert.ok(videoCatalogMod.companionVideoCatalog[model].every(clip => clip.bundled), `unbundled clip left in ${model}`);
+  }
 });
 
 test('fitCompanionVideoBox anchors mixed 2:3, 9:16 standing, 9:16 bow, and 4:3 seated clips accurately', () => {
@@ -372,27 +381,25 @@ test('fitCompanionVideoBox anchors mixed 2:3, 9:16 standing, 9:16 bow, and 4:3 s
   const bowScale = bowBox.width / 1080;
   assert.ok(Math.abs(bowScale - standScale) < 1e-3, `Bow zoomed unexpectedly: ${bowScale} vs ${standScale}`);
 
-  // 4) Installed 4:3 (1080x810) White Dragon seated loop & placeholder Gemini seated loop rest on floor inside viewport.
-  const wdSit = videoCatalogMod.findCompanionVideoClip('white-dragon', 'sit-loop');
-  assert.equal(wdSit.refWidth, 1080);
-  assert.equal(wdSit.refHeight, 810);
-  const wdSitBox = videoPlayerMod.fitCompanionVideoBox(viewW, viewH, true, wdAnchor, wdSit);
-  assert.ok(wdSitBox);
-  assert.ok(Math.abs((wdSitBox.width / wdSitBox.height) - (4 / 3)) < 1e-6);
-  const wdSitScale = wdSitBox.width / 1080;
-  assert.ok(Math.abs((wdSitBox.top + wdSit.sole[1] * wdSitScale) - wdAnchorY) < 1e-6);
-  assert.ok(wdSitBox.left + wdSit.bounds[0] * wdSitScale >= 3.5);
-  assert.ok(wdSitBox.left + wdSit.bounds[2] * wdSitScale <= viewW - 3.5);
-
-  const gemFloorY = gemAnchorY;
-  const gemSit = videoCatalogMod.findCompanionVideoClip('gemini', 'sit-loop');
-  const sitBox = videoPlayerMod.fitCompanionVideoBox(viewW, viewH, true, gemAnchor, gemSit);
-  assert.ok(sitBox);
-  assert.ok(Math.abs((sitBox.width / sitBox.height) - (4 / 3)) < 1e-6);
-  const sitScale = sitBox.width / 1440;
-  assert.ok(Math.abs((sitBox.top + gemSit.sole[1] * sitScale) - gemFloorY) < 1e-6);
-  assert.ok(sitBox.left + gemSit.bounds[0] * sitScale >= 3.5);
-  assert.ok(sitBox.left + gemSit.bounds[2] * sitScale <= viewW - 3.5);
+  // 4) Installed 4:3 (1080x810) seated loops for all 3 characters rest cleanly on the desktop floor inside viewport.
+  for (const [modelId, anchor, anchorY] of [
+    ['white-dragon', wdAnchor, wdAnchorY],
+    ['grok', grokAnchor, grokAnchorY],
+    ['gemini', gemAnchor, gemAnchorY],
+  ]) {
+    const sitClip = videoCatalogMod.findCompanionVideoClip(modelId, 'sit-loop');
+    assert.equal(sitClip.refWidth, 1080, `${modelId}/sit-loop refWidth`);
+    assert.equal(sitClip.refHeight, 810, `${modelId}/sit-loop refHeight`);
+    const sitBox = videoPlayerMod.fitCompanionVideoBox(viewW, viewH, true, anchor, sitClip);
+    assert.ok(sitBox, `${modelId}/sit-loop box missing`);
+    assert.ok(Math.abs((sitBox.width / sitBox.height) - (4 / 3)) < 1e-6, `${modelId}/sit-loop aspect`);
+    const sitScale = sitBox.width / 1080;
+    assert.ok(Math.abs((sitBox.top + sitClip.sole[1] * sitScale) - anchorY) < 1e-6, `${modelId}/sit-loop floor anchor`);
+    assert.ok(sitBox.left + sitClip.bounds[0] * sitScale >= 3.5, `${modelId}/sit-loop left margin`);
+    assert.ok(sitBox.left + sitClip.bounds[2] * sitScale <= viewW - 3.5, `${modelId}/sit-loop right margin`);
+    assert.ok(sitBox.top + sitClip.bounds[1] * sitScale >= 3.5, `${modelId}/sit-loop top margin`);
+    assert.ok(sitBox.top + sitClip.bounds[3] * sitScale <= viewH - 3.5, `${modelId}/sit-loop bottom margin`);
+  }
 });
 
 test('companion-2d-renderer defaults to Scheme 1 hybridStaticBody mode', () => {
