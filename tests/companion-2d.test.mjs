@@ -200,21 +200,21 @@ const videoPlayerMod = load('../src/renderer/src/utils/companion-video-player.ts
 
 test('universal video catalog exposes clips for all 3 models, verifies bundled .webm files, and filters emotions', () => {
   const publicDir = new URL('../src/renderer/public/', import.meta.url);
-  assert.equal(videoCatalogMod.companionVideoCatalog['white-dragon'].length, 6);
+  assert.equal(videoCatalogMod.companionVideoCatalog['white-dragon'].length, 7);
   assert.equal(videoCatalogMod.companionVideoCatalog.grok.length, 7);
   assert.equal(videoCatalogMod.companionVideoCatalog.gemini.length, 7);
 
   const bundled = videoCatalogMod.companionVideoCatalog['white-dragon'].filter(clip => clip.bundled);
   assert.deepEqual(
     plain(bundled.map(clip => clip.id)),
-    ['heart', 'bow', 'dance', 'shy', 'side-turn', 'sit-loop'],
+    ['heart', 'bow', 'dance', 'shy', 'side-turn', 'moon-magic', 'sit-loop'],
   );
   for (const clip of bundled) {
     const primaryRel = clip.file.replace(/^\.\//, '');
     assert.ok(statSync(new URL(primaryRel, publicDir)).size > 100_000, `bundled video missing: ${primaryRel}`);
     assert.equal(clip.fallbackFile, undefined, `unexpected legacy fallbackFile on white-dragon/${clip.id}`);
   }
-  // Verify all installed White Dragon, Grok & Gemini action clips (20/20) + 6 Route A+ state loops (26 total) & 16:9 boot splash exist on disk.
+  // Verify all installed White Dragon, Grok & Gemini action clips (21/21) + 6 Route A+ state loops (27 total) & 16:9 boot splash exist on disk.
   const grokBundled = videoCatalogMod.companionVideoCatalog.grok.filter(clip => clip.bundled);
   assert.deepEqual(
     plain(grokBundled.map(clip => clip.id)),
@@ -225,7 +225,7 @@ test('universal video catalog exposes clips for all 3 models, verifies bundled .
     plain(geminiBundled.map(clip => clip.id)),
     ['bow', 'shy', 'side-turn', 'heart', 'dance', 'star-magic', 'sit-loop'],
   );
-  assert.equal(bundled.length + grokBundled.length + geminiBundled.length, 20);
+  assert.equal(bundled.length + grokBundled.length + geminiBundled.length, 21);
   for (const rel of [
     'boot/boot_intro.mp4',
     'characters/white-dragon/videos/idle_loop.webm',
@@ -235,6 +235,7 @@ test('universal video catalog exposes clips for all 3 models, verifies bundled .
     'characters/white-dragon/videos/action_wing_dance.webm',
     'characters/white-dragon/videos/action_side_turn.webm',
     'characters/white-dragon/videos/action_shy_kiss.webm',
+    'characters/white-dragon/videos/action_moon_magic.webm',
     'characters/white-dragon/videos/action_sit_loop.webm',
     'characters/grok/videos/idle_loop.webm',
     'characters/grok/videos/talk_loop.webm',
@@ -692,8 +693,8 @@ test('Route A+ dual-video A/B state machine crossfades with zero front.png flash
       assert.ok(ratio >= 0.93 && ratio <= 1.001, `${id}/${slot.id} pet360 height ratio out of range: ${ratio}`);
     }
   }
-  // Verify the 2 new bonus actions (`grok/lean-closer` 4:3 close-up, `gemini/star-magic` 2:3) align cleanly on pet360 & wide1280.
-  for (const [id, clipId, minPetRatio] of [['grok', 'lean-closer', 0.85], ['gemini', 'star-magic', 0.94]]) {
+  // Verify the 3 new bonus actions (`white-dragon/moon-magic` 4:3 wide wings, `grok/lean-closer` 4:3 close-up, `gemini/star-magic` 2:3) align cleanly on pet360 & wide1280.
+  for (const [id, clipId, minPetRatio] of [['white-dragon', 'moon-magic', 0.55], ['grok', 'lean-closer', 0.85], ['gemini', 'star-magic', 0.94]]) {
     const clip = videoCatalogMod.findCompanionVideoClip(id, clipId);
     assert.equal(clip?.bundled, true);
     const anchor = videoCatalogMod.companionRestAnchors[id];
