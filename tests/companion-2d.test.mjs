@@ -201,8 +201,8 @@ const videoPlayerMod = load('../src/renderer/src/utils/companion-video-player.ts
 test('universal video catalog exposes clips for all 3 models, verifies bundled .webm files, and filters emotions', () => {
   const publicDir = new URL('../src/renderer/public/', import.meta.url);
   assert.equal(videoCatalogMod.companionVideoCatalog['white-dragon'].length, 6);
-  assert.equal(videoCatalogMod.companionVideoCatalog.grok.length, 6);
-  assert.equal(videoCatalogMod.companionVideoCatalog.gemini.length, 6);
+  assert.equal(videoCatalogMod.companionVideoCatalog.grok.length, 7);
+  assert.equal(videoCatalogMod.companionVideoCatalog.gemini.length, 7);
 
   const bundled = videoCatalogMod.companionVideoCatalog['white-dragon'].filter(clip => clip.bundled);
   assert.deepEqual(
@@ -214,37 +214,45 @@ test('universal video catalog exposes clips for all 3 models, verifies bundled .
     assert.ok(statSync(new URL(primaryRel, publicDir)).size > 100_000, `bundled video missing: ${primaryRel}`);
     assert.equal(clip.fallbackFile, undefined, `unexpected legacy fallbackFile on white-dragon/${clip.id}`);
   }
-  // Verify all installed White Dragon, Grok & Gemini upgraded clips (18/18 catalog bundled) & 16:9 boot splash exist on disk.
+  // Verify all installed White Dragon, Grok & Gemini action clips (20/20) + 6 Route A+ state loops (26 total) & 16:9 boot splash exist on disk.
   const grokBundled = videoCatalogMod.companionVideoCatalog.grok.filter(clip => clip.bundled);
   assert.deepEqual(
     plain(grokBundled.map(clip => clip.id)),
-    ['heart', 'bow', 'shy', 'side-turn', 'dance', 'sit-loop'],
+    ['heart', 'bow', 'shy', 'side-turn', 'dance', 'lean-closer', 'sit-loop'],
   );
   const geminiBundled = videoCatalogMod.companionVideoCatalog.gemini.filter(clip => clip.bundled);
   assert.deepEqual(
     plain(geminiBundled.map(clip => clip.id)),
-    ['bow', 'shy', 'side-turn', 'heart', 'dance', 'sit-loop'],
+    ['bow', 'shy', 'side-turn', 'heart', 'dance', 'star-magic', 'sit-loop'],
   );
-  assert.equal(bundled.length + grokBundled.length + geminiBundled.length, 18);
+  assert.equal(bundled.length + grokBundled.length + geminiBundled.length, 20);
   for (const rel of [
     'boot/boot_intro.mp4',
+    'characters/white-dragon/videos/idle_loop.webm',
+    'characters/white-dragon/videos/talk_loop.webm',
     'characters/white-dragon/videos/action_heart.webm',
     'characters/white-dragon/videos/action_bow.webm',
     'characters/white-dragon/videos/action_wing_dance.webm',
     'characters/white-dragon/videos/action_side_turn.webm',
     'characters/white-dragon/videos/action_shy_kiss.webm',
     'characters/white-dragon/videos/action_sit_loop.webm',
+    'characters/grok/videos/idle_loop.webm',
+    'characters/grok/videos/talk_loop.webm',
     'characters/grok/videos/action_heart.webm',
     'characters/grok/videos/action_bow.webm',
     'characters/grok/videos/action_shy_wink.webm',
     'characters/grok/videos/action_dance.webm',
+    'characters/grok/videos/action_lean_closer.webm',
     'characters/grok/videos/action_side_turn.webm',
     'characters/grok/videos/action_sit_loop.webm',
+    'characters/gemini/videos/idle_loop.webm',
+    'characters/gemini/videos/talk_loop.webm',
     'characters/gemini/videos/action_bow.webm',
     'characters/gemini/videos/action_shy_wink.webm',
     'characters/gemini/videos/action_side_turn.webm',
     'characters/gemini/videos/action_heart.webm',
     'characters/gemini/videos/action_dance.webm',
+    'characters/gemini/videos/action_star_magic.webm',
     'characters/gemini/videos/action_sit_loop.webm',
   ]) {
     assert.ok(statSync(new URL(rel, publicDir)).size > 500_000, `installed video missing: ${rel}`);
@@ -662,16 +670,45 @@ test('Route A+ dual-video A/B state machine crossfades with zero front.png flash
   assert.equal(notified, 1);
   unsub();
 
-  // 2) State video catalog reserves `idle` & `talk` loops for all 3 characters separately from the 6-item action catalog.
+  // 2) State video catalog has bundled `idle` & `talk` loops for all 3 characters aligned ~94-100% on pet360 & 100% on wide1280.
   for (const id of ['white-dragon', 'grok', 'gemini']) {
-    const idleSlot = videoCatalogMod.findCompanionStateVideo(id, 'idle', false);
-    const talkSlot = videoCatalogMod.findCompanionStateVideo(id, 'talk', false);
+    const idleSlot = videoCatalogMod.findCompanionStateVideo(id, 'idle', true);
+    const talkSlot = videoCatalogMod.findCompanionStateVideo(id, 'talk', true);
+    assert.equal(idleSlot?.bundled, true);
     assert.equal(idleSlot?.loop, true);
     assert.equal(idleSlot?.supportKind, 'feet');
+    assert.equal(talkSlot?.bundled, true);
     assert.equal(talkSlot?.loop, true);
     assert.equal(talkSlot?.supportKind, 'feet');
     assert.equal(idleSlot?.file, `./characters/${id}/videos/idle_loop.webm`);
     assert.equal(talkSlot?.file, `./characters/${id}/videos/talk_loop.webm`);
+    const anchor = videoCatalogMod.companionRestAnchors[id];
+    const petRest = deliveryMod.fitWhiteDragonDesktopRest(360, 520, anchor.width, anchor.height, true);
+    const petCharH = (anchor.standingHeight / anchor.height) * petRest.height;
+    for (const slot of [idleSlot, talkSlot]) {
+      const box = videoPlayerMod.fitCompanionVideoBox(360, 520, true, anchor, slot);
+      assert.ok(box, `${id}/${slot.id} box missing`);
+      const ratio = (slot.refStandingHeight * (box.width / slot.refWidth)) / petCharH;
+      assert.ok(ratio >= 0.93 && ratio <= 1.001, `${id}/${slot.id} pet360 height ratio out of range: ${ratio}`);
+    }
+  }
+  // Verify the 2 new bonus actions (`grok/lean-closer` 4:3 close-up, `gemini/star-magic` 2:3) align cleanly on pet360 & wide1280.
+  for (const [id, clipId, minPetRatio] of [['grok', 'lean-closer', 0.85], ['gemini', 'star-magic', 0.94]]) {
+    const clip = videoCatalogMod.findCompanionVideoClip(id, clipId);
+    assert.equal(clip?.bundled, true);
+    const anchor = videoCatalogMod.companionRestAnchors[id];
+    const petRest = deliveryMod.fitWhiteDragonDesktopRest(360, 520, anchor.width, anchor.height, true);
+    const petCharH = (anchor.standingHeight / anchor.height) * petRest.height;
+    const box = videoPlayerMod.fitCompanionVideoBox(360, 520, true, anchor, clip);
+    assert.ok(box, `${id}/${clipId} box missing`);
+    const ratio = (clip.refStandingHeight * (box.width / clip.refWidth)) / petCharH;
+    assert.ok(ratio >= minPetRatio && ratio <= 1.001, `${id}/${clipId} pet360 height ratio out of range: ${ratio}`);
+    const wideRest = deliveryMod.fitWhiteDragonDesktopRest(1280, 720, anchor.width, anchor.height, true);
+    const wideCharH = (anchor.standingHeight / anchor.height) * wideRest.height;
+    const wideBox = videoPlayerMod.fitCompanionVideoBox(1280, 720, true, anchor, clip);
+    assert.ok(wideBox, `${id}/${clipId} wide box missing`);
+    const wideRatio = (clip.refStandingHeight * (wideBox.width / clip.refWidth)) / wideCharH;
+    assert.ok(wideRatio >= 0.98 && wideRatio <= 1.001, `${id}/${clipId} wide height ratio out of range: ${wideRatio}`);
   }
 
   // 3) Full A/B dual-<video> state machine simulation with fake DOM videos & canvases.
