@@ -13,7 +13,7 @@ def local_now():
         return datetime.now().astimezone()
 
 REMINDER_WRITES = {'reminder_create', 'reminder_cancel'}
-SIDE_EFFECTS = REMINDER_WRITES | {'todo_create', 'todo_complete', 'todo_delete', 'focus_set', 'app_launch', 'memory_propose', 'memory_delete', 'study_quiz', 'study_submit', 'host_write', 'host_exec'}
+SIDE_EFFECTS = REMINDER_WRITES | {'todo_create', 'todo_complete', 'todo_delete', 'focus_set', 'app_launch', 'memory_propose', 'memory_delete', 'study_quiz', 'study_submit', 'host_write', 'host_edit', 'host_exec'}
 
 
 def latest_user_text(messages):
@@ -29,7 +29,27 @@ def turn_policy(messages, now=None):
     now = now or local_now()
     if now.tzinfo is None:
         raise ValueError('LOCAL_TIMEZONE_REQUIRED')
-    reminder = '提醒' in text or ('叫我' in text and any(x in text for x in ('点', ':', '：', '活动', '起来')))
+    call_me_reminder = bool('叫我' in text and re.search(
+        r'(?:(?:凌晨|早上|早晨|上午|中午|下午|傍晚|晚上|今晚|明早|明天|后天|夜里|半夜)\s*[0-9零一二两三四五六七八九十]{1,2}\s*点)|'
+        r'(?:[2-9]|1[0-9]|2[0-4]|[二两三四五六七八九十]{1,2})\s*点|'
+        r'(?:1|一)\s*点(?:半|整|[0-5]?\d\s*分)|'
+        r'\d{1,2}[:：]\d{2}|'
+        r'(?:早上|早晨|上午|中午|下午|傍晚|晚上|今晚|明早|明天|后天|下周|周末|过会|待会|\d+\s*(?:分钟|小时)后).{0,10}叫我|'
+        r'叫我.{0,6}(?:起床|起来|活动|喝水|吃药|开会|出门|睡觉)',
+        text,
+    ))
+    explicit_reminder_cue = bool(re.search(
+        r'(?:创建|设置?|新建|加一个|取消|删除|撤销|查看|列出)提醒|'
+        r'(?:\d{1,2}\s*点|[零一二两三四五六七八九十]+点|\d{1,2}[:：]\d{2}|\d{4}-\d{2}-\d{2}|今晚|明天|后天|下周|每晚|每天|每周|每月|小时后|分钟后).{0,12}提醒|'
+        r'提醒我.{0,16}(?:\d{4}-\d{2}-\d{2}|\d{1,2}[:：]\d{2}|[0-9零一二两三四五六七八九十]+点|今晚|明天|后天|下周|活动|喝水|开会|起床|吃药)',
+        text,
+    ))
+    non_reminder_mention = bool(re.search(
+        r'(?:预算|消息|弹窗|邮件|短信|报错|错误|系统|功能|支持|增加|加上|做个|写个|加个|一个)提醒|'
+        r'提醒(?:功能|模块|机制|了我)|是在提醒|友情提醒|温馨提醒',
+        text,
+    ))
+    reminder = ('提醒' in text and (explicit_reminder_cue or not non_reminder_mention)) or call_me_reminder
     denied = bool(reminder and (re.search(r'(先别|不要|别|不必|不需要|暂不|禁止).{0,12}(创建|设|建|提醒|叫我)', text) or any(x in text for x in ('只聊', '只讨论', '仅讨论', '聊怎么设计', '讨论怎么设计'))))
     result = {'reminder_intent': reminder, 'deny_side_effects': denied, 'reminder_at': None, 'clarification': None, 'context': '', 'reminder_action': 'create',
               'host_root_required': bool(re.search(r'(?:root|管理员|超级用户)(?:权限|身份)?(?:执行|运行|读取|写入)|(?:使用|用|以)(?:root|管理员|超级用户)(?:权限|身份)', text, re.I)) or
@@ -86,11 +106,27 @@ def turn_policy(messages, now=None):
 
 def tool_allowed(name, arguments, policy):
     if name == 'web_search':
+        from .ac1_web_search import public_query
         query = policy.get('web_query')
-        return (True, None) if query and arguments == {'query': query} else (False, 'WEB_SEARCH_EXPLICIT_QUERY_REQUIRED')
+        if query:
+            return (True, None) if arguments == {'query': query} else (False, 'WEB_SEARCH_EXPLICIT_QUERY_REQUIRED')
+        if policy.get('web_search_open'):
+            candidate = arguments.get('query') if isinstance(arguments, dict) else None
+            if not arguments:
+                return True, None
+            return (True, None) if isinstance(candidate, str) and public_query(candidate.strip()) else (False, 'WEB_SEARCH_UNSAFE_QUERY')
+        return False, 'WEB_SEARCH_EXPLICIT_QUERY_REQUIRED'
+    if name == 'web_fetch':
+        from .ac1_web_search import public_fetch_url
+        if policy.get('web_search_open'):
+            if not arguments:
+                return True, None
+            url = arguments.get('url') if isinstance(arguments, dict) else None
+            return (True, None) if isinstance(url, str) and public_fetch_url(url.strip()) else (False, 'WEB_FETCH_UNSAFE_URL')
+        return False, 'WEB_FETCH_NOT_ALLOWED'
     if policy.get('deny_side_effects') and name in SIDE_EFFECTS:
         return False, 'USER_DENIED_SIDE_EFFECT'
-    if name in {'host_list', 'host_read', 'host_write', 'host_exec'} and policy.get('host_root_required') and arguments.get('as_root') is not True:
+    if name in {'host_list', 'host_read', 'host_search', 'host_write', 'host_edit', 'host_exec'} and policy.get('host_root_required') and arguments.get('as_root') is not True:
         return False, 'HOST_ROOT_REQUEST_REQUIRED'
     if name == 'reminder_create' and policy.get('reminder_intent'):
         if policy.get('clarification') or not policy.get('reminder_at'):

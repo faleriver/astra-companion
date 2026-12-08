@@ -103,6 +103,7 @@ class WebSocketHandler:
             "summary-input": self._handle_conversation_trigger,
             "remember-input": self._handle_remember_input,
             "session-memory-settings": self._handle_session_memory_settings,
+            "character-model": self._handle_character_model,
             "ai-speak-signal": self._handle_conversation_trigger,
             "fetch-configs": self._handle_fetch_configs,
             "switch-config": self._handle_config_switch,
@@ -338,6 +339,9 @@ class WebSocketHandler:
         )
 
         context = self.client_contexts.get(client_uid)
+        if context is not None:
+            from .ac1_auto_memory import cancel_reflection_now
+            cancel_reflection_now(context, reset_state=True)
         # Clean up other client data
         self.client_connections.pop(client_uid, None)
         self.client_contexts.pop(client_uid, None)
@@ -452,6 +456,8 @@ class WebSocketHandler:
             turn.cancel_reason = "USER_CANCELLED"
         heard_response = "" if turn else data.get("text", "")
         context = self.client_contexts[client_uid]
+        from .ac1_auto_memory import cancel_reflection_now
+        cancel_reflection_now(context)
         group = self.chat_group_manager.get_client_group(client_uid)
 
         if group and len(group.members) > 1:
@@ -479,6 +485,23 @@ class WebSocketHandler:
         else:
             await websocket.send_text(json.dumps(event))
 
+    async def _handle_character_model(self, websocket, client_uid, data):
+        """Lightweight session voice-overlay preference (`white-dragon` | `grok` | `gemini`).
+        Shares Astra's single memory store and never clears history or alters permissions."""
+        from .ac1_companion_style import validate_character_model_message
+        model = validate_character_model_message(data)
+        if model is None:
+            return
+        context = self.client_contexts.get(client_uid)
+        if context is None:
+            return
+        context._ac1_character_model = model
+        event = {"type": "character-model", "model": model}
+        if callable(getattr(websocket, "send_json", None)):
+            await websocket.send_json(event)
+        else:
+            await websocket.send_text(json.dumps(event))
+
     async def _handle_session_memory_settings(self, websocket, client_uid, data):
         from .ac1_session_memory import remember_history_choices, settings, validate
         context = self.client_contexts[client_uid]
@@ -498,6 +521,8 @@ class WebSocketHandler:
         # work immediately loses its policy lease. This changes no Core setting.
         context._ac1_memory_settings = {**current, **choices, "revision": current['revision'] + 1}
         context._ac1_memory_settings_changing = True
+        from .ac1_auto_memory import cancel_reflection
+        await cancel_reflection(context)
         try:
             turn = self.current_turns.get(client_uid)
             if turn:
@@ -511,6 +536,8 @@ class WebSocketHandler:
                 # terminal state and this ACK allow the next request to start.
                 await asyncio.gather(task, return_exceptions=True)
             context.agent_engine._memory = []
+            if hasattr(context.agent_engine, "_conversation_summary"):
+                context.agent_engine._conversation_summary = ""
             await websocket.send_text(json.dumps({"type": "memory-invalidated",
                 "reason_code": "SESSION_MEMORY_CHANGED", "session_id": current['session_id']}))
             await self._send_session_memory_settings(websocket, context)
@@ -601,6 +628,8 @@ class WebSocketHandler:
 
     async def _reset_current_transcript(self, websocket, client_uid, *, history_metadata=None):
         context = self.client_contexts[client_uid]
+        from .ac1_auto_memory import cancel_reflection
+        await cancel_reflection(context, reset_state=True)
         task = self.current_conversation_tasks.get(client_uid)
         if task and not task.done():
             turn = self.current_turns.get(client_uid)
@@ -617,6 +646,8 @@ class WebSocketHandler:
         if turn:
             turn.normal_retry = None
         context.agent_engine._memory = []
+        if hasattr(context.agent_engine, "clear_conversation_summary"):
+            context.agent_engine.clear_conversation_summary()
         context._ac1_session_id = uuid4().hex
         await websocket.send_json({"type":"transcript-reset", "session_id":context._ac1_session_id})
         from .ac1_session_memory import reset
@@ -651,6 +682,8 @@ class WebSocketHandler:
         )
         if history_uid == context.history_uid:
             context.history_uid = None
+            if hasattr(context.agent_engine, "clear_conversation_summary"):
+                context.agent_engine.clear_conversation_summary()
             turn = self.current_turns.get(client_uid)
             if turn:
                 turn.normal_retry = None
@@ -729,7 +762,11 @@ class WebSocketHandler:
                 from .ac1_transcript import selection
                 selection(self.client_contexts[client_uid], data.get("selected_message_ids"))
             turn = request_identity(data, getattr(getattr(self, "client_contexts", {}).get(client_uid), "_ac1_session_id", client_uid), summary=is_summary)
+            from .ac1_companion_style import normalize_character_model
             turn.desktop_authorized = getattr(websocket, 'scope', {}).get('ac1_desktop_authorized') is True
+            turn.character_model = normalize_character_model(
+                getattr(self.client_contexts[client_uid], '_ac1_character_model', None)
+            )
             bind_turn(self.client_contexts[client_uid], turn)
             seen = self.seen_request_ids.setdefault(client_uid, set())
             if turn.request_id in seen or len(seen) >= 200:

@@ -110,7 +110,7 @@ class MCPClient:
         """
         # Keep AnyIO stdio/client enter and exit in this same task. The upstream
         # persistent connection crossed WebSocket-generation task boundaries.
-        options = {'operation_timeout': timedelta(seconds=340)} if server_name == 'astra-safe-tools' and tool_name in {'host_exec', 'host_write'} else {}
+        options = {'operation_timeout': timedelta(seconds=340)} if server_name == 'astra-safe-tools' and tool_name in {'host_exec', 'host_write', 'host_edit'} else {}
         async with MCPClient(self.server_registery, **options) as isolated:
             session = await isolated._ensure_server_running_and_get_session(server_name)
             response = await session.call_tool(tool_name, tool_args)

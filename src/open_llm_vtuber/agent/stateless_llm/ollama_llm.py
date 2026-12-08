@@ -13,32 +13,61 @@ from ...ac1_tool_policy import latest_user_text, turn_policy, tool_allowed
 from ...mcpp.types import ToolCallObject
 from ...ac1_generation import current_turn, GenerationError
 from ...ac1_budget import fit_messages, BudgetError
-from ...ac1_host_tools import HOST_TOOLS, selected_host_names, host_request
-from ...ac1_web_search import public_query, search_request, search_tools
+from ...ac1_host_tools import HOST_TOOLS, selected_host_names, host_request, wants_project_context
+from ...ac1_web_search import native_web_tools, offline_requested, public_query, search_request, search_tools
 
 
 def relevant_tools(tools, messages):
     if not isinstance(tools, list):
         return []
-    query = search_request(latest_user_text(messages))
-    if query is not None:
-        turn = current_turn()
-        return search_tools(tools, query) if turn and turn.desktop_authorized and public_query(query) else []
-    recent = [m.get('content', '') for m in messages if m.get('role') == 'user'][-3:]
-    text = ' '.join(str(item) for item in recent).lower()
-    current = latest_user_text(messages).lower()
+    turn = current_turn()
+    native_web = bool(turn and getattr(turn, 'web_search_enabled', False) and turn.desktop_authorized)
+    latest_text = latest_user_text(messages)
+    if not native_web:
+        query = search_request(latest_text)
+        if query is not None:
+            return search_tools(tools, query) if turn and turn.desktop_authorized and public_query(query) else []
+    current = latest_text.lower()
     policy = turn_policy(messages)
+    if native_web and not offline_requested(latest_text):
+        policy = {**policy, 'web_search_open': True}
     families = []
-    if any(k in text for k in ('代码', '项目', '文件', '搜索', 'java', 'spring', 'redis', 'mysql', 'golang', 'project', 'read', 'search')): families += ['project_']
+    if wants_project_context(latest_text): families += ['project_']
     busy = any(x in current for x in ('电脑', '计算机', '这台机器', '本机')) and any(x in current for x in ('忙', '负载', '空闲', '卡顿', '卡不卡'))
-    if busy or any(k in text for k in ('系统', '显卡', 'gpu', 'cpu', '内存', '磁盘', 'system')): families += ['system_']
-    if any(k in text for k in ('服务', '日志', 'service', 'logs')): families += ['service_']
-    if any(k in text for k in ('应用', '打开', '启动', 'launch')): families += ['app_']
-    if any(k in text for k in ('待办', '任务', 'todo')): families += ['todo_']
+    system_query = bool(re.search(
+        r'\bsystem_snapshot\b|'
+        r'(?:查看|看看|看下|检查|查一下|查询|监控|测一下|当前|现在|本机|本地|这台电脑|这台机器|我的电脑|我的).{0,12}'
+        r'(?:系统状态|系统负载|系统资源|显卡|显存|\bgpu\b|\bcpu\b|内存|磁盘|硬盘|温度|负载|占用)|'
+        r'(?:显卡|显存|\bgpu\b|\bcpu\b|内存|磁盘|硬盘).{0,10}(?:型号|大小|多大|多少|占用|使用率|够不够|剩多少|温度|状态|信息)',
+        current,
+    ))
+    if busy or system_query: families += ['system_']
+    if re.search(
+        r'\bservice_(?:status|logs)\b|'
+        r'(?:查看|看看|看下|检查|查一下|查询|拉取).{0,12}(?:服务状态|运行状态|系统日志|服务日志|后端日志|日志)|'
+        r'\b(?:systemd|journalctl)\b|(?:本机|本地|后端|核心|astra).{0,8}(?:服务状态|日志)',
+        current,
+    ): families += ['service_']
+    if re.search(
+        r'\bapp_launch\b|'
+        r'(?:帮我|替我|请|麻烦|给我)?(?:打开|启动|运行)\s*(?:桌面)?(?:应用|软件|程序|浏览器|终端|firefox|chrome|chromium|vscode|code|计算器|文件管理器)|'
+        r'\blaunch\s+(?:app|application|firefox|browser|terminal)\b',
+        current,
+    ): families += ['app_']
+    if re.search(
+        r'待办|\btodo\b|(?:添加|新建|创建|加一个|记一个|列出|查看|看看|完成|勾掉|删除|清空).{0,8}任务|任务(?:列表|清单)',
+        current,
+    ): families += ['todo_']
     if policy['reminder_intent'] and not policy['deny_side_effects'] and not policy['clarification']: families += ['reminder_']
-    if any(k in text for k in ('记住', '偏好', '记忆', 'memory')): families += ['memory_']
-    if any(k in text for k in ('学习', '测验', '题', 'quiz', 'study')): families += ['study_']
-    if any(k in text for k in ('专注', '休闲', 'focus')): families += ['focus_']
+    if re.search(
+        r'测验|出题|做题|刷题|考考我|小测|测试题|练习题|学习进度|复习计划|\b(?:quiz|study_quiz|study_submit)\b',
+        current,
+    ): families += ['study_']
+    if re.search(
+        r'(?:专注|工作|休闲|休息)模式|\bfocus_set\b|'
+        r'(?:切换|进入|开启|打开|关闭|退出|调成|设为|设置).{0,8}(?:专注|工作专注|休闲|休息)|\bfocus\s+mode\b',
+        current,
+    ): families += ['focus_']
     selected = [t for t in tools if any(f in t.get('function', {}).get('name', '') for f in families)]
     # Full-host schemas are exposed only after a trusted Core status read for
     # this turn. An absolute host path does not silently become a project grant.
@@ -57,7 +86,14 @@ def relevant_tools(tools, messages):
     if policy['reminder_intent']:
         permitted_reminder = 'reminder_cancel' if policy.get('reminder_action') == 'cancel' else 'reminder_create'
         selected = [t for t in selected if not t.get('function', {}).get('name', '').startswith('reminder_') or t['function']['name'] == permitted_reminder]
-    selected = [t for t in selected if tool_allowed(t.get('function', {}).get('name', ''), {}, {**policy, 'reminder_intent': False, 'host_root_required': False})[0]][:8]
+    selected = [t for t in selected if tool_allowed(t.get('function', {}).get('name', ''), {}, {**policy, 'reminder_intent': False, 'host_root_required': False})[0]]
+    tool_limit = 10 if (host_intent.get('dev_mode') or len(host_names) >= 5) else 8
+    if policy.get('web_search_open') and not host_intent['result_query']:
+        existing_names = {t.get('function', {}).get('name') for t in selected}
+        web_schemas = [t for t in native_web_tools(tools) if t.get('function', {}).get('name') not in existing_names]
+        selected = selected[:max(0, tool_limit - len(web_schemas))] + web_schemas
+    else:
+        selected = selected[:tool_limit]
     if current_turn():
         selected = deepcopy(selected)
         for item in selected:
@@ -94,10 +130,14 @@ def bounded_messages(messages, system, tools, runtime=None):
     def size():
         return len(json.dumps([system, tools, prefix, items], ensure_ascii=False).encode())
     while size() > soft_bytes:
-        next_user = next((i for i in range(1, len(items)) if items[i].get('role') == 'user'), None)
-        if next_user is None:
+        users = [i for i, item in enumerate(items) if item.get('role') == 'user']
+        if len(users) < 2:
             break
-        items = items[next_user:]
+        first, following = users[0], users[1]
+        del_end = following
+        while del_end > first + 1 and items[del_end - 1].get('role') == 'system':
+            del_end -= 1
+        del items[first:del_end]
     if size() > hard_bytes:
         raise ValueError('CONTEXT_BUDGET_EXCEEDED: 请缩小问题或读取范围')
     return ([{'role': 'system', 'content': system}] if system else []) + prefix + items
@@ -168,7 +208,7 @@ class OllamaLLM(AsyncLLM):
         cfg = self.runtime
         turn = current_turn()
         policy = turn_policy(messages)
-        isolated = (turn and turn.mode == 'summary') or search_request(latest_user_text(messages)) is not None
+        isolated = (turn and turn.mode == 'summary') or (not (turn and getattr(turn, 'web_search_enabled', False)) and search_request(latest_user_text(messages)) is not None)
         if policy['clarification'] and not isolated:
             yield policy['clarification']
             return
@@ -189,6 +229,10 @@ class OllamaLLM(AsyncLLM):
         data = {'model': cfg['model'], 'messages': native_input,
                 'stream': True, 'think': think, 'keep_alive': cfg['keep_alive'],
                 'options': {key: cfg[key] for key in ('temperature', 'top_k', 'top_p')}}
+        if turn and getattr(turn, 'dev_mode', False) and turn.mode != 'summary':
+            # Lower sampling temperature during autonomous coding/tool loops for crisp syntax & JSON args.
+            data['options']['temperature'] = min(0.25, float(data['options']['temperature']))
+            data['options']['top_p'] = min(0.9, float(data['options']['top_p']))
         data['options'].update(num_ctx=num_ctx, num_predict=output_limit)
         if turn:
             data.update(truncate=False, shift=False)

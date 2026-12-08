@@ -113,6 +113,10 @@ class GenerationTurn:
     use_memory: bool = True
     allow_memory_proposals: bool = True
     desktop_authorized: bool = False
+    character_model: str = "white-dragon"
+    web_search_enabled: bool = False
+    web_search_explicit: bool = False
+    dev_mode: bool = False
     memory_policy_checker: object = field(default=None, repr=False)
     normal_retry: NormalRetry | None = None
     retrying_normal: NormalRetry | None = None

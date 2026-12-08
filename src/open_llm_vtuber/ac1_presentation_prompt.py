@@ -13,6 +13,6 @@ def expression_prompt(source, mapping, enabled):
                 "好奇倾听可[curious]，安慰可[concerned]，专注分析可[focused]，温柔回应可[warm]。"
                 "有明确氛围时在对应句前选一个，每次回复最多两次，平淡对话可以不加；"
                 "不要把引用、反话或第三人的情绪误当成双方此刻的情绪，也不要在用户难过时庆祝。"
-                "聊天可自然使用真正的 Unicode emoji（如 😊、✨），用户要求 emoji 时直接输出字符。"
-                "闲聊适量使用，不强加到技术代码、工具回执或每句话；不用未列出的动作标签。\n")
+                "聊天回复中多自然穿插生动活泼的真实 Unicode emoji（如 😘、😏、🥰、🥺、😝、✨、💓、🤭、😉 等），"
+                "放在句尾或情绪转折处让语气更灵动活泼，不要放进代码块或工具回执里；不用未列出的动作标签。\n")
     return source.replace("[<insert_emomap_keys>]", mapping)

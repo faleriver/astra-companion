@@ -21,8 +21,8 @@ from ..ac1_generation import current_turn, turn_scope, GenerationError, NormalRe
 from ..ac1_session_memory import settings
 from ..ac1_transcript import add_entry, summarize
 from ..ac1_budget import BudgetError
-from ..ac1_auto_memory import save_user_statement
-from ..ac1_web_search import current_search
+from ..ac1_auto_memory import cancel_reflection, schedule_reflection
+from ..ac1_web_search import web_search_active
 
 # Import necessary types from agent outputs
 from ..agent.output_types import SentenceOutput, AudioOutput
@@ -65,6 +65,9 @@ async def _process_single_conversation(
                 raise GenerationError("NORMAL_RETRY_UNAVAILABLE")
             context.agent_engine._memory = retry_source.prior_messages.copy()
 
+        # Yield local GPU immediately if a background style/memory reflection is running.
+        await cancel_reflection(context)
+
         # Send initial signals
         await send_conversation_start_signals(websocket_send)
         logger.info(f"New Conversation Chain {session_emoji} started!")
@@ -76,11 +79,14 @@ async def _process_single_conversation(
 
         metadata = metadata or {}
         retrying = retry_source is not None
-        search = (None, False) if retrying else await current_search(
+        web_enabled, web_explicit = (False, False) if retrying else await web_search_active(
             input_text, turn, allow_automatic=not images and not (
                 metadata.get('proactive_speak') or metadata.get('skip_memory') or metadata.get('skip_history')))
-        is_web_search = search[0] is not None
-        metadata = {**metadata, '_ac1_web_search': search}
+        if turn:
+            turn.web_search_enabled = web_enabled
+            turn.web_search_explicit = web_explicit
+        is_web_search = False
+        metadata = {**metadata, '_ac1_web_search': (None, False)}
         user_entry = None
         if turn:
             await turn.ensure_current()
@@ -199,8 +205,9 @@ async def _process_single_conversation(
             if not is_web_search and not retryable_partial:
                 await add_entry(context, turn, "assistant", full_response)
             if (user_entry and full_response and turn.final_content_seen and turn.completion_state == "completed"
-                    and not images and not skip_history and not metadata.get("skip_memory")):
-                await save_user_statement(context, turn, user_entry["message_id"])
+                    and not images and not skip_history and not metadata.get("skip_memory")
+                    and not metadata.get("proactive_speak")):
+                turn._ac1_reflect_payload = (input_text, full_response)
         return full_response  # Return accumulated full_response
 
     except asyncio.CancelledError:
@@ -302,4 +309,7 @@ async def process_single_conversation(context, websocket_send, client_uid, user_
             await turn.stage(terminal, reason_code=reason_code, normal_retry_available=can_retry)
         except GenerationError:
             pass  # Disconnected clients cannot receive cleanup diagnostics.
+        reflect_payload = getattr(turn, "_ac1_reflect_payload", None)
+        if terminal == "completed" and turn.mode != "summary" and reflect_payload is not None:
+            schedule_reflection(context, turn, reflect_payload[0], reflect_payload[1])
     return result

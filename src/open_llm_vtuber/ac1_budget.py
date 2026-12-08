@@ -103,7 +103,11 @@ def fit_messages(messages, system, tools, profile):
         # placed it in an older-looking block.
         if any(item.get("thinking") for item in items[first:following]):
             raise BudgetError(estimated=input_estimate(items, tools), limit=limit, breakdown=input_breakdown(items,tools))
-        del items[first:following]
+        # Preserve any trailing system anchor placed immediately before the kept user turn.
+        del_end = following
+        while del_end > first + 1 and items[del_end - 1].get("role") == "system":
+            del_end -= 1
+        del items[first:del_end]
         removed_turns += 1
     return items, {"method": "estimated-conservative-calibrated-v2", "input_tokens_estimated": input_estimate(items, tools),
                    "calibration_factor":0.6,
