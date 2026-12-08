@@ -52,6 +52,9 @@ UPSCALE_MODEL="realesr-animevideov3"
 UPSCALE_GPU="auto"
 UPSCALE_BIN=""
 UPSCALE_THREADS="2:2:4"
+POLISH_ENABLED=0
+POLISH_STRENGTH="1.0"
+POLISH_PYTHON=""
 INPUTS=()
 TMP_DIRS=()
 
@@ -101,6 +104,10 @@ Options:
                           idle   -> 15fps, CRF 31, GOP 45, alpha-floor 2, max-dim 1080
                           talk   -> 24fps, CRF 29, GOP 48, alpha-floor 2, max-dim 1080
                           action -> 24fps, CRF 27, GOP 48, alpha-floor 2, max-dim 1080
+  --polish              Apply Plan B RGBA polish (strength=1.0: soft colored outline + S>0.62 compress +
+                        gradient-gated LAB L hair/eye sharpen with V>0.92 highlight protect) after keying
+  --polish-strength <f> Override polish strength 0.0..1.5 and enable --polish (default: 1.0 = Plan B)
+  --polish-python <p>   Python binary with cv2/numpy/PIL for --polish (default: auto-detect)
   --out-dir <dir>       Output directory (default: video-production/webm)
   --no-preview          Skip generating checkerboard alpha inspection PNG
   --keep-audio          Preserve audio track (default: strip audio for pet loops)
@@ -138,6 +145,9 @@ while [[ $# -gt 0 ]]; do
       esac
       shift 2
       ;;
+    --polish)          POLISH_ENABLED=1; shift ;;
+    --polish-strength) POLISH_ENABLED=1; POLISH_STRENGTH="$2"; shift 2 ;;
+    --polish-python)   POLISH_PYTHON="$2"; shift 2 ;;
     --out-dir)         OUT_DIR="$2"; shift 2 ;;
     --no-preview)      MAKE_PREVIEW=0; shift ;;
     --keep-audio)      KEEP_AUDIO=1; shift ;;
@@ -186,6 +196,30 @@ if [[ "$UPSCALE" != "off" && "$UPSCALE" != "0" && "$UPSCALE" != "1" ]]; then
       echo "       (Tip: realesr-animevideov3 supports 2/3/4; realesrgan-x4plus-anime requires --upscale 4)" >&2
       exit 1
     fi
+  fi
+fi
+
+# Resolve Python interpreter with cv2 + numpy + PIL when --polish is active
+RESOLVED_POLISH_PY=""
+if [[ "$POLISH_ENABLED" -eq 1 ]]; then
+  if [[ ! -f "${SCRIPT_DIR}/polish_frames.py" ]]; then
+    echo "Error: polish helper not found: ${SCRIPT_DIR}/polish_frames.py" >&2
+    exit 1
+  fi
+  for cand in \
+    "$POLISH_PYTHON" \
+    "${SCRIPT_DIR}/../.venv/bin/python" \
+    "${SCRIPT_DIR}/../upstream/Open-LLM-VTuber/.venv/bin/python" \
+    "/home/s/Projects/forwork/services/py-intel/.venv/bin/python" \
+    "$(command -v python3 2>/dev/null || true)"; do
+    if [[ -n "$cand" && -x "$cand" ]] && "$cand" -c "import cv2, numpy, PIL" >/dev/null 2>&1; then
+      RESOLVED_POLISH_PY="$cand"
+      break
+    fi
+  done
+  if [[ -z "$RESOLVED_POLISH_PY" ]]; then
+    echo "Error: --polish requires a Python interpreter with cv2, numpy, and Pillow (pass --polish-python)." >&2
+    exit 1
   fi
 fi
 
@@ -261,7 +295,7 @@ PY
   local fps_value=""
   if [[ "$TARGET_FPS" != "auto" ]]; then
     fps_value="$TARGET_FPS"
-  elif [[ "$speed_active" -eq 1 || -n "$RESOLVED_SR_BIN" ]]; then
+  elif [[ "$speed_active" -eq 1 || -n "$RESOLVED_SR_BIN" || "$POLISH_ENABLED" -eq 1 ]]; then
     local raw_fps
     raw_fps="$(ffprobe -v error -select_streams v:0 -show_entries stream=r_frame_rate -of default=nw=1:nk=1 "$src" || echo "24/1")"
     fps_value="$(python3 - "$raw_fps" <<'PY'
@@ -370,6 +404,41 @@ PY
     alpha_clean=",format=rgba,lut=c3='if(lte(val,${ALPHA_FLOOR}),0,val)'"
   fi
 
+  local polish_summary="off"
+  local encode_chain="${key_chain}${alpha_clean}"
+  local inputs_are_frames=0
+  if [[ -n "$RESOLVED_SR_BIN" ]]; then
+    inputs_are_frames=1
+  fi
+
+  if [[ "$POLISH_ENABLED" -eq 1 ]]; then
+    if [[ -z "$work_dir" ]]; then
+      work_dir="$(mktemp -d "${TMPDIR:-/tmp}/astra-polish.XXXXXX")"
+      TMP_DIRS+=("$work_dir")
+    fi
+    mkdir -p "${work_dir}/keyed" "${work_dir}/polished"
+    echo ">>> Keying + Plan B Polish (strength=${POLISH_STRENGTH}): ${base}"
+    ffmpeg -y -v error \
+      "${ffmpeg_inputs[@]}" \
+      -vf "${key_chain}${alpha_clean}" \
+      -compression_level 1 \
+      "${work_dir}/keyed/frame_%06d.png"
+    "$RESOLVED_POLISH_PY" "${SCRIPT_DIR}/polish_frames.py" \
+      "${work_dir}/keyed" "${work_dir}/polished" \
+      --strength "$POLISH_STRENGTH"
+    rm -rf "${work_dir}/keyed"
+    if [[ -d "${work_dir}/out" ]]; then
+      rm -rf "${work_dir}/out"
+    fi
+    ffmpeg_inputs=("-framerate" "${fps_value:-24}" "-i" "${work_dir}/polished/frame_%06d.png")
+    if [[ "$KEEP_AUDIO" -eq 1 && "$PINGPONG" -eq 0 && "$speed_active" -eq 0 ]]; then
+      ffmpeg_inputs+=("-i" "$src")
+    fi
+    inputs_are_frames=1
+    encode_chain="format=rgba${alpha_clean}"
+    polish_summary="PlanB(${POLISH_STRENGTH})"
+  fi
+
   local filter_complex
   if [[ "$PINGPONG" -eq 1 ]]; then
     # Forward + optional hold at end + reverse back to frame 0
@@ -377,14 +446,14 @@ PY
     if python3 -c "import sys; sys.exit(0 if float('${HOLD_SEC}') > 0.001 else 1)"; then
       hold_filter=",tpad=stop_mode=clone:stop_duration=${HOLD_SEC}"
     fi
-    filter_complex="[0:v]${key_chain}${alpha_clean}[keyed];[keyed]split=2[fwd_raw][rev_raw];[fwd_raw]setpts=PTS-STARTPTS${hold_filter}[fwd];[rev_raw]reverse,setpts=PTS-STARTPTS[rev];[fwd][rev]concat=n=2:v=1:a=0,format=yuva420p[vout]"
+    filter_complex="[0:v]${encode_chain}[keyed];[keyed]split=2[fwd_raw][rev_raw];[fwd_raw]setpts=PTS-STARTPTS${hold_filter}[fwd];[rev_raw]reverse,setpts=PTS-STARTPTS[rev];[fwd][rev]concat=n=2:v=1:a=0,format=yuva420p[vout]"
   else
-    filter_complex="[0:v]${key_chain}${alpha_clean},format=yuva420p[vout]"
+    filter_complex="[0:v]${encode_chain},format=yuva420p[vout]"
   fi
 
   local audio_args=("-an")
   if [[ "$KEEP_AUDIO" -eq 1 && "$PINGPONG" -eq 0 && "$speed_active" -eq 0 ]]; then
-    if [[ -n "$RESOLVED_SR_BIN" ]]; then
+    if [[ "$inputs_are_frames" -eq 1 ]]; then
       audio_args=("-map" "1:a:0?" "-c:a" "libopus" "-b:a" "96k")
     else
       audio_args=("-c:a" "libopus" "-b:a" "96k")
@@ -392,7 +461,7 @@ PY
   fi
 
   echo ">>> Converting: ${base}"
-  echo "    Preset=${PRESET:-custom} Upscale=${sr_summary} KeyColor=${key_color} Similarity=${SIMILARITY} Blend=${BLEND} Despill=${DESPILL_MIX} Speed=${SPEED}x FPS=${fps_value:-source} PingPong=${PINGPONG} Hold=${HOLD_SEC}s CRF=${CRF} GOP=${GOP} AlphaFloor=${ALPHA_FLOOR}"
+  echo "    Preset=${PRESET:-custom} Upscale=${sr_summary} Polish=${polish_summary} KeyColor=${key_color} Similarity=${SIMILARITY} Blend=${BLEND} Despill=${DESPILL_MIX} Speed=${SPEED}x FPS=${fps_value:-source} PingPong=${PINGPONG} Hold=${HOLD_SEC}s CRF=${CRF} GOP=${GOP} AlphaFloor=${ALPHA_FLOOR}"
 
   ffmpeg -y -v warning -stats \
     "${ffmpeg_inputs[@]}" \
