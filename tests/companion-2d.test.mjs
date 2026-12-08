@@ -693,8 +693,13 @@ test('Route A+ dual-video A/B state machine crossfades with zero front.png flash
       assert.ok(ratio >= 0.93 && ratio <= 1.001, `${id}/${slot.id} pet360 height ratio out of range: ${ratio}`);
     }
   }
-  // Verify the 3 new bonus actions (`white-dragon/moon-magic` 4:3 wide wings, `grok/lean-closer` 4:3 close-up, `gemini/star-magic` 2:3) align cleanly on pet360 & wide1280.
-  for (const [id, clipId, minPetRatio] of [['white-dragon', 'moon-magic', 0.55], ['grok', 'lean-closer', 0.85], ['gemini', 'star-magic', 0.94]]) {
+  // Verify wide-frame actions & bonus actions align in their tuned pet360 sweet spots & ~99-100% on wide1280.
+  for (const [id, clipId, minPetRatio] of [
+    ['white-dragon', 'dance', 0.80],
+    ['white-dragon', 'moon-magic', 0.80],
+    ['grok', 'lean-closer', 0.94],
+    ['gemini', 'star-magic', 0.94],
+  ]) {
     const clip = videoCatalogMod.findCompanionVideoClip(id, clipId);
     assert.equal(clip?.bundled, true);
     const anchor = videoCatalogMod.companionRestAnchors[id];
