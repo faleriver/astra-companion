@@ -4,6 +4,7 @@ import type { WhiteDragonLifeArtId } from './white-dragon-life-art';
 
 export type CompanionVideoAspect = '2:3' | '9:16' | '4:3';
 export type CompanionVideoSupportKind = 'feet' | 'floor';
+export type CompanionVideoPoseFamily = 'a-pose' | 'relaxed' | 'seated';
 
 export interface CompanionVideoClip {
   /** Stable action id (dispatched via `video-<id>` or legacy `delivery-<id>`). */
@@ -36,6 +37,8 @@ export interface CompanionVideoClip {
     refStandingHeight?: number;
   };
   supportKind: CompanionVideoSupportKind;
+  /** 片段首尾帧手臂静止姿态所属的族；slot-to-slot 切换时，两端族不同就用更宽的交叉淡化。 */
+  poseFamily?: CompanionVideoPoseFamily;
   /** Loop seamlessly until user cancels, speaks, or switches action (e.g. 4:3 seated idle). */
   loop?: boolean;
   /** Optional legacy alpha-noise scrub (`alpha <= 2 -> 0`); omitted/false skips per-frame `getImageData`. */
@@ -180,7 +183,7 @@ export const companionVideoCatalog: Readonly<Record<CharacterModel, readonly Com
       bundled: true,
       refWidth: 1080,
       refHeight: 810,
-      bounds: [36, 44, 1046, 757],
+      bounds: [36, 43, 1046, 757],
       sole: [506.25, 754.0],
       refStandingHeight: 702,
       supportKind: 'feet',
@@ -527,6 +530,10 @@ export const companionStateVideoCatalog: Readonly<
     },
   },
 };
+
+export function resolveCompanionPoseFamily(clip: CompanionVideoClip): CompanionVideoPoseFamily {
+  return clip.poseFamily ?? (clip.supportKind === 'floor' ? 'seated' : 'a-pose');
+}
 
 export function findCompanionStateVideo(
   model: CharacterModel,

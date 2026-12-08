@@ -2,6 +2,7 @@ import type {
   CompanionRestAnchor,
   CompanionStateVideoRole,
   CompanionVideoClip,
+  CompanionVideoPoseFamily,
   CompanionVideoSupportKind,
 } from './companion-video-catalog';
 import { fitWhiteDragonDesktopRest } from './white-dragon-delivery-actions';
@@ -32,9 +33,26 @@ export interface CompanionVideoPlayerOptions {
 const FADE_IN_MS = 110;
 const FADE_OUT_MS = 160;
 const CROSSFADE_MS = 110;
+const POSE_CROSSFADE_MS = 160;
 const LOAD_TIMEOUT_MS = 3500;
 const HIT_DOWNSCALE = 4;
 const HIT_SAMPLE_INTERVAL_MS = 110; // ~9 Hz on-demand sampling only while pointer hovers inside video box.
+
+function resolveClipPoseFamily(clip: CompanionVideoClip): CompanionVideoPoseFamily {
+  return clip.poseFamily ?? (clip.supportKind === 'floor' ? 'seated' : 'a-pose');
+}
+
+/**
+ * Computes slot-to-slot crossfade duration: stays at 110ms within the same stationary arm pose
+ * family (`a-pose` / `relaxed` / `seated`) and widens to 160ms across different pose families.
+ */
+export function companionCrossfadeMs(
+  from: CompanionVideoClip | null | undefined,
+  to: CompanionVideoClip | null | undefined,
+): number {
+  if (!from || !to) return CROSSFADE_MS;
+  return resolveClipPoseFamily(from) !== resolveClipPoseFamily(to) ? POSE_CROSSFADE_MS : CROSSFADE_MS;
+}
 
 /**
  * Pure sole-anchored placement helper supporting mixed 2:3, 9:16, and 4:3 transparent clips.
@@ -180,9 +198,10 @@ function createHiddenVideoElement(anchor: HTMLVideoElement): HTMLVideoElement {
 
 /**
  * Pure A/B dual-`<video>` seamless transparent VP9+Alpha `.webm` state machine for all 3 characters:
- * - Zero `front.png` flash between `idle_loop` ↔ `talk_loop` ↔ `action_*` ↔ `sit_loop` via 110ms
- *   premultiplied (`source-over` + `lighter`) A/B crossfades.
- * - Steady-state single-decoder CPU: the outgoing slot is `pause()`d immediately once the 110ms
+ * - Zero `front.png` flash between `idle_loop` ↔ `talk_loop` ↔ `action_*` ↔ `sit_loop` via
+ *   premultiplied (`source-over` + `lighter`) A/B crossfades (110ms within same pose family,
+ *   160ms across differing pose families such as relaxed ↔ A-pose or standing ↔ seated).
+ * - Steady-state single-decoder CPU: the outgoing slot is `pause()`d immediately once the 110ms/160ms
  *   crossfade completes.
  * - Strict PSS memory cap (15 GiB laptop-friendly): at most 2 `<video>` elements ever exist;
  *   one-shot `action_*` clips immediately call `removeAttribute('src'); load()` after fading out,
@@ -582,7 +601,7 @@ export function createCompanionVideoPlayer(
       activeSlot = slot;
       transition = 'slot-to-slot';
       transitionStarted = now;
-      transitionDuration = CROSSFADE_MS;
+      transitionDuration = companionCrossfadeMs(prev.clip, slot.clip);
     } else if (hasCanvasInk && presentation.style.opacity === '1') {
       // Seamless transition from frozen presentation snapshot (e.g. rapid slot reuse).
       activeSlot = slot;

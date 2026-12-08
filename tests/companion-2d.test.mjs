@@ -959,3 +959,92 @@ test('Route A+ dual-video A/B state machine crossfades with zero front.png flash
   assert.match(stageSrc, /syncBaseLoop/);
   assert.match(stageSrc, /supportKind !== 'floor'|supportKind === 'floor'/);
 });
+
+test('companionCrossfadeMs widens slot transitions to 160ms only across differing pose families', () => {
+  const grokIdle = videoCatalogMod.findCompanionStateVideo('grok', 'idle', true);
+  const grokTalk = videoCatalogMod.findCompanionStateVideo('grok', 'talk', true);
+  const grokHeart = videoCatalogMod.findCompanionVideoClip('grok', 'heart');
+  const grokSit = videoCatalogMod.findCompanionVideoClip('grok', 'sit-loop');
+
+  assert.equal(videoCatalogMod.resolveCompanionPoseFamily(grokIdle), 'a-pose');
+  assert.equal(videoCatalogMod.resolveCompanionPoseFamily(grokSit), 'seated');
+  assert.equal(
+    videoCatalogMod.resolveCompanionPoseFamily({ ...grokIdle, poseFamily: 'relaxed' }),
+    'relaxed',
+  );
+
+  // Same default a-pose family stays 110ms.
+  assert.equal(videoPlayerMod.companionCrossfadeMs(grokIdle, grokTalk), 110);
+  assert.equal(videoPlayerMod.companionCrossfadeMs(grokIdle, grokHeart), 110);
+
+  // Cross-family transitions widen to 160ms.
+  assert.equal(
+    videoPlayerMod.companionCrossfadeMs({ ...grokIdle, poseFamily: 'relaxed' }, grokHeart),
+    160,
+  );
+  assert.equal(videoPlayerMod.companionCrossfadeMs(grokSit, grokIdle), 160);
+
+  // Missing clip endpoints safely fall back to 110ms.
+  assert.equal(videoPlayerMod.companionCrossfadeMs(null, grokIdle), 110);
+  assert.equal(videoPlayerMod.companionCrossfadeMs(grokIdle, undefined), 110);
+  assert.equal(videoPlayerMod.companionCrossfadeMs(null, null), 110);
+});
+
+test('sole anchor invariance holds within 0.5px across all standing clips, relaxed width shifts, and viewports', () => {
+  const viewports = [
+    ['pet360', 360, 520],
+    ['chat700', 700, 720],
+    ['wide1280', 1280, 720],
+  ];
+  for (const id of ['white-dragon', 'grok', 'gemini']) {
+    const anchor = videoCatalogMod.companionRestAnchors[id];
+    const idle = videoCatalogMod.findCompanionStateVideo(id, 'idle', true);
+    const talk = videoCatalogMod.findCompanionStateVideo(id, 'talk', true);
+    const idleW = idle.bounds[2] - idle.bounds[0];
+    const relaxedNarrow = {
+      ...idle,
+      id: 'relaxed-narrow',
+      poseFamily: 'relaxed',
+      bounds: [
+        Math.round(idle.bounds[0] + idleW * 0.075),
+        idle.bounds[1],
+        Math.round(idle.bounds[2] - idleW * 0.075),
+        idle.bounds[3],
+      ],
+    };
+    const relaxedWide = {
+      ...idle,
+      id: 'relaxed-wide',
+      poseFamily: 'relaxed',
+      bounds: [
+        Math.max(0, Math.round(idle.bounds[0] - idleW * 0.075)),
+        idle.bounds[1],
+        Math.min(idle.refWidth, Math.round(idle.bounds[2] + idleW * 0.075)),
+        idle.bounds[3],
+      ],
+    };
+    const feetClips = [
+      idle,
+      talk,
+      relaxedNarrow,
+      relaxedWide,
+      ...videoCatalogMod.companionVideoCatalog[id].filter(c => c.supportKind === 'feet'),
+    ];
+    for (const [vpName, vw, vh] of viewports) {
+      const rest = deliveryMod.fitWhiteDragonDesktopRest(vw, vh, anchor.width, anchor.height, true);
+      const expectedX = rest.left + (anchor.sole[0] / anchor.width) * rest.width;
+      const expectedY = rest.top + (anchor.sole[1] / anchor.height) * rest.height;
+      for (const clip of feetClips) {
+        const box = videoPlayerMod.fitCompanionVideoBox(vw, vh, true, anchor, clip);
+        assert.ok(box, `${id}/${clip.id} box missing at ${vpName}`);
+        const scale = box.width / clip.refWidth;
+        const actualX = box.left + clip.sole[0] * scale;
+        const actualY = box.top + clip.sole[1] * scale;
+        assert.ok(
+          Math.abs(actualX - expectedX) < 0.5 && Math.abs(actualY - expectedY) < 0.5,
+          `${id}/${clip.id} @ ${vpName} sole drifted: (${actualX.toFixed(2)}, ${actualY.toFixed(2)}) vs (${expectedX.toFixed(2)}, ${expectedY.toFixed(2)})`,
+        );
+      }
+    }
+  }
+});
