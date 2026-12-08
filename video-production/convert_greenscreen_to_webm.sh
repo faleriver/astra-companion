@@ -36,7 +36,10 @@ BLEND="0.04"
 DESPILL_MIX="0.65"
 DESPILL_EXPAND="0.20"
 MAX_DIM="1280"
-CRF="24"
+CRF="27"
+GOP="48"
+ALPHA_FLOOR="2"
+PRESET=""
 SPEED="1.0"
 TARGET_FPS="auto"
 PINGPONG=0
@@ -91,7 +94,13 @@ Options:
   --max-dim <px>        Limit longest side for fast Electron playback (default: 1280;
                         with --upscale, applied after keying for supersampled alpha edges)
   --keep-size           Keep original (or upscaled) resolution (disables --max-dim)
-  --crf <int>           VP9 quality 15..35, lower=sharper/larger (default: 24; 17~18 with --upscale)
+  --crf <int>           VP9 quality 15..35, lower=sharper/larger (default: 27; idle: 30~32, talk: 28~30)
+  --gop <int>           Keyframe interval -g in frames (default: 48; recommended: 45 for 15fps idle, 48 for 24fps)
+  --alpha-floor <int>   Hard-zero residual keyed alpha <= N before VP9 encode (default: 2; 0 disables)
+  --preset <name>       One-shot Route A+ profile (explicit --fps/--crf/--gop after this override it):
+                          idle   -> 15fps, CRF 31, GOP 45, alpha-floor 2, max-dim 1080
+                          talk   -> 24fps, CRF 29, GOP 48, alpha-floor 2, max-dim 1080
+                          action -> 24fps, CRF 27, GOP 48, alpha-floor 2, max-dim 1080
   --out-dir <dir>       Output directory (default: video-production/webm)
   --no-preview          Skip generating checkerboard alpha inspection PNG
   --keep-audio          Preserve audio track (default: strip audio for pet loops)
@@ -117,6 +126,18 @@ while [[ $# -gt 0 ]]; do
     --max-dim)         MAX_DIM="$2"; shift 2 ;;
     --keep-size)       KEEP_SIZE=1; shift ;;
     --crf)             CRF="$2"; shift 2 ;;
+    --gop)             GOP="$2"; shift 2 ;;
+    --alpha-floor)     ALPHA_FLOOR="$2"; shift 2 ;;
+    --preset)
+      PRESET="$2"
+      case "$PRESET" in
+        idle)   TARGET_FPS="15"; CRF="31"; GOP="45"; ALPHA_FLOOR="2"; MAX_DIM="1080" ;;
+        talk)   TARGET_FPS="24"; CRF="29"; GOP="48"; ALPHA_FLOOR="2"; MAX_DIM="1080" ;;
+        action) TARGET_FPS="24"; CRF="27"; GOP="48"; ALPHA_FLOOR="2"; MAX_DIM="1080" ;;
+        *) echo "Error: --preset must be idle, talk, or action (got: ${PRESET})" >&2; exit 1 ;;
+      esac
+      shift 2
+      ;;
     --out-dir)         OUT_DIR="$2"; shift 2 ;;
     --no-preview)      MAKE_PREVIEW=0; shift ;;
     --keep-audio)      KEEP_AUDIO=1; shift ;;
@@ -343,6 +364,12 @@ PY
     key_chain="${time_filter}${scale_filter}format=yuva444p,chromakey=color=${key_color}:similarity=${SIMILARITY}:blend=${BLEND},format=rgba,despill=type=green:mix=${DESPILL_MIX}:expand=${DESPILL_EXPAND}:alpha=0"
   fi
 
+  # Hard-zero faint residual alpha <= ALPHA_FLOOR (prevents VP9 transparent veil & removes runtime pixel scrub).
+  local alpha_clean=""
+  if [[ "${ALPHA_FLOOR}" =~ ^[0-9]+$ ]] && (( ALPHA_FLOOR > 0 )); then
+    alpha_clean=",format=rgba,lut=c3='if(lte(val,${ALPHA_FLOOR}),0,val)'"
+  fi
+
   local filter_complex
   if [[ "$PINGPONG" -eq 1 ]]; then
     # Forward + optional hold at end + reverse back to frame 0
@@ -350,9 +377,9 @@ PY
     if python3 -c "import sys; sys.exit(0 if float('${HOLD_SEC}') > 0.001 else 1)"; then
       hold_filter=",tpad=stop_mode=clone:stop_duration=${HOLD_SEC}"
     fi
-    filter_complex="[0:v]${key_chain}[keyed];[keyed]split=2[fwd_raw][rev_raw];[fwd_raw]setpts=PTS-STARTPTS${hold_filter}[fwd];[rev_raw]reverse,setpts=PTS-STARTPTS[rev];[fwd][rev]concat=n=2:v=1:a=0,format=yuva420p[vout]"
+    filter_complex="[0:v]${key_chain}${alpha_clean}[keyed];[keyed]split=2[fwd_raw][rev_raw];[fwd_raw]setpts=PTS-STARTPTS${hold_filter}[fwd];[rev_raw]reverse,setpts=PTS-STARTPTS[rev];[fwd][rev]concat=n=2:v=1:a=0,format=yuva420p[vout]"
   else
-    filter_complex="[0:v]${key_chain},format=yuva420p[vout]"
+    filter_complex="[0:v]${key_chain}${alpha_clean},format=yuva420p[vout]"
   fi
 
   local audio_args=("-an")
@@ -365,7 +392,7 @@ PY
   fi
 
   echo ">>> Converting: ${base}"
-  echo "    Upscale=${sr_summary} KeyColor=${key_color} Similarity=${SIMILARITY} Blend=${BLEND} Despill=${DESPILL_MIX} Speed=${SPEED}x FPS=${fps_value:-source} PingPong=${PINGPONG} Hold=${HOLD_SEC}s CRF=${CRF}"
+  echo "    Preset=${PRESET:-custom} Upscale=${sr_summary} KeyColor=${key_color} Similarity=${SIMILARITY} Blend=${BLEND} Despill=${DESPILL_MIX} Speed=${SPEED}x FPS=${fps_value:-source} PingPong=${PINGPONG} Hold=${HOLD_SEC}s CRF=${CRF} GOP=${GOP} AlphaFloor=${ALPHA_FLOOR}"
 
   ffmpeg -y -v warning -stats \
     "${ffmpeg_inputs[@]}" \
@@ -376,6 +403,7 @@ PY
     -auto-alt-ref 0 \
     -b:v 0 \
     -crf "$CRF" \
+    -g "$GOP" \
     -deadline good \
     -cpu-used 2 \
     -row-mt 1 \
